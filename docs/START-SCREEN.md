@@ -69,8 +69,8 @@ HTML status. The animation releases its resize observer and WebGL context.
 
 The animation is adapted from the user-supplied
 [HTML reference](../Ressources/shadowrun_snes_green_wireframe_v6.html), retaining
-its mesh, embedded cartridge label, depth-tested WebGL renderer and software
-fallback. Preview click/restart/seek controls are omitted. It renders at the
+its embedded cartridge label, depth-tested WebGL renderer and software
+fallback. The PAL console mesh and lettering are refined below. Preview click/restart/seek controls are omitted. It renders at the
 monitor opening's size instead of the full viewport. The wireframe is browser
 artwork based on our existing bezel, not SNES output or new hardware evidence.
 The server and static build already include browser modules, so no resource
@@ -86,6 +86,50 @@ ordinary browser UI outside the tube.
 
 Loading and rendering measurements, request scheduling and asynchronous CRT
 preparation are documented in [STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md).
+
+## PAL console model refinement
+
+User reference, 2026-11-29: the supplied photograph of a PAL console, showing
+its top controls, ON/OFF markings and front branding. Placement is matched
+in model coordinates; this is an artwork interpretation of one perspective
+photograph, not a calibrated 3D scan or a hardware geometry measurement.
+The camera movement and overall 200 by 242 shell footprint are retained.
+
+- The dark panel changes from 174 by 174 to 166 by 178 model units, with
+  rounder corners. Power and Reset centres move from plus/minus 59 to 55,
+  bringing the gaps around the central Eject key closer to the photograph.
+- Power becomes a long 25 by 26 sliding face with a raised rear thumb ridge,
+  replacing the short 24 by 14 ribbed block. Its POWER legend belongs to the
+  same motion group. The original eight-unit travel aligns the ridge with
+  the fixed ON/OFF legends and hollow indicator circles to its left.
+- EJECT moves toward the front edge of its key (depth 45 to 52); RESET also
+  moves toward its front. The smaller POWER caption above the LED is added.
+- Nintendo uses the capsule wordmark contours; Super Nintendo uses the
+  condensed italic letterforms and Entertainment System strip. Both are
+  cached canvas decals, drawn from embedded vector paths by
+  [console-branding.mjs](../src/browser/console-branding.mjs), without a font
+  approximation or an extra runtime image download. Each GPU texture is
+  reused if the cartridge label triggers the mesh's second construction.
+
+Vector provenance (downloaded 2026-11-29; only color and fitting change):
+
+- [Nintendo red logo](https://commons.wikimedia.org/wiki/File:Nintendo_red_logo.svg),
+  Nintendo artwork extracted from its Elite Beat Agents manual, page 1;
+  local original [nintendo-wordmark.svg](../Ressources/nintendo-wordmark.svg).
+  The white inner capsule becomes transparent; letter counters keep their
+  source winding. The original red is replaced with wireframe green.
+- [Super Nintendo Entertainment System logo](https://commons.wikimedia.org/wiki/File:Super_Nintendo_Entertainment_System_logo.svg),
+  vector recreation by Apollolux, 2017; local original
+  [snes-wordmark.svg](../Ressources/snes-wordmark.svg). Its duplicate overlapping
+  path group is omitted from the embedded drawing; all visible contours,
+  including the lower strip, are retained in green.
+
+Both Commons source pages identify the files as text-logo artwork; the marks
+remain Nintendo's. The console photograph controls placement, rather than
+any claim that the external vectors establish the PAL case dimensions.
+Browser inspection covers the moving view and an additional raised camera
+view used only for geometry review. Readiness, red LED/label pulse, software
+occlusion, timing and the two-step fade keep their existing contracts.
 
 ## In-game start menu
 
