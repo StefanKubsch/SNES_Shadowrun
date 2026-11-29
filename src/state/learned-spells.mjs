@@ -28,6 +28,8 @@ export function learnedSpellState(mem) {
       windows: windowManagerState(mem),
       readSpell: (offset) =>
         field(spells, offset, SCENE_ROOM_FIELDS, sceneRoomState, 'spells').get(),
+      writeSpell: (offset, value) =>
+        field(spells, offset, SCENE_ROOM_FIELDS, sceneRoomState, 'spells').set(value),
       writeName: (offset, value) =>
         field(
           names,

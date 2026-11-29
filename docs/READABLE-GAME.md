@@ -787,3 +787,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   before action selection overwrites shared fields. Tests cover both object owners,
   wrapped coordinates and cursor changes during reads. Encoded waypoints, direction
   tables and caller object/member offsets remain compatibility boundaries.
+
+- 2026-11-29, phase 3 step 64 (party rewards and magic spending): karma, funds and
+  resource arguments use named state; learned-spell insertion shares the menu list.
+  Word/byte wrapping, high-word saturation order, duplicate detection and writing the
+  new terminator first remain unchanged. Magic spending keeps its low-byte cost and
+  notice field order. Tests cover raw/independent scene, combat and window owners,
+  saturation, spell endings, payment and insufficient-points arguments. Banked member
+  reads and malformed list offsets remain explicit compatibility bridges.
