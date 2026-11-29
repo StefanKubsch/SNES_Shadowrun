@@ -814,3 +814,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   95 WRAM imports, 26 hardware imports, 459 direct page names and 1,760 address
   comments. Encoded actor/runner tables, opaque IDs and fallback offsets remain
   content/compatibility boundaries.
+
+- 2026-11-29, phase 3 step 67 (game startup state): new-game clears, balances,
+  selected spell, initial topics/story and room reset requests use named state.
+  Ascending script-byte clears, field reset order, untouched attributes, captured
+  default choice and deferred reload/exit resets are retained. Tests cover raw and
+  independent owners, both clear boundaries and choice mutation before execution.
+  Packed initial records, save decoding and screen/room composition remain existing
+  content/presentation boundaries.
