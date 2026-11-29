@@ -795,3 +795,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   notice field order. Tests cover raw/independent scene, combat and window owners,
   saturation, spell endings, payment and insufficient-points arguments. Banked member
   reads and malformed list offsets remain explicit compatibility bridges.
+
+- 2026-11-29, phase 3 step 65 (script state services): input/player/glove queries
+  and variable operations use a named service view. Queries retain actual word-wide
+  bus reads, including glove bytes extracted from words. Variable operations retain
+  byte order and full index carry. Payments share named party balances; actor holder
+  stores retain their raw workspace path and zero-record exit. Tests cover independent
+  saved state, insufficient funds, borrowing, carried variables and holder stores.
+  Encoded actor lookups and variable byte offsets remain migration bridges.
