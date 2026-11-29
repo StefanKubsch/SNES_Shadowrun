@@ -28,10 +28,7 @@ const MESSAGE_WIDTH = 224,
   MESSAGE_BOX_TOP = 7;
 // RGBA byte offset of the alpha channel.
 const ALPHA = 3;
-// The loading status is centred inside a single filled track.
-const LOADING_BAR = { x: 16, y: 178, width: 224, height: 18 };
-
-export function createStartScreen({ canvas, crt, source, logo, title, start, status, progress }) {
+export function createStartScreen({ canvas, crt, source, logo, title, start, status }) {
   const raster = document.createElement('canvas');
   raster.width = SCREEN_WIDTH;
   raster.height = SCREEN_HEIGHT;
@@ -109,19 +106,7 @@ export function createStartScreen({ canvas, crt, source, logo, title, start, sta
       crt.setOverlay(null);
       return;
     }
-    if (!running && progress && !progress.hidden) {
-      const b = LOADING_BAR;
-      context.fillStyle = '#0a1812';
-      context.fillRect(b.x, b.y, b.width, b.height);
-      context.fillStyle = '#315b44';
-      context.fillRect(b.x + 1, b.y + 1, (b.width - 2) * progress.position, b.height - 2);
-      context.strokeStyle = '#6fbb91';
-      context.lineWidth = 1;
-      context.strokeRect(b.x + STROKE_ALIGN, b.y + STROKE_ALIGN, b.width - 1, b.height - 1);
-      context.font = '8px monospace';
-      context.fillStyle = '#e7eeeb';
-      context.fillText(message, CENTRE_X, b.y + b.height / 2);
-    } else if (message) {
+    if (message) {
       context.font = '8px monospace';
       const text = lines(
         message,
@@ -195,8 +180,6 @@ export function createStartScreen({ canvas, crt, source, logo, title, start, sta
   const changed = new MutationObserver(draw);
   changed.observe(start, { attributes: true, attributeFilter: ['hidden', 'disabled'] });
   changed.observe(status, { childList: true, characterData: true, subtree: true });
-  if (progress)
-    changed.observe(progress, { attributes: true, attributeFilter: ['value', 'max', 'hidden'] });
   const black = new Uint8ClampedArray(SCREEN_WIDTH * SCREEN_HEIGHT * RGBA_BYTES);
   for (let i = ALPHA; i < black.length; i += RGBA_BYTES) black[i] = OPAQUE;
   crt.draw(black);

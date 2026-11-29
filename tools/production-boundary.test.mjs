@@ -8,7 +8,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 // imports from tools/. Register-level forms used only by tests live in
 // tools/register-forms (proof/ was deleted on 2026-11-27).
 const entries = [
-  'src/browser/start.mjs',
+  'src/browser/boot.mjs',
   'src/browser/game-worker.mjs',
   'src/browser/audio-worklet.mjs',
 ];

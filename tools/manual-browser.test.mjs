@@ -169,8 +169,13 @@ test(
       await evalJs(`(async()=>{const {parseBindings}=await import('/src/browser/controls.mjs');
         const bindings=parseBindings(null);bindings.A=['key:k'];
         localStorage.setItem('shadowrun.bindings.4',JSON.stringify(bindings));})()`);
+      await evalJs('globalThis.beforeManualReload = true');
       await cdp.call('Page.reload');
-      await evalJs(waitFor("()=>document.querySelector('#manual-open')?.textContent==='Handbuch'"));
+      await evalJs(
+        waitFor(
+          "()=>!globalThis.beforeManualReload && document.querySelector('#screen')?.dataset.stage==='data' && document.querySelector('#manual-open')?.textContent==='Handbuch'",
+        ),
+      );
       await click('#menu-toggle');
       await click('#manual-open');
       assert.equal(await evalJs("document.querySelector('#manual').lang"), 'de');

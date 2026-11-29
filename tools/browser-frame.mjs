@@ -63,11 +63,17 @@ async function connect(url, commandTimeout) {
   };
 }
 // Edge headless on the local start page (served like npm start, with cross-origin
-// isolation). use({cdp,evalJs,logDir}) runs once the page is loaded; the browser
+// isolation). use({cdp,evalJs,logDir}) runs once startup is interactive, or while
+// the loader is visible when duringLoading is requested; the browser
 // closes afterwards and logDir stays only after a failure. commandTimeout limits each
 // browser command; keep it below the test timeout so a hang names its command.
 export async function withStartPage(
-  { root = process.cwd(), exe = findEdge(), commandTimeout = DEFAULT_COMMAND_TIMEOUT_MS } = {},
+  {
+    root = process.cwd(),
+    exe = findEdge(),
+    commandTimeout = DEFAULT_COMMAND_TIMEOUT_MS,
+    duringLoading = false,
+  } = {},
   use,
 ) {
   assert.ok(exe, 'Microsoft Edge required for the actual browser');
@@ -198,6 +204,12 @@ export async function withStartPage(
     await evalJs(
       `new Promise((resolve,reject)=>{const stop=Date.now()+30000;const check=()=>{if(document.readyState==='complete'&&document.querySelector('#start'))resolve(true);else if(Date.now()>stop)reject(Error('Start button missing'));else setTimeout(check,50)};check();})`,
     );
+    if (!duringLoading) {
+      await evalJs(`new Promise((resolve,reject)=>{const stop=Date.now()+${DEBUGGER_WAIT_MS};const check=()=>{
+        if(!document.querySelector('#loading-screen'))resolve(true);
+        else if(Date.now()>stop)reject(Error('Loading screen did not finish'));
+        else setTimeout(check,${PAGE_POLL_MS});};check();})`);
+    }
     const result = await use({ cdp, evalJs, logDir });
     passed = true;
     return result;

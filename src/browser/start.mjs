@@ -96,7 +96,6 @@ const WHEEL_LINES_PER_STEP = 3,
 const MAX_FRAMES_BEHIND = 8,
   MAX_FRAMES_PER_TICK = 4;
 const status = document.querySelector('#status'),
-  loadingProgress = document.querySelector('#loading-progress'),
   canvas = document.querySelector('#screen');
 // Picture output (docs/CRT-FILTER.md): CRT picture on (default) or off, the choice stays in the browser; F9 or the button toggles.
 const CRT_KEY = 'shadowrun.crt.1',
@@ -243,7 +242,6 @@ const monitorUi = createStartScreen({
   title: document.querySelector('h1'),
   start,
   status,
-  progress: loadingProgress,
 });
 let cartridge = null,
   worker = null,
@@ -573,26 +571,18 @@ const startLanguage = languageAsset(language).catch(() => {
   language = ENGLISH;
   showLanguage();
 });
-Promise.all([
-  loadCartridge(asset, (completed, total) => {
-    // The selected language is part of readiness, so reserve the final step.
-    loadingProgress.max = total + 1;
-    loadingProgress.value = completed;
-    status.textContent = `Loading game data … ${Math.floor((completed / (total + 1)) * PERCENT)}%`;
-  }),
-  startLanguage,
-]).then(
-  ([data]) => {
-    loadingProgress.value = loadingProgress.max;
-    loadingProgress.hidden = true;
+Promise.all([loadCartridge(asset), startLanguage]).then(
+  async ([data]) => {
+    await window.loadingScreen?.done;
     cartridge = data;
     start.hidden = false;
     start.disabled = false;
-    canvas.dataset.stage = 'data';
     status.textContent = 'Game data loaded.';
+    await window.loadingScreen?.dispose();
+    canvas.dataset.stage = 'data';
   },
   (error) => {
-    loadingProgress.hidden = true;
+    window.loadingScreen?.dispose({ immediate: true });
     status.textContent = error.reason ?? error.message;
     canvas.dataset.error = error.reason ?? error.message;
   },

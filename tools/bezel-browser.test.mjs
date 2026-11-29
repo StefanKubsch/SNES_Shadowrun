@@ -70,13 +70,14 @@ test(
       });
       await writeFile(join(logDir, 'bezel-window-200.png'), Buffer.from(shot.data, 'base64'));
 
+      await evalJs('globalThis.beforeZoomReload = true');
       await cdp.call('Page.reload');
-      const deadline = Date.now() + 10000;
+      const deadline = Date.now() + 30000;
       let reloaded = false;
       while (Date.now() < deadline) {
         try {
           reloaded = await evalJs(
-            `!!document.querySelector('#screen')?.crt && document.querySelector('#window-zoom')?.textContent==='Window zoom: 200%'`,
+            `!globalThis.beforeZoomReload && document.querySelector('#screen')?.dataset.stage==='data' && document.querySelector('#window-zoom')?.textContent==='Window zoom: 200%'`,
           );
         } catch (error) {
           if (!/context|navigat/i.test(error.message)) throw error;

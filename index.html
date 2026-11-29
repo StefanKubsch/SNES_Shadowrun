@@ -3,6 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shadowrun Enhanced</title>
+  <link rel="modulepreload" href="./src/browser/loading-animation.mjs" fetchpriority="high" />
   <style>
     :root {
       color-scheme: dark;
@@ -224,9 +225,90 @@
     #menu-actions button {
       text-align: left;
     }
+
+    /* The loader is visible without any game module, image or stylesheet download. */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      /* The page scrollbar may disappear while the game initializes. */
+      width: 100vw;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      background: #080c10;
+    }
+    #loading-monitor {
+      position: relative;
+      width: var(--window-picture-width);
+      aspect-ratio: 1162 / 920;
+      background: #020503;
+    }
+    #loading-wireframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      fill: none;
+      stroke: #56b979;
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+    #loading-animation {
+      position: absolute;
+      left: 8.1%;
+      top: 11.85%;
+      width: 83.65%;
+      height: 76.74%;
+      margin: 0;
+      border: 0;
+      background: #020503;
+      clip-path: polygon(0 1%, 25% 0, 75% 0, 100% 1%, 100% 97%, 75% 99%, 50% 100%, 25% 99%, 0 97%);
+    }
   </style>
+
+  <div id="loading-screen" role="status" aria-label="Loading Shadowrun">
+    <div id="loading-monitor">
+      <svg id="loading-wireframe" viewBox="48 152 1162 920" aria-hidden="true">
+        <rect x="53" y="158" width="1150" height="906" rx="10" />
+        <path
+          d="M73 241H1183V996H73Z M73 241L142 262Q628 248 1115 261L1183 241
+          M73 996L142 948Q628 992 1115 948L1183 996 M142 262V948 M1115 261V948"
+        />
+        <path
+          d="M53 158L73 241 M1203 158L1183 241 M53 1064L73 996 M1203 1064L1183 996
+          M142 262L53 158 M1115 261L1203 158 M142 948L53 1064 M1115 948L1203 1064"
+          opacity=".35"
+        />
+        <rect x="590" y="179" width="76" height="35" />
+        <path d="M595 184H661V209H595Z" opacity=".4" />
+        <g fill="#71c98f" stroke="none" font-family="monospace">
+          <text x="104" y="217" font-size="20">HR</text>
+          <text x="137" y="217" font-size="8">Trinitron</text>
+        </g>
+        <text
+          x="628"
+          y="1043"
+          text-anchor="middle"
+          font-family="serif"
+          font-weight="bold"
+          font-size="32"
+          fill="none"
+          stroke-width=".8"
+        >
+          SONY
+        </text>
+      </svg>
+      <canvas
+        id="loading-animation"
+        aria-label="A Shadowrun cartridge is inserted into a PAL SNES"
+      ></canvas>
+    </div>
+  </div>
+  <script type="module" src="./src/browser/boot.mjs"></script>
   <link rel="stylesheet" href="./src/browser/overlays.css" />
-  <main>
+  <main inert>
     <div id="frame">
       <button
         id="menu-toggle"
@@ -241,13 +323,6 @@
       <h1 class="screen-reader-only">Shadowrun Enhanced</h1>
       <button id="start" class="screen-reader-only" hidden disabled>Start Game</button>
       <p id="status" class="screen-reader-only" role="status">Loading game data …</p>
-      <progress
-        id="loading-progress"
-        class="screen-reader-only"
-        aria-labelledby="status"
-        max="1"
-        value="0"
-      ></progress>
       <img id="start-logo" src="./src/browser/shadowrun-logo.png" alt="" hidden />
       <div id="monitor" data-bezel="off">
         <canvas id="screen" width="256" height="224" aria-label="Shadowrun"></canvas>
@@ -516,5 +591,4 @@
       </fieldset>
     </section>
   </div>
-  <script type="module" src="./src/browser/start.mjs"></script>
 </html>

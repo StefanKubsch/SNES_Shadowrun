@@ -21,14 +21,44 @@ in the menu button's tooltip, so it cannot cover gameplay after leaving the
 room. Errors restore the startup screen and its usable start button. A missing
 logo falls back to text.
 
-While data loads, the status and percentage sit inside a green progress track
-in the same filtered raster. Progress counts the 30 completed data placement
-stages, including their supporting downloads and reconstruction, plus final
-readiness with the selected language. Stages have equal weight; this is not a
-byte or time estimate. The track disappears when Start Game becomes available
-or loading fails, leaving the ready or error message. A semantic HTML progress
-element shares the live status label and stays visually clipped with the other
-accessible controls. No timer simulates progress.
+User direction, 2026-11-29: show the supplied PAL SNES wireframe animation
+before this screen. The progress track has been removed. Inline SVG draws the
+current PVM fascia contours immediately, without downloading its bitmap. The
+small [boot.mjs](../src/browser/boot.mjs) entry loads the independent
+[loading-animation.mjs](../src/browser/loading-animation.mjs) renderer and
+starts the game module graph after the browser has had a paint opportunity.
+Data and the selected language load while the 6.2-second animation plays.
+The animation stays at browser resolution without the CRT filter. A trial
+through the 256 by 224 game raster was rejected by the user because the
+scanlines and reduced resolution obscured the wireframe detail. The existing
+start screen keeps its normal CRT rendering.
+Readiness requires both; slower loads retain the final animation frame.
+Once ready, the console first fades out over 650 ms while the wireframe
+surround and its dark screen stay fully visible. Only after that fade ends,
+a one-second eased dissolve transforms the wireframe surround into the pixel
+bezel and reveals the filtered logo/button underneath. Input
+stays inert until the transition completes. The loading layer uses the full viewport
+width (100vw) so its centre stays fixed while the hidden game's initial canvas
+changes to the shorter bezel layout and the page scrollbar disappears. At a 1070 by 680 viewport, the former scrollbar
+removal shifted the loader 7.5 CSS pixels right (207.5 to 215); both initial
+and ready layout now keep its left edge at 215. A browser regression records
+its position through startup and verifies the two fade phases separately.
+The power LED lights up bright red on switch-on, with a depth-tested red glow
+that fades in with the existing power motion. The rest of the mesh stays green.
+
+Reduced-motion preferences show the final console pose and skip both fades. A loader graphics failure does
+not block readiness; a game data failure removes the loader immediately and
+shows the existing error screen. Module loading errors also reveal a readable
+HTML status. The animation releases its resize observer and WebGL context.
+
+The animation is adapted from the user-supplied
+[HTML reference](../Ressources/shadowrun_snes_green_wireframe_v6.html), retaining
+its mesh, embedded cartridge label, depth-tested WebGL renderer and software
+fallback. Preview click/restart/seek controls are omitted. It renders at the
+monitor opening's size instead of the full viewport. The wireframe is browser
+artwork based on our existing bezel, not SNES output or new hardware evidence.
+The server and static build already include browser modules, so no resource
+folder or additional serving permission is needed.
 
 The original H1, button and live status remain semantic HTML, visually clipped
 to avoid duplicate unfiltered content. Keyboard focus is shown on the raster
