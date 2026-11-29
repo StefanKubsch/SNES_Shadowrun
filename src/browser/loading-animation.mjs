@@ -182,7 +182,19 @@ const MILLISECONDS_PER_SECOND = 1000;
 const CLIP_W = 3;
 const INSERTION = { startBottom: 116, insertedBottom: 39.5, delay: 0.55, duration: 3.2 };
 // Camera distances are artwork choices, not measured console dimensions.
-const LOADING_CAMERA = { distance: 800, depthRange: 400 };
+const LOADING_CAMERA = {
+  distance: 800,
+  depthRange: 400,
+  startYaw: -0.58,
+  endYaw: 0.37,
+  startElevation: 0.47,
+  endElevation: 0.42,
+  framingSteps: 64,
+  startZoom: 0.84,
+  endZoom: 1.2,
+  anchorHeight: 36,
+};
+const FRAME_MARGIN = { minimum: 12, fraction: 0.025, maximumFraction: 0.25 };
 // Nintendo's PAL specifications: width 200 mm, height 72 mm, depth 242 mm.
 // The existing footprint already matches; normalize the complete case height.
 const CONSOLE_HEIGHT = { base: 1, originalTop: POWER_SLIDER.gripTopY, height: 72, slotDeck: 56 };
@@ -254,11 +266,7 @@ export function createLoadingAnimation(canvas) {
     last = performance.now(),
     W,
     H,
-    scale,
-    yaw,
-    elev,
-    cx,
-    cy,
+    framing,
     frameId = 0;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
     smooth = (x) => {
@@ -456,8 +464,6 @@ export function createLoadingAnimation(canvas) {
     for (const f of faces) for (let i = 0; i < 3; i++) f[i] = vertex(f[i], f.group || 0);
     for (const e of edges) for (let i = 0; i < 2; i++) e[i] = vertex(e[i], e.group || 0);
     for (const d of decals) d.p = d.p.map((p) => vertex(p, d.group || 0));
-    // Framing is based on the same triangle vertices as V4, not on line-only details.
-    for (const f of faces) for (let i = 0; i < 3; i++) f[i].bounds = true;
     if (gl) {
       reserve(faceBatch, faces.length * VERTEX_LAYOUT.faceFloats);
       reserve(edgeBatch, edges.length * VERTEX_LAYOUT.edgeFloats);
@@ -1047,29 +1053,82 @@ export function createLoadingAnimation(canvas) {
     // Molded back label pocket and rear seam (also real geometry).
     front(0, bottom + 64, 95, 38, 4, z - 10.02, C.side, C.dim, 0.8);
   }
-  // Transform each unique vertex once per frame, shared by faces, decals and edges.
+  let c, s, ce, se;
+  const deckLift = consoleCaseHeight(CONSOLE_HEIGHT.slotDeck) - CONSOLE_HEIGHT.slotDeck;
+  function orientView(progress) {
+    const yaw = mix(LOADING_CAMERA.startYaw, LOADING_CAMERA.endYaw, progress),
+      elevation = mix(LOADING_CAMERA.startElevation, LOADING_CAMERA.endElevation, progress);
+    c = Math.cos(yaw);
+    s = Math.sin(yaw);
+    ce = Math.cos(elevation);
+    se = Math.sin(elevation);
+  }
+  const anchorY =
+    (-LOADING_CAMERA.anchorHeight * Math.cos(LOADING_CAMERA.endElevation)) /
+    (1 -
+      (LOADING_CAMERA.anchorHeight * Math.sin(LOADING_CAMERA.endElevation)) /
+        LOADING_CAMERA.distance);
+  function viewPose(time, still = false) {
+    const progress = still ? 1 : smooth(time / TIMELINE.cameraEnd);
+    orientView(progress);
+    return {
+      zoom: mix(LOADING_CAMERA.startZoom, LOADING_CAMERA.endZoom, progress),
+      bottom:
+        mix(
+          INSERTION.startBottom,
+          INSERTION.insertedBottom,
+          smooth((time - INSERTION.delay) / INSERTION.duration),
+        ) + deckLift,
+      power: smooth((time - TIMELINE.powerStart) / TIMELINE.powerTravel),
+    };
+  }
+  function placeVertex(v, bottom, power) {
+    const y = v.group === motion.CARTRIDGE ? v.y + bottom : consoleCaseHeight(v.y),
+      z = v.z - (v.group === motion.POWER ? POWER_SLIDER.travel * power : 0),
+      X = v.x * c - z * s,
+      Z = v.x * s + z * c;
+    v.view[0] = X;
+    v.view[1] = -y * ce + Z * se;
+    v.view[2] = y * se + Z * ce;
+    projectLoadingPoint(v.view, v.clip);
+  }
+  function frameMotion() {
+    let minX = Infinity,
+      maxX = -Infinity,
+      minY = Infinity,
+      maxY = -Infinity;
+    // Fit the actual combined turn, insertion and zoom, rather than impossible
+    // combinations of their extremes. The padding covers sampling and line glow.
+    for (let step = 0; step <= LOADING_CAMERA.framingSteps; step++) {
+      const pose = viewPose((DURATION * step) / LOADING_CAMERA.framingSteps);
+      for (const v of vertices) {
+        placeVertex(v, pose.bottom, pose.power);
+        const x = v.clip[0] * pose.zoom,
+          y = (v.clip[1] - anchorY) * pose.zoom;
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
+    const margin = Math.min(
+      Math.max(FRAME_MARGIN.minimum, Math.min(W, H) * FRAME_MARGIN.fraction),
+      Math.min(W, H) * FRAME_MARGIN.maximumFraction,
+    );
+    return {
+      cx: (minX + maxX) / 2,
+      cy: (minY + maxY) / 2,
+      scale: Math.min((W - 2 * margin) / (maxX - minX), (H - 2 * margin) / (maxY - minY)),
+    };
+  }
+  // Keep framing fixed while the original turn and anchored zoom run inside it.
   function updateView() {
-    const progress = reduced ? 1 : smooth(clock / TIMELINE.cameraEnd),
-      power = smooth((clock - TIMELINE.powerStart) / TIMELINE.powerTravel);
+    const power = smooth((clock - TIMELINE.powerStart) / TIMELINE.powerTravel);
     labelFlash = reduced
       ? 0
       : smooth((clock - TIMELINE.flashStart) / TIMELINE.flashRise) *
         (1 - smooth((clock - TIMELINE.flashStart - TIMELINE.flashRise) / TIMELINE.flashFall));
     canvas.dataset.labelFlash = labelFlash > 0 ? 'active' : 'off';
-    yaw = mix(-0.58, 0.37, progress);
-    elev = mix(0.47, 0.42, progress);
-    const c = Math.cos(yaw),
-      s = Math.sin(yaw),
-      ce = Math.cos(elev),
-      se = Math.sin(elev),
-      bottom =
-        mix(
-          INSERTION.startBottom,
-          INSERTION.insertedBottom,
-          smooth((clock - INSERTION.delay) / INSERTION.duration),
-        ) +
-        consoleCaseHeight(CONSOLE_HEIGHT.slotDeck) -
-        CONSOLE_HEIGHT.slotDeck;
     for (let channel = 0; channel < RGB_COMPONENTS; channel++) {
       ledColor[channel] = mix(POWER_LED.off[channel], POWER_LED.on[channel], power);
     }
@@ -1077,38 +1136,18 @@ export function createLoadingAnimation(canvas) {
     ledHaloColor[COLOR_ALPHA] = POWER_LED.haloOpacity * power;
     labelGlowColor[COLOR_ALPHA] = LABEL_FLASH.glowOpacity * labelFlash;
     labelHaloColor[COLOR_ALPHA] = LABEL_FLASH.haloOpacity * labelFlash;
-    let minX = Infinity,
-      maxX = -Infinity,
-      minY = Infinity,
-      maxY = -Infinity;
-    for (const v of vertices) {
-      const y = v.group === motion.CARTRIDGE ? v.y + bottom : consoleCaseHeight(v.y),
-        z = v.z - (v.group === motion.POWER ? POWER_SLIDER.travel * power : 0),
-        X = v.x * c - z * s,
-        Z = v.x * s + z * c,
-        Y = -y * ce + Z * se;
-      v.view[0] = X;
-      v.view[1] = Y;
-      v.view[2] = y * se + Z * ce;
-      projectLoadingPoint(v.view, v.clip);
-      if (v.bounds) {
-        minX = Math.min(minX, v.clip[0]);
-        maxX = Math.max(maxX, v.clip[0]);
-        minY = Math.min(minY, v.clip[1]);
-        maxY = Math.max(maxY, v.clip[1]);
-      }
-    }
-    cx = (minX + maxX) / 2;
-    cy = (minY + maxY) / 2;
-    scale = Math.min(W / (maxX - minX + 24), H / (maxY - minY + 24)) * mix(0.84, 0.99, progress);
+    framing ??= frameMotion();
+    const pose = viewPose(clock, reduced);
+    const { cx, cy, scale } = framing;
+    for (const v of vertices) placeVertex(v, pose.bottom, power);
     const sx = (scale * 2) / W,
       sy = (scale * 2) / H,
       hw = canvas.width / 2,
       hh = canvas.height / 2;
     for (const v of vertices) {
       const p = v.clip;
-      p[0] = (p[0] - cx) * sx;
-      p[1] = -(p[1] - cy) * sy;
+      p[0] = (p[0] * pose.zoom - cx) * sx;
+      p[1] = -((p[1] - anchorY) * pose.zoom - cy) * sy;
       if (!gl) {
         v.screen[0] = (p[0] + 1) * hw;
         v.screen[1] = (1 - p[1]) * hh;
@@ -1448,6 +1487,7 @@ export function createLoadingAnimation(canvas) {
   function resize() {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
+    framing = undefined;
     const dpr = gl ? Math.min(2, devicePixelRatio || 1) : Math.min(1, 1050 / W, 800 / H);
     canvas.width = Math.max(1, Math.round(W * dpr));
     canvas.height = Math.max(1, Math.round(H * dpr));

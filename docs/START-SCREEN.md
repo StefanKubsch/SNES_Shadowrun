@@ -93,7 +93,7 @@ User reference, 2026-11-29: the supplied photograph of a PAL console, showing
 its top controls, ON/OFF markings and front branding. Placement is matched
 in model coordinates; this is an artwork interpretation of one perspective
 photograph, not a calibrated 3D scan or a hardware geometry measurement.
-The camera movement and overall 200 by 242 shell footprint are retained.
+The overall 200 by 242 shell footprint is retained.
 
 - The dark panel changes from 174 by 174 to 166 by 178 model units, with
   rounder corners. Power and Reset centres move from plus/minus 59 to 55,
@@ -146,7 +146,15 @@ interpretation, not a calibrated taper measurement.
 
 The original orthographic projection gave distant parts no perspective
 reduction. The loader now uses a finite camera distance of 800 model units.
-Framing fits projected bounds; front edges therefore appear larger than equal
+The original turn is retained, with an anchored zoom from 0.84 through 1.2. A fixed framing
+fits the actual combined motion of every mesh vertex across 64 time intervals,
+instead of recentering and refitting the moving cartridge on every frame.
+The zoom uses a fixed anchor near the case centre. The shorter canvas side
+keeps a margin of 2.5 percent (at least 12 CSS pixels, capped at one quarter
+on very small screens), including space for line glow and sampling deviation.
+This uses more of the screen while keeping the entire motion inside it.
+Framing is recalculated only when the canvas is resized.
+Front edges appear larger than equal
 distant edges. WebGL carries clip W for faces, lines and decals. The software
 renderer uses the same projection and reciprocal-W texture interpolation,
 so label and wordmark placement remain coherent across both paths. This

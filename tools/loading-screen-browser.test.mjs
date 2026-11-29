@@ -39,6 +39,9 @@ test(
             globalThis.labelFlashSeen=false;
             globalThis.labelFlashPixels=0;
             globalThis.tributeFetches=0;
+            globalThis.motionMargin=Infinity;
+            globalThis.motionSamples=0;
+            let lastMotionSample=0;
             localStorage.setItem('shadowrun.language.1','${mode}'==='language'?'de':'en');
             const originalAnimate=Element.prototype.animate;
             Element.prototype.animate=function(...args){
@@ -50,6 +53,20 @@ test(
               const box=document.querySelector('#loading-monitor')?.getBoundingClientRect();
               if(box&&loaderPositions.at(-1)!==box.left)loaderPositions.push(box.left);
               const canvas=document.querySelector('#loading-animation');
+              if(${delayed}&&canvas&&performance.now()-lastMotionSample>200){
+                lastMotionSample=performance.now();
+                const gl=canvas.getContext('webgl'),w=canvas.width,h=canvas.height;
+                const pixels=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+                let margin=Infinity;
+                for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+                  const i=(y*w+x)*4;
+                  if(pixels[i]>20||pixels[i+1]>20)margin=Math.min(margin,x,w-1-x,y,h-1-y);
+                }
+                if(Number.isFinite(margin)){
+                  motionSamples++;
+                  motionMargin=Math.min(motionMargin,margin/(w/canvas.clientWidth));
+                }
+              }
               if(canvas?.dataset.labelFlash==='active'){
                 labelFlashSeen=true;
                 if(${delayed}){
@@ -100,8 +117,34 @@ test(
             gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
             let red=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]>100&&pixels[i]>pixels[i+1]*2)red++;
             return red;})()`);
+        const readFraming = () =>
+          evalJs(`(()=>{
+            const canvas=document.querySelector('#loading-animation'),gl=canvas.getContext('webgl');
+            const w=canvas.width,h=canvas.height,pixels=new Uint8Array(w*h*4);
+            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+            let minX=w,maxX=0,minY=h,maxY=0,front=0,hash=0;
+            for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+              const i=(y*w+x)*4;
+              if(pixels[i]>20||pixels[i+1]>20){
+                minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+                minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+                if(y>h*.08&&y<h*.2)front++;
+              }
+              if(y>h*.08&&y<h*.2)for(let c=0;c<4;c++)hash=(hash*31+pixels[i+c])|0;
+            }
+            return {margin:Math.min(minX,w-1-maxX,minY,h-1-maxY)/(w/canvas.clientWidth),front,hash};
+          })()`);
+        let waitingFrame;
         if (delayed) {
+          await until("document.querySelector('#loading-animation')?.width>0");
+          assert.ok(
+            (await readFraming()).margin >= 8,
+            'the raised cartridge clears the screen edges',
+          );
           await evalJs('window.loadingScreen.inserted');
+          waitingFrame = await readFraming();
+          assert.ok(waitingFrame.margin >= 8, 'the inserted console clears the screen edges');
+          assert.ok(waitingFrame.front > 10, 'the front-case comparison contains visible geometry');
           assert.equal(
             await evalJs('tributeFetches'),
             0,
@@ -128,6 +171,21 @@ test(
         await evalJs('releaseLoading()');
         if (delayed) {
           await evalJs('window.loadingScreen.done');
+          const poweredFrame = await readFraming();
+          assert.notEqual(
+            poweredFrame.hash,
+            waitingFrame.hash,
+            'the original camera turn continues during power-on',
+          );
+          assert.ok(poweredFrame.margin >= 8, 'power-on glow also clears the screen edges');
+          assert.ok(
+            (await evalJs('motionSamples')) > 5,
+            'multiple rotation and insertion frames were inspected',
+          );
+          assert.ok(
+            (await evalJs('motionMargin')) >= 8,
+            'the complete turn and insertion stay clear of the screen edges',
+          );
           assert.ok((await readRedPixels()) > 10, 'the ready console lights its red power LED');
           assert.equal(await evalJs('labelFlashSeen'), true, 'the label flashes during power-on');
           assert.ok(
