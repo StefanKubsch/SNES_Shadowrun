@@ -754,3 +754,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   phase wrapping and full bus index carry remain unchanged. Tests cover both object
   owners, overlapping origins/phases and a carried member store. Encoded wave content
   and caller offsets remain compatibility boundaries.
+
+- 2026-11-29, phase 3 step 60 (swarm path and wave movement): movement uses named
+  origins, targets, phases and goals, sharing the room's point cursor. Member rereads,
+  the special quarter-phase speed lookup, first-member carry, equality stepping and
+  point cursor rereads remain unchanged. Tests cover both object owners and a point
+  cursor changed during a content read. Wave/point content and member offsets remain
+  compatibility boundaries.

@@ -8,10 +8,10 @@ import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
   romLiterals: 1155,
-  wramImports: 107,
+  wramImports: 106,
   hardwareImports: 26,
-  directPageNames: 549,
-  addressComments: 1856,
+  directPageNames: 543,
+  addressComments: 1850,
 });
 
 test('src/ gains no new references to the original system', () => {
