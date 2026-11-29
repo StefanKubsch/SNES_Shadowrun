@@ -1,0 +1,750 @@
+# Readable, system-agnostic game
+
+User decisions of 2026-11-27. This plan follows the state model rebuild
+([STATE-MODEL-REBUILD.md](STATE-MODEL-REBUILD.md)) and the removal of the register-level
+code ([REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md)).
+
+## Goal
+
+The product code (`src/`) knows nothing about the SNES: no WRAM or ROM addresses, no
+banks, direct page words or data bank, no hardware registers and no SNES concepts such
+as DMA, HDMA channels, OBJSEL or VRAM word addresses. All game data and content are
+readable records, tables and arrays, addressed by name or index. The code is plain game
+logic that a person can follow and that ports to simpler systems (for example Amiga or
+C).
+
+Knowledge of the original layout stays in `tools/` only: the extractors that turn the
+ROM into assets, and the projection that maps the game state back to the original
+layout for the golden traces.
+
+## Starting point (measured 2026-11-27)
+
+- 453 modules, 55,220 lines in `src/`.
+- 1,253 ROM address literals in code (comments excluded) in 127 files; the largest are
+  the lookup tables, the native target tables (146 entries each), line of sight and the
+  game NMI.
+- 158 files import the 707 WRAM address constants of `src/data/wram.mjs`; 389
+  direct page constants (`DP_…`).
+- 27 files use hardware registers.
+- The content is decoded in `assets/` (60 files: rooms, objects, kinds, texts,
+  palettes, pictures, portraits, sound, …), but `src/data/cartridge.mjs` writes it back
+  into a ROM address image, and the code reads it through addresses.
+- The 937 scripts run as bytecode on an interpreter; natives are found by their ROM
+  entry address.
+
+## Decisions (2026-11-27)
+
+1. **Reference: golden traces only.** The golden traces (tools/golden/) stay binding
+   through a projection in `tools/` that maps the new state to the original layout. The
+   frozen lift and caller vectors (tools/lift-vectors/) and the register forms that serve
+   them are given up; paths the traces do not reach are no longer compared.
+2. **Save files stay `.srm`-compatible**, through one serializer between named fields
+   and the file's bytes. No other code knows the save format.
+3. **The scripts are decompiled now** into readable code; the bytecode interpreter,
+   task frames and native tables by address go.
+4. **Pilot: the dialog** with portraits and windows, as the pattern for every later
+   subsystem.
+5. **No references to WRAM, ROM or hardware** in `src/` (user, 2026-11-27).
+6. **Platform boundary** (user, 2026-11-27): game logic and data in `src/` are
+   agnostic; the platform layer (renderer, audio player, input) implements the drawing,
+   sound output and input for its system. The browser renderer keeps reproducing the
+   original picture from tiles and palettes, so the golden pictures stay pixel-identical;
+   another system (Amiga) would bring its own platform layer. The SNES presentation
+   layer lives in `src/platform/`: the game calls it in neutral terms (show these
+   portraits, open the portrait window this far), and it turns them into the original's
+   video memory, HDMA tables and register writes. tools/agnostic-counts.mjs counts it
+   apart and the ratchet does not limit it.
+7. **Audio is sample-identical** (user, 2026-11-27): music and effects become note
+   sequences, instruments and samples played by a neutral mixer that reproduces the
+   original filters, envelopes, pitch interpolation and echo; the golden audio check
+   compares the mixed samples.
+
+## Golden traces during the rebuild
+
+- Binding: the picture (rendered pixels), the game state through the projection, and
+  the save data.
+- The video memory hash becomes diagnostic once the presentation no longer has video
+  memory (phase 5); the audio hash stays binding until the audio phase decides its
+  replacement (see open decisions).
+- Pokes of the test plans (WRAM writes) go through the projection's named fields.
+- A deliberate difference is recorded in [BUGFIXES.md](BUGFIXES.md) and the trace is
+  recorded again in the same block, with the reason in the commit.
+
+A ratchet test counts the remaining address literals, WRAM constant imports, `DP_`
+names and hardware register imports in `src/`; the counts may only fall.
+
+## Phases
+
+0. **Clear the old references.** Delete the frozen vector tests, tools/lift-vectors/,
+   the register forms and the harnesses only they use. Add the ratchet test.
+1. **Pilot: dialog.** The dialog records, portraits and topics as readable data; the
+   dialog state (current record, portraits, windows, topic list) as a state object; the
+   portrait window and its opening animation as a neutral presentation element (a
+   rectangle that opens and closes) instead of HDMA tables and window registers. The
+   module `src/system/native-dialog-portrait.mjs` disappears.
+2. **Scripts.** A decompiler in `tools/` turns the 937 scripts into readable code with
+   named variables and calls of named game functions; the interpreter, opcodes, task
+   frames and native tables go. The scheduler runs the decompiled scripts as
+   coroutines.
+3. **Game state.** The remaining WRAM state moves into named state modules (objects,
+   party and runners, rooms and camera, windows and text, combat, matrix, front end,
+   timers and flags). The save serializer maps the saved fields to the `.srm` format.
+4. **Data.** The code reads the decoded records directly (rooms, objects, kinds,
+   actions, pictures, palettes, texts, tables); the cartridge address image goes.
+5. **Presentation.** The frame description uses neutral terms: tile layers, sprites,
+   palettes, screen rectangles (windows), fades and colour effects. SNES modes, VRAM
+   addresses and register writes go.
+6. **Input.** Pad bits become named buttons.
+7. **Audio.** See the open decision.
+
+Each phase is split into subsystem blocks with `npm run test:block` and the golden
+traces; release and push as in [WORKFLOW.md](WORKFLOW.md).
+
+## Open decisions
+
+- None.
+
+## Progress
+
+- 2026-11-27: plan and decisions recorded.
+- 2026-11-27, phase 0: the 92 frozen vector tests (14,400 lines) and tools/lift-vectors/
+  (1.2 MB) are gone, with 40 register-form modules that only they used; the harness keeps
+  the side and outcome helpers. The fast suite has 957 tests, among them the ten golden
+  traces. tools/agnostic-counts.mjs measures the remaining references, and
+  tools/agnostic-ratchet.test.mjs keeps them from growing: 1,253 ROM address literals,
+  158 WRAM layout imports, 27 hardware register imports, 2,416 direct page names and
+  2,946 addresses in comments.
+- 2026-11-27, phase 1 step 1 (dialog flow): the dialog reads its records from a content
+  layer (`src/content/dialogs.mjs`, `src/content/texts.mjs`: portrait, music, mirror,
+  entries with key, topics, script and text, the menu and topic names) and keeps its
+  state in `src/state/dialog.mjs` (end word, record flags, windows, partner, topics).
+  `talk` takes the partner and dialog number as arguments; windows, text and menus go
+  through named entries (`openWindowAt`, `releaseWindowAt`, `setWindowTextArea`,
+  `printTextIn`, `chooseFromList`). The portrait and screen work sits in
+  `src/game/dialog-screen.mjs` for the next steps. The scratch mask gained the direct
+  page long pointer 41 to 43 (a local of several routines; traces re-recorded with the
+  old code first). Ratchet: 1,248 ROM literals, 157 WRAM imports, 2,326 direct page
+  names, 2,888 address comments.
+- 2026-11-27, phase 1 step 2 (portraits and portrait window): the presentation layer
+  `src/platform/` begins with the portrait tiles (unpack, row shift, VRAM uploads, the
+  dialog's `showDialogPortraits`), the portrait window (`beginPortraitWindow`,
+  `setPortraitWindowOpening`, `endPortraitWindow`) and the dialog's screen effects
+  (`clearColourEffect`, `hidePortraits`, `restoreFont`).
+  `src/system/native-dialog-portrait.mjs` is gone. The game side keeps only the window's
+  opening (2 to 32 in steps of 3, closing from 31) and the order of the dialog's screen
+  steps. Ratchet: 1,212 ROM literals, 153 WRAM imports, 26 hardware imports, 2,319 direct
+  page names, 2,850 address comments.
+- 2026-11-27, member portrait: the status and spell menus' portrait goes through
+  `showMemberPortrait` and the member window of the presentation layer.
+- 2026-11-27, phase 2 step 1 (scripts decompiled and running):
+  `tools/decompile-scripts.mjs` turns the 937 scripts into generator functions in
+  `src/scripts/` (32 files of 32 scripts, about 31,000 lines; `index.mjs` by number,
+  `natives.mjs` the native calls by name, `runtime.mjs` the word arithmetic and the
+  original's comparison quirks). The operand stack becomes expressions, locals become
+  variables (seven scripts that read a local at two widths keep a byte array), local
+  subroutines nested functions, and jumps structured code along the dominator tree
+  (N. Ramsey, "Beyond Relooper"). All scripts have reducible control flow and no stack
+  value across a jump. The scheduler runs the generators (`stepTask` in
+  `src/script/tasks.mjs`); the bytecode interpreter moved to
+  `tools/script-interpreter.mjs` as the reference. `tools/decompile-scripts.test.mjs`
+  runs every script 16 times on both, with arguments, native results and first state
+  reads steered by the script's own constants, and compares calls, state writes and
+  results (about 85 to 90 percent of the bytecode is reached; long AI loops stay partly
+  unvisited); it also checks that `src/scripts/` matches the decompiler. All ten golden
+  traces and the slow replays pass unchanged. Dropped frontiers: the interpreter's
+  endless-loop guard and the operand stack and local call depth checks (no script
+  reaches them). Task identity is the script number (`tasks.script`), not the bytecode
+  address. Next: names for locals, arguments and state from what the scripts do; script
+  calls by name; `src/script/codec.mjs` and the opcode table leave `src/` with the data
+  readers that still decode bytecode.
+- 2026-11-27, phase 2 step 2 (decompiler output tidied): expressions carry the variables
+  they read and the calls the variables they may change, so a pending value becomes a
+  temporary only when the next statement or a call before it could change it (`const t =
+local1` and argument copies are gone; a word stored and tested reads back from the
+  local, `x = word(x - 1); if (x === 0)`). Jumps that fall through to where they lead go
+  (a break at the end of its block, a continue at the end of its loop, a plain return at
+  the end of a subroutine), empty branches go and an empty then turns its condition;
+  `truth(a) & truth(b)` becomes `a && b` when b has no call. The natives table lists the
+  183 natives some script calls, all by name (the factory-made ones from the names in
+  `src/script/native-targets.mjs`). Every state access in the scripts has a name: the
+  spell effects 1D6F to 1D72, the circling leader flag and nine bytes of Jake's runner
+  record joined `src/data/wram.mjs`. `src/scripts/` shrank from 31,700 to 26,400 lines.
+  Next: names for the 87 scripts other scripts call and for arguments and locals.
+- 2026-11-27, phase 2 step 3 (names in the scripts): 44 of the scripts that other
+  scripts start have names (tools/script-names.mjs: leaveBody, waitUntilDefeated,
+  walkToWaypoint, goToRoom, giveWeapon, lockedDoor, usePhone and more); scripts start
+  them through the generated table `run` in `src/scripts/started.mjs`
+  (`yield* run.leaveBody(object)`), the others keep their number (`run.script045`).
+  Constant text numbers, topics and object kinds carry their text as a comment
+  (`notice(..., 0x9b /* "This door is locked." */, ...)`, `addTopic(7 /* "Cortex Bomb" */)`,
+  `createObject(0x78 /* "Jester Spirit" */, ...)`). Locals passed first to a game
+  function on objects are named `object` (the one from the first argument), `created`
+  (from createObject) or `object2`; counters that count down are `count`. The remaining
+  unnamed scripts are mostly fight behaviours with parameters.
+- 2026-11-27, phase 2 step 4 (events and parameters): a wait names the task events it
+  ends on (`EVENT` in `src/scripts/runtime.mjs`: TIMER, TALK, ARRIVED, ANIMATION_END,
+  the glove actions PICK_UP to MOVE_TO and DEFEATED, from the action menu, the motion
+  and animation ends and the defeat, when the count of its record falls to 0), in its
+  mask and in tests of its result (`wait(EVENT.DEFEATED | EVENT.TIMER, 0xc) &
+EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETERS in the decompiler; `natives.mjs` shows them as
+  signatures, `notice(left, top, columns, rows, attributes, text, frames)`), and a local
+  handed to one takes its name. 61 of the 158 started scripts are named, among them the
+  doors (openDoorOnRequest, closeDoorOnRequest, closedDoor, openDoor). About 3,400
+  plain locals remain.
+- 2026-11-27, phase 2 step 5 (bytecode out of src/): the script codec and the opcode
+  table moved to `tools/script-codec.mjs` and `tools/script-opcodes.mjs`; nothing in
+  `src/` decodes bytecode any more. The scans for fillers and unreferenced scripts
+  (`tools/filler-scan.mjs`, `tools/orphan-script-scan.mjs`) went with them; the game
+  places those bytes from the assets with bounds checks only, and
+  `tools/orphan-scripts.test.mjs` checks that the asset holds complete scripts. Ratchet:
+  1,194 ROM literals, 2,807 address comments.
+- 2026-11-27, phase 2 step 6 (actors, defeat, more names): the task event 800 is
+  DEFEATED, not a hit: object-hit sends it only when the count of the target's record
+  falls to 0. Constant actor numbers (byte offsets of the seven-byte actor rows) carry
+  the name of their kind as a comment (`isActorStateProperty(0x8b2 /* "Me" */, 0x15bd /*
+"Detonator" */)`). A call result stored and kept is assigned directly
+  (`local = yield* game.wait(...)`), and a local that only holds wait results is named
+  `events`, its tests by event. 91 of the 158 started scripts are named; new are the
+  ending (script variable 2C counts its 13 scenes, playEndingScene and endingScene1 to
+  13), NPCs that talk or strike back, item scripts (combineTimeBomb, playPickUpSound)
+  and fight rounds (shootRound, standAndShoot, chaseAndFight). Script variables other than
+  2C are per-room scratch words (2A counts the active spawned fighters in their rooms and
+  holds other values elsewhere). The 67 unnamed ones are longer fight behaviours.
+- 2026-11-27, phase 2 step 7 (fight behaviours named): 138 of the 158 started scripts
+  have names. A feature pass (karma, waypoints, chasing, shooting, created kinds, texts,
+  callers) sorted the long ones into patrols (patrolAndShoot, guardRoute,
+  approachUntilInRange), spawned fighters (spawnedGunman, spawnedBrawler), creatures
+  (waveSwarm, orbiterAttacks, waterCreature), runners (offerToHire, hiredRunner,
+  isRunnerActor) and places (rideToNextStop, passingVehicle, dataTerminal, buyFromCase,
+  phoneCall). Variants of one behaviour with other constants carry a letter (B to F).
+  The 20 unnamed ones are short helpers whose action and direction numbers have no
+  established meaning yet.
+- 2026-11-28, phase 3 step 1 (script state): all 41 direct state operands of the
+  decompiled scripts use named, typed fields (`state.room.number`,
+  `state.jake.spells.heal`, `state.combat.aimingWeapon`). `src/state/scripts.mjs`
+  shares the existing owners' independent arrays with game functions, masks byte and
+  word writes, and preserves the high byte on byte writes to word fields. The view is
+  cached per game, with no field-name lookup or allocation per access. The decompiler's
+  address-to-field projection lives in `tools/script-state-fields.mjs`; an unrecognized
+  operand or width stops generation. Raw diagnostic fixtures temporarily use a schema
+  bridge; the state owners' original schemas and other consumers remain for phase 3.
+  Original-source check of the handoff's Leadership/Skillsoft question: both uses are
+  real. In the European ROM, 80:E90D and 80:E971 read 7E:3C05 for the notes window's
+  Skillsoft row; the six skill labels at 80:E8BC name record byte 10 Leadership.
+  Jake's record begins at 7E:3BFB, so these uses alias. The new field is
+  `jake.leadership`; the existing Skillsoft note keeps sharing it. No behaviour or
+  recorded trace is changed, and no separate cyberware flag is invented.
+- 2026-11-28, phase 3 step 2 (save serializer): `src/storage/srm.mjs` is the single
+  codec for saved game fields, slot offsets, both checksums and global settings.
+  Saving, title loading and the browser's slot descriptions use it. It serializes
+  every byte from the scene and combat owners by field name, including odd word
+  positions, interleaved equipment, actor records, script scratch words and topics.
+  `src/state/saved-game.mjs` bridges the current owners; live games use independent
+  arrays, raw fixtures keep a temporary schema bridge. No save operation needs the
+  cartridge's slot-offset table or copies a work-memory range. The two original
+  slots, optional slots 3/4, padding, global options and completed-save notifications
+  keep their behaviour. Invalid slot numbers and short images fail before mutation.
+  The global settings view is cached and preserves existing complete-word consumers
+  during migration. Legacy, unused address declarations remain in data/wram.mjs until
+  its phase 3 cleanup. Ratchet: 1,192 ROM literals, 150 WRAM imports, 26 hardware
+  imports, 2,313 direct page names and 2,776 address comments.
+- 2026-11-28, phase 3 step 3 (party records): membership, scene creation, targeting,
+  status displays, runner recovery and matrix entry use cached named member records
+  (kind, number, position and object slot). No game consumer imports the group layout
+  constants. Scripts and saves share the existing independent arrays. Removal keeps
+  the extra copy after the last member, including adjacent saved fields. The party
+  bridge provides ordinary member indices; unmigrated callers temporarily retain a
+  doubled lastIndex, which the later consumer cleanup must remove. The original state
+  schemas and raw fixture bridge remain a phase 3 boundary. Ratchet: 1,192 ROM literals,
+  149 WRAM imports, 26 hardware imports, 2,313 direct page names, 2,767 address comments.
+- 2026-11-28, phase 3 step 4 (runner equipment): equipping, unequipping, shots,
+  aiming, scene creation and the equipment display use cached runner records with
+  named armour and weapon fields. New-game initialization takes named default records
+  through the content boundary. Magic points share the same record and saved owner.
+  The extra unequip scan row still aliases the first magic bytes, and both the original
+  weapon-default bug and its optional correction retain their behaviour. The content
+  reader and the selected member's legacy index remain temporary migration bridges.
+- 2026-11-28, phase 3 step 5 (runner attributes and resources): Jake's attributes,
+  six skills, six spell levels and three portrait/cyberware flags have a shared named
+  view. New Game, cheats, armour bonuses, portraits, health bars, karma health increases
+  and notes use it. Leadership still shares the Skillsoft byte. The unidentified fourth
+  attribute stays untouched by New Game. Runner records provide the other runners'
+  immutable named stats through the content boundary. Recovery and shot bonuses use
+  them; every magic-point consumer now uses named runner resources. Word arithmetic,
+  byte truncation and optional cheats retain their behaviour. Status/skill/spell menus
+  and karma choices still use indirect record pointers; their migration belongs with
+  the window/menu and content work. Native return metadata and raw-fixture aliases
+  remain temporary boundaries, alongside the legacy state schemas.
+- 2026-11-28, phase 3 step 6 (party formation): the leader's trail and followers use
+  named step records, ordinary step indices and a moving flag. The frame loop records
+  movement; room entry clears only the first X/Y and all heights, as before. Follower
+  spacing comes from named content. Ring wrap, hits that suspend recording, the empty
+  height marker, directions and walking/standing selection retain their behaviour.
+  The temporary state bridge keeps unaligned and overrun aliases. It also distinguishes
+  a missing party slot's low-mirror alias from the member number's long alias.
+  Ratchet: 1,192 ROM literals, 147 WRAM imports, 26 hardware imports, 2,307 direct page
+  names and 2,736 address comments. The original state schemas, doubled indices of
+  other consumers and indirect menu records remain migration work.
+- 2026-11-28, phase 3 step 7 (member status displays): a shared named menu state
+  owns selection, portrait, datajack, health and window handles over the existing
+  independent storage. Status attributes and party maxima read runner records; labels
+  and rows come from named content. Equipment uses the same selected member, retaining
+  odd-index aliases. Status no longer reads or walks a member-record pointer. A temporary
+  producer supplies the old skill/spell consumers until their next blocks. The content
+  boundary retains the missing runner row for raw diagnostic fixtures. Ratchet: 1,192
+  ROM literals, 147 WRAM imports, 26 hardware imports, 2,276 direct page names and
+  2,694 address comments.
+- 2026-11-28, phase 3 step 8 (skills and notes): the skill display reads the selected
+  runner's named skills and content labels; it has no member-record pointer input.
+  Skills and notes open and release windows by handle, retaining the nonzero-skill
+  filter, Select-to-close behaviour, datajack handling and Leadership/Skillsoft alias.
+  Translated skill widths use the same named labels. The state bridge supplies the
+  original compatibility cursor for the still unmigrated spell menu and golden metadata.
+  Ratchet: 1,191 ROM literals, 146 WRAM imports, 26 hardware imports, 2,254 direct page
+  names and 2,678 address comments.
+- 2026-11-28, phase 3 step 9 (member spells): spell menus build named choices from
+  runner spell levels and content definitions (name, level text and both scripts).
+  The game code neither walks a member-record pointer nor reads the selected-level
+  reference. A state bridge serializes the legacy choice columns and saved selection;
+  casting rereads the current named level. Raw caller fixtures retain their explicit
+  record argument; unusual levels and the original address carry retain content aliases.
+  Jake selection, other runners' nested scripts, status-only mode, notices, portrait
+  redraw and translated windows retain their behaviour. Ratchet: 1,189 ROM literals,
+  145 WRAM imports, 26 hardware imports, 2,219 direct page names, 2,651 address comments.
+- 2026-11-28, phase 3 step 10 (karma upgrades): named upgrade records connect labels,
+  limits and Jake's attribute/skill/spell fields. The purchase checks its complete cost
+  before mutation; the UI still excludes zero and capped values. Body health increases,
+  health/magic refill, failed-purchase notices, translated window fitting and numbered
+  choices retain their behaviour. Source table locations moved to tools/karma-source-layout.mjs
+  for the extractor. The shared choice API accepts named numeric values and a selected
+  row. Counts and the selected row are ordinary game values; only an actual change
+  in the available row count resets the selection. Source check: DP_CURSOR_ROW is 04,
+  DP_KARMA_PREVIOUS_ROW_BYTES is 1D; they are independent. Live status, skills, spells and karma no longer
+  read member-record or upgrade pointers; compatibility serialization, raw fixtures,
+  shared renderer workspace and the original state schemas remain migration boundaries.
+  Ratchet: 1,165 ROM literals, 144 WRAM imports, 26 hardware imports, 2,158 direct page
+  names and 2,610 address comments.
+- 2026-11-28, phase 3 step 11 (inventory and item use): inventory reads named actor,
+  kind and saved actor-record fields. Story stage, item class and holder remain separate
+  filters, actors retain reverse order and single/zero counts remain unnumbered. Shared
+  menu rows retain their original aliases, including rereads of class/member per actor.
+  Item use creates the actor at the member's coarse position through a named creation
+  entry, completes number/depth/record fields before the nested task visit and preserves
+  notice/portrait/equipment cleanup. Creation workspace stays in its existing adapter;
+  actor record identifiers and the data readers remain temporary migration boundaries.
+  Ratchet: 1,163 ROM literals, 144 WRAM imports, 26 hardware imports, 2,146 direct page
+  names and 2,591 address comments.
+- 2026-11-28, phase 3 step 12 (shared menus): navigation and list drawing share named
+  selection, page, repeat, input and rendering state. Caller list/number arguments and
+  doubled row offsets remain in a temporary bridge. Texts and values are reread for
+  every row, with the caller's current data bank. Item menus now use the shared choice
+  and window APIs; their existing member row storage is read live without rewriting
+  terminators after window opening. This retains long-list aliases. Window records
+  provide named columns/rows for corner marks and are shared with the next window block.
+  Ratchet: 1,163 ROM literals, 142 WRAM imports, 26 hardware imports, 2,073 direct page
+  names and 2,560 address comments.
+- 2026-11-28, phase 3 step 13 (notice lifecycle): show, replacement, expiry, release
+  and game-screen reset share four named notice records and effect duration. Free-slot
+  search, equal-minimum replacement order, zero-duration wrap, translated pages and
+  cursor restoration retain their behaviour. Reset clears window handles without
+  clearing stale durations. Text-bank validation and effect arguments live in content;
+  confirmation reads named input. Caller argument fitting and serialized shown.slot
+  stay explicit compatibility boundaries. Ratchet: 1,160 ROM literals, 140 WRAM imports,
+  26 hardware imports, 2,049 direct page names and 2,542 address comments.
+- 2026-11-28, phase 3 step 14 (window management and text cursor): allocation,
+  release, notice/glove cleanup, cursor positioning and decimal digits use named window,
+  manager, glove and text-buffer fields. Clamp quirks, no-free-window result, tile wrap,
+  active-window holes, relative text area widths and byte/word truncation are retained.
+  The existing hardware arithmetic, access sites and upload/wait protocol are unchanged;
+  they remain the phase 5 presentation boundary. Legacy caller arguments, opaque handles,
+  original state schemas and raw fixtures still use explicit bridges. Ratchet: 1,160 ROM
+  literals, 138 WRAM imports, 26 hardware imports, 2,014 direct page names and 2,514
+  address comments.
+
+- 2026-11-28, phase 3 step 15 (window list rendering): border and text map drawing
+  use named window records, map cells and drawing workspace. Active-window holes,
+  the first/last range, live tile-range rereads, word-loop wrap and upload request
+  waits retain their behaviour. Shared scratch and out-of-span aliases stay in a
+  cached compatibility view; hardware map presentation remains phase 5 work.
+  Ratchet: 1,160 ROM literals, 137 WRAM imports, 26 hardware imports, 1,986 direct
+  page names and 2,508 address comments.
+
+- 2026-11-28, phase 3 step 16 (text decoding and measurement): the decoder,
+  text-buffer writes and width measurement share named state. Bit refill order,
+  source-pointer/bank overlap, paired characters, translated replacements and
+  the second-character width-table index's retained high byte are preserved.
+  Encoded tree/glyph readers, caller arguments and compatibility scratch remain
+  explicit migration boundaries. Ratchet: 1,160 ROM literals, 135 WRAM imports,
+  26 hardware imports, 1,974 direct page names and 2,495 address comments.
+
+- 2026-11-28, phase 3 step 17 (text composition and drawing): glyph composition,
+  word measurement/wrap, style changes, cursor geometry, mask buffers and upload
+  requests use named window and text state. Byte writes retain neighbouring scratch
+  bytes; empty line breaks retain the running index's unusual window alias.
+  Mask overflow, partial tiles, translated glyph fitting, arithmetic access sites
+  and upload waits are unchanged. Encoded font/mask data and hardware presentation
+  remain phase 4/5 boundaries. Ratchet: 1,160 ROM literals, 134 WRAM imports,
+  26 hardware imports, 1,964 direct page names and 2,481 address comments.
+
+- 2026-11-28, phase 3 step 18 (camera tracking and bounds): player targeting,
+  projected position, room-axis clamping and follow speeds use named camera and
+  scene state. Missing-player/no-box exits, minimum/maximum order, unsigned axis
+  arithmetic, dead zone, speed caps and step rounding retain their behaviour.
+  The source box bytes and projected scratch still have compatibility views.
+  Encoded box limits, map scrolling/upload and other camera consumers remain
+  migration boundaries. Ratchet: 1,159 ROM literals, 132 WRAM imports, 26 hardware
+  imports, 1,937 direct page names and 2,475 address comments.
+
+- 2026-11-28, phase 3 step 19 (glove motion and object search): movement, speeds,
+  marked-object offsets, projection bases, camera/input reads and name-window state
+  share a named glove view. Reverse draw order, restricted-kind filtering, snapping,
+  name lookup, translated width and window replacement retain their behaviour.
+  Draw-list bounds and shared search scratch remain compatibility bridges; encoded
+  kind/runner names and object identifiers remain phase 4 migration work. Ratchet:
+  1,159 ROM literals, 132 WRAM imports, 26 hardware imports, 1,905 direct page names
+  and 2,462 address comments.
+
+- 2026-11-28, phase 3 step 20 (glove selection and action dispatch): object/number,
+  spell and floor choices, script-choice markers, reach notices and task actions
+  use shared named glove, camera, window, notice and player state. Borrow chains,
+  separate action/choice reach thresholds, late target/task rereads, spell filters
+  and result/input ordering are retained. Caller result and projection scratch
+  remain compatibility bridges; action-menu rows are the next shared consumer.
+  Ratchet: 1,159 ROM literals, 130 WRAM imports, 26 hardware imports, 1,866 direct
+  page names and 2,429 address comments.
+
+- 2026-11-28, phase 3 step 21 (camera scrolling and map edges): movement clamps,
+  tile-crossing detection and edge-buffer copies use named camera, map and scrolling
+  state. Direction-dependent offsets, ring wrap, layer overflow aliases, request
+  counters and stopped speeds remain unchanged. The existing edge uploads and
+  scroll-register writes move unchanged to src/platform/map-edges.mjs; the game
+  keeps its public upload entry. Byte offsets and target-address arithmetic remain
+  phase 5 presentation work. Ratchet: 1,159 ROM literals, 129 WRAM imports,
+  26 hardware imports, 1,844 direct page names and 2,426 address comments.
+
+- 2026-11-28, phase 3 step 22 (action-menu rows and choice): action names, flags,
+  hotkeys, override, accepted mask and saved window have a shared named view. The
+  menu uses named window/navigation arguments and reads its existing rows live.
+  Exit/cancel, cast versus open/close, no-action return and override clearing keep
+  their order. Flag row seven still aliases the override, and name overflow still
+  aliases hotkeys; tests cover both raw and detached owners and row-index wrap.
+  Encoded action texts, original schemas and caller argument projection remain
+  migration boundaries. Ratchet: 1,157 ROM literals, 128 WRAM imports, 26 hardware
+  imports, 1,813 direct page names and 2,416 address comments.
+
+- 2026-11-28, phase 3 step 23 (fight lifecycle and targets): list mutation and
+  queries, first-removal party spacing, karma rewards, music transitions and visible
+  target selection share named fight state. Live end rereads, extra gap-closing copy,
+  overflow into adjacent state, low-bank index carry, target filters and random draw
+  order remain unchanged. Tests cover raw/detached carry aliases. List offsets,
+  object identifiers, sound/window arguments and original schemas remain bridges.
+  Ratchet: 1,157 ROM literals, 127 WRAM imports, 26 hardware imports, 1,788 direct
+  page names and 2,402 address comments.
+
+- 2026-11-28, phase 3 step 24 (player control and aim): walking/idle transitions,
+  facing the glove, menus, weapon/spell aim and aim results read named player,
+  glove, input, camera and facing state. Input precedence, two-button special cases,
+  projection borrow chains and action order retain their behaviour. Aim release
+  preserves the original live action-entry argument and its optional correction.
+  Direction content, caller arguments and original schemas remain bridges. Ratchet:
+  1,157 ROM literals, 127 WRAM imports, 26 hardware imports, 1,766 direct page names
+  and 2,389 address comments.
+
+- 2026-11-28, phase 3 step 25 (hits and player stun): damage, harmless-hit warnings
+  and karma penalties, hit/impact creation, player sound and shake countdown share
+  named state. Actor count-byte writes and the negative-task count-word store retain
+  their distinct widths, including the holder-byte and long-bank aliases. Raw and
+  detached tests cover these cases. Notice waits, late karma rereads, protected
+  health, event order, random high bytes and creation carries remain unchanged.
+  Creation/sound arguments, record identifiers and encoded impact tables remain
+  bridges. Ratchet: 1,157 ROM literals, 126 WRAM imports, 26 hardware imports,
+  1,737 direct page names and 2,369 address comments.
+
+- 2026-11-28, phase 3 step 26 (learned-spell selection): the learned list, name
+  buffer, header, saved window and plain menu arguments use named state. List reads
+  retain full-storage carry while name writes retain low-bank carry. The two spell
+  text readers preserve wrapped menu lookup versus unwrapped translated width
+  lookup. Tests cover both owners, carry aliases, untouched value pointer and
+  content lookup width. Exit/cancel, the 32,768-entry guard and release of the
+  caller's existing saved window with no spells remain unchanged. Caller/schema
+  and encoded-content bridges remain. Ratchet: 1,155 ROM literals, 125 WRAM imports,
+  26 hardware imports, 1,714 direct page names and 2,362 address comments.
+
+- 2026-11-28, phase 3 step 27 (shooting): weapon bonuses, shot parameters, facing,
+  miss creation and sound share named shooting/hit/glove state. Borrow chains,
+  random order, low-box penalties, late damage/result reads and record-bank overlap
+  retain their behaviour. Caller arguments, creation adapters and encoded weapon/
+  miss data remain migration bridges. Ratchet: 1,155 ROM literals, 125 WRAM imports,
+  26 hardware imports, 1,644 direct page names and 2,345 address comments.
+
+- 2026-11-28, phase 3 step 28 (explosions and animation selection): blast centre/
+  damage, turn arguments and action-selection workspace use named state. Reverse
+  target order, per-target damage rereads, the strict range boundary, action carry,
+  direction phase and caller/pointer aliases remain unchanged. Animation streams,
+  picture uploads and encoded action records remain later data/presentation work.
+  Ratchet: 1,155 ROM literals, 124 WRAM imports, 26 hardware imports, 1,615 direct
+  page names and 2,338 address comments.
+
+- 2026-11-28, phase 3 step 29 (room and scene transitions): room entry, scene
+  dispatch, script requests and story stages share named state. Music restoration,
+  request rereads after waits, matrix health return, camera start/jump/clamping,
+  fade order, fight resets and story-mask rotation retain their behaviour. Tests
+  cover independent owners, camera/start and pointer-bank aliases and byte-only
+  bank writes. Encoded room headers/lists and screen upload protocols remain
+  content/presentation bridges. Ratchet: 1,155 ROM literals, 121 WRAM imports,
+  26 hardware imports, 1,573 direct page names and 2,294 address comments.
+
+- 2026-11-28, phase 3 step 30 (object creation and room placement): creation,
+  item use, hit effects and room/group placement share named creation fields. Party
+  placement uses ordinary member indices. Full-slot exits, reverse creation order,
+  late slot rereads after task append/turn, coordinate flags, hidden/held actor
+  filtering, stale record/count workspace and draw-list carry are retained. Tests
+  cover raw and independent owners, empty/hidden/held rooms and argument overwrite
+  during task append. Encoded actor/kind records, dynamic scene additions, caller
+  adapters and original state schemas remain migration bridges. Ratchet: 1,155 ROM
+  literals, 121 WRAM imports, 26 hardware imports, 1,506 direct page names and
+  2,285 address comments.
+
+- 2026-11-28, phase 3 step 31 (dynamic party objects): scene additions use named
+  creation/turn arguments and ordinary member indices. The row factor still shares
+  Jake's Leadership byte. Saved slot versus live turn result, late party rereads,
+  caller-bank player/runner access and index carry retain their behaviour. Encoded
+  actors/runners and native caller arguments remain migration bridges.
+
+- 2026-11-28, phase 3 step 32 (main loop, timer and zones): frame exit/reload,
+  the Cortex timer and zone checks use named state and shared notice/window/sound
+  arguments. Timer stop/query semantics, warning cadence, notice waits, inclusive
+  zone limits, captured player positions and live list/count rereads are retained.
+  Encoded zone lists, caller arguments and presentation remain migration bridges.
+
+- 2026-11-28, phase 3 step 33 (static collision grid): scene-definition and room
+  boxes, linked nodes, cell heads and construction workspace use named state.
+  Box/node order, coordinate masks, object flips, signed starts, list cursors,
+  byte-only definition bank writes and overflow aliases remain unchanged. Tests
+  cover shared cells, script-list positioning, unaligned owner rounding and the
+  box/node boundary. Encoded definitions and byte-offset caller bridges remain.
+
+- 2026-11-28, phase 3 step 34 (palette lifecycle and colour effects): scene and
+  object palette allocation/reset, cycle creation/advancement and colour effects
+  use shared named state. Zero-step/first-request ordering, reverse wrapping,
+  pointer carry, stale reset fields, low-mirror guards and partial writes before
+  an upload guard failure are retained. Cycle counts use ordinary indices.
+  Tests cover independent owners, guard ordering, cycle carry and effect priority.
+  Encoded colour tables, upload offsets and hardware presentation remain bridges.
+
+- Static grid follow-up: owner stores keep their two byte calls through the
+  actual memory bus. A malformed box offset can carry beyond bank 7F into device
+  space; the state-only fallback must not drop those calls. A synthetic address/
+  width test covers the carry without assigning new hardware effects.
+
+- 2026-11-28, phase 3 step 35 (scene shapes and record cursor): diagonal, border
+  and rectangle construction use named grid/workspace fields. The scene entry and
+  object-list continuation share the named count, record cursor and scratch.
+  Clipping, repeated writes, count wrap, observer order, cross-bank content reads
+  and low-word cursor wrap retain their behaviour. Encoded records and the remaining
+  layer/tile-stack fields stay explicit migration boundaries.
+
+- 2026-11-28, phase 3 step 36 (tile-stack lifecycle): interning, both resets,
+  reference release, layer composition and upload consumers share named triples,
+  counts, hash links and free entries. Common-flip reuse, empty tails, allocation
+  order and unwrapped negative/unaligned aliases retain their behaviour. Tests pin
+  the previous-link store for a negative next entry and free-pointer wrap.
+  Layer storage and encoded tile content remain migration boundaries.
+
+- 2026-11-28, phase 3 step 37 (scene layers and walls): grid blocks, object parts,
+  depth-sorted layer cells, wall records and wall tiles use named fields/buffers.
+  The scene-load module no longer imports the work-memory layout or names direct
+  page operands. Shared drawing aliases, captured layer bases, mixed byte/word
+  cursor-bank writes, depth overflow, clear ranges and observer order are retained.
+  Tests cover pointer overlap and layer/stack/wall boundary aliases. Encoded source
+  cursors and layer selection tokens remain content/presentation bridges.
+
+- 2026-11-28, phase 3 step 38 (scene tile cache and composition): cache keys,
+  links, working cursors, tile quarters and composed bytes use named state.
+  Move-to-front/eviction order, adjacent cache terminator, byte/word overlays,
+  flip paths, live post-unpack rereads and upload ordering remain unchanged.
+  Tests pin the cyclic-list guard, shared terminator, unwrapped data reads and
+  wrapped unpack output. Encoded tile streams and video upload remain the later
+  content/presentation boundary; the hardware renderer is unchanged.
+
+- 2026-11-28, phase 3 step 39 (action collision and sight queries): action/shape
+  pointers, corner cells, height and object arguments use named state. Collision
+  reads retain actual long-memory fallbacks, including owner carries into device
+  space; sight lists share room state. Corner order, live rereads, filters, source
+  arithmetic and its hardware access sites remain unchanged. Tests cover pointer
+  aliases, unaligned fields, owner bus carry and empty sight lists. Encoded shape/
+  sight data and arithmetic presentation remain migration boundaries.
+
+- 2026-11-28, phase 3 step 40 (moving collision grid and object pass): moving
+  boxes, node links, cell heads, draw-list reads and pass workspace use named state.
+  Reverse insertion, corner deduplication, separate movement/animation passes and
+  halted-object filtering remain unchanged. This caller wraps each byte through
+  the state buffer, including owner stores; query/static long bus accesses stay
+  distinct. Tests pin wrapped owners/nodes and the frame-bank/column alias.
+  Movement algorithms and animation/upload consumers remain later blocks.
+
+- 2026-11-28, phase 3 step 41 (object animation and picture queue): animation
+  pointers, clocks, tile-slot free state and upload jobs use named fields. Frame
+  completion/events, held pictures, free-list mutation and queue ordering retain
+  their behaviour. Guards run per access in the original order; creating a job
+  record adds no preflight. Tests pin animation completion, pointer/count overlap
+  and retained source/bank writes before an address guard fails. Encoded pictures,
+  source tables and hardware upload addresses remain migration boundaries.
+
+- 2026-11-28, phase 3 step 42 (draw sorting and sprite pass): depth sorting and
+  sprite-list lifecycle use named lists, keys, size fields, player and job state.
+  Bias rules, stale key fields, reserved glove sprite, hidden-entry order, hide-jump
+  metadata/guard and job wrap retain their behaviour. Tests cover sorting and
+  reserved entries under raw/independent owners and partial hide-guard metadata.
+  Per-object picture/occlusion state and presentation remain migration boundaries.
+
+- 2026-11-29, phase 3 step 43 (target movement and integration): target distances,
+  signed differences, turn arguments and movement flags use named state. Blocked-axis
+  delays, direction-change pauses, post-turn velocity selection, missing-target reads,
+  floor stopping and wrapped draw depth are retained. Encoded step tables and turn
+  caller aliases remain bridges. Tests cover both raw and independent object owners.
+  Ratchet: 1,155 ROM literals, 111 WRAM imports, 26 hardware imports, 875 direct page
+  names and 2,191 address comments.
+
+- 2026-11-29, phase 3 step 44 (movement collision queries): edge and height tests
+  read named boxes, nodes, cell heads, owners and player state. Static-before-moving
+  order, corner deduplication, live filters, unaligned reads and the owner bound guard
+  remain unchanged. These reads keep their unwrapped state-buffer semantics, distinct
+  from action queries through the bus and wrapped moving-grid stores. Tests cover
+  both owners, static objects, self/player exclusion and the last valid owner word.
+  Ratchet: 1,155 ROM literals, 111 WRAM imports, 26 hardware imports, 875 direct page
+  names and 2,173 address comments.
+
+- 2026-11-29, phase 3 step 45 (per-object sprites and occlusion): picture projection,
+  wall-map traversal, occlusion masks/tiles, entered-object flags and sprite output
+  access named state. Picture-bank/screen-position overlap, depth/priority byte aliases,
+  per-access guards, live wall reads, grid step order and tile-chain advancement are
+  retained. Tests cover explicit priority and wall-map paths under raw/independent
+  owners, sprite bytes, pointer overlap and the final valid occlusion access. Encoded
+  pictures, lookup masks and hardware sprite output remain migration boundaries.
+  Ratchet: 1,155 ROM literals, 111 WRAM imports, 26 hardware imports, 709 direct page
+  names and 2,153 address comments.
+
+- 2026-11-29, phase 3 step 46 (matrix messages and gauges): the message ring, text
+  cursor, typing delays, colour cycles and shown/target gauge values use named state.
+  Ring bank words and odd offsets, pointer-only wrap, command/delay ordering, edited
+  text lifecycle, stale reset fields and gauge stepping retain their behaviour.
+  Tests cover independent owners, bank high bytes, a pause across pointer wrap and
+  malformed queue offsets without introducing a new guard. Encoded message/font data,
+  tile rows and upload presentation remain migration boundaries.
+  Ratchet: 1,155 ROM literals, 111 WRAM imports, 26 hardware imports, 709 direct page
+  names and 2,138 address comments.
+
+- 2026-11-29, phase 3 step 47 (matrix world and persona): map/node queries, object
+  creation and animation, movement, IC attacks and node actions share named world,
+  persona and object records. Gate lookup order, no-side displacement, late node
+  reads after table calls, stale reset fields, animation-stop ordering and missing
+  start fallback are retained. Tests cover raw and independent owners. Object/node
+  byte offsets, encoded map/animation/text content and sprite/upload presentation
+  remain compatibility boundaries. Ratchet: 1,155 ROM literals, 111 WRAM imports,
+  26 hardware imports, 709 direct page names and 2,105 address comments.
+
+- 2026-11-29, phase 3 step 48 (matrix scene and frame lifecycle): entry, decker
+  transfer, persona setup, scrolling, jack-out and frame callbacks use named state.
+  System-map carry, extra-node word/system-byte overlap, byte-only result copies,
+  wait order and late cursor reads after video work remain unchanged. Tests cover
+  raw/independent owners and mutation of the cursor during the previous cursor's
+  removal. Scene lists, packed content, screen splits, colour and upload protocols
+  remain content/presentation boundaries. Ratchet: 1,155 ROM literals, 111 WRAM
+  imports, 26 hardware imports, 709 direct page names and 2,094 address comments.
+
+- 2026-11-29, phase 3 step 49 (prologue and title): line decoding, scrolling, pan
+  acceleration, upload progress, window narrowing and scene playback use named title
+  state. Shared prologue/title workspace aliases, centred line padding, terminator
+  delay, window byte wrap, early exits and input/wait order are retained. Tests cover
+  raw/independent owners, a single-character line and the one-line window boundary.
+  Packed text/font data, source descriptors, audio beat polls and screen output
+  remain migration boundaries. Ratchet: 1,155 ROM literals, 111 WRAM imports,
+  26 hardware imports, 674 direct page names and 2,075 address comments.
+
+- 2026-11-29, phase 3 step 50 (start menu and title animations): choice, cursor,
+  timeout, disabled rows, frame counters, animation frames and random state use named
+  records. Reverse animation/carry order, the conditional second random draw, byte-only
+  frame updates, late disabled-row reads, arrow/cursor aliases and settings persistence
+  retain their behaviour. Tests cover raw/independent owners, a wrapped animation frame,
+  finished-frame random draws, live row changes and arrow arguments. Encoded texts,
+  fonts, stripe sources, packed graphics and output protocols remain boundaries.
+  Ratchet: 1,155 ROM literals, 111 WRAM imports, 26 hardware imports, 642 direct page
+  names and 2,038 address comments.
+
+- 2026-11-29, phase 3 step 51 (intro/title objects): near/far slot records, animation
+  cursors, positions, fractions, spawn events and the frame counter use named state.
+  Last-free allocation, adjacent-list aliases, reverse draw order, captured event
+  frames, departure borrow and partial sprite writes before exhaustion are retained.
+  Tests cover raw/independent owners, slot fifteen through the near-list alias and
+  the last sprite entry. Encoded animation/spawn tables and sprite presentation remain
+  boundaries. Ratchet: 1,155 ROM literals, 111 WRAM imports, 26 hardware imports,
+  642 direct page names and 2,021 address comments.
+
+- 2026-11-29, phase 3 step 52 (intro scene lifecycle): screen setup, starting objects,
+  sound transitions, input and the frame loop compose the shared intro/title state.
+  Map priority writes, sound-state order, fractional starting positions and window
+  source/copy/mode order remain unchanged. Tests cover raw/independent owners and
+  inspect the window bytes between output phases. Encoded streams, scene lists,
+  window presentation and audio loading remain boundaries. Ratchet: 1,155 ROM
+  literals, 111 WRAM imports, 26 hardware imports, 636 direct page names and
+  2,006 address comments.
+
+- 2026-11-29, phase 3 step 53 (cutscene animations): shaking, pitch/line scroll,
+  portrait motion and credits pages share named position, speed, argument, animation,
+  counter and input fields. Mixed byte/word portrait arguments, the 128-frame boundary,
+  mirrored scroll, credits input clearing, send-before-clear and empty-page timing
+  remain unchanged. Tests cover raw/independent owners and retained high bytes.
+  Encoded scene tables, text/font buffers and line/sprite presentation remain
+  boundaries. Ratchet: 1,155 ROM literals, 111 WRAM imports, 26 hardware imports,
+  623 direct page names and 1,998 address comments.
+
+- 2026-11-29, phase 3 step 54 (cutscene scene/frame lifecycle): setup, sound state,
+  frame counts, skip input, ending and brightness share the named animation state.
+  Mirroring, byte-separated scroll output, late speed/position reads after output,
+  wrapped speed steps, target clamps and captured brightness values remain unchanged.
+  Tests cover raw/independent owners and output callbacks that mutate motion/fade
+  fields. Scene/animation identifiers, packed content, screen protocols and hardware
+  wait observations remain boundaries. Ratchet: 1,155 ROM literals, 110 WRAM imports,
+  26 hardware imports, 594 direct page names and 1,994 address comments.
+
+- 2026-11-29, phase 3 step 55 (object direction and distance): facing queries share
+  movement magnitudes, signed differences and turn arguments. Player lookup keeps its
+  actual code-bank bus read. Wrapped half-range differences, dominant-axis ties, the
+  object argument captured before player lookup and the low-byte missing-target exit
+  remain unchanged. Tests cover raw/independent owners and a player-read callback
+  that changes the caller argument. Object identifiers and turn/content adapters remain
+  boundaries. Ratchet: 1,155 ROM literals, 109 WRAM imports, 26 hardware imports,
+  573 direct page names and 1,973 address comments.
+
+- 2026-11-29, phase 3 step 56 (object release and task halt): graphics/free-list
+  release, draw-list removal and halt/resume use named lifecycle arguments and lists.
+  The caller bank is resolved on every actual bus access; long object fields retain
+  their distinct access path. Free-list reversal, count wrap, live draw-index stores
+  and waiting-parent halt bits remain unchanged. Tests cover raw/independent objects,
+  bank changes with full index carry, draw rotation and task wait preservation.
+  Caller banks, object/task identifiers and sprite slots remain compatibility bridges.
+  Ratchet: 1,155 ROM literals, 108 WRAM imports, 26 hardware imports, 562 direct page
+  names and 1,961 address comments.
+
+- 2026-11-29, phase 3 step 57 (script object fields and records): flag/depth rules
+  and the script-facing record's first byte, flags, count and property use named views.
+  Property is the actor holder word, distinct from its tag field. Zero-record reads
+  retain caller bytes while writes skip guards; nonzero writes keep the captured
+  record through callbacks. Actual byte bus access, long record carry, count masking
+  and object field access paths remain unchanged. Tests cover raw/independent owners,
+  zero records and a guard that redirects the object during a carried count store.
+  Opaque record IDs and the first byte's meaning remain open. Ratchet: 1,155 ROM
+  literals, 108 WRAM imports, 26 hardware imports, 562 direct page names and
+  1,883 address comments.
+
+- 2026-11-29, phase 3 step 58 (compatibility task allocation): task lists, heap
+  blocks, allocation requests, caller arguments and frame workspace use named views.
+  Encoded script metadata reads are isolated in content. Merge/split arithmetic, live
+  request rereads, bank-word/frame overlap, carried argument sources, current-frame
+  writes and partial changes before allocation frontiers remain unchanged. Tests cover
+  split-time request mutation, frame/header aliases, argument copy, list insertion
+  and retained writes before odd-argument/no-task failures. Live JS task allocation
+  remains unchanged; original frame/heap offsets stay compatibility boundaries.
+  Ratchet: 1,155 ROM literals, 108 WRAM imports, 26 hardware imports, 549 direct page
+  names and 1,876 address comments.

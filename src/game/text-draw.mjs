@@ -1,0 +1,396 @@
+import { waitStatus } from '../system/wait-status.mjs';
+// Draw the named text buffer with named window, composition and mask state.
+// Hardware arithmetic and upload waits remain unchanged until presentation phase 5.
+// The running index intentionally survives empty line breaks, retaining their alias.
+import { textDrawingState } from '../state/text-drawing.mjs';
+import { sceneRuntime } from '../system/scene-runtime.mjs';
+import { nmiAtBranch } from '../system/frame-wait.mjs';
+import {
+  RDDIVL,
+  RDMPYL,
+  WRDIVB,
+  WRDIVL,
+  WRMPYA,
+  WRMPYB,
+} from '../constants/hardware-registers.mjs';
+import {
+  BYTE_BITS,
+  BYTE_MASK,
+  BYTE_SIGN,
+  WORD_BITS,
+  WORD_MASK,
+  WORD_SIGN,
+} from '../constants/bits.mjs';
+import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+
+const GLYPH_WIDTHS = 0x81ac0c,
+  GLYPHS = 0x95f2d0,
+  // Masks of the bits left of a pixel offset, and of a glyph's width.
+  OFFSET_MASKS = 0x81ac8d,
+  WIDTH_MASKS = 0x81ac9d;
+const BORDER_COLUMNS = 2,
+  RESERVED_ROWS = 4,
+  TILE_PIXELS = 8,
+  PIXEL_MASK = 7,
+  PIXEL_SHIFT = 3,
+  TILE_BYTE_SHIFT = 4,
+  VRAM_TEXT_TILES = 0x5000,
+  MASK_TILE_BYTES = 0x10,
+  MASK_LAST_WORD = 0x0e,
+  MASK_WORDS = 8,
+  MASK_LOOP_END = 0xfffe,
+  // Pending bytes step back one tile less one word (SBC 0F with the carry clear).
+  TILE_STEP_BACK = 0x10,
+  EMPTY_WORD_WIDTH = 5,
+  GLYPH_LAST_ROW = 7,
+  ROW_SHIFT_BOUNDARY = 5,
+  // A glyph index whose underline row is not drawn.
+  UNDERLINE_SKIP = 0x107;
+const STYLE_BOLD = 0x08,
+  STYLE_WIDER = 0x68,
+  STYLE_UNDERLINE = 0x10,
+  STYLE_SHIFT_ALL = 0x60,
+  STYLE_SHIFT_LOW = 0x20,
+  STYLE_SHIFT_HIGH = 0x40;
+const SPACE = 0x20,
+  STYLE_TOGGLE = 0x7c,
+  STYLE_PLACEHOLDER = 0x1a,
+  LOWER_FIRST = 0x61,
+  LOWER_END = 0x7b,
+  UPPER_MASK = 0x5f;
+// The two upload counters and the original branches that service their waits.
+const READBACK = Object.freeze({
+    request: 'readbackRequest',
+    branch: 0x81accc,
+  }),
+  LINE_UPLOAD = Object.freeze({
+    request: 'uploadRequest',
+    branch: 0x81acc6,
+  });
+
+const romWord = (mem, at) => mem.read8(at) | (mem.read8(at + 1) << BYTE_BITS);
+const swap = (value) => ((value & BYTE_MASK) << BYTE_BITS) | (value >>> BYTE_BITS);
+
+// The text drawing's state: memory, port, and the index the original keeps in X from
+// one step to the next (see breakLine).
+function textState(h) {
+  const { mem, wram, port } = sceneRuntime(h);
+  return { mem, wram, port, state: textDrawingState(wram), x: 0 };
+}
+// LSR of a word count times (count 1 to 65535), as the original's loop with DEY.
+const shiftRight = (value, count) => (count < WORD_BITS ? value >>> count : 0);
+
+// The cursor tile's distance from the window's first text tile, divided by the text
+// columns on the divider (started here; the sites are the dividend's and divisor's).
+function divideDistance(wram, port, x, dividendSite, divisorSite) {
+  const state = textDrawingState(wram);
+  const distance = (state.record(x).cursorTile - state.record(x).firstTile) & WORD_MASK;
+  port.write(WRDIVL, distance, 2, dividendSite);
+  port.write(
+    WRDIVB,
+    ((state.record(x).columns & BYTE_MASK) - BORDER_COLUMNS) & BYTE_MASK,
+    1,
+    divisorSite,
+  );
+}
+// Three ASL of a product word and the cursor pixel, added with the carry of the shifts
+// (the product's bit 13): the cursor's pixel position on its line.
+function linePixel(wram, x, product) {
+  const state = textDrawingState(wram);
+  const carry = (product >>> (WORD_BITS - PIXEL_SHIFT)) & 1;
+  return (((product << PIXEL_SHIFT) & WORD_MASK) + state.record(x).cursorPixel + carry) & WORD_MASK;
+}
+
+// 81:ADBA: a cursor left of the window's left text pixel moves right to it.
+function alignCursor(wram, port, x) {
+  const state = textDrawingState(wram);
+  divideDistance(wram, port, x, 0x81adc9, 0x81add4);
+  const behind = linePixel(wram, x, port.read(RDMPYL, 2, 0x81addd)) - state.record(x).leftPixel;
+  if (behind >= 0) return;
+  const step = -behind & WORD_MASK,
+    pixel = ((step & PIXEL_MASK) + state.record(x).cursorPixel) & WORD_MASK,
+    carry = pixel >= TILE_PIXELS ? 1 : 0;
+  state.record(x).cursorPixel = pixel & PIXEL_MASK;
+  state.record(x).cursorTile = (step >>> PIXEL_SHIFT) + state.record(x).cursorTile + carry;
+}
+// 81:AE14: the pixels left on the cursor's line.
+function lineRest(wram, port, x) {
+  const state = textDrawingState(wram);
+  const distance = (state.record(x).cursorTile - state.record(x).firstTile) & WORD_MASK;
+  port.write(WRDIVL, distance, 2, 0x81ae23);
+  const columns = (state.record(x).columns - BORDER_COLUMNS) & WORD_MASK;
+  port.write(WRDIVB, columns & BYTE_MASK, 1, 0x81ae2e);
+  state.lineWidth = columns << PIXEL_SHIFT;
+  state.linePosition = linePixel(wram, x, port.read(RDMPYL, 2, 0x81ae39));
+  return (state.lineWidth - state.linePosition) & WORD_MASK;
+}
+// 81:AE4D: the cursor moves to the start of the next line, or of the window's first
+// line past its last.
+function newLine(wram, port, x) {
+  const state = textDrawingState(wram);
+  divideDistance(wram, port, x, 0x81ae5c, 0x81ae67);
+  // The last line before the reserved rows.
+  const last = ((state.record(x).rows & BYTE_MASK) - RESERVED_ROWS) & BYTE_MASK;
+  if (last < port.read(RDDIVL, 1, 0x81ae73)) port.write(WRMPYA, 0, 1, 0x81ae78);
+  else port.write(WRMPYA, (port.read(RDDIVL, 1, 0x81ae7d) + 1) & BYTE_MASK, 1, 0x81ae81);
+  port.write(
+    WRMPYB,
+    ((state.record(x).columns & BYTE_MASK) - BORDER_COLUMNS) & BYTE_MASK,
+    1,
+    0x81ae8a,
+  );
+  state.record(x).cursorTile = state.record(x).firstTile + port.read(RDMPYL, 2, 0x81ae94);
+  state.record(x).cursorPixel = 0;
+}
+// 81:AEC8: close the mask at the pixel offset (a partly drawn tile counts) and note the
+// bytes to upload.
+function closeMask(mem, wram) {
+  const state = textDrawingState(wram);
+  let bytes = state.pendingBytes;
+  const offset = state.pixelOffset;
+  if (offset !== 0) {
+    bytes = (bytes + MASK_TILE_BYTES) & WORD_MASK;
+    state.pendingBytes = bytes;
+    state.workWord = romWord(mem, OFFSET_MASKS + ((offset << 1) & WORD_MASK));
+    for (let n = 0, y = bytes; n < MASK_WORDS; n++, y = (y - 2) & WORD_MASK) {
+      const at = y - 2;
+      state.writeMaskWord(at, state.readMaskWord(at) | state.workWord);
+    }
+  }
+  state.uploadBytes = bytes;
+}
+// The window's text tile at the cursor, in video memory (7E:020E).
+function cursorAddress(wram, x) {
+  const state = textDrawingState(wram);
+  state.uploadAddress = (state.record(x).cursorTile << PIXEL_SHIFT) + VRAM_TEXT_TILES;
+}
+// The mask rows: the bits left of the pixel offset kept, the others cleared (and at the
+// start ANDed with the read-back tile).
+function maskRows(wram, x, initial) {
+  const state = textDrawingState(wram);
+  const offset = state.record(x).cursorPixel;
+  state.pixelOffset = offset;
+  let mask = WORD_MASK;
+  if (offset !== 0) {
+    mask = shiftRight(mask, offset);
+    state.workWord = mask;
+    mask &= swap(mask);
+  }
+  mask ^= WORD_MASK;
+  if (initial) state.initialMask = mask;
+  for (let at = MASK_LAST_WORD; at >= 0; at -= 2)
+    state.writeMaskWord(at, initial ? state.readMaskWord(at) & state.initialMask : mask);
+}
+// The next word's width (from the character index to a space or the end) against the
+// pixels left on the line: true when it does not fit. X keeps the word's last character
+// (its glyph index).
+function measureWord(s) {
+  const { mem, state } = s;
+  state.workWord = 0;
+  state.wordState = 0;
+  for (let y = state.characterIndex; ;) {
+    const ch = state.buffer.readTextByte(y);
+    if (ch === 0 || ch === SPACE) break;
+    if (ch === STYLE_TOGGLE) {
+      state.styleByte = state.styleByte | STYLE_BOLD;
+      state.buffer.writeTextByte(y, STYLE_PLACEHOLDER);
+      continue;
+    }
+    y = (y + 1) & WORD_MASK;
+    s.x = ch;
+    if (state.styleByte & STYLE_BOLD) state.workLowByte = (state.workLowByte + 1) & BYTE_MASK;
+    state.workLowByte = (mem.read8(GLYPH_WIDTHS + ch) + state.workLowByte) & BYTE_MASK;
+  }
+  return (state.workWord || EMPTY_WORD_WIDTH) >= state.linePixels;
+}
+// One character step: 'measure' after a word (its bold ends), 'end', or 'glyph' with the
+// character (capitals with style 80) in s.character.
+function nextCharacter(s) {
+  const { state } = s,
+    capitals = (state.styleByte & BYTE_SIGN) !== 0;
+  const endBold = () => {
+    state.styleByte = state.styleByte & ~STYLE_BOLD;
+    return 'measure';
+  };
+  if (state.wordStateByte & BYTE_SIGN) return endBold();
+  s.x = state.characterIndex;
+  let ch = state.buffer.readTextByte(s.x);
+  if (ch === 0) return 'end';
+  if (ch === SPACE) {
+    if (state.wordStateByte) return endBold();
+    state.wordStateByte = (state.wordStateByte - 1) & BYTE_MASK;
+  } else state.wordStateByte = (state.wordStateByte + 1) & BYTE_MASK;
+  s.x = (s.x + 1) & WORD_MASK;
+  state.characterIndex = s.x;
+  if (capitals && ch >= LOWER_FIRST && ch < LOWER_END) ch &= UPPER_MASK;
+  s.character = ch;
+  return 'glyph';
+}
+// Whether a glyph row is shifted one pixel: every second row (style 60), the lower (20)
+// or the upper rows (40).
+function shiftedRow(style, row) {
+  if ((style & STYLE_SHIFT_ALL) === STYLE_SHIFT_ALL) return (row & 1) === 0;
+  if (style & STYLE_SHIFT_LOW) return row < ROW_SHIFT_BOUNDARY;
+  if (style & STYLE_SHIFT_HIGH) return row >= ROW_SHIFT_BOUNDARY;
+  return false;
+}
+// Draw the glyph of character at the pixel offset into the mask, row by row from the
+// bottom, and move the offset (and the pending bytes past a tile). X ends past the
+// glyph's rows.
+function drawGlyph(s, character) {
+  const { mem, state } = s;
+  state.workWord = romWord(mem, GLYPH_WIDTHS + character) & BYTE_MASK;
+  if (state.style & STYLE_WIDER) state.workWord = state.workWord + 1;
+  let x = (character << PIXEL_SHIFT) & WORD_MASK;
+  state.glyphRowByte = GLYPH_LAST_ROW;
+  do {
+    const style = state.styleByte,
+      row = state.glyphRowByte;
+    let bits = mem.read8(GLYPHS + x);
+    if (style & STYLE_BOLD) bits |= bits << 1;
+    state.glyphBitsByte = bits & BYTE_MASK;
+    if (shiftedRow(style, row)) state.glyphBitsByte = (state.glyphBitsByte << 1) & BYTE_MASK;
+    if (style & STYLE_UNDERLINE && row === 0 && x !== UNDERLINE_SKIP)
+      state.glyphBitsByte = BYTE_MASK;
+    state.glyphHighByte = 0;
+    // The row's bits in the high byte, moved left past a narrow glyph's width, with the
+    // bits past its width set, and moved right to the pixel offset.
+    let pixels = swap(state.glyphBits);
+    const width = state.workWord;
+    if (width !== TILE_PIXELS) {
+      const count = (TILE_PIXELS - width) & WORD_MASK;
+      pixels = count < WORD_BITS ? (pixels << count) & WORD_MASK : 0;
+    }
+    pixels ^= romWord(mem, WIDTH_MASKS + ((width << 1) & WORD_MASK));
+    const offset = state.pixelOffset;
+    if (offset !== 0) pixels = shiftRight(pixels, offset);
+    let y = state.pendingBytes;
+    state.writeMaskByte(MASK_TILE_BYTES + y, pixels & BYTE_MASK);
+    state.writeMaskByte(y, (pixels >>> BYTE_BITS) | state.readMaskByte(y));
+    y = (y + 1) & WORD_MASK;
+    state.writeMaskByte(y, BYTE_MASK);
+    state.writeMaskByte(MASK_TILE_BYTES + y, BYTE_MASK);
+    state.pendingBytes = y + 1;
+    x = (x + 1) & WORD_MASK;
+    state.glyphRowByte = (state.glyphRowByte - 1) & BYTE_MASK;
+  } while (!(state.glyphRowByte & BYTE_SIGN));
+  s.x = x;
+  const width = state.workWord,
+    offset = (state.pixelOffset + width) & WORD_MASK;
+  state.linePixels = state.linePixels - width;
+  state.pixelOffset = offset & PIXEL_MASK;
+  // Within the tile the pending bytes step back to its start.
+  if (offset < TILE_PIXELS) state.pendingBytes = state.pendingBytes - TILE_STEP_BACK;
+}
+
+// Upload requests count up and wait until the frame job takes them. Neither the
+// request nor its wait needs a CPU frame or a temporary program bank.
+function* requestUpload(h, events, wram, request) {
+  const state = textDrawingState(wram);
+  yield () => {
+    state[request.request] = state[request.request] + 1;
+  };
+  // The wait's branch sees the request word's sign in 16-bit mode.
+  for (let value; (value = state[request.request]) !== 0;) {
+    const status = waitStatus(
+      h,
+      events,
+      FLAG_MEMORY_8BIT | FLAG_ZERO | FLAG_NEGATIVE,
+      value & WORD_SIGN ? FLAG_NEGATIVE : 0,
+    );
+    yield* nmiAtBranch(h, events, request.branch, status);
+  }
+}
+
+// The direct renderer used by ordinary text and number printing.
+export function* drawTextBuffer(h, events) {
+  const s = textState(h),
+    { mem, wram, port, state } = s;
+  const pendingMask = () => (state.pendingBytes | state.pixelOffset) !== 0;
+  yield () => {
+    s.x = state.windowArgument;
+    alignCursor(wram, port, s.x);
+    state.linePixels = lineRest(wram, port, s.x);
+    state.style = state.record(s.x).style;
+    state.pendingBytes = 0;
+    cursorAddress(wram, s.x);
+  };
+  yield* requestUpload(h, events, wram, READBACK);
+  yield () => {
+    maskRows(wram, s.x, true);
+    // The mask loop counts X down past 0.
+    s.x = MASK_LOOP_END;
+    state.characterIndex = 0;
+  };
+  // A line break: the mask uploaded if anything is drawn, the cursor on the next line; a
+  // space at its start is skipped (then the next word is measured again). With nothing
+  // drawn, the window is the index left in X by the step before (as the original).
+  function* breakLine() {
+    let pending, space;
+    yield () => {
+      pending = pendingMask();
+      if (!pending) return;
+      closeMask(mem, wram);
+      state.pendingBytes = 0;
+      s.x = state.windowArgument;
+    };
+    if (pending) yield* requestUpload(h, events, wram, LINE_UPLOAD);
+    yield () => {
+      newLine(wram, port, s.x);
+      alignCursor(wram, port, s.x);
+      cursorAddress(wram, s.x);
+      state.linePixels = lineRest(wram, port, s.x);
+      maskRows(wram, s.x, false);
+      s.x = state.characterIndex;
+      space = state.buffer.readTextByte(s.x) === SPACE;
+      if (!space) return;
+      s.x = (s.x + 1) & WORD_MASK;
+      state.characterIndex = s.x;
+    };
+    return space;
+  }
+  // Text language: a glyph that no longer fits its line is left out.
+  const overflows = () =>
+    mem.read8(GLYPH_WIDTHS + s.character) + (state.styleByte & STYLE_WIDER ? 1 : 0) >
+    state.linePixels;
+  let measure = true;
+  for (;;) {
+    if (measure) {
+      let wide;
+      yield () => {
+        wide = measureWord(s);
+      };
+      if (wide && (yield* breakLine())) continue;
+    }
+    let action;
+    yield () => {
+      action = nextCharacter(s);
+    };
+    if (action === 'end') break;
+    measure = action === 'measure';
+    if (measure) continue;
+    if (mem.language && overflows()) continue;
+    yield () => drawGlyph(s, s.character);
+  }
+  let pending;
+  yield () => {
+    pending = pendingMask();
+    if (!pending) return;
+    closeMask(mem, wram);
+    // The cursor moves past the pending tiles; a half tile (bit 3, the carry of the
+    // shifts) counts as one more.
+    const bytes = state.pendingBytes,
+      half = (bytes >>> (TILE_BYTE_SHIFT - 1)) & 1;
+    s.x = state.windowArgument;
+    state.record(s.x).cursorTile =
+      (bytes >>> TILE_BYTE_SHIFT) + state.record(s.x).cursorTile + half;
+    state.record(s.x).cursorPixel = state.pixelOffset;
+  };
+  if (pending) yield* requestUpload(h, events, wram, LINE_UPLOAD);
+}
+
+// The text buffer through the renderer a caller passes: the lifted one, or a test's
+// stand-in sequence. Neither reads or changes the caller's data bank.
+export function* renderTextBuffer(h, events, renderer) {
+  return yield* renderer(h, events);
+}

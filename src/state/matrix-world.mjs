@@ -1,0 +1,109 @@
+// Matrix world, persona and object state over the shared independent owners.
+// Object/node offsets and sprite bytes remain compatibility bridges.
+import * as W from '../data/wram.mjs';
+import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
+export const MATRIX_RULES = Object.freeze({
+  animating: W.MATRIX_OBJECT_ANIMATING,
+  shown: W.MATRIX_OBJECT_SHOWN,
+  objectEnd: W.MATRIX_OBJECT_END,
+  control: W.MATRIX_STATE_CONTROL,
+  track: W.MATRIX_STATE_TRACK,
+  hit: W.MATRIX_STATE_HIT,
+  turnLeft: W.MATRIX_STATE_TURN_LEFT,
+  turnRight: W.MATRIX_STATE_TURN_RIGHT,
+  buttonA: W.PAD_A,
+  buttonB: W.PAD_B,
+  directions: W.PAD_DIRECTIONS,
+});
+export const MATRIX_WORLD_CONTENT = Object.freeze({ countText: W.MATRIX_IC_TEXT_BUFFER });
+const FIELDS = {
+    scrollX: W.MATRIX_SCROLL_X,
+    scrollY: W.MATRIX_SCROLL_Y,
+    blink: W.MATRIX_BLINK,
+    cpuBits: W.MATRIX_CPU_BITS,
+    dataBits: W.MATRIX_DATA_BITS,
+    downloadBits: W.MATRIX_DOWNLOAD_BITS,
+    foughtIc: W.MATRIX_FOUGHT_IC,
+    health: W.MATRIX_HEALTH,
+    icCounted: W.MATRIX_IC_COUNTED,
+    map: W.MATRIX_MAP,
+    mapEdit: W.MATRIX_MAP_EDIT,
+    memory: W.MATRIX_MEMORY,
+    memoryLimit: W.MATRIX_MEMORY_LIMIT,
+    phase: W.MATRIX_STATE,
+    clock: W.MATRIX_STATE_CLOCK,
+    frames: W.MATRIX_STATE_FRAMES,
+    deckerRecord: W.DECKER_RECORD,
+    held: W.PAD_HELD,
+    pressed: W.PAD_PRESSED,
+    random: W.RANDOM_STATE,
+    dmaRecords: W.MATRIX_DMA_RECORDS,
+  },
+  OBJECT_FIELDS = {
+    x: W.MATRIX_PERSONA_X,
+    y: W.MATRIX_PERSONA_Y,
+    speedX: W.MATRIX_SPEED_X,
+    speedY: W.MATRIX_SPEED_Y,
+    kind: W.MATRIX_OBJECT_TYPE,
+    flags: W.MATRIX_OBJECT_FLAGS,
+    picture: W.MATRIX_OBJECT_PICTURE,
+    animation: W.MATRIX_ANIMATION,
+    animationStep: W.MATRIX_ANIMATION_STEP,
+    animationSpeed: W.MATRIX_ANIMATION_SPEED,
+    animationClock: W.MATRIX_ANIMATION_CLOCK,
+    direction: W.MATRIX_DIRECTION,
+    turnTarget: W.MATRIX_TURN_TARGET,
+  };
+const states = new WeakMap();
+export function matrixWorldState(mem) {
+  let state = states.get(mem);
+  if (state) return state;
+  const raw = workspaceMemory(mem.wram),
+    objects = new Map(),
+    nodes = new Map();
+  const fields = (layout, offset = 0) =>
+    Object.fromEntries(
+      Object.entries(layout).map(([name, at]) => [name, scratchWord(raw, at + offset)]),
+    );
+  const object = (offset) => {
+    let value = objects.get(offset);
+    if (!value) {
+      value = Object.defineProperties({}, fields(OBJECT_FIELDS, offset));
+      objects.set(offset, value);
+    }
+    return value;
+  };
+  state = Object.defineProperties(
+    {
+      object,
+      persona: object(0),
+      node(offset) {
+        let value = nodes.get(offset);
+        if (!value) {
+          value = Object.defineProperties(
+            {},
+            fields({ column: W.MATRIX_NODE_COLUMNS, row: W.MATRIX_NODE_ROWS }, offset),
+          );
+          nodes.set(offset, value);
+        }
+        return value;
+      },
+      sprites: {
+        read: (offset) => raw.read16Bank0(W.OAM_SHADOW + offset),
+        write: (offset, value) => raw.write16Bank0(W.OAM_SHADOW + offset, value),
+      },
+      sizes: {
+        read: (offset) => raw.read16Bank0(W.OAM_SHADOW_HIGH + offset),
+        write: (offset, value) => raw.write16Bank0(W.OAM_SHADOW_HIGH + offset, value),
+      },
+      writeIcCount(value) {
+        mem.write8(W.MATRIX_IC_TEXT_COUNT & LONG_MASK, value & BYTE_MASK);
+        mem.write8((W.MATRIX_IC_TEXT_COUNT + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
+      },
+    },
+    { ...fields(FIELDS), computerSkill: scratchByte(mem.wram, W.DECKER_COMPUTER_SKILL) },
+  );
+  states.set(mem, state);
+  return state;
+}

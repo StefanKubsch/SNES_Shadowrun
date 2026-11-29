@@ -1,0 +1,80 @@
+// Draw-list sorting and sprite-pass state. The write offset and hide-jump metadata
+// stay compatibility values while per-object sprite/occlusion consumers migrate.
+import * as W from '../data/wram.mjs';
+import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
+import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { stateField } from './named-fields.mjs';
+import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { OAM_HIGH_ALL_LARGE } from '../constants/ppu.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+export const SPRITE_NOT_DRAWN = W.OBJECT_NOT_DRAWN;
+const SORT_FIELDS = { firstKey: 0x11, secondKey: 0x14, firstObject: 0x17, position: 0x1a };
+const PASS_FIELDS = {
+  offset: 0x84,
+  hideJump: 0x0e,
+  lastIndex: W.DRAW_LIST_INDEX,
+  jobs: W.NMI_JOB_LISTS,
+};
+const HIDE_SEQUENCE = 0xb933,
+  STORE_BYTES = 3,
+  HIDDEN_Y = 0xf0,
+  LOW_MIRROR_END = 0x2000;
+const states = new WeakMap();
+export function spritePassState(wram) {
+  let state = states.get(wram);
+  if (state) return state;
+  const raw = workspaceMemory(wram),
+    ys = new Map(),
+    fields = (layout) =>
+      Object.fromEntries(Object.entries(layout).map(([name, at]) => [name, scratchWord(raw, at)]));
+  const y = (index) => {
+    let value = ys.get(index);
+    if (!value) {
+      value = stateField(raw, SPRITE_FIELDS, spriteTable, 'y', index);
+      ys.set(index, value);
+    }
+    return value;
+  };
+  state = Object.defineProperties(
+    {
+      sort: Object.defineProperties({}, fields(SORT_FIELDS)),
+      readObject(offset, shift = 0) {
+        const base = W.DRAW_LIST + shift;
+        if (base + offset + 1 >= LOW_MIRROR_END)
+          taskStop('object_slot_required', { base, index: offset });
+        return raw.read16Bank0(base + offset);
+      },
+      writeObject: (offset, value) => raw.write16Bank0(W.DRAW_LIST + offset, value),
+      writeY: (index, value) => y(index).set(value),
+      readY: (index) => y(index).get(),
+      resetSizes() {
+        for (let offset = 0; offset < SPRITE_FIELDS.sizes.count; offset += 2)
+          raw.write16Bank0(W.OAM_HIGH_TABLE + offset, OAM_HIGH_ALL_LARGE);
+      },
+      hideRemaining() {
+        const offset = state.offset,
+          half = offset >>> 1,
+          first = half + (half >>> 1) + (half & 1),
+          sum = (first & WORD_MASK) + HIDE_SEQUENCE + (first > WORD_MASK ? 1 : 0),
+          target = sum & WORD_MASK;
+        state.hideJump = target;
+        const firstHidden = (target - HIDE_SEQUENCE) / STORE_BYTES;
+        if (
+          !Number.isInteger(firstHidden) ||
+          firstHidden < 0 ||
+          firstHidden > SPRITE_FIELDS.y.count
+        )
+          taskStop('task_sprite_clear_target_open', { target });
+        for (let index = firstHidden; index < SPRITE_FIELDS.y.count; index++)
+          y(index).set(HIDDEN_Y);
+      },
+    },
+    {
+      ...fields(PASS_FIELDS),
+      player: stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
+    },
+  );
+  states.set(wram, state);
+  return state;
+}

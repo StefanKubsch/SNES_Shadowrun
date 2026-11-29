@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cartridge } from './cartridge-harness.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
+import { roomTransitionState } from '../src/state/room-transition.mjs';
+import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachCombat } from '../src/state/combat.mjs';
+import { detachCameraMaps } from '../src/state/camera-maps.mjs';
+import { detachFrontend } from '../src/state/frontend.mjs';
+import { detachMatrix } from '../src/state/matrix.mjs';
+import {
+  requestScene,
+  requestRoomChange,
+  resetPlayerControl,
+} from '../src/game/script-requests.mjs';
+import { sceneRequestSequence } from '../src/game/scene-request.mjs';
+import { enterRoomSequence, forceBlank } from '../src/game/room-entry.mjs';
+import { raiseStoryStage, storyStage } from '../src/game/room-story.mjs';
+import * as W from '../src/data/wram.mjs';
+
+for (const detached of [false, true]) {
+  test(`room transitions share saved state and pointer/camera aliases (${detached})`, () => {
+    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+    if (detached) {
+      detachSceneRoom(mem.wram);
+      detachCombat(mem.wram);
+      detachCameraMaps(mem.wram);
+      detachFrontend(mem.wram);
+      detachMatrix(mem.wram);
+    }
+    const state = roomTransitionState(mem.wram);
+    requestScene(mem, 3, 4, 5);
+    assert.deepEqual([state.request, state.argument, state.room], [3, 4, 5]);
+    requestRoomChange(mem, 6);
+    assert.equal(state.request, W.SCENE_REQUEST_ROOM_ONLY);
+    assert.equal(state.argument, 4);
+    assert.equal(state.room, 6);
+    state.startDirection = 0x1234;
+    assert.equal(state.camera.projectedY, 0x1234);
+    state.camera.projectedY = 0xabcd;
+    assert.equal(state.startDirection, 0xabcd);
+    state.cameraBox = 0x4567;
+    state.cameraBoxHigh = 0x89ab;
+    assert.equal(state.cameraBox, 0xab67);
+    assert.equal(state.cameraBoxBank, 0x89);
+    mem.write16(W.WRAM + 0x88, 0x55cc);
+    const entry = enterRoomSequence({ a: { mem } }, [], 0);
+    entry.next().value();
+    assert.equal(state.header.bank, 0x99);
+    assert.equal(mem.read8(W.WRAM + 0x89), 0x55);
+    assert.equal(state.fade, 0xfffe);
+    assert.equal(state.fadeFrames, 10);
+    forceBlank(mem.wram);
+    assert.equal(state.fade, 0);
+    assert.equal(state.brightness, 0x80);
+    mem.write16(W.WRAM + W.GAME_OPTIONS, W.OPTION_MUSIC_RESTORE);
+    assert.equal(state.restoreMusic, true);
+    state.request = 0xffff;
+    const request = {};
+    assert.equal(sceneRequestSequence({ a: { mem } }, [], request).next().done, true);
+    assert.equal(request.taken, false);
+    for (const stage of [1, 2, 1]) raiseStoryStage(mem, stage);
+    assert.equal(storyStage(mem), 2);
+    raiseStoryStage(mem, 16);
+    raiseStoryStage(mem, 17);
+    assert.equal(state.storyStage, 0x8000);
+    assert.equal(storyStage(mem), 0);
+    resetPlayerControl(mem);
+    assert.equal(mem.read16(W.WRAM + W.PLAYER_IDLE), 0xffff);
+    assert.equal(mem.read16(W.WRAM + W.AIMING_WEAPON), 0);
+    assert.equal(mem.read16(W.WRAM + W.PLAYER_HIT_FRAMES), 0);
+  });
+}
