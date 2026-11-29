@@ -748,3 +748,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   remains unchanged; original frame/heap offsets stay compatibility boundaries.
   Ratchet: 1,155 ROM literals, 108 WRAM imports, 26 hardware imports, 549 direct page
   names and 1,876 address comments.
+
+- 2026-11-29, phase 3 step 59 (swarm goals, bobbing and orbit): named swarm fields
+  share member phases, follower counters and wave workspace. Reset order, goal masks,
+  phase wrapping and full bus index carry remain unchanged. Tests cover both object
+  owners, overlapping origins/phases and a carried member store. Encoded wave content
+  and caller offsets remain compatibility boundaries.
