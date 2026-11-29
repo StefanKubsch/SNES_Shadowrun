@@ -3,6 +3,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shadowrun Enhanced</title>
+  <script>
+    // Apply the saved surround size before any visible markup can be painted.
+    try {
+      document.documentElement.style.setProperty(
+        '--window-zoom',
+        localStorage.getItem('shadowrun.window.zoom.1') === '2' ? '2' : '1',
+      );
+    } catch {
+      // Keep the default size when browser storage is unavailable.
+    }
+  </script>
   <link rel="modulepreload" href="./src/browser/loading-animation.mjs" fetchpriority="high" />
   <style>
     :root {

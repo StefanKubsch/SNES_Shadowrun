@@ -2,15 +2,6 @@
 const overlay = document.querySelector('#loading-screen');
 const TRANSITION_MS = 1000;
 const CONSOLE_FADE_MS = 650;
-// Match the saved game surround size before drawing the lightweight preview.
-try {
-  document.documentElement.style.setProperty(
-    '--window-zoom',
-    localStorage.getItem('shadowrun.window.zoom.1') === '2' ? '2' : '1',
-  );
-} catch {
-  // The default size also works when browser storage is unavailable.
-}
 let animation;
 let disposed = false;
 let dataReady = false;

@@ -67,6 +67,12 @@ not block readiness; a game data failure removes the loader immediately and
 shows the existing error screen. Module loading errors also reveal a readable
 HTML status. The animation releases its resize observer and WebGL context.
 
+The saved monitor size (100 or 200 percent) is restored by a small synchronous
+script in the HTML head, before visible markup. It does not wait for the boot
+module or game downloads, so a cold network load cannot briefly show the bezel
+at the default size. Unavailable browser storage keeps the 100 percent default.
+The browser regression checks the first frame with the boot module blocked.
+
 The animation originated in the user-supplied
 `shadowrun_snes_green_wireframe_v6.html` prototype. The standalone HTML file
 has been removed; the production loader lives in
