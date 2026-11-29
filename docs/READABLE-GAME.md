@@ -838,3 +838,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   two/four-slot window sizes and repeated unchanged-save notifications, with raw and
   independent saved/window owners. Encoded lists, localization and .srm format stay
   in their existing content/storage boundaries.
+
+- 2026-11-29, phase 3 step 70 (status bar map/workspace): the health bar uses named
+  map writes, value reads and calculation fields. Row/cap order, unwrapped writes,
+  zero-count loops, late health rereads and zero/partial value paths are retained.
+  Tests cover raw/independent scene, combat and window owners, partial tiles and
+  a zero maximum whose long row loop overwrites health before its second division.
+  Divider calls, widths/sites and encoded tile tables are unchanged presentation/
+  content boundaries. Ratchet: 1,155 ROM literals, 90 WRAM imports,
+  26 hardware imports, 415 direct page names and 1,730 address comments.

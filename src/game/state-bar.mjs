@@ -1,36 +1,19 @@
+// Draw Jake's status bar through named map/workspace fields. Divider access and
+// encoded tile tables remain the existing presentation/content boundary.
 import { jakeState } from '../state/jake.mjs';
 import { partyState } from '../state/party.mjs';
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
-// Jake's state bar in the window map (lifted from 81:AF1F; register-level version in
-// proof/script/native-bar-tiles.mjs, which the register-level references use).
-//
-// The bar sits in three rows of the window map buffer, drawn from the right end
-// leftwards. Its frame is one segment per 20 points of Jake's maximum (the low byte
-// of 7E:3C00): a fixed right cap, the segments and a left end tile that shows
-// whether the maximum leaves a remainder. The middle row then shows the current
-// value s (the byte at 7E:0002 plus the ROM word 8D:B8D2): the segments above s,
-// rounded up, get their own tile, and the column at the edge a partial tile from
-// the table 81:B026 (src/data/tables.mjs, bar_remainder_tiles).
-//
-// The divisions run on the hardware divider through the port, as in the original
-// (Book I 2-15-1: unsigned 16/8, quotient 4214, remainder 4216; on another
-// platform: Math.floor(a / 20) and a % 20). The original loop counts are kept,
-// wrap-around included: a maximum below 20 gives a quotient 0, which the frame loop
-// counts as 65536 segments, and a value above the maximum gives a negative
-// difference that the middle loop counts down from up to 65535. Their writes run on
-// from bank 7E into 7F, as in the original.
-import { DIALOG_WINDOW, WINDOW_MAP_BUFFER } from '../data/wram.mjs';
+import { stateBarState } from '../state/state-bar.mjs';
 import { WRDIVL, WRDIVB, RDDIVL, RDMPYL } from '../constants/hardware-registers.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Positions in the window map buffer: the caps of the right end and the rightmost
 // segment column of the top, middle and bottom row.
-const TOP_CAP = WINDOW_MAP_BUFFER + 0x7c,
-  MIDDLE_CAP = WINDOW_MAP_BUFFER + 0xbc,
-  BOTTOM_CAP = WINDOW_MAP_BUFFER + 0xfc,
-  TOP_ROW = WINDOW_MAP_BUFFER + 0x66,
-  MIDDLE_ROW = WINDOW_MAP_BUFFER + 0xa6,
-  BOTTOM_ROW = WINDOW_MAP_BUFFER + 0xe6,
+const TOP_CAP = 0x7c,
+  MIDDLE_CAP = 0xbc,
+  BOTTOM_CAP = 0xfc,
+  TOP_ROW = 0x66,
+  MIDDLE_ROW = 0xa6,
+  BOTTOM_ROW = 0xe6,
   FIRST_COLUMN = 0x14;
 // Tile words: the right caps, a frame segment per row, the left end with and without
 // a remainder, and a middle row segment above the current value.
@@ -51,13 +34,7 @@ const SEGMENT_POINTS = 20,
 // The ROM word that locates the current value (at 7E:0002 plus it), and the
 // partial tiles.
 const VALUE_POINTER = 0x8db8d2,
-  VALUE_BASE = 2,
   PARTIAL_TILES = 0x81b026;
-// The original keeps s and the maximum's quotient and remainder in the direct page
-// words A8, A2 and A5 (the caller's direct page is 0).
-const DP_VALUE = 0xa8,
-  DP_QUOTIENT = 0xa2,
-  DP_REMAINDER = 0xa5;
 // Original instructions of the divider accesses, the sites of the device model.
 const FRAME_DIVISION = [0x81af32, 0x81af39],
   MAXIMUM_DIVISION = [0x81afab, 0x81afb2],
@@ -70,11 +47,6 @@ const FRAME_DIVISION = [0x81af32, 0x81af39],
   SMALL_REMAINDER_SITE = 0x81b009,
   REMAINDER_SITE = 0x81b016;
 
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
 const readWord = (mem, at) => mem.read8(at) | (mem.read8(at + 1) << BYTE_BITS);
 
 // Start the division of dividend by 20 on the hardware divider.
@@ -84,9 +56,9 @@ function divide(port, dividend, [dividendSite, divisorSite]) {
 }
 // Write the tile of each row at column x, step x one word left, count times (0 counts
 // as 65536); columns wrap at 16 bits, so writes can land in bank 7F. Returns x.
-function drawColumns(wram, rows, tiles, x, count) {
+function drawColumns(state, rows, tiles, x, count) {
   do {
-    rows.forEach((row, n) => setWord(wram, row + x, tiles[n]));
+    rows.forEach((row, n) => state.writeTile(row + x, tiles[n]));
     x = (x - 2) & WORD_MASK;
     count = (count - 1) & WORD_MASK;
   } while (count !== 0);
@@ -98,31 +70,32 @@ function drawColumns(wram, rows, tiles, x, count) {
 // decision 2026-11-17): the registers the original leaves are produced by the
 // register-level version in proof/script/native-bar-tiles.mjs.
 export function drawJakeStateBar({ mem, wram, port }) {
-  if (word(wram, DIALOG_WINDOW) === 0) return;
+  const state = stateBarState(wram);
+  if (state.dialogWindow === 0) return;
   if (partyState(mem).lastIndex & WORD_SIGN) return;
   const rows = [TOP_ROW, MIDDLE_ROW, BOTTOM_ROW];
   // The frame: the caps, one segment per 20 points of the maximum, the left end.
   divide(port, jakeState(mem).maxHealth, FRAME_DIVISION);
-  [TOP_CAP, MIDDLE_CAP, BOTTOM_CAP].forEach((at, n) => setWord(wram, at, CAP_TILES[n]));
+  [TOP_CAP, MIDDLE_CAP, BOTTOM_CAP].forEach((at, n) => state.writeTile(at, CAP_TILES[n]));
   const segments = port.read(RDDIVL, 2, FRAME_QUOTIENT_SITE);
-  let x = drawColumns(wram, rows, SEGMENT_TILES, FIRST_COLUMN, segments);
+  let x = drawColumns(state, rows, SEGMENT_TILES, FIRST_COLUMN, segments);
   const end = port.read(RDMPYL, 2, FRAME_REMAINDER_SITE) ? REMAINDER_END_TILES : EVEN_END_TILES;
-  rows.forEach((row, n) => setWord(wram, row + x, end[n]));
+  rows.forEach((row, n) => state.writeTile(row + x, end[n]));
   // The maximum is divided again (its byte read again: a frame of 65536 segments
   // overwrites it), then the current value s rounded up.
   divide(port, jakeState(mem).maxHealth, MAXIMUM_DIVISION);
-  const value = readStateByte(wram, VALUE_BASE + readWord(mem, VALUE_POINTER));
-  setWord(wram, DP_VALUE, value);
+  const value = state.readValue(readWord(mem, VALUE_POINTER));
+  state.value = value;
   const maximumSegments = port.read(RDDIVL, 2, MAXIMUM_QUOTIENT_SITE);
-  setWord(wram, DP_QUOTIENT, maximumSegments);
+  state.maximumSegments = maximumSegments;
   const maximumRest = port.read(RDMPYL, 2, MAXIMUM_REMAINDER_SITE);
-  setWord(wram, DP_REMAINDER, maximumRest);
+  state.maximumRemainder = maximumRest;
   divide(port, value + (maximumRest ? PARTIAL_ROUND_UP : ROUND_UP), VALUE_DIVISION);
   // The middle row: the segments above the value, from the right end.
   x = FIRST_COLUMN;
   const valueSegments = port.read(RDDIVL, 2, VALUE_QUOTIENT_SITE),
     above = (maximumSegments - valueSegments) & WORD_MASK;
-  if (above !== 0) x = drawColumns(wram, [MIDDLE_ROW], [ABOVE_VALUE_TILE], x, above);
+  if (above !== 0) x = drawColumns(state, [MIDDLE_ROW], [ABOVE_VALUE_TILE], x, above);
   // The partial tile at the next column, by the value's remainder.
   let entry;
   if (maximumRest === 0) {
@@ -133,5 +106,5 @@ export function drawJakeStateBar({ mem, wram, port }) {
     entry = (rest + SMALL_VALUE_TABLE_BIAS) & WORD_MASK;
   } else entry = port.read(RDMPYL, 2, REMAINDER_SITE);
   // The table offset is the entry doubled.
-  setWord(wram, MIDDLE_ROW + x, readWord(mem, PARTIAL_TILES + ((entry * 2) & WORD_MASK)));
+  state.writeTile(MIDDLE_ROW + x, readWord(mem, PARTIAL_TILES + ((entry * 2) & WORD_MASK)));
 }
