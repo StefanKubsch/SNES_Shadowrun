@@ -4,32 +4,24 @@
 // and its low byte into range; the enabled fix restores the three proper defaults.
 import { runnerState } from '../state/runners.mjs';
 import { defaultEquipment } from '../content/runners.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+import { scriptServiceState } from '../state/script-services.mjs';
+import { partyResourcesState } from '../state/party-resources.mjs';
+import { scriptRecordState } from '../state/object-records.mjs';
 import { RUNNERS } from '../data/runners.mjs';
-import {
-  GLOVE_TARGET_TAG,
-  GLOVE_TARGET_OBJECT,
-  PLAYER_OBJECT,
-  MEMBER_INDEX,
-  RECORD_PROPERTY,
-  WRAM,
-} from '../data/wram.mjs';
 import { LONG_MASK, WORD_SIGN, BYTE_BITS } from '../constants/bits.mjs';
 import { objectWord, setLongObjectWord } from '../state/objects.mjs';
 
 const ACTOR_STATE_RECORDS = 0x8db020;
 const setProperty = (mem, record, property) =>
-  mem.write16((WRAM + RECORD_PROPERTY + record) & LONG_MASK, property);
-const selected = (mem) => runnerState(mem, (dataBankWord(mem, MEMBER_INDEX) & 0x3fff) / 2);
+  scriptRecordState(mem, record).writePropertyWord(property);
+const selected = (mem) => runnerState(mem, partyResourcesState(mem).equipmentMember);
 
 export function equipArmour(mem, item, rating) {
   const runner = selected(mem);
   runner.armour.object = objectWord(mem, 'number', item);
   runner.armour.rating = rating;
-  const wearer = dataBankWord(
-    mem,
-    dataBankWord(mem, GLOVE_TARGET_TAG) & WORD_SIGN ? PLAYER_OBJECT : GLOVE_TARGET_OBJECT,
-  );
+  const state = scriptServiceState(mem),
+    wearer = state.targetTag & WORD_SIGN ? state.player : state.targetObject;
   setLongObjectWord(mem, 'armour', wearer, rating);
 }
 export function equipWeapon(mem, item, kind, damage, range) {

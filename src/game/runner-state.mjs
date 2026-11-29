@@ -1,19 +1,10 @@
+// Restore runner health/magic and resolve Strength using named records/workspace.
 import { runnerState } from '../state/runners.mjs';
 import { partyState } from '../state/party.mjs';
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
-// The runners' state counts and magic points (lifted from 80:CECB, 80:CF2E and 80:D079
-// with 80:D08A; register-level references in proof/game-reference/runner-state.mjs). The
-// script natives call them before they redraw the window list
-// (proof/replay/native-state-count-raise.mjs, proof/replay/native-runners-restore.mjs).
-//
-// A runner's member record (src/data/runners.mjs) holds the magic attribute in byte 1
-// and the state count maximum in byte 5; the magic points of runner row n are the byte
-// 7E:3C96 + n, ten times the magic attribute when full. An object's state count is the
-// count byte of its object record.
+import { runnerLifecycleState } from '../state/runner-lifecycle.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { pointerWord } from '../system/open-bus.mjs';
-import { PLAYER_OBJECT, RECORD_COUNT } from '../data/wram.mjs';
 import {
   RECORD_COUNT_MAX,
   RECORD_MAGIC,
@@ -38,11 +29,6 @@ import { objectWord } from '../state/objects.mjs';
 const MAGIC_DOUBLE_SHIFT = 1,
   MAGIC_EIGHT_SHIFT = 3;
 
-const wramWord = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setWramWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
 // The object fields are reached through the data bank 80 as the original does
 // (src/system/data-bank.mjs).
 const romWord = (mem, address) => mem.read8(address) | (mem.read8(address + 1) << BYTE_BITS);
@@ -78,7 +64,7 @@ function findMember(mem, object, stop) {
     };
   let number = objectWord(mem, 'number', object);
   if (!inGroup(number)) {
-    object = wramWord(wram, PLAYER_OBJECT);
+    object = runnerLifecycleState(wram).player;
     number = objectWord(mem, 'number', object);
     if (!inGroup(number)) taskStop(stop);
   }
@@ -103,12 +89,9 @@ export function raiseStateCount(mem, object, amount) {
     max = row <= RUNNER_LAST_INDEX ? runnerState(mem, row / 2).stats.maxHealth : mem.read8(record),
     objectRecord = objectWord(mem, 'record', member);
   if (objectRecord !== 0) {
-    const raised = readStateByte(wram, RECORD_COUNT + objectRecord) + amount;
-    writeStateByte(
-      wram,
-      RECORD_COUNT + objectRecord,
-      (raised & WORD_MASK) >= max ? max : raised & BYTE_MASK,
-    );
+    const recordState = runnerLifecycleState(wram).record(objectRecord),
+      raised = recordState.count + amount;
+    recordState.count = (raised & WORD_MASK) >= max ? max : raised & BYTE_MASK;
   }
   return { record, max };
 }
@@ -149,7 +132,10 @@ export function restoreRunners(mem) {
     runnerState(mem, row >>> 1).magicPoints =
       ((magic << MAGIC_EIGHT_SHIFT) & BYTE_MASK) + doubleMagic;
     record = (record & ~WORD_MASK) | ((record + RECORD_COUNT_MAX - RECORD_MAGIC) & WORD_MASK);
-    writeStateByte(wram, RECORD_COUNT + objectRecord, runnerState(mem, row / 2).stats.maxHealth);
+    runnerLifecycleState(wram).record(objectRecord).count = runnerState(
+      mem,
+      row / 2,
+    ).stats.maxHealth;
   }
   return { record, doubleMagic };
 }
@@ -159,14 +145,12 @@ export function restoreRunners(mem) {
 // before the table's first). The record's long pointer stays in the direct page words A2
 // and A4 (only its bank byte written); the byte goes to word 00. A pointer into the
 // system area reads the open bus (src/system/open-bus.mjs).
-const DP_RECORD_POINTER = 0xa2,
-  DP_RECORD_BANK = 0xa4,
-  DP_RECORD_OFFSET = 2,
-  STRENGTH_BYTE = 2,
+const STRENGTH_BYTE = 2,
   RUNNER_BYTES = 2;
 function runnerRecordByte(mem) {
   const { wram } = mem,
-    number = objectWord(mem, 'number', wramWord(wram, 0));
+    state = runnerLifecycleState(wram),
+    number = objectWord(mem, 'number', state.objectArgument);
   let runner = RUNNER_LAST_INDEX;
   while (number !== dataBankWord(mem, RUNNER_OBJECT_NUMBERS, runner)) {
     runner = (runner - RUNNER_BYTES) & WORD_MASK;
@@ -174,18 +158,18 @@ function runnerRecordByte(mem) {
   }
   const pointer = dataBankWord(mem, RUNNER_RECORD_POINTERS, runner),
     bank = mem.read8((CODE_BANK_BASE + RUNNER_RECORD_BANKS + runner) & LONG_MASK);
-  setWramWord(wram, DP_RECORD_POINTER, pointer);
-  writeStateByte(wram, DP_RECORD_BANK, bank);
+  state.recordPointer = pointer;
+  state.recordBank = bank;
   const value =
     runner <= RUNNER_LAST_INDEX
       ? runnerState(mem, runner / 2).stats.strength
-      : pointerWord(mem, (bank << WORD_BITS) | pointer, wramWord(wram, DP_RECORD_OFFSET));
-  setWramWord(wram, 0, value & BYTE_MASK);
+      : pointerWord(mem, (bank << WORD_BITS) | pointer, state.recordOffset);
+  state.objectArgument = value & BYTE_MASK;
 }
 // 80:D067: the Strength (record byte 2) of the runner object in word 00, returned in word
 // 00. The return word of the lookup's JSR lies only in free stack bytes and is not
 // reproduced (game state only, user decision 2026-11-17).
 export function runnerStrength(mem) {
-  setWramWord(mem.wram, DP_RECORD_OFFSET, STRENGTH_BYTE);
+  runnerLifecycleState(mem.wram).recordOffset = STRENGTH_BYTE;
   runnerRecordByte(mem);
 }

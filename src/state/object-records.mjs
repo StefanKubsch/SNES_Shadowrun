@@ -23,7 +23,16 @@ export function scriptRecordState(mem, id) {
       set: (value) => mem.write8(address(offset), value & BYTE_MASK),
     });
   record = Object.defineProperties(
-    { id },
+    {
+      id,
+      // These callers retain their original bus call and value normalization.
+      writeCount(value) {
+        mem.write8(address(W.RECORD_COUNT), value);
+      },
+      writePropertyWord(value) {
+        mem.write16(address(W.RECORD_PROPERTY), value);
+      },
+    },
     {
       firstByte: byte(0),
       flags: byte(W.RECORD_FLAGS),

@@ -803,3 +803,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   stores retain their raw workspace path and zero-record exit. Tests cover independent
   saved state, insufficient funds, borrowing, carried variables and holder stores.
   Encoded actor lookups and variable byte offsets remain migration bridges.
+
+- 2026-11-29, phase 3 step 66 (actor and runner lifecycle): actor flags/counts,
+  health restoration, Strength lookup and equipment changes use shared named record
+  and caller views. Zero-record reads, captured IDs through guards, unmasked guarded
+  count writes, word-wide property stores and late object-number reads are retained.
+  Runner restoration keeps reverse order, shared count aliases, byte-only cursor-bank
+  writes and the extra equipment row. Tests cover raw/independent owners, callback
+  mutation, carried records and shared restoration targets. Ratchet: 1,155 ROM literals,
+  95 WRAM imports, 26 hardware imports, 459 direct page names and 1,760 address
+  comments. Encoded actor/runner tables, opaque IDs and fallback offsets remain
+  content/compatibility boundaries.
