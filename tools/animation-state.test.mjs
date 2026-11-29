@@ -34,6 +34,12 @@ for (const detached of [false, true])
     assert.equal(state.uploadIndex, 0xfffe);
     state.pointer.bankWord = 0x129b;
     assert.equal(state.tileCount, 0x12);
+    state.reloadPicture.bankWord = 0x349c;
+    assert.equal(state.reloadTiles, 0x34);
+    state.reloadTiles = 0x5678;
+    assert.equal(state.reloadPicture.bankWord, 0x789c);
+    state.stream.bankWord = 0x128c;
+    assert.equal(state.reloadPicture.offset & 0xff, 0x12);
     const index = 0x2000 - W.VRAM_UPLOAD_ADDRESSES - 1;
     const job = state.job(index);
     job.source = 0x1234;
@@ -47,3 +53,17 @@ for (const detached of [false, true])
     assert.equal(mem.read16(W.WRAM + W.VRAM_UPLOAD_SOURCES + index), 0x1234);
     assert.equal(mem.read16(W.WRAM + W.VRAM_UPLOAD_BANKS + index), 0x8e);
   });
+
+test('picture reload draw reads keep byte access and captured caller bank with index carry', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+  const state = animationState(mem.wram),
+    services = { dataBank: 0x7e },
+    reads = [];
+  mem.read8 = (at) => {
+    reads.push(at);
+    services.dataBank = 0x7f;
+    return reads.length;
+  };
+  assert.equal(state.readDrawObject(mem, services, 0xffff), 0x0201);
+  assert.deepEqual(reads, [0x7f14b1, 0x7f14b2]);
+});

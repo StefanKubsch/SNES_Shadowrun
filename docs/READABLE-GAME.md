@@ -768,3 +768,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   order and the final countdown remain unchanged. Tests cover both object owners,
   full object tables and the last follower's overlap with the origin. Encoded script/
   wave tables, kind identifiers and caller offsets remain compatibility boundaries.
+
+- 2026-11-29, phase 3 step 62 (object picture reloads): reloads share animation
+  pointers, tile counts, draw-list state and upload jobs. The reload picture cursor
+  remains distinct from the animation picture cursor; their bank words retain byte
+  aliases with adjacent fields. Draw reads capture the caller bank once and retain
+  byte access and full index carry. Existing dialog tests cover queue capacity,
+  pending changes and wait failures; state tests pin pointer aliases and carried
+  draw reads. Per-access guards, read/write order and partial changes remain intact.
+  Ratchet: 1,155 ROM literals, 104 WRAM imports, 26 hardware imports, 497 direct page
+  names and 1,824 address comments. Encoded pictures and upload protocols remain
+  content/presentation boundaries.
