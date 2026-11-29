@@ -761,3 +761,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   point cursor rereads remain unchanged. Tests cover both object owners and a point
   cursor changed during a content read. Wave/point content and member offsets remain
   compatibility boundaries.
+
+- 2026-11-29, phase 3 step 61 (swarm creation and circle leader): shared creation
+  and turn arguments compose named swarm state. Masked origins versus unmasked
+  placement reads, low-byte member retention, failed allocation arguments, follower
+  order and the final countdown remain unchanged. Tests cover both object owners,
+  full object tables and the last follower's overlap with the origin. Encoded script/
+  wave tables, kind identifiers and caller offsets remain compatibility boundaries.
