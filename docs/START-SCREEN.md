@@ -67,10 +67,13 @@ not block readiness; a game data failure removes the loader immediately and
 shows the existing error screen. Module loading errors also reveal a readable
 HTML status. The animation releases its resize observer and WebGL context.
 
-The animation is adapted from the user-supplied
-[HTML reference](../Ressources/shadowrun_snes_green_wireframe_v6.html), retaining
-its embedded cartridge label, depth-tested WebGL renderer and software
-fallback. The PAL console mesh and lettering are refined below. Preview click/restart/seek controls are omitted. It renders at the
+The animation originated in the user-supplied
+`shadowrun_snes_green_wireframe_v6.html` prototype. The standalone HTML file
+has been removed; the production loader lives in
+[loading-animation.mjs](../src/browser/loading-animation.mjs), retaining the
+depth-tested WebGL renderer and software fallback. The cartridge label,
+PAL console mesh and lettering are refined below. Preview click/restart/seek
+controls are omitted. It renders at the
 monitor opening's size instead of the full viewport. The wireframe is browser
 artwork based on our existing bezel, not SNES output or new hardware evidence.
 The server and static build already include browser modules, so no resource
