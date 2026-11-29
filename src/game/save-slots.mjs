@@ -1,15 +1,8 @@
 // Game-facing save operations. The .srm serializer owns the file format; this
 // adapter retains the diagnostic checksum workspace and completed-save notification.
-import { writeStateByte } from '../state/objects.mjs';
+import { saveDiagnosticsState } from '../state/main-menu.mjs';
 import { savedGameState } from '../state/saved-game.mjs';
 import { fourSaveSlots } from './bugfixes.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
-import {
-  DP_CHECKSUM_FIRST_SUM,
-  DP_CHECKSUM_HIGH,
-  DP_CHECKSUM_WORD,
-  DP_SAVE_SLOT,
-} from '../data/wram.mjs';
 import {
   FOUR_SAVE_SLOTS,
   ORIGINAL_SAVE_SLOTS,
@@ -38,12 +31,11 @@ export function saveGame(mem, slot, four) {
 }
 
 export function saveSlotValid(mem, slot, four) {
-  const { wram } = mem,
+  const state = saveDiagnosticsState(mem.wram),
     { valid, sums } = inspectSaveSlot(mem.sram, slot, four);
-  writeStateByte(wram, DP_SAVE_SLOT, slot & BYTE_MASK);
-  writeStateByte(wram, DP_SAVE_SLOT + 1, (slot >>> BYTE_BITS) & BYTE_MASK);
-  writeStateByte(wram, DP_CHECKSUM_FIRST_SUM, sums.first);
-  writeStateByte(wram, DP_CHECKSUM_WORD, sums.low);
-  writeStateByte(wram, DP_CHECKSUM_HIGH, sums.high);
+  state.slot = slot;
+  state.first = sums.first;
+  state.low = sums.low;
+  state.high = sums.high;
   return valid;
 }

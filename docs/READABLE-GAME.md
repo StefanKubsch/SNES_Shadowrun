@@ -829,3 +829,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   unchanged. Script accesses keep long bus wrapping; dialog access keeps its raw,
   unwrapped path. Tests cover raw/independent owners, sorted insertion, stale flags
   and the documented 51st-topic overwrite. No topic overflow correction is claimed.
+
+- 2026-11-29, phase 3 step 69 (main/save menus and save diagnostics): menu windows,
+  caller choices, list pointers and sound arguments use named state. Saved-window
+  and timer reads keep their actual code-bank bus accesses; window release retains
+  the captured choice. Checksum diagnostics retain byte-only writes and adjacent
+  high bytes. Tests cover a full cancel/open/release flow, running/stopped timers,
+  two/four-slot window sizes and repeated unchanged-save notifications, with raw and
+  independent saved/window owners. Encoded lists, localization and .srm format stay
+  in their existing content/storage boundaries.
