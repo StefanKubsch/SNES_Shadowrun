@@ -779,3 +779,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Ratchet: 1,155 ROM literals, 104 WRAM imports, 26 hardware imports, 497 direct page
   names and 1,824 address comments. Encoded pictures and upload protocols remain
   content/presentation boundaries.
+
+- 2026-11-29, phase 3 step 63 (movement requests and party facing): movement uses
+  the shared room point cursor and named action/direction arguments. Waypoint height
+  reads still occur when only X/Y are used; point scaling, live cursor reads and
+  code-bank player lookup retain their order. Party turns capture object/direction
+  before action selection overwrites shared fields. Tests cover both object owners,
+  wrapped coordinates and cursor changes during reads. Encoded waypoints, direction
+  tables and caller object/member offsets remain compatibility boundaries.

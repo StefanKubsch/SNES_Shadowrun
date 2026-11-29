@@ -8,6 +8,8 @@ export const BLAST_HITTABLE = OBJECT_HITTABLE;
 const ACTION_FIELDS = {
   actorArgument: 0,
   actionArgument: 2,
+  directionArgument: 4,
+  roomDirection: 0xa2,
   entry: 0,
   entryBank: 2,
   record: 4,

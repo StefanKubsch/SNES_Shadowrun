@@ -1,32 +1,12 @@
-import { readStateByte } from '../state/objects.mjs';
-// The motion targets scripts give objects (lifted from the script natives 80:C6F3,
-// 80:C6F8, 80:C716, 80:C71D, 80:C79C, 80:C7A1, 80:C7C2, 80:C6BF, 80:C6C4 and 80:D105;
-// register-level references in proof/game-reference/motion-targets.mjs).
-//
-// An object's motion (src/script/native-motion-*.mjs runs it each frame) has a mode (0
-// straight, 1 axis by axis) at 7E:4138, a target at 7E:4190 and 7E:41E8 and a state at
-// 7E:40E0 (1: started, 0: none), each plus the object's slot as a long index (a slot near
-// FFFF reaches bank 7F). Towards an object the target holds X 0 and the target object in
-// Y; towards a point it holds the point's X and Y times four. Towards the player the
-// player figure's slot (7E:0CC2, through the data bank 80) is also left in the second
-// argument word, as the original does.
-//
-// The room's waypoints lie in its point list (the long pointer at direct page F3 to F5),
-// six bytes each: a byte, then the X, Y and height words over 4. The original forms the
-// entry offset 6 * waypoint as 8 * waypoint minus the waypoint twice, the second
-// subtraction taking the first one's borrow, all in 16 bits.
-import { dataBankWord } from '../system/data-bank.mjs';
-import {
-  DP_POINT_LIST,
-  DP_POINT_LIST_BANK,
-  MOTION_BY_AXES,
-  MOTION_START,
-  MOTION_STRAIGHT,
-  PLAYER_OBJECT,
-} from '../data/wram.mjs';
-import { BYTE_BITS, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+// Movement requests share the room point cursor and named object fields.
+// Encoded waypoint records and byte-offset object IDs remain caller bridges.
+import { roomTransitionState } from '../state/room-transition.mjs';
+import { objectFacingState } from '../state/object-facing.mjs';
+import { LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { setLongObjectWord, setObjectWord } from '../state/objects.mjs';
-
+const MOTION_STRAIGHT = 0,
+  MOTION_BY_AXES = 1,
+  MOTION_START = 1;
 const NO_MOTION = 0,
   POINT_SCALE = 4;
 
@@ -45,7 +25,7 @@ export const moveToObject = (mem, object, target, straight = false) =>
 // 80:C716 (straight) and 80:C71D (axis by axis): move the object towards the player
 // figure; returns the player's slot for the second argument word.
 export function moveToPlayer(mem, object, straight = false) {
-  const player = dataBankWord(mem, PLAYER_OBJECT);
+  const player = objectFacingState(mem).player;
   moveToObject(mem, object, player, straight);
   return player;
 }
@@ -72,11 +52,7 @@ function waypointEntry(waypoint) {
 }
 // The word at offset of the waypoint's entry in the point list, times four.
 function waypointWord(mem, waypoint, offset) {
-  const { wram } = mem,
-    list =
-      readStateByte(wram, DP_POINT_LIST) |
-      (readStateByte(wram, DP_POINT_LIST + 1) << BYTE_BITS) |
-      (readStateByte(wram, DP_POINT_LIST_BANK) << WORD_BITS);
+  const list = roomTransitionState(mem.wram).points.address;
   return (
     (mem.read16((list + ((waypointEntry(waypoint) + offset) & WORD_MASK)) & LONG_MASK) *
       POINT_SCALE) &
