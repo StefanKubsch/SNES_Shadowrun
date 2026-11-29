@@ -6,7 +6,6 @@ At this point, the game is clearly targeted to be played on a computer: Browser,
 
 ## In addition to the complete game, it includes the following enhancements:
 
-- a newly recorded soundtrack by [Julian Daniels](https://juliandaniels.com/) (optional, but enabled by default)
 - customizable controls (mouse/keyboard/controller)
 - full German (with fixed bugs) and English localization
 - optional highlighting of interactive objects in the game
