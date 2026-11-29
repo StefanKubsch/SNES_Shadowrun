@@ -573,7 +573,7 @@ const startLanguage = languageAsset(language).catch(() => {
 });
 Promise.all([loadCartridge(asset), startLanguage]).then(
   async ([data]) => {
-    await window.loadingScreen?.done;
+    await window.loadingScreen?.ready();
     cartridge = data;
     start.hidden = false;
     start.disabled = false;

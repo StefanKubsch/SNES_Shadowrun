@@ -13,17 +13,26 @@ try {
 }
 let animation;
 let disposed = false;
-const done = import('./loading-animation.mjs')
+let dataReady = false;
+const initialized = import('./loading-animation.mjs')
   .then(({ createLoadingAnimation }) => {
     if (disposed) return;
     animation = createLoadingAnimation(document.querySelector('#loading-animation'));
-    return animation.done;
+    if (dataReady) animation.allowPowerOn();
+    return animation;
   })
   .catch(() => {
     // A graphics failure must not prevent the game from becoming available.
   });
+const done = initialized.then((animation) => animation?.done);
 window.loadingScreen = {
   done,
+  inserted: initialized.then((animation) => animation?.inserted),
+  ready() {
+    dataReady = true;
+    animation?.allowPowerOn();
+    return done;
+  },
   async dispose({ immediate = false } = {}) {
     if (disposed) return;
     disposed = true;

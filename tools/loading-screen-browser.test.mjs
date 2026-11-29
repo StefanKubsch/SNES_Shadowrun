@@ -23,7 +23,8 @@ test(
         const stop=Date.now()+${READY_MS};const poll=()=>{
           if(${condition})resolve(true);else if(Date.now()>stop)reject(Error('Loader condition timed out: '+${JSON.stringify(condition)}));
           else setTimeout(poll,${POLL_MS});};poll();})`);
-      for (const mode of ['late', 'early', 'failure', 'reduced', 'graphics']) {
+      for (const mode of ['late', 'language', 'early', 'failure', 'reduced', 'graphics']) {
+        const delayed = mode === 'late' || mode === 'language';
         await cdp.call('Emulation.setEmulatedMedia', {
           features: [
             {
@@ -35,15 +36,35 @@ test(
         const { identifier } = await cdp.call('Page.addScriptToEvaluateOnNewDocument', {
           source: `{
             globalThis.loaderPositions=[];
+            globalThis.labelFlashSeen=false;
+            globalThis.labelFlashPixels=0;
+            localStorage.setItem('shadowrun.language.1','${mode}'==='language'?'de':'en');
+            const originalAnimate=Element.prototype.animate;
+            Element.prototype.animate=function(...args){
+              const animation=originalAnimate.apply(this,args);
+              if(${delayed}&&this.id==='loading-animation')animation.pause();
+              return animation;
+            };
             const recordPosition=()=>{
               const box=document.querySelector('#loading-monitor')?.getBoundingClientRect();
               if(box&&loaderPositions.at(-1)!==box.left)loaderPositions.push(box.left);
+              const canvas=document.querySelector('#loading-animation');
+              if(canvas?.dataset.labelFlash==='active'){
+                labelFlashSeen=true;
+                if(${delayed}){
+                  const gl=canvas.getContext('webgl'),pixels=new Uint8Array(canvas.width*canvas.height*4);
+                  gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+                  let bright=0;for(let i=0;i<pixels.length;i+=4)
+                    if(pixels[i]>100&&pixels[i]>pixels[i+1]*2)bright++;
+                  labelFlashPixels=Math.max(labelFlashPixels,bright);
+                }
+              }
               if(!box&&document.readyState==='complete')return;
               requestAnimationFrame(recordPosition);
             };requestAnimationFrame(recordPosition);
             const original=globalThis.fetch;
             globalThis.fetch=async (...args)=>{
-              if(String(args[0]).endsWith('vm-texts.json')) {
+              if(String(args[0]).endsWith('${mode}'==='language'?'vm-texts-de.json':'vm-texts.json')) {
                 await new Promise(resolve=>globalThis.releaseLoading=resolve);
                 if('${mode}'==='failure')throw Error('Loading test failure');
               }
@@ -70,25 +91,45 @@ test(
         })`),
           { loader: true, bezel: true, inert: true, progress: false, disabled: true },
         );
-        if (mode === 'late') {
-          await evalJs('window.loadingScreen.done');
-          const redPixels = await evalJs(`(()=>{
+        const readRedPixels = () =>
+          evalJs(`(()=>{
             const canvas=document.querySelector('#loading-animation'),gl=canvas.getContext('webgl');
             const pixels=new Uint8Array(canvas.width*canvas.height*4);
             gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
             let red=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]>100&&pixels[i]>pixels[i+1]*2)red++;
             return red;})()`);
-          assert.ok(
-            redPixels > 10,
-            'the powered console has a bright red LED and surrounding glow',
+        if (delayed) {
+          await evalJs('window.loadingScreen.inserted');
+          assert.equal(
+            await readRedPixels(),
+            0,
+            'the console stays off while game content is held',
+          );
+          assert.equal(await evalJs('labelFlashSeen'), false);
+          assert.equal(
+            await evalJs("document.querySelector('#loading-animation').dataset.phase"),
+            'waiting',
           );
           assert.equal(
-            await evalJs("!!document.querySelector('#loading-screen')"),
+            await evalJs(
+              `Promise.race([window.loadingScreen.done.then(()=>false),new Promise(resolve=>setTimeout(()=>resolve(true),100))])`,
+            ),
             true,
-            'the final animation frame stays visible until data is ready',
+            'the animation cannot finish before content readiness',
           );
         }
         await evalJs('releaseLoading()');
+        if (delayed) {
+          await evalJs('window.loadingScreen.done');
+          assert.ok((await readRedPixels()) > 10, 'the ready console lights its red power LED');
+          assert.equal(await evalJs('labelFlashSeen'), true, 'the label flashes during power-on');
+          assert.ok(
+            (await evalJs('labelFlashPixels')) > (await readRedPixels()) + 10,
+            'the flash brightens actual label pixels',
+          );
+          await until("document.querySelector('#loading-animation').getAnimations().length>0");
+          await evalJs("document.querySelector('#loading-animation').getAnimations()[0].finish()");
+        }
         if (mode === 'early') {
           await until("document.querySelector('#loading-animation').getAnimations().length>0");
           const first = await evalJs(`(()=>{

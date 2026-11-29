@@ -27,12 +27,26 @@ current PVM fascia contours immediately, without downloading its bitmap. The
 small [boot.mjs](../src/browser/boot.mjs) entry loads the independent
 [loading-animation.mjs](../src/browser/loading-animation.mjs) renderer and
 starts the game module graph after the browser has had a paint opportunity.
-Data and the selected language load while the 6.2-second animation plays.
+Data and the selected language load alongside the animation. Its motion spans
+6.2 seconds, excluding any wait for content readiness.
 The animation stays at browser resolution without the CRT filter. A trial
 through the 256 by 224 game raster was rejected by the user because the
 scanlines and reduced resolution obscured the wireframe detail. The existing
 start screen keeps its normal CRT rendering.
-Readiness requires both; slower loads retain the final animation frame.
+User refinement, 2026-11-29: the console must stay switched off until all game
+content and the selected language are ready. The cartridge insertion reaches
+the existing power-switch boundary at 4.35 seconds and holds there if needed,
+with a dark power LED. No animation frames are scheduled during this wait.
+The start module signals readiness after both data and language resolve; an
+early signal is retained even if the renderer has not initialized yet.
+Only then can the power slider and red LED finish switching on. The label
+flashes in the same red as the power LED, rising over 80 ms near the end of
+the switch movement and fading over 1.12 seconds. The label texture is tinted
+red, with the same color equation in WebGL and software. A bright inner ribbon
+and broader soft halo surround the label; the
+LED uses stronger inner glow and a broad halo too. These are depth-tested
+mesh edges, so occlusion and rotation remain intact. The console stays green.
+The pulse ends before the final pose and the subsequent console fade.
 Once ready, the console first fades out over 650 ms while the wireframe
 surround and its dark screen stay fully visible. Only after that fade ends,
 a one-second eased dissolve transforms the wireframe surround into the pixel
@@ -44,9 +58,11 @@ removal shifted the loader 7.5 CSS pixels right (207.5 to 215); both initial
 and ready layout now keep its left edge at 215. A browser regression records
 its position through startup and verifies the two fade phases separately.
 The power LED lights up bright red on switch-on, with a depth-tested red glow
-that fades in with the existing power motion. The rest of the mesh stays green.
+that fades in with the existing power motion.
 
-Reduced-motion preferences show the final console pose and skip both fades. A loader graphics failure does
+Reduced-motion preferences show the inserted cartridge with power off, then
+switch directly to the powered final pose when data is ready. They skip the
+label flash and both fades. A loader graphics failure does
 not block readiness; a game data failure removes the loader immediately and
 shows the existing error screen. Module loading errors also reveal a readable
 HTML status. The animation releases its resize observer and WebGL context.

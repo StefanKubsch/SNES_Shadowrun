@@ -10,19 +10,53 @@ const POWER_LED = {
   lift: 0.85,
   edgeWidth: 0.65,
   glowLift: 1.1,
-  glowWidth: 3.2,
-  glowOpacity: 0.65,
+  glowWidth: 4.8,
+  glowOpacity: 0.9,
+  haloWidth: 10,
+  haloOpacity: 0.25,
   off: [0.04, 0.005, 0.003, 1],
   on: [1, 0.025, 0.01, 1],
   glow: [1, 0.035, 0.01, 0],
 };
 const COLOR_ALPHA = 3,
   RGB_COMPONENTS = 3;
+const TIMELINE = {
+  cameraEnd: 5.6,
+  powerStart: 4.35,
+  powerTravel: 0.38,
+  duration: 6.2,
+  flashStart: 4.65,
+  flashRise: 0.08,
+  flashFall: 1.12,
+};
+const LABEL_FLASH = {
+  tint: POWER_LED.on.slice(0, RGB_COMPONENTS),
+  gain: 3,
+  channelMax: 255,
+  x: 0,
+  y: 67,
+  width: 108.4,
+  height: 38,
+  radius: 4,
+  lift: 0.55,
+  glowWidth: 3.2,
+  glowOpacity: 0.7,
+  haloWidth: 8,
+  haloOpacity: 0.2,
+};
+const MILLISECONDS_PER_SECOND = 1000;
 export function createLoadingAnimation(canvas) {
   let finished;
   const done = new Promise((resolve) => {
     finished = resolve;
   });
+  let markInserted;
+  const inserted = new Promise((resolve) => {
+    markInserted = resolve;
+  });
+  let powerAllowed = false;
+  let labelFlash = 0;
+  canvas.dataset.phase = 'inserting';
   // Offline WebGL renderer. Real depth buffer; no view-dependent edge toggling.
   // Geometry in approximate millimetres, X width, Y up, Z toward front.
 
@@ -46,9 +80,9 @@ export function createLoadingAnimation(canvas) {
     black: [0.006, 0.015, 0.009, 1],
     pin: [0.035, 0.11, 0.057, 1],
   };
-  const DURATION = 6.2,
+  const DURATION = TIMELINE.duration,
     reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let clock = reduced ? DURATION : 0,
+  let clock = reduced ? TIMELINE.powerStart : 0,
     playing = !reduced,
     last = performance.now(),
     W,
@@ -100,9 +134,15 @@ export function createLoadingAnimation(canvas) {
   const texP = gl
     ? program(
         'attribute vec3 a;attribute vec2 uv;varying vec2 t;void main(){gl_Position=vec4(a,1.);t=uv;}',
-        'precision mediump float;uniform sampler2D tex;varying vec2 t;void main(){vec4 v=texture2D(tex,t);if(v.a<.02)discard;gl_FragColor=v;}',
+        'precision mediump float;uniform sampler2D tex;uniform float flash;uniform vec3 flashTint;uniform float flashGain;varying vec2 t;void main(){vec4 v=texture2D(tex,t);if(v.a<.02)discard;v.rgb=mix(v.rgb,flashTint,flash*min(1.,v.g*flashGain));gl_FragColor=v;}',
       )
     : null;
+  const flashUniform = gl ? gl.getUniformLocation(texP, 'flash') : null;
+  if (gl) {
+    gl.useProgram(texP);
+    gl.uniform3fv(gl.getUniformLocation(texP, 'flashTint'), LABEL_FLASH.tint);
+    gl.uniform1f(gl.getUniformLocation(texP, 'flashGain'), LABEL_FLASH.gain);
+  }
   // Persistent GPU upload buffers and cached attribute locations.
   function batch(program, stride, attributes) {
     if (!gl) return null;
@@ -206,7 +246,7 @@ export function createLoadingAnimation(canvas) {
     decals = [],
     vertices = [];
   const motion = { STATIC: 0, POWER: 1, CARTRIDGE: 2 };
-  let ledColor, ledGlowColor;
+  let ledColor, ledGlowColor, ledHaloColor, labelGlowColor, labelHaloColor;
   function mark() {
     return [faces.length, edges.length, decals.length];
   }
@@ -448,6 +488,7 @@ export function createLoadingAnimation(canvas) {
     top(57, 94, 13, 6, 2.5, sy(94) + 0.65, C.inset, C.dim, 0.8);
     ledColor = POWER_LED.off.slice();
     ledGlowColor = POWER_LED.glow.slice();
+    ledHaloColor = POWER_LED.glow.slice();
     top(
       POWER_LED.x,
       POWER_LED.z,
@@ -460,6 +501,12 @@ export function createLoadingAnimation(canvas) {
       POWER_LED.edgeWidth,
     );
     const glowY = sy(POWER_LED.z) + POWER_LED.glowLift;
+    line(
+      V(POWER_LED.x - POWER_LED.width / 2, glowY, POWER_LED.z),
+      V(POWER_LED.x + POWER_LED.width / 2, glowY, POWER_LED.z),
+      ledHaloColor,
+      POWER_LED.haloWidth,
+    );
     line(
       V(POWER_LED.x - POWER_LED.width / 2, glowY, POWER_LED.z),
       V(POWER_LED.x + POWER_LED.width / 2, glowY, POWER_LED.z),
@@ -583,6 +630,17 @@ export function createLoadingAnimation(canvas) {
         tex: labelTex,
         p: [P(-53.3, 85.8, 0.46), P(53.3, 85.8, 0.46), P(53.3, 48.2, 0.46), P(-53.3, 48.2, 0.46)],
       });
+    labelGlowColor = POWER_LED.glow.slice();
+    labelHaloColor = POWER_LED.glow.slice();
+    const labelOutline = rr(
+      LABEL_FLASH.x,
+      LABEL_FLASH.y,
+      LABEL_FLASH.width,
+      LABEL_FLASH.height,
+      LABEL_FLASH.radius,
+    ).map(([x, y]) => P(x, y, LABEL_FLASH.lift));
+    path(labelOutline, labelHaloColor, LABEL_FLASH.haloWidth, true);
+    path(labelOutline, labelGlowColor, LABEL_FLASH.glowWidth, true);
     // Molded vertical separation lines and top panel lip from the PAL cartridge photograph.
     for (let x of [-44, 44]) {
       path([P(x, 91.1), P(x, 87.5)], C.edge, 0.85);
@@ -624,8 +682,13 @@ export function createLoadingAnimation(canvas) {
   }
   // Transform each unique vertex once per frame, shared by faces, decals and edges.
   function updateView() {
-    const progress = smooth(clock / 5.6),
-      power = smooth((clock - 4.35) / 0.38);
+    const progress = reduced ? 1 : smooth(clock / TIMELINE.cameraEnd),
+      power = smooth((clock - TIMELINE.powerStart) / TIMELINE.powerTravel);
+    labelFlash = reduced
+      ? 0
+      : smooth((clock - TIMELINE.flashStart) / TIMELINE.flashRise) *
+        (1 - smooth((clock - TIMELINE.flashStart - TIMELINE.flashRise) / TIMELINE.flashFall));
+    canvas.dataset.labelFlash = labelFlash > 0 ? 'active' : 'off';
     yaw = mix(-0.58, 0.37, progress);
     elev = mix(0.47, 0.42, progress);
     const c = Math.cos(yaw),
@@ -637,6 +700,9 @@ export function createLoadingAnimation(canvas) {
       ledColor[channel] = mix(POWER_LED.off[channel], POWER_LED.on[channel], power);
     }
     ledGlowColor[COLOR_ALPHA] = POWER_LED.glowOpacity * power;
+    ledHaloColor[COLOR_ALPHA] = POWER_LED.haloOpacity * power;
+    labelGlowColor[COLOR_ALPHA] = LABEL_FLASH.glowOpacity * labelFlash;
+    labelHaloColor[COLOR_ALPHA] = LABEL_FLASH.haloOpacity * labelFlash;
     let minX = Infinity,
       maxX = -Infinity,
       minY = Infinity,
@@ -734,6 +800,8 @@ export function createLoadingAnimation(canvas) {
         a[n++] = UV[i][0];
         a[n++] = UV[i][1];
       }
+      gl.useProgram(texP);
+      gl.uniform1f(flashUniform, d.tex === labelTex ? labelFlash : 0);
       gl.bindTexture(gl.TEXTURE_2D, d.tex);
       submit(decalBatch, n);
     }
@@ -804,7 +872,7 @@ export function createLoadingAnimation(canvas) {
         data[j + 2] += a * (b - data[j + 2]);
       }
     };
-    function raster(A, B, C, col, tex, uv) {
+    function raster(A, B, C, col, tex, uv, flash = 0) {
       const x0 = A[0],
         y0 = A[1],
         x1 = B[0],
@@ -897,11 +965,22 @@ export function createLoadingAnimation(canvas) {
             const p = tex.pixels,
               alpha = bilinear(p, j + 3, k + 3, l + 3, m + 3, fx, fy) / 255;
             if (alpha < 0.02) continue;
+            const green = bilinear(p, j + 1, k + 1, l + 1, m + 1, fx, fy);
+            const strength =
+              flash * Math.min(1, (green / LABEL_FLASH.channelMax) * LABEL_FLASH.gain);
             blend(
               i,
-              bilinear(p, j, k, l, m, fx, fy),
-              bilinear(p, j + 1, k + 1, l + 1, m + 1, fx, fy),
-              bilinear(p, j + 2, k + 2, l + 2, m + 2, fx, fy),
+              mix(
+                bilinear(p, j, k, l, m, fx, fy),
+                LABEL_FLASH.tint[0] * LABEL_FLASH.channelMax,
+                strength,
+              ),
+              mix(green, LABEL_FLASH.tint[1] * LABEL_FLASH.channelMax, strength),
+              mix(
+                bilinear(p, j + 2, k + 2, l + 2, m + 2, fx, fy),
+                LABEL_FLASH.tint[2] * LABEL_FLASH.channelMax,
+                strength,
+              ),
               alpha,
             );
             swDepth[i] = z;
@@ -929,6 +1008,7 @@ export function createLoadingAnimation(canvas) {
           null,
           d.tex,
           ids.map((i) => uv[i]),
+          d.tex === labelTex ? labelFlash : 0,
         );
     }
     // Pixel-wise visibility along each segment, with subpixel coverage and a very small halo.
@@ -996,9 +1076,19 @@ export function createLoadingAnimation(canvas) {
   function frame(now) {
     frameId = 0;
     if (!playing) return;
-    clock = Math.min(DURATION, clock + Math.max(0, (now - last) / 1000));
+    const limit = powerAllowed ? DURATION : TIMELINE.powerStart;
+    clock = Math.min(limit, clock + Math.max(0, (now - last) / MILLISECONDS_PER_SECOND));
     last = now;
+    if (clock >= TIMELINE.powerStart) {
+      markInserted();
+      if (powerAllowed) canvas.dataset.phase = 'powering';
+    }
+    if (!powerAllowed && clock === TIMELINE.powerStart) {
+      playing = false;
+      canvas.dataset.phase = 'waiting';
+    }
     if (clock === DURATION) {
+      canvas.dataset.phase = 'finished';
       playing = false;
       finished();
     }
@@ -1018,9 +1108,28 @@ export function createLoadingAnimation(canvas) {
   resize();
   last = performance.now();
   schedule();
-  if (reduced) finished();
+  if (reduced) {
+    markInserted();
+    canvas.dataset.phase = 'waiting';
+  }
   return {
     done,
+    inserted,
+    allowPowerOn() {
+      if (powerAllowed) return;
+      powerAllowed = true;
+      if (clock >= TIMELINE.powerStart) canvas.dataset.phase = 'powering';
+      if (reduced) {
+        clock = DURATION;
+        canvas.dataset.phase = 'finished';
+        draw();
+        finished();
+      } else if (!playing) {
+        playing = true;
+        last = performance.now();
+        schedule();
+      }
+    },
     dispose() {
       pause();
       observer.disconnect();
