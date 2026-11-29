@@ -131,6 +131,10 @@ Browser inspection covers the moving view and an additional raised camera
 view used only for geometry review. Readiness, red LED/label pulse, software
 occlusion, timing and the two-step fade keep their existing contracts.
 
+The following cartridge and whole-loader neon-green refinement, including
+the source photograph, generated label and final image prompt, is recorded
+in [CARTRIDGE-ARTWORK.md](CARTRIDGE-ARTWORK.md).
+
 ## In-game start menu
 
 The game menu opened after the title has four entries: New Game, Saved Game,

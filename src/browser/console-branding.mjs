@@ -122,7 +122,7 @@ const BRANDS = {
     ],
   },
 };
-const GREEN = '#6ac986';
+const GREEN = '#14ff00';
 const ALPHA = 3,
   RGBA_BYTES = 4;
 const cache = new Map();
