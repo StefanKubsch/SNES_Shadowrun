@@ -204,6 +204,22 @@ export function consoleCaseHeight(y) {
     (CONSOLE_HEIGHT.originalTop - CONSOLE_HEIGHT.base)
   );
 }
+const EJECT_SMOOTH_FACTOR = 3;
+// The cartridge engages the eject linkage only after reaching the slot deck.
+// Return the key's offset in the original model coordinates, before height scaling.
+export function ejectButtonOffset(cartridgeBottom) {
+  const progress = Math.max(
+    0,
+    Math.min(
+      1,
+      (CONSOLE_HEIGHT.slotDeck - cartridgeBottom) /
+        (CONSOLE_HEIGHT.slotDeck - INSERTION.insertedBottom),
+    ),
+  );
+  const lift = progress * progress * (EJECT_SMOOTH_FACTOR - 2 * progress);
+  return PAL_CONTROLS.ejectHeight * (lift - 1);
+}
+const MOTION = { STATIC: 0, POWER: 1, CARTRIDGE: 2, EJECT: 3 };
 const VERTEX_LAYOUT = {
   position: 4,
   color: 4,
@@ -421,7 +437,6 @@ export function createLoadingAnimation(canvas) {
     edges = [],
     decals = [],
     vertices = [];
-  const motion = { STATIC: 0, POWER: 1, CARTRIDGE: 2 };
   let ledColor, ledGlowColor, ledHaloColor, labelGlowColor, labelHaloColor;
   function mark() {
     return [faces.length, edges.length, decals.length];
@@ -441,7 +456,7 @@ export function createLoadingAnimation(canvas) {
     consoleModel();
     const start = mark();
     cartridge();
-    tagSince(start, motion.CARTRIDGE);
+    tagSince(start, MOTION.CARTRIDGE);
     const cache = new Map();
     function vertex(p, group) {
       const key = group + ':' + p.join(',');
@@ -704,7 +719,7 @@ export function createLoadingAnimation(canvas) {
       PAL_PRINT.power.height,
       'bold',
     );
-    tagSince(start, motion.POWER);
+    tagSince(start, MOTION.POWER);
     top(
       0,
       PAL_CONTROLS.z,
@@ -715,6 +730,7 @@ export function createLoadingAnimation(canvas) {
       C.inset,
       C.dim,
     );
+    const ejectStart = mark();
     raised(
       0,
       PAL_CONTROLS.z,
@@ -724,6 +740,8 @@ export function createLoadingAnimation(canvas) {
       PAL_CONTROLS.ejectY,
       PAL_CONTROLS.ejectHeight,
     );
+    topText('EJECT', 0, PAL_PRINT.eject.z, PAL_PRINT.eject.y, PAL_PRINT.eject.height, 'bold');
+    tagSince(ejectStart, MOTION.EJECT);
     raised(
       PAL_CONTROLS.x,
       PAL_CONTROLS.z,
@@ -733,7 +751,6 @@ export function createLoadingAnimation(canvas) {
       PAL_CONTROLS.resetY,
       PAL_CONTROLS.resetHeight,
     );
-    topText('EJECT', 0, PAL_PRINT.eject.z, PAL_PRINT.eject.y, PAL_PRINT.eject.height, 'bold');
     topText(
       'RESET',
       PAL_CONTROLS.x,
@@ -1071,20 +1088,25 @@ export function createLoadingAnimation(canvas) {
   function viewPose(time, still = false) {
     const progress = still ? 1 : smooth(time / TIMELINE.cameraEnd);
     orientView(progress);
+    const bottom =
+      mix(
+        INSERTION.startBottom,
+        INSERTION.insertedBottom,
+        smooth((time - INSERTION.delay) / INSERTION.duration),
+      ) + deckLift;
     return {
       zoom: mix(LOADING_CAMERA.startZoom, LOADING_CAMERA.endZoom, progress),
-      bottom:
-        mix(
-          INSERTION.startBottom,
-          INSERTION.insertedBottom,
-          smooth((time - INSERTION.delay) / INSERTION.duration),
-        ) + deckLift,
+      bottom,
+      eject: ejectButtonOffset(bottom - deckLift),
       power: smooth((time - TIMELINE.powerStart) / TIMELINE.powerTravel),
     };
   }
-  function placeVertex(v, bottom, power) {
-    const y = v.group === motion.CARTRIDGE ? v.y + bottom : consoleCaseHeight(v.y),
-      z = v.z - (v.group === motion.POWER ? POWER_SLIDER.travel * power : 0),
+  function placeVertex(v, bottom, power, eject) {
+    const y =
+        v.group === MOTION.CARTRIDGE
+          ? v.y + bottom
+          : consoleCaseHeight(v.y + (v.group === MOTION.EJECT ? eject : 0)),
+      z = v.z - (v.group === MOTION.POWER ? POWER_SLIDER.travel * power : 0),
       X = v.x * c - z * s,
       Z = v.x * s + z * c;
     v.view[0] = X;
@@ -1102,7 +1124,7 @@ export function createLoadingAnimation(canvas) {
     for (let step = 0; step <= LOADING_CAMERA.framingSteps; step++) {
       const pose = viewPose((DURATION * step) / LOADING_CAMERA.framingSteps);
       for (const v of vertices) {
-        placeVertex(v, pose.bottom, pose.power);
+        placeVertex(v, pose.bottom, pose.power, pose.eject);
         const x = v.clip[0] * pose.zoom,
           y = (v.clip[1] - anchorY) * pose.zoom;
         minX = Math.min(minX, x);
@@ -1139,7 +1161,7 @@ export function createLoadingAnimation(canvas) {
     framing ??= frameMotion();
     const pose = viewPose(clock, reduced);
     const { cx, cy, scale } = framing;
-    for (const v of vertices) placeVertex(v, pose.bottom, power);
+    for (const v of vertices) placeVertex(v, pose.bottom, power, pose.eject);
     const sx = (scale * 2) / W,
       sy = (scale * 2) / H,
       hw = canvas.width / 2,

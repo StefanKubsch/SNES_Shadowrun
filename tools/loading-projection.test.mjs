@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { consoleCaseHeight, projectLoadingPoint } from '../src/browser/loading-animation.mjs';
+import {
+  consoleCaseHeight,
+  projectLoadingPoint,
+  ejectButtonOffset,
+} from '../src/browser/loading-animation.mjs';
 
 const project = (point) => {
   const output = new Float64Array(4);
@@ -39,4 +43,18 @@ test('the case reaches the official height while the cartridge keeps its inserti
   const newDeck = consoleCaseHeight(oldDeck);
   const newBottom = oldBottom + newDeck - oldDeck;
   assert.equal(newDeck - newBottom, oldDeck - oldBottom);
+});
+
+test('the eject key stays down until contact and rises with the final insertion', () => {
+  assert.equal(ejectButtonOffset(116), -4.4);
+  assert.equal(ejectButtonOffset(56), -4.4);
+  assert.equal(ejectButtonOffset(47.75), -2.2);
+  assert.equal(ejectButtonOffset(39.5), 0);
+  assert.equal(ejectButtonOffset(0), 0);
+  let previous = -4.4;
+  for (let bottom = 56; bottom >= 39.5; bottom -= 0.5) {
+    const offset = ejectButtonOffset(bottom);
+    assert.ok(offset >= previous && offset <= 0);
+    previous = offset;
+  }
 });

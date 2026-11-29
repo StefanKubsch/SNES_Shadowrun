@@ -116,6 +116,10 @@ The overall 200 by 242 shell footprint is retained.
   the fixed ON/OFF legends and hollow indicator circles to its left.
 - EJECT moves toward the front edge of its key (depth 45 to 52); RESET also
   moves toward its front. The smaller POWER caption above the LED is added.
+- The EJECT key rests down without a cartridge. Once the cartridge reaches the
+  slot deck, the key and its legend rise smoothly through 4.4 model units with
+  the remaining insertion travel. The surrounding recess stays fixed. The same
+  motion is used for GPU/software rendering and the sampled camera framing.
 - Nintendo uses the capsule wordmark contours; Super Nintendo uses the
   condensed italic letterforms and Entertainment System strip. Both are
   cached canvas decals, drawn from embedded vector paths by
