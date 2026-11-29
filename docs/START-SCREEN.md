@@ -84,6 +84,8 @@ monitor opening's size instead of the full viewport. The wireframe is browser
 artwork based on our existing bezel, not SNES output or new hardware evidence.
 The lower SONY wordmark uses fixed outlined letter contours, with the wide
 proportions and slab serifs of the pixel bezel, instead of browser serif text.
+The Y has mirrored upper arms and equally wide top serifs, with its fork
+centred over the stem.
 The upper-left HR Trinitron legend is omitted from the wireframe.
 The server and static build already include browser modules, so no resource
 folder or additional serving permission is needed.
