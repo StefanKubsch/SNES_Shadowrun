@@ -822,3 +822,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   independent owners, both clear boundaries and choice mutation before execution.
   Packed initial records, save decoding and screen/room composition remain existing
   content/presentation boundaries.
+
+- 2026-11-29, phase 3 step 68 (topic lifecycle): script insertion/lookup/marking
+  and dialog topic access use named views of the same topic bytes and flags. Live
+  argument rereads, displaced flag order, duplicate exits and scan guards remain
+  unchanged. Script accesses keep long bus wrapping; dialog access keeps its raw,
+  unwrapped path. Tests cover raw/independent owners, sorted insertion, stale flags
+  and the documented 51st-topic overwrite. No topic overflow correction is claimed.

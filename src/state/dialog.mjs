@@ -1,4 +1,5 @@
 import { jakeState } from './jake.mjs';
+import { dialogTopics } from './topics.mjs';
 // The dialog's state by name (docs/READABLE-GAME.md, phase 1): whether the dialog has
 // ended, the current record's flags, the dialog's windows and partner, the known topics,
 // and the music and options the dialog reads. The game code uses these names only; where
@@ -12,8 +13,6 @@ import {
   MEMBER_PORTRAIT,
   MUSIC,
   OPTION_MUSIC,
-  TOPIC_FLAGS,
-  TOPIC_LIST,
 } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
@@ -82,9 +81,9 @@ export function dialogState(mem) {
       return (word(wram, GAME_OPTIONS) & OPTION_MUSIC) !== 0;
     },
     // The known topics: the topic at a place of the list and its flag.
-    topic: (place) => readStateByte(wram, TOPIC_LIST + place),
-    setTopic: (place, topic) => writeStateByte(wram, TOPIC_LIST + place, topic),
-    topicFlag: (place) => readStateByte(wram, TOPIC_FLAGS + place),
-    setTopicFlag: (place, flag) => writeStateByte(wram, TOPIC_FLAGS + place, flag),
+    topic: (place) => dialogTopics(wram).read(place),
+    setTopic: (place, topic) => dialogTopics(wram).write(place, topic),
+    topicFlag: (place) => dialogTopics(wram).readFlag(place),
+    setTopicFlag: (place, flag) => dialogTopics(wram).writeFlag(place, flag),
   };
 }
