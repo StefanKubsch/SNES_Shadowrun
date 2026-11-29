@@ -135,6 +135,37 @@ The following cartridge and whole-loader neon-green refinement, including
 the source photograph, generated label and final image prompt, is recorded
 in [CARTRIDGE-ARTWORK.md](CARTRIDGE-ARTWORK.md).
 
+### Camera and outer proportions
+
+User review, 2026-11-29: the rear appeared too wide. The mesh's rounded shell
+sections have the same width at front and rear; they do not flare towards the
+back. Near-overhead photographs, including
+[this PAL console photograph](https://i.ebayimg.com/00/s/MTYwMFgxMjg5/z/bKEAAOSwFQpoLBsV/%24_57.JPG?set_id=880000500F),
+show approximately parallel sides. These photographs support the shape
+interpretation, not a calibrated taper measurement.
+
+The original orthographic projection gave distant parts no perspective
+reduction. The loader now uses a finite camera distance of 800 model units.
+Framing fits projected bounds; front edges therefore appear larger than equal
+distant edges. WebGL carries clip W for faces, lines and decals. The software
+renderer uses the same projection and reciprocal-W texture interpolation,
+so label and wordmark placement remain coherent across both paths. This
+camera distance is an artwork choice, not a recovered photographic lens setting.
+
+The dimension review also checked Nintendo's
+[official PAL specifications](https://www.nintendo.com/nl-nl/Hardware/Nintendo-s-geschiedenis/Super-Nintendo/Technische-gegevens/Technische-gegevens-627042.html):
+200 mm width, 72 mm height and 242 mm depth. The existing shell footprint is
+already nominally 200 by 242. Its vertical envelope was too shallow: base 1
+to the highest control at 62.2, or 61.2 model units. The case and its controls
+now map that range to 0 through 72. The cartridge retains its own dimensions;
+its entire insertion path moves up by the slot-deck height difference, keeping
+the original 16.5-unit insertion depth against that reference plane.
+
+This corrects the outer size ratio and camera projection. Individual moldings,
+small protrusions, corner curves and rear details remain photo-based artwork,
+not a complete measured CAD replica. Tests cover near/far convergence, clip
+depth, symmetry, official height and preserved cartridge insertion depth.
+
 ## In-game start menu
 
 The game menu opened after the title has four entries: New Game, Saved Game,

@@ -179,6 +179,39 @@ const LABEL_FLASH = {
   haloOpacity: 0.2,
 };
 const MILLISECONDS_PER_SECOND = 1000;
+const CLIP_W = 3;
+const INSERTION = { startBottom: 116, insertedBottom: 39.5, delay: 0.55, duration: 3.2 };
+// Camera distances are artwork choices, not measured console dimensions.
+const LOADING_CAMERA = { distance: 800, depthRange: 400 };
+// Nintendo's PAL specifications: width 200 mm, height 72 mm, depth 242 mm.
+// The existing footprint already matches; normalize the complete case height.
+const CONSOLE_HEIGHT = { base: 1, originalTop: POWER_SLIDER.gripTopY, height: 72, slotDeck: 56 };
+export function consoleCaseHeight(y) {
+  return (
+    ((y - CONSOLE_HEIGHT.base) * CONSOLE_HEIGHT.height) /
+    (CONSOLE_HEIGHT.originalTop - CONSOLE_HEIGHT.base)
+  );
+}
+const VERTEX_LAYOUT = {
+  position: 4,
+  color: 4,
+  uv: 2,
+  side: 1,
+  faceStride: 8,
+  edgeStride: 9,
+  decalStride: 6,
+  faceFloats: 24,
+  edgeFloats: 54,
+  decalFloats: 36,
+};
+const EDGE_DEPTH_BIAS = 0.0013;
+export function projectLoadingPoint(view, projected) {
+  const w = 1 - view[2] / LOADING_CAMERA.distance;
+  projected[0] = view[0] / w;
+  projected[1] = view[1] / w;
+  projected[2] = -view[2] / LOADING_CAMERA.depthRange / w;
+  projected[CLIP_W] = w;
+}
 export function createLoadingAnimation(canvas) {
   let finished;
   const done = new Promise((resolve) => {
@@ -255,19 +288,19 @@ export function createLoadingAnimation(canvas) {
   }
   const colorP = gl
     ? program(
-        'attribute vec3 a;attribute vec4 c;varying vec4 col;void main(){gl_Position=vec4(a,1.);col=c;}',
+        'attribute vec4 a;attribute vec4 c;varying vec4 col;void main(){gl_Position=vec4(a.xyz*a.w,a.w);col=c;}',
         'precision mediump float;varying vec4 col;void main(){gl_FragColor=col;}',
       )
     : null;
   const lineP = gl
     ? program(
-        'attribute vec3 a;attribute vec4 c;attribute float d;varying vec4 col;varying float dist;void main(){gl_Position=vec4(a,1.);col=c;dist=d;}',
+        'attribute vec4 a;attribute vec4 c;attribute float d;varying vec4 col;varying float dist;void main(){gl_Position=vec4(a.xyz*a.w,a.w);col=c;dist=d;}',
         'precision mediump float;varying vec4 col;varying float dist;void main(){float x=abs(dist);float core=1.-smoothstep(.16,.52,x);float halo=.16*(1.-smoothstep(.26,1.,x));gl_FragColor=vec4(col.rgb,col.a*(core+halo));}',
       )
     : null;
   const texP = gl
     ? program(
-        'attribute vec3 a;attribute vec2 uv;varying vec2 t;void main(){gl_Position=vec4(a,1.);t=uv;}',
+        'attribute vec4 a;attribute vec2 uv;varying vec2 t;void main(){gl_Position=vec4(a.xyz*a.w,a.w);t=uv;}',
         'precision mediump float;uniform sampler2D tex;uniform float flash;uniform vec3 flashTint;uniform float flashGain;varying vec2 t;void main(){vec4 v=texture2D(tex,t);if(v.a<.02)discard;v.rgb=mix(v.rgb,flashTint,flash*min(1.,v.g*flashGain));gl_FragColor=v;}',
       )
     : null;
@@ -293,18 +326,18 @@ export function createLoadingAnimation(canvas) {
       ]),
     };
   }
-  const faceBatch = batch(colorP, 7, [
-    ['a', 3, 0],
-    ['c', 4, 3],
+  const faceBatch = batch(colorP, VERTEX_LAYOUT.faceStride, [
+    ['a', VERTEX_LAYOUT.position, 0],
+    ['c', VERTEX_LAYOUT.color, VERTEX_LAYOUT.position],
   ]);
-  const edgeBatch = batch(lineP, 8, [
-    ['a', 3, 0],
-    ['c', 4, 3],
-    ['d', 1, 7],
+  const edgeBatch = batch(lineP, VERTEX_LAYOUT.edgeStride, [
+    ['a', VERTEX_LAYOUT.position, 0],
+    ['c', VERTEX_LAYOUT.color, VERTEX_LAYOUT.position],
+    ['d', VERTEX_LAYOUT.side, VERTEX_LAYOUT.position + VERTEX_LAYOUT.color],
   ]);
-  const decalBatch = batch(texP, 5, [
-    ['a', 3, 0],
-    ['uv', 2, 3],
+  const decalBatch = batch(texP, VERTEX_LAYOUT.decalStride, [
+    ['a', VERTEX_LAYOUT.position, 0],
+    ['uv', VERTEX_LAYOUT.uv, VERTEX_LAYOUT.position],
   ]);
   function reserve(batch, count) {
     if (batch.data.length < count) batch.data = new Float32Array(count);
@@ -412,8 +445,8 @@ export function createLoadingAnimation(canvas) {
           z: p[2],
           group,
           view: new Float64Array(3),
-          clip: new Float64Array(3),
-          screen: new Float64Array(3),
+          clip: new Float64Array(VERTEX_LAYOUT.position),
+          screen: new Float64Array(VERTEX_LAYOUT.position),
         };
         cache.set(key, v);
         vertices.push(v);
@@ -426,9 +459,9 @@ export function createLoadingAnimation(canvas) {
     // Framing is based on the same triangle vertices as V4, not on line-only details.
     for (const f of faces) for (let i = 0; i < 3; i++) f[i].bounds = true;
     if (gl) {
-      reserve(faceBatch, faces.length * 21);
-      reserve(edgeBatch, edges.length * 48);
-      reserve(decalBatch, 30);
+      reserve(faceBatch, faces.length * VERTEX_LAYOUT.faceFloats);
+      reserve(edgeBatch, edges.length * VERTEX_LAYOUT.edgeFloats);
+      reserve(decalBatch, VERTEX_LAYOUT.decalFloats);
     }
   }
 
@@ -1029,7 +1062,14 @@ export function createLoadingAnimation(canvas) {
       s = Math.sin(yaw),
       ce = Math.cos(elev),
       se = Math.sin(elev),
-      bottom = mix(116, 39.5, smooth((clock - 0.55) / 3.2));
+      bottom =
+        mix(
+          INSERTION.startBottom,
+          INSERTION.insertedBottom,
+          smooth((clock - INSERTION.delay) / INSERTION.duration),
+        ) +
+        consoleCaseHeight(CONSOLE_HEIGHT.slotDeck) -
+        CONSOLE_HEIGHT.slotDeck;
     for (let channel = 0; channel < RGB_COMPONENTS; channel++) {
       ledColor[channel] = mix(POWER_LED.off[channel], POWER_LED.on[channel], power);
     }
@@ -1042,7 +1082,7 @@ export function createLoadingAnimation(canvas) {
       minY = Infinity,
       maxY = -Infinity;
     for (const v of vertices) {
-      const y = v.y + (v.group === motion.CARTRIDGE ? bottom : 0),
+      const y = v.group === motion.CARTRIDGE ? v.y + bottom : consoleCaseHeight(v.y),
         z = v.z - (v.group === motion.POWER ? POWER_SLIDER.travel * power : 0),
         X = v.x * c - z * s,
         Z = v.x * s + z * c,
@@ -1050,11 +1090,12 @@ export function createLoadingAnimation(canvas) {
       v.view[0] = X;
       v.view[1] = Y;
       v.view[2] = y * se + Z * ce;
+      projectLoadingPoint(v.view, v.clip);
       if (v.bounds) {
-        minX = Math.min(minX, X);
-        maxX = Math.max(maxX, X);
-        minY = Math.min(minY, Y);
-        maxY = Math.max(maxY, Y);
+        minX = Math.min(minX, v.clip[0]);
+        maxX = Math.max(maxX, v.clip[0]);
+        minY = Math.min(minY, v.clip[1]);
+        maxY = Math.max(maxY, v.clip[1]);
       }
     }
     cx = (minX + maxX) / 2;
@@ -1066,13 +1107,13 @@ export function createLoadingAnimation(canvas) {
       hh = canvas.height / 2;
     for (const v of vertices) {
       const p = v.clip;
-      p[0] = (v.view[0] - cx) * sx;
-      p[1] = -(v.view[1] - cy) * sy;
-      p[2] = -v.view[2] / 400;
+      p[0] = (p[0] - cx) * sx;
+      p[1] = -(p[1] - cy) * sy;
       if (!gl) {
         v.screen[0] = (p[0] + 1) * hw;
         v.screen[1] = (1 - p[1]) * hh;
         v.screen[2] = p[2];
+        v.screen[CLIP_W] = p[CLIP_W];
       }
     }
   }
@@ -1111,6 +1152,7 @@ export function createLoadingAnimation(canvas) {
         a[n++] = p[0];
         a[n++] = p[1];
         a[n++] = p[2];
+        a[n++] = p[CLIP_W];
         a[n++] = col[0];
         a[n++] = col[1];
         a[n++] = col[2];
@@ -1131,6 +1173,7 @@ export function createLoadingAnimation(canvas) {
         a[n++] = p[0];
         a[n++] = p[1];
         a[n++] = p[2];
+        a[n++] = p[CLIP_W];
         a[n++] = UV[i][0];
         a[n++] = UV[i][1];
       }
@@ -1157,7 +1200,8 @@ export function createLoadingAnimation(canvas) {
           sign = i % 2 ? -1 : 1;
         a[n++] = v[0] + sign * ox;
         a[n++] = v[1] + sign * oy;
-        a[n++] = v[2] - 0.0013;
+        a[n++] = v[2] - EDGE_DEPTH_BIAS;
+        a[n++] = v[CLIP_W];
         a[n++] = col[0];
         a[n++] = col[1];
         a[n++] = col[2];
@@ -1233,12 +1277,16 @@ export function createLoadingAnimation(canvas) {
         cg = col ? Math.round(col[1] * 255) : 0,
         cb = col ? Math.round(col[2] * 255) : 0;
       const packed = pack(cr, cg, cb);
-      const u0 = tex ? uv[0][0] : 0,
-        ud1 = tex ? uv[1][0] - u0 : 0,
-        ud2 = tex ? uv[2][0] - u0 : 0,
-        v0 = tex ? uv[0][1] : 0,
-        vd1 = tex ? uv[1][1] - v0 : 0,
-        vd2 = tex ? uv[2][1] - v0 : 0;
+      // Match WebGL's perspective-correct UV interpolation, not screen-linear UVs.
+      const invA = 1 / A[CLIP_W],
+        invB = 1 / B[CLIP_W],
+        invC = 1 / C[CLIP_W];
+      const u0 = tex ? uv[0][0] * invA : 0,
+        ud1 = tex ? uv[1][0] * invB - u0 : 0,
+        ud2 = tex ? uv[2][0] * invC - u0 : 0,
+        v0 = tex ? uv[0][1] * invA : 0,
+        vd1 = tex ? uv[1][1] * invB - v0 : 0,
+        vd2 = tex ? uv[2][1] * invC - v0 : 0;
       // Clip each scanline to the triangle before visiting pixels; keep the original
       // barycentric coverage test for exact edge behavior and depth interpolation.
       const sumStep = ustep + vstep,
@@ -1282,8 +1330,9 @@ export function createLoadingAnimation(canvas) {
             if (u < -eps || v < -eps || u + v > 1 + eps) continue;
             const z = A[2] + u * z1 + v * z2;
             if (z > swDepth[i] + 0.000003) continue;
-            let U = u0 + u * ud1 + v * ud2,
-              Vv = v0 + u * vd1 + v * vd2;
+            const reciprocalW = invA + u * (invB - invA) + v * (invC - invA);
+            let U = (u0 + u * ud1 + v * ud2) / reciprocalW,
+              Vv = (v0 + u * vd1 + v * vd2) / reciprocalW;
             let sx = clamp(U * tex.w - 0.5, 0, tex.w - 1),
               sy = clamp(Vv * tex.h - 0.5, 0, tex.h - 1),
               ix = Math.floor(sx),
