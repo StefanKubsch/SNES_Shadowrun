@@ -84,6 +84,9 @@ or drag into the button does not activate it. Startup clicks never set the
 game's mouse buttons. The menu and cross-origin-isolation warning remain
 ordinary browser UI outside the tube.
 
+Loading and rendering measurements, request scheduling and asynchronous CRT
+preparation are documented in [STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md).
+
 ## In-game start menu
 
 The game menu opened after the title has four entries: New Game, Saved Game,

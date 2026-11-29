@@ -45,7 +45,8 @@ import { FNV_OFFSET, fnv1a } from '../data/fnv.mjs';
 import { DSP_SAMPLE_RATE } from './audio-output.mjs';
 import { TributePlayer, tributeVolume } from './tribute-player.mjs';
 import { TributeCache } from './tribute-cache.mjs';
-import { createCrt } from '../crt/crt.mjs';
+import { createCrtAsync } from '../crt/crt.mjs';
+import { createAssetReader } from './asset-reader.mjs';
 import { createBezel } from './bezel.mjs';
 import { createStartScreen } from './start-screen.mjs';
 import { createManual } from './manual.mjs';
@@ -86,6 +87,11 @@ let language = readStored(LANGUAGE_KEY) === GERMAN ? GERMAN : ENGLISH;
 const t = (key, values) => menuText(language, key, values);
 const stateText = (enabled) => t(enabled ? 'on' : 'off');
 const PERCENT = 100;
+const assetReader = createAssetReader(new URL('../../assets/', import.meta.url));
+const asset = (name) => assetReader.read(name);
+// Downloads can run while the tube compiles asynchronously.
+const pendingCartridge = loadCartridge(asset);
+pendingCartridge.catch(() => {}); // The normal readiness handler reports failures below.
 // Delay before a download link's object URL is released.
 const DOWNLOAD_URL_LIFETIME_MS = 1000;
 // One wheel step: three lines or 100 pixels of scroll distance.
@@ -103,7 +109,7 @@ const CRT_KEY = 'shadowrun.crt.1',
 const CRT_CONTROLS_KEY = 'shadowrun.crt.controls.1',
   crtSettings = document.querySelector('#crt-settings');
 const crtSliders = [...crtSettings.querySelectorAll('input[type="range"]')];
-const crt = createCrt(canvas, {
+const crt = await createCrtAsync(canvas, {
   source: SNES_PAL_RGB,
   monitor: SONY_PVM_20M2E,
   enabled: readStored(CRT_KEY) !== 'off',
@@ -303,7 +309,6 @@ tributeVolumeSlider.addEventListener('input', () => {
   showTributeVolume();
 });
 showTributeVolume();
-if (tributeEnabled) tributeCache.preload();
 addEventListener('pagehide', (event) => {
   if (!event.persisted) tributeCache.close();
 });
@@ -361,11 +366,6 @@ for (const [button, key] of [
     button.blur();
   });
 showGameplay();
-const asset = async (name) => {
-  const response = await fetch(new URL(`../../assets/${name}`, import.meta.url));
-  if (!response.ok) throw Error(`Game data missing: ${name}`);
-  return new Uint8Array(await response.arrayBuffer());
-};
 // Text language (src/data/language.mjs): German replaces the game's texts.
 // The choice applies at once, also to a running game; the worker records
 // each switch so that a replay shows the same texts. Saved games stay the same.
@@ -571,8 +571,10 @@ const startLanguage = languageAsset(language).catch(() => {
   language = ENGLISH;
   showLanguage();
 });
-Promise.all([loadCartridge(asset), startLanguage]).then(
+Promise.all([pendingCartridge, startLanguage]).then(
   async ([data]) => {
+    assetReader.release();
+    if (tributeEnabled) tributeCache.preload();
     await window.loadingScreen?.ready();
     cartridge = data;
     start.hidden = false;

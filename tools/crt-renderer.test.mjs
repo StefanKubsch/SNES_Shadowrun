@@ -39,6 +39,42 @@ test('the renderer rejects unknown outputs and profiles beyond the shader limits
 // sRGB buffer bit exact. P3 to sRGB uses the CSS Color 4 matrices.
 const edge = findEdge();
 test(
+  'asynchronous tube preparation preserves pixels with and without parallel compilation',
+  { skip: edge ? false : 'Microsoft Edge not found', timeout: 120000 },
+  async () => {
+    await withStartPage({ exe: edge }, async ({ evalJs }) => {
+      const result = await evalJs(`(async()=>{
+        const {createCrt,createCrtAsync}=await import('/src/crt/crt.mjs');
+        const {SNES_PAL_RGB,SONY_PVM_20M2E}=await import('/src/crt/profiles.mjs');
+        const pixels=new Uint8ClampedArray(256*224*4);
+        for(let i=0;i<pixels.length;i+=4){pixels[i]=(i/4)%256;pixels[i+1]=Math.floor(i/1024);pixels[i+2]=73;pixels[i+3]=255;}
+        const differences=[];
+        for(const parallel of [true,false]){
+          const a=document.createElement('canvas'),b=document.createElement('canvas');
+          for(const c of [a,b]){c.style.cssText='position:fixed;left:0;top:0;width:320px';document.body.append(c);}
+          const gl=b.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false});
+          if(!parallel){const extension=gl.getExtension.bind(gl);gl.getExtension=name=>name==='KHR_parallel_shader_compile'?null:extension(name);}
+          const options={source:SNES_PAL_RGB,monitor:SONY_PVM_20M2E,output:'srgb'};
+          const original=createCrt(a,options),prepared=await createCrtAsync(b,options);
+          // Both ResizeObservers must settle before comparing device-pixel buffers.
+          await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+          original.draw(pixels);prepared.draw(pixels);
+          const left=original.snapshot(),right=prepared.snapshot();let max=0;
+          for(let i=0;i<left.length;i++)max=Math.max(max,Math.abs(left[i]-right[i]));
+          differences.push({max,length:left.length,sameSize:left.length===right.length});
+          original.destroy();prepared.destroy();a.remove();b.remove();
+        }
+        return differences;
+      })()`);
+      for (const row of result) {
+        assert.equal(row.sameSize, true);
+        assert.ok(row.length > 0);
+        assert.equal(row.max, 0);
+      }
+    });
+  },
+);
+test(
   'the renderer tags only tube output as Display P3, skips zero halation, matches the reference when minified and releases its GPU objects',
   { skip: edge ? false : 'Microsoft Edge not found', timeout: 120000 },
   async () => {

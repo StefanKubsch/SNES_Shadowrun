@@ -57,6 +57,56 @@ const OUTPUTS = new Set(['auto', 'srgb', 'display-p3']);
 // Fixed loop bounds and slots in shaders.mjs. A profile beyond them would be
 // truncated silently, so it is rejected before any GPU allocation.
 const SHADER_LIMITS = { spotReach: 64, haloReach: 128, oversample: 16, wires: 2 };
+const CONTEXT_OPTIONS = {
+  alpha: false,
+  antialias: false,
+  depth: false,
+  stencil: false,
+  premultipliedAlpha: false,
+};
+const PREPARED_PROGRAMS = new WeakMap();
+const PREPARE_FRAGMENTS = [PLAIN, LIGHT, SPOT, HALO_BASE, HALO_BLUR, HALO_BLUR, BEAM];
+const COMPILE_POLL_MS = 16;
+
+// KHR_parallel_shader_compile permits status polling without stalling rendering.
+// https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile/
+export async function createCrtAsync(canvas, options) {
+  const gl = canvas.getContext('webgl2', CONTEXT_OPTIONS);
+  const parallel = gl?.getExtension('KHR_parallel_shader_compile');
+  if (!parallel || !gl.getExtension('EXT_color_buffer_float')) return createCrt(canvas, options);
+  const prepared = new Map();
+  const linked = [];
+  try {
+    for (const fragment of PREPARE_FRAGMENTS) {
+      const handle = gl.createProgram();
+      linked.push(handle);
+      for (const [type, text] of [
+        [gl.VERTEX_SHADER, VERTEX],
+        [gl.FRAGMENT_SHADER, fragment],
+      ]) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, text);
+        gl.compileShader(shader);
+        gl.attachShader(handle, shader);
+        gl.deleteShader(shader);
+      }
+      gl.linkProgram(handle);
+      if (!prepared.has(fragment)) prepared.set(fragment, []);
+      prepared.get(fragment).push(handle);
+    }
+    while (linked.some((handle) => !gl.getProgramParameter(handle, parallel.COMPLETION_STATUS_KHR)))
+      await new Promise((resolve) => setTimeout(resolve, COMPILE_POLL_MS));
+    for (const handle of linked)
+      if (!gl.getProgramParameter(handle, gl.LINK_STATUS))
+        throw Error('crt: ' + gl.getProgramInfoLog(handle));
+    PREPARED_PROGRAMS.set(gl, prepared);
+    return createCrt(canvas, options);
+  } finally {
+    PREPARED_PROGRAMS.delete(gl);
+    // Adopted programs belong to the renderer; unused variants belong to this warmup.
+    for (const handles of prepared.values()) for (const handle of handles) gl.deleteProgram(handle);
+  }
+}
 
 export function createCrt(
   canvas,
@@ -65,13 +115,7 @@ export function createCrt(
   if (!OUTPUTS.has(output)) throw Error(`crt: unknown output ${output}`);
   const surface = monitorSurface(monitor);
   const kernels = monitor ? tubeKernels(source, monitor) : null;
-  const gl = canvas.getContext('webgl2', {
-    alpha: false,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    premultipliedAlpha: false,
-  });
+  const gl = canvas.getContext('webgl2', CONTEXT_OPTIONS);
   const flat = gl ? null : canvas.getContext('2d');
   const tube = !!gl && !!monitor && !!gl.getExtension('EXT_color_buffer_float');
 
@@ -469,6 +513,13 @@ function target(gl, owned, width, height) {
 // Linked program with initial uniforms. Shaders are deleted after linking;
 // the program keeps what it needs.
 function program(gl, owned, fragment, values) {
+  const prepared = PREPARED_PROGRAMS.get(gl)?.get(fragment)?.shift();
+  if (prepared) {
+    owned.push(() => gl.deleteProgram(prepared));
+    gl.useProgram(prepared);
+    set(gl, prepared, values);
+    return prepared;
+  }
   const linked = gl.createProgram();
   owned.push(() => gl.deleteProgram(linked));
   const shaders = [];

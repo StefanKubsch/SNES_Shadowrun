@@ -1,0 +1,98 @@
+# Startup performance
+
+Measured on 2026-11-29 in Windows Edge 158.0.4370.45, with the hardware
+WebGL renderer. These are workstation observations, not timing guarantees.
+The before version is b5399e3. The measurements include CPU profiling,
+requestAnimationFrame sampling, long-task observation and disabled HTTP cache.
+The second local sample reuses the browser's warmed graphics/compiler state.
+The measurement ends at the browser's Start Game screen. The gameplay worker
+is still created on Start Game; first-room startup and audio activation are
+covered by functional tests, but were not timed in this comparison.
+
+## Before and after
+
+| Measurement                                           |   Before |    After |
+| ----------------------------------------------------- | -------: | -------: |
+| First local sample: first console draw                |   228 ms |   247 ms |
+| First local sample: required content ready            |   2.73 s |   2.30 s |
+| First local sample: largest frame interval            | 2,050 ms |   133 ms |
+| First local sample: interactive start screen          |   8.04 s |   7.98 s |
+| Repeated local sample: required content ready         |   0.52 s |   0.55 s |
+| Repeated local sample: 95th percentile frame interval | 16.75 ms | 16.75 ms |
+| Simulated 100 ms latency, 10 Mbit/s: content ready    |  26.50 s |   9.33 s |
+| Same simulated network: interactive start screen      |  30.00 s |  12.85 s |
+
+The animation's 6.2 seconds and its 650 ms plus one-second fades deliberately
+remain. On a fast connection these dominate perceived startup time; faster
+downloads therefore do not significantly shorten the approximately eight-second
+presentation. On slower connections, eliminating serial request waits reduces
+the hold before power-on. No pulse, transition or readiness gate was shortened.
+
+Frame intervals measure browser scheduling throughout startup, including held
+poses. They are not a GPU benchmark. The first measured local run still had
+133 ms and 78 ms long tasks; the repeated run had an 81 ms task. Context setup,
+allocation and reconstruction can still cause short interruptions. The original
+roughly two-second shader status wait is absent in the measured optimized run.
+A final smoke run of the reusable benchmark reported 2.07 s content readiness
+and an 83 ms maximum interval on its first navigation, and 0.45 s on repetition.
+
+## Changes
+
+- [asset-reader.mjs](../src/browser/asset-reader.mjs) starts up to six independent
+  downloads concurrently and reuses requests by filename. The manifest, sheet
+  metadata and sound catalog reveal further file dependencies. Required reads
+  get priority over queued speculation. Reconstruction stays in the existing
+  stage order; the ROM bytes, presence bitmap and text edits are compared
+  against the serial reader. Required bytes are released from the reader cache
+  after readiness. Speculative errors surface when their ordinary stage reads
+  the file, without unhandled promise rejections.
+- Downloads start before the browser UI's CRT setup completes. Optional tribute
+  recordings begin after required game data and the selected language are ready,
+  so those large responses no longer compete with required startup requests.
+- `createCrtAsync` prepares the same shader programs together, polls completion
+  through [KHR_parallel_shader_compile](https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile/),
+  and gives the linked handles to the existing renderer. The extension specifies
+  nonblocking completion queries; link success is checked afterwards. The existing
+  synchronous API remains available, and browsers without the extension retain
+  that path. Unused prepared programs are deleted. Browser tests compare output
+  pixels between synchronous and asynchronous setup, including the fallback.
+
+## Actual Cloudflare Worker
+
+The supplied [Worker URL](https://shadowrun.stefan-kubsch.workers.dev/) was read
+without deployment. Its current page still loads the earlier start module
+directly; `/src/browser/boot.mjs` returns 404. It does not yet contain this
+loading-screen delivery, so its timings must not be presented as a deployed
+before/after comparison for these changes.
+
+The observed live responses already use Brotli compression, HTTP/3, edge-cache
+hits and revalidating browser caching. The cartridge JSON has an ETag;
+COOP/COEP are present. The live page fetched 155 modules, and its required data
+responses totalled about 2.22 MB in encoded bodies. Its data-ready stage was
+6.53 s on the first measured cache-disabled navigation and 3.70 s on repetition.
+These live results have different network conditions from the synthetic test.
+
+[wrangler.jsonc](../wrangler.jsonc) serves `dist/` as Workers Static Assets.
+Cloudflare documents the default
+[Cache-Control and ETag behavior](https://developers.cloudflare.com/workers/static-assets/headers/).
+Unversioned modules and game files currently revalidate on navigation; long-lived
+immutable headers would require fingerprinted deployment URLs. The current cache headers
+and cross-origin isolation settings remain appropriate. The local development
+server's `no-store` header is not the deployed Worker's cache policy.
+
+## Repeating measurements
+
+Run `node tools/startup-benchmark.mjs --network` outside the managed sandbox
+with the normal hardware renderer. It prints two local samples and the synthetic
+network sample. `--url https://example.workers.dev/` measures a hosted version.
+The command only reads pages. It does not deploy, change settings or start a game.
+Browser profiles and passing logs are removed by the shared browser harness.
+
+Validation: the selected block suite passed 40/42 initially. Its two failures
+were test assumptions: a directory asset URL was traversed as a module, and
+the new pixel comparison read one canvas before its ResizeObserver settled.
+After correcting those conditions, production-boundary checks passed 2/2
+and CRT-renderer checks passed 3/3. The passing selection includes all ten
+golden traces, the deferred-music loading assertion, startup/error handling,
+and actual tribute playback. `npm run build:web` produced 666 files and the
+isolation headers. No Worker deployment was performed.

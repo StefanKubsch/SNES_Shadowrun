@@ -28,3 +28,9 @@ that is merely unlisted is still public.
   "is a Git LFS pointer" instead of deploying a broken game.
 - Deploy from this computer instead (no LFS question): `npm run build:web`,
   then `npx wrangler deploy`.
+
+Startup measurements, the live Worker header check and the browser-side loading
+optimizations are recorded in [STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md).
+The development server's `no-store` header is local; Workers Static Assets use
+their own revalidating cache policy. The current unversioned deployment keeps
+that policy to avoid long-lived stale copies after updates.

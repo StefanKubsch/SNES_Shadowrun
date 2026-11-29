@@ -25,8 +25,11 @@ function modules(directory) {
   return found;
 }
 function imports(file) {
-  return [...readFileSync(file, 'utf8').matchAll(importPattern)].map((m) =>
-    local(resolve(dirname(file), m[2])),
+  return (
+    [...readFileSync(file, 'utf8').matchAll(importPattern)]
+      // A directory URL is an asset base, not a JavaScript module to traverse.
+      .filter((m) => !(m[0].startsWith('new URL(') && m[2].endsWith('/')))
+      .map((m) => local(resolve(dirname(file), m[2])))
   );
 }
 

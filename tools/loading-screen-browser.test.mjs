@@ -38,6 +38,7 @@ test(
             globalThis.loaderPositions=[];
             globalThis.labelFlashSeen=false;
             globalThis.labelFlashPixels=0;
+            globalThis.tributeFetches=0;
             localStorage.setItem('shadowrun.language.1','${mode}'==='language'?'de':'en');
             const originalAnimate=Element.prototype.animate;
             Element.prototype.animate=function(...args){
@@ -64,6 +65,7 @@ test(
             };requestAnimationFrame(recordPosition);
             const original=globalThis.fetch;
             globalThis.fetch=async (...args)=>{
+              if(String(args[0]).endsWith('.ogg'))tributeFetches++;
               if(String(args[0]).endsWith('${mode}'==='language'?'vm-texts-de.json':'vm-texts.json')) {
                 await new Promise(resolve=>globalThis.releaseLoading=resolve);
                 if('${mode}'==='failure')throw Error('Loading test failure');
@@ -100,6 +102,11 @@ test(
             return red;})()`);
         if (delayed) {
           await evalJs('window.loadingScreen.inserted');
+          assert.equal(
+            await evalJs('tributeFetches'),
+            0,
+            'optional music downloads must not compete with required game content',
+          );
           assert.equal(
             await readRedPixels(),
             0,
