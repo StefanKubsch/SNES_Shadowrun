@@ -1109,3 +1109,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   longer read encoded table locations directly; decoding those tables and removing
   compatibility task frames remain migration work. Ratchet: 1,153 ROM literals,
   64 WRAM imports, 26 hardware imports, 185 direct page names and 1,671 address comments.
+
+- 2026-11-30, phase 3 step 103 (member record boundary): member cursor publication,
+  spell-level reads and spell-address carry use one record adapter. Live menus read
+  named runner stats; raw callers retain bank capture before pointer reads and long
+  carry. Cursor publication retains word-pointer then byte-bank order. Existing
+  member-menu tests cover raw/independent owners and late levels; a focused test
+  pins carried raw reads. Serialized cursors and encoded runner records remain
+  explicit migration boundaries.

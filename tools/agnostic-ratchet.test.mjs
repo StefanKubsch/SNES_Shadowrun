@@ -10,7 +10,7 @@ const CEILINGS = Object.freeze({
   romLiterals: 1153,
   wramImports: 64,
   hardwareImports: 26,
-  directPageNames: 185,
+  directPageNames: 179,
   addressComments: 1671,
 });
 

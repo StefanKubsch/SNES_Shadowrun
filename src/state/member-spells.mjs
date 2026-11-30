@@ -4,12 +4,12 @@ import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { memberMenuState } from './member-menu.mjs';
 import { stateField } from './named-fields.mjs';
-import { hasDetachedObjects } from './objects.mjs';
+import { memberRecordState } from './member-record.mjs';
 import { memberRecordAddress } from '../content/runners.mjs';
 import { SPELL_NAMES, jakeState } from './jake.mjs';
 import * as W from '../data/wram.mjs';
 import { WRAM_BASE, WRAM_BANK } from '../constants/memory-map.mjs';
-import { WORD_MASK, WORD_BITS, LONG_MASK } from '../constants/bits.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
 
 const states = new WeakMap();
 export function memberSpellState(mem) {
@@ -20,18 +20,11 @@ export function memberSpellState(mem) {
     combat = (name) => stateField(mem, COMBAT_FIELDS, combatState, name),
     selectedPointer = combat('spellLevelPointer'),
     choices = new Map(),
-    skillsPointer = () =>
-      hasDetachedObjects(mem.wram)
-        ? (memberRecordAddress(mem, menu.runnerIndex) + 6) & WORD_MASK
-        : mem.read16Bank0(W.DP_MEMBER_RECORD),
-    address = (index) => skillsPointer() + 6 + index;
+    record = memberRecordState(mem),
+    skillsPointer = () => record.skillsPointer(menu.runnerIndex),
+    address = (index) => record.spellAddress(menu.runnerIndex, index);
   state = Object.defineProperties({}, { script: combat('spellScript'), name: combat('spellName') });
-  state.level = (index) => {
-    if (hasDetachedObjects(mem.wram)) return menu.stats.spells[SPELL_NAMES[index]];
-    // Raw caller fixtures retain an explicit record argument until they migrate.
-    const bank = mem.read8(W.DP_MEMBER_RECORD_BANK);
-    return mem.read8((((bank << WORD_BITS) | skillsPointer()) + 6 + index) & LONG_MASK);
-  };
+  state.level = (index) => record.spellLevel(menu.runnerIndex, index);
   state.addressCarry = (index) => (address(index) > WORD_MASK ? 1 : 0);
   state.choice = (row) => {
     let choice = choices.get(row);

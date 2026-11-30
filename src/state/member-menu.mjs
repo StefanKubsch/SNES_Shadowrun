@@ -7,9 +7,10 @@ import { stateField } from './named-fields.mjs';
 import { runnerState } from './runners.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
-import { runnerMetadata, memberRecordAddress } from '../content/runners.mjs';
-import { DP_MEMBER_RECORD, DP_MEMBER_RECORD_BANK, PAD_SELECT } from '../data/wram.mjs';
-import { WORD_MASK, WORD_SIGN, WORD_BITS } from '../constants/bits.mjs';
+import { runnerMetadata } from '../content/runners.mjs';
+import { memberRecordState } from './member-record.mjs';
+import { PAD_SELECT } from '../data/wram.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const states = new WeakMap();
 export function memberMenuState(mem) {
@@ -62,19 +63,13 @@ export function memberMenuState(mem) {
     equipment: { get: () => runnerState(mem, (selected.get() & 0x3fff) / 2) },
     resources: { get: () => runnerState(mem, selected.get() >>> 1) },
   });
-  // Write-only compatibility cursor for the golden projection and raw caller
-  // fixtures. Live menus read named stats, never this serialized pointer.
-  state.prepareRecord = (index, position = 0) => {
-    const address = memberRecordAddress(mem, index);
-    mem.write16Bank0(DP_MEMBER_RECORD, (address + position) & WORD_MASK);
-    mem.write8(DP_MEMBER_RECORD_BANK, address >>> WORD_BITS);
-  };
-  let recordPosition = 0;
+  const record = memberRecordState(mem);
+  state.prepareRecord = (index, position = 0) => record.prepare(index, position);
   Object.defineProperty(state, 'recordPosition', {
-    get: () => recordPosition,
+    get: () => record.position,
     set(value) {
-      recordPosition = value;
-      state.prepareRecord(state.runnerIndex, value);
+      record.position = value;
+      record.prepare(state.runnerIndex, value);
     },
   });
   const inventory = new Map();
