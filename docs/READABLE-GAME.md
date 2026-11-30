@@ -1186,3 +1186,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   shifted sorting guards, unchecked motion reads and the sprite byte read's existing
   whole-word guard. Title/cutscene free counts remain shared with animation. Existing
   per-caller guards and access paths stay explicit. Ratchet: 62 WRAM imports.
+
+- 2026-11-30, phase 3 step 113 (script query schemas): input, player and glove
+  target queries use the shared frontend, scene and combat field definitions.
+  Glove screen queries share the frame request's coordinate definition while retaining
+  full bus-word reads before script byte masking. Tests pin late owner detachment,
+  live input/target changes, untouched coordinate high bytes and exact target-query
+  bus widths. Script queries no longer import WRAM constants. Ratchet: 61 WRAM imports.

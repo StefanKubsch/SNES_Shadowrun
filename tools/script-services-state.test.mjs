@@ -4,6 +4,10 @@ import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { partyResourcesState } from '../src/state/party-resources.mjs';
+import { scriptServiceState } from '../src/state/script-services.mjs';
+import { detachFrontend } from '../src/state/frontend.mjs';
+import { detachCombat } from '../src/state/combat.mjs';
+import { frameJobsState } from '../src/state/frame-jobs.mjs';
 import {
   scriptVariable,
   storeScriptVariable,
@@ -21,6 +25,44 @@ import { payNuyen, setActorStateHolder } from '../src/game/script-records.mjs';
 import * as W from '../src/data/wram.mjs';
 
 for (const detached of [false, true]) {
+  test(`script queries share live input, player, targets and frame coordinates (${detached})`, () => {
+    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+    const state = scriptServiceState(mem);
+    if (detached) {
+      detachFrontend(mem.wram);
+      detachSceneRoom(mem.wram);
+      detachCombat(mem.wram);
+    }
+    for (const [at, value] of [
+      [W.PAD_HELD, 0x1234],
+      [W.PAD_PRESSED, 0x5678],
+      [W.PLAYER_OBJECT, 0xfffe],
+      [W.GLOVE_TARGET_TAG, 0xabcd],
+      [W.GLOVE_TARGET_OBJECT, 0x4321],
+    ])
+      mem.write16(W.WRAM + at, value);
+    assert.deepEqual(
+      [state.held, state.pressed, state.player, state.targetTag, state.targetObject],
+      [0x1234, 0x5678, 0xfffe, 0xabcd, 0x4321],
+    );
+    const jobs = frameJobsState(mem.wram);
+    mem.write16(W.WRAM + W.GLOVE_SCREEN_X, 0xab00);
+    mem.write16(W.WRAM + W.GLOVE_SCREEN_Y, 0xcd00);
+    jobs.gloveX = 0x76;
+    jobs.gloveY = 0x98;
+    assert.deepEqual(
+      [state.gloveX, state.gloveY, gloveScreenX(mem), gloveScreenY(mem)],
+      [0xab76, 0xcd98, 0x76, 0x98],
+    );
+    const reads = [];
+    mem.read16 = (at) => {
+      reads.push(at);
+      return 0xfedc;
+    };
+    assert.deepEqual([state.targetTag, state.targetObject], [0xfedc, 0xfedc]);
+    assert.deepEqual(reads, [0x800000 + W.GLOVE_TARGET_TAG, 0x800000 + W.GLOVE_TARGET_OBJECT]);
+  });
+
   test(`script services retain carried variable bytes and word-wide queries (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
     if (detached) detachSceneRoom(mem.wram);

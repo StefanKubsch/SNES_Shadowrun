@@ -6,6 +6,7 @@ import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import { readStateByte } from './objects.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
+import { dataBankWord } from '../system/data-bank.mjs';
 const PORTRAIT_POINTER = 0xf6,
   PORTRAIT_BANK = 0xf8,
   LOW_END = 0x2000;
@@ -45,6 +46,8 @@ const BYTES = {
   portraitBank: PORTRAIT_BANK,
   portraitColour: W.PORTRAIT_PALETTE_START,
 };
+// Script queries read a full bus word before keeping the coordinate byte.
+export const readGloveScreenWord = (mem, axis) => dataBankWord(mem, BYTES[axis]);
 const LISTS = {
   objectPalette: W.PALETTE_UPLOAD_LIST,
   scenePalette: W.SCENE_PALETTE_LIST,
