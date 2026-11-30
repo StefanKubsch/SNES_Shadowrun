@@ -1054,3 +1054,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the later party argument, carried object records, missing runners/members, zero
   records and changes retained before argument failures. Encoded runner tables,
   object tokens and banked compatibility access remain boundaries.
+
+- 2026-11-30, phase 3 step 96 (runner native callers): health/magic raises, full
+  restoration and weapon equipment share named lifecycle arguments and result fields.
+  Tests pin captured inputs, live return values, result publication after successful
+  raises, retained workspace on failures, absent refill values, byte-only writes and
+  weapon parameters captured before selection callbacks. Resource arithmetic, runner
+  defaults, compatibility cursor aliases and existing equipment behavior are unchanged.

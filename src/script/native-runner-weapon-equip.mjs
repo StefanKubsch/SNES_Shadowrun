@@ -1,24 +1,16 @@
-import { readStateByte } from '../state/objects.mjs';
-import { FIRST_ARGUMENT, finishLeaf, leafArgument } from '../system/native-leaf-support.mjs';
+// Equip the selected member; item and the three parameter bytes are captured
+// before the equipment service reads the selected member. The return remains live.
+import { finishLeaf } from '../system/native-leaf-support.mjs';
 import { equipWeapon } from '../game/runner-equipment.mjs';
-import {
-  DP_EQUIP_WEAPON_KIND,
-  DP_EQUIP_WEAPON_DAMAGE,
-  DP_EQUIP_WEAPON_RANGE,
-} from '../data/wram.mjs';
-
-// 80:8B9F (lifted in src/game/runner-equipment.mjs; register-level reference in
-// proof/game-reference/runner-equipment.mjs): equip the member shown in the menus with
-// the weapon item object (first argument); the low bytes of the second to fourth
-// argument are its kind, damage and range.
+import { runnerLifecycleState } from '../state/runner-lifecycle.mjs';
 export const equipRunnerWeapon = (a) => {
-  const { wram } = a.mem;
+  const state = runnerLifecycleState(a.mem.wram);
   equipWeapon(
     a.mem,
-    leafArgument(a, FIRST_ARGUMENT),
-    readStateByte(wram, DP_EQUIP_WEAPON_KIND),
-    readStateByte(wram, DP_EQUIP_WEAPON_DAMAGE),
-    readStateByte(wram, DP_EQUIP_WEAPON_RANGE),
+    state.objectArgument,
+    state.weapon.kind,
+    state.weapon.damage,
+    state.weapon.range,
   );
   return finishLeaf(a);
 };
