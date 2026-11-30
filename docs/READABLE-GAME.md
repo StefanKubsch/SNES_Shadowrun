@@ -928,3 +928,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   counts and late pointer/backdrop/text reads are retained. Tests cover both owners,
   output failures before acknowledgement and request changes during output. Packed
   sources, buffer locations and transfer protocols remain presentation boundaries.
+
+- 2026-11-30, phase 3 step 81 (game screen world reset): screen setup composes
+  the named display, glove, camera, animation, room and sound views. Tests cover raw
+  and independent owners, transfer-before-free-list order, every free-list link,
+  task reset before scene/sound cleanup and final layer changes after callback
+  enabling. Input and the existing fade countdown remain untouched by setup.
+  Video setup, packed font/style content and transfer protocols remain boundaries.

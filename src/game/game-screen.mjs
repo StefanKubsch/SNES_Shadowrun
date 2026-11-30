@@ -1,3 +1,12 @@
+import { gameFrameState } from '../state/game-frame.mjs';
+import { frameJobsState } from '../state/frame-jobs.mjs';
+import { gloveState } from '../state/glove.mjs';
+import { cameraState } from '../state/camera.mjs';
+import { cameraScrollingState } from '../state/camera-scrolling.mjs';
+import { animationState } from '../state/animation.mjs';
+import { cutsceneState } from '../state/cutscene.mjs';
+import { roomTransitionState } from '../state/room-transition.mjs';
+import { workspaceMemory } from '../state/workspace.mjs';
 import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
 import { noticeState } from '../state/notices.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
@@ -19,35 +28,8 @@ import { UNPACK_7E, unpackLong, unpackStream } from '../system/unpack.mjs';
 import { languageStreamSource } from '../data/language.mjs';
 import { drawJakeStateBar } from './state-bar.mjs';
 import {
-  BRIGHTNESS_FADE,
-  CAMERA_SPEED_X,
-  CAMERA_SPEED_Y,
-  CAMERA_X,
-  CAMERA_Y,
-  DP_VRAM_UPLOAD_INDEX,
-  DRAW_LIST_INDEX,
   EMPTY_LIST,
-  GLOVE_KIND,
-  GLOVE_LIMIT_KIND,
-  GLOVE_SPEED_X,
-  GLOVE_SPEED_Y,
-  GLOVE_TARGET_TAG,
-  GLOVE_X,
-  GLOVE_Y,
-  HDMAEN_SHADOW,
-  INIDISP_SHADOW,
   LOADED_WINDOW_STYLE,
-  MAP_COLUMN_UPLOAD,
-  MAP_ROW_UPLOAD,
-  MAP_UPLOAD_HELD,
-  MEMBER_MENU_ACTIVE,
-  MUSIC,
-  NMI_JOB_LISTS,
-  PLAYER_OBJECT,
-  PORTRAIT_DMA_REQUEST,
-  SCENE_REQUEST,
-  SOUND_LOADED_SET,
-  SOUND_VOICE_MASK,
   TEXT_BUFFER_BYTES,
   TEXT_BUFFER_READBACK,
   TEXT_BUFFER_UPLOAD,
@@ -57,12 +39,6 @@ import {
   TEXT_TILE_UPLOAD,
   TEXT_TILE_UPLOAD_ADDRESS,
   TEXT_TILE_UPLOAD_BYTES,
-  TM_SHADOW,
-  TMW_SHADOW,
-  TS_SHADOW,
-  VRAM_SLOT_COUNT,
-  VRAM_SLOT_FREE_LIST,
-  VRAM_SLOT_NEXT,
   WINDOW_ACTIVE,
   WINDOW_FIRST_INDEX,
   WINDOW_LAST_INDEX,
@@ -206,27 +182,37 @@ function setUpGameVideo(wram, video) {
   const bg12 = characterSegment(BG12_CHARACTER_VRAM);
   video.setCharacterBases(BG_1, bg12 | (bg12 << NIBBLE_BITS));
   video.setCharacterBases(BG_3, characterSegment(BG3_CHARACTER_VRAM));
-  setWords(wram, [TM_SHADOW, TS_SHADOW], 0);
-  setWord(wram, INIDISP_SHADOW, INIDISP_FORCED_BLANK);
-  setWords(wram, [BRIGHTNESS_FADE, TMW_SHADOW, HDMAEN_SHADOW], 0);
+  const state = gameFrameState(wram);
+  state.mainLayers = 0;
+  state.subLayers = 0;
+  state.brightness = INIDISP_FORCED_BLANK;
+  state.fade = 0;
+  state.windowLayers = 0;
+  state.hdmaChannels = 0;
 }
-// The glove stops at its start position without kind or target (80:BC1A).
+// The glove stops at its start position without kind or target.
 function resetGlove(wram) {
-  setWords(wram, [GLOVE_SPEED_X, GLOVE_SPEED_Y], 0);
-  setWords(wram, [GLOVE_X, GLOVE_Y], GLOVE_START);
-  setWords(wram, [GLOVE_KIND, GLOVE_LIMIT_KIND], 0);
-  setWord(wram, GLOVE_TARGET_TAG, NONE);
+  const glove = gloveState(workspaceMemory(wram));
+  glove.speedX = 0;
+  glove.speedY = 0;
+  glove.x = GLOVE_START;
+  glove.y = GLOVE_START;
+  glove.kind = 0;
+  glove.limitKind = 0;
+  glove.targetTag = NONE;
 }
-// No player object, the camera and the map edge uploads cleared; DMA channel 3 for
-// VRAM from bank 7E (81:891A).
+// No player object, camera motion or pending map edge uploads.
 function resetCamera(wram, video) {
-  setWord(wram, PLAYER_OBJECT, NONE);
-  setWords(
-    wram,
-    [CAMERA_X, CAMERA_Y, CAMERA_SPEED_X, CAMERA_SPEED_Y, MAP_COLUMN_UPLOAD, MAP_ROW_UPLOAD],
-    0,
-  );
-  setWord(wram, MAP_UPLOAD_HELD, 0);
+  const camera = cameraState(wram),
+    edges = cameraScrollingState(wram);
+  camera.player = NONE;
+  camera.x = 0;
+  camera.y = 0;
+  camera.speedX = 0;
+  camera.speedY = 0;
+  edges.columnEdge.pending = 0;
+  edges.rowEdge.pending = 0;
+  frameJobsState(wram).mapHeld = 0;
   video.setUpDma([[MAP_CHANNEL, { to: 'vram', source: WRAM_SOURCE }]], ['mode', 'target', 'bank']);
 }
 // The scene palette slots free, DMA channel 4 for CGRAM, the palette request and
@@ -262,7 +248,8 @@ export function clearPaletteSlots(wram) {
 // The object and palette slots free, the OAM filled from 81:A7FB by DMA, the draw
 // list empty and the object VRAM slots linked into the free list (81:A772).
 export function resetObjectSlots(wram, video) {
-  setWord(wram, NMI_JOB_LISTS, 0);
+  const state = animationState(wram);
+  state.jobs = 0;
   clearPaletteSlots(wram);
   objectTable(wram).kind.fill(NONE);
   const v = videoOf(video);
@@ -279,19 +266,21 @@ export function resetObjectSlots(wram, video) {
     ['target', 'bytes', 'source', 'bank', 'mode', 'address', 'start'],
   );
   v.setUpDma([[OAM_CHANNEL, { to: 'oam', source: WRAM_SOURCE }]], ['mode', 'bank']);
-  setWord(wram, DRAW_LIST_INDEX, EMPTY_LIST);
-  setWord(wram, DP_VRAM_UPLOAD_INDEX, EMPTY_LIST);
-  setWord(wram, VRAM_SLOT_COUNT, OBJECT_VRAM_SLOTS);
-  setWord(wram, VRAM_SLOT_FREE_LIST, VRAM_SLOT_FIRST);
+  state.drawIndex = EMPTY_LIST;
+  state.uploadIndex = EMPTY_LIST;
+  state.freeCount = OBJECT_VRAM_SLOTS;
+  state.freeHead = VRAM_SLOT_FIRST;
   for (let x = VRAM_SLOT_LAST; x >= 0; x -= 2) {
     const next = x + 2;
-    setWord(wram, VRAM_SLOT_NEXT + x, next + (next & VRAM_SLOT_LOWER_ROW));
+    state.writeNext(x, next + (next & VRAM_SLOT_LOWER_ROW));
   }
 }
 // No current song, sound set or voices (81:EF26).
 function resetMusic(wram) {
-  setWord(wram, MUSIC, NONE);
-  setWords(wram, [SOUND_LOADED_SET, SOUND_VOICE_MASK], 0);
+  const state = cutsceneState(wram);
+  state.music = NONE;
+  state.loadedSoundSet = 0;
+  state.soundVoices = 0;
 }
 
 // Unpack the stream at source into bank 7E at target; returns its output length.
@@ -425,7 +414,7 @@ function uploadFont(m) {
   );
   video.setColourSelect(CGSWSEL_SUB_SCREEN);
   video.setColourMathLayers(CGADSUB_BACKDROP | LAYER_OBJ | LAYER_BG3 | LAYER_BG2 | LAYER_BG1);
-  writeStateByte(wram, TM_SHADOW, readStateByte(wram, TM_SHADOW) | LAYER_BG3);
+  gameFrameState(wram).mainLayers |= LAYER_BG3;
   fillWordList(wram, WINDOW_ACTIVE, WINDOW_LAST_SLOT, 0);
   setWord(wram, LOADED_WINDOW_STYLE, NONE);
   noticeState(m.mem).resetWindows();
@@ -455,7 +444,7 @@ export function setUpGameScreen(m, tasks) {
   port.write(NMITIMEN, 0, 1, NMI_OFF_SITE);
   video.enableHdma(0, HDMA_OFF_SITE);
   setUpGameVideo(wram, video);
-  setWord(wram, PORTRAIT_DMA_REQUEST, NONE);
+  frameJobsState(wram).portraitRequest = NONE;
   resetGlove(wram);
   resetCamera(wram, video);
   resetScenePalettes(wram, video);
@@ -463,12 +452,12 @@ export function setUpGameScreen(m, tasks) {
   resetObjectSlots(wram, video);
   uploadFont(m);
   tasks.reset();
-  setWord(wram, SCENE_REQUEST, NONE);
-  setWord(wram, MEMBER_MENU_ACTIVE, 0);
+  roomTransitionState(wram).request = NONE;
+  gloveState(workspaceMemory(wram)).memberMenuActive = 0;
   resetMusic(wram);
   setNmiCallback(wram, GAME_NMI);
   port.write(NMITIMEN, NMITIMEN_NMI_ENABLE | NMITIMEN_AUTO_JOYPAD, 1, NMI_ON_SITE);
-  writeStateByte(wram, TM_SHADOW, readStateByte(wram, TM_SHADOW) | GAME_LAYERS);
+  gameFrameState(wram).mainLayers |= GAME_LAYERS;
   video.setVerticalScroll(BG_3, 0);
   video.setHorizontalScroll(BG_3, 0);
 }
