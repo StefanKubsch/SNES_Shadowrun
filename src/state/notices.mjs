@@ -2,6 +2,7 @@
 // and language fitting stay in this temporary bridge, outside notice game flow.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
+import { windowManagerState } from './windows.mjs';
 import { fitNoticeWindow } from '../data/language.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -26,19 +27,24 @@ export function noticeState(mem) {
     { slots },
     {
       effectFrames: field('noticeEffectFrames'),
-      window: raw(0),
-      text: raw(2),
       frames: raw(W.DP_NOTICE_FRAMES),
       textNumber: raw(W.DP_NOTICE_TEXT),
-      attributes: raw(W.DP_WINDOW_ATTRIBUTES),
     },
   );
-  state.fitWindow = () =>
-    fitNoticeWindow(
-      mem,
-      (at) => mem.read16Bank0(at),
-      (at, value) => mem.write16Bank0(at, value),
-    );
+  state.windows = windowManagerState(mem);
+  state.opening = state.windows.opening;
+  for (const [name, owner, key] of [
+    ['window', state.windows, 'windowArgument'],
+    ['text', state.windows, 'valueArgument'],
+    ['attributes', state.opening, 'attributes'],
+  ])
+    Object.defineProperty(state, name, {
+      get: () => owner[key],
+      set(value) {
+        owner[key] = value;
+      },
+    });
+  state.fitWindow = () => fitNoticeWindow(mem, state);
   state.resetWindows = () => {
     for (const slot of slots) slot.window = WORD_MASK;
   };

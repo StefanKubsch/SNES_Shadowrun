@@ -82,6 +82,45 @@ for (const detached of [false, true]) {
       [0x1234, 0x5678, 0x9abc, 0xdef0],
     );
   });
+  test(`notice fitting captures shape and publishes only size after measurement (${detached})`, () => {
+    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+    if (detached) detachWindowsText(mem.wram);
+    const state = noticeState(mem),
+      opening = state.opening,
+      id = noticeText(mem, 64),
+      codes = new TextEncoder().encode('word '.repeat(20));
+    mem.language = new Map([[id, codes]]);
+    state.frames = 240;
+    state.textNumber = 64;
+    Object.assign(opening, { left: 2, top: 17, columns: 15, rows: 3, attributes: 2048 });
+    state.windows.nextTile = 0x2027;
+    const read = mem.read8.bind(mem),
+      failure = new Error('glyph unavailable');
+    let fail = true;
+    mem.read8 = (at) => {
+      if (at >= 0x81ac0c && at < 0x81ac8c) {
+        if (fail) throw failure;
+        opening.left = 5;
+        opening.top = 7;
+        opening.attributes = 0x1234;
+        state.textNumber = 65;
+      }
+      return read(at);
+    };
+    assert.throws(
+      () => state.fitWindow(),
+      (error) => error === failure,
+    );
+    assert.deepEqual([opening.rows, opening.columns], [3, 15]);
+    fail = false;
+    state.fitWindow();
+    assert.ok(opening.rows > 3 || opening.columns > 15);
+    assert.deepEqual(
+      [opening.left, opening.top, state.attributes, state.textNumber],
+      [5, 7, 0x1234, 65],
+    );
+    assert.equal(state.text, 7, 'notice text retains its shared opening-top argument');
+  });
 }
 
 test('notice text retains its bank limit and effect arguments match the source table', () => {

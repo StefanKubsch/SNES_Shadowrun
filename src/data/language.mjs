@@ -326,13 +326,9 @@ export const languageText = (memory, id) =>
 // Text number table 80:D9B8 (src/data/tables.mjs text_numbers) and glyph
 // widths, read from the game memory.
 const TEXT_NUMBERS = 0x80d9b8,
-  // The next window's first text tile (7E:0212) and the last tile F963 leaves
-  // unwrapped (a window ends below 2400).
-  WRAM_NEXT_TILE = 0x7e0212,
+  // The last tile window allocation leaves unwrapped.
   LAST_TEXT_TILE = 0x23ff;
-// FEC1's seven argument words lie in DP 0C down to 00 (the text number in
-// DP 0A, height 06, width 04). In German mode this sets the German window
-// size before F963 allocates the window.
+// Fit the named notice arguments before the window allocates its text tiles.
 //
 // F963 gives a window the text tiles after the last window's, up to 2400, and
 // wraps one past them to 2027, the first window's tiles: in the status screen
@@ -341,17 +337,26 @@ const TEXT_NUMBERS = 0x80d9b8,
 // A notice whose complete text exceeds the tiles left therefore takes the
 // smallest size that holds it within them, or else shows it in pages of equal
 // height: returns { id, pages } for the caller to print page by page, or null.
-export function fitNoticeWindow(memory, dp, dpWrite) {
+export function fitNoticeWindow(memory, state) {
   const language = memory?.languageData;
   if (!memory?.language) return null;
-  const args = [0xc, 0xa, 8, 6, 4, 2, 0].map((offset) => dp(offset)); // magic-number-ok: DP offsets of the seven argument words
+  const opening = state.opening,
+    args = [
+      state.frames,
+      state.textNumber,
+      opening.attributes,
+      opening.rows,
+      opening.columns,
+      opening.top,
+      opening.left,
+    ];
   const id = memory.read16(TEXT_NUMBERS + 2 * args[1]);
   const codes = languageText(memory, id);
   if (!codes) return null;
   // Cartridge-specific German dimensions apply only to the unchanged text.
   const sizing = language?.texts.get(id) === codes ? language : { notices: new Map() };
   const glyphWidth = (c) => memory.read8(GLYPH_WIDTHS + c),
-    tiles = LAST_TEXT_TILE - memory.read16(WRAM_NEXT_TILE);
+    tiles = LAST_TEXT_TILE - state.windows.nextTile;
   let size = noticeSize(sizing, args, codes, glyphWidth, tiles),
     paged = null;
   const [height, width] = size ?? [args[3], args[4]]; // magic-number-ok: argument positions of height and width
@@ -360,8 +365,8 @@ export function fitNoticeWindow(memory, dp, dpWrite) {
     if (paged) size = paged.size;
   }
   if (size) {
-    dpWrite(6, size[0]); // magic-number-ok: DP of the window height
-    dpWrite(4, size[1]); // magic-number-ok: DP of the window width
+    opening.rows = size[0];
+    opening.columns = size[1];
   }
   return paged && paged.pages.length > 1 ? { id, pages: paged.pages } : null;
 }

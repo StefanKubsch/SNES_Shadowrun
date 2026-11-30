@@ -1148,3 +1148,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   pin elapsed effect time with untouched sound arguments when the random observation
   fails; existing menu tests cover confirmation, cancellation, repeat and hotkeys.
   Encoded list pointers and platform input masks remain migration boundaries.
+
+- 2026-11-30, phase 3 step 108 (notice layout arguments): translated notice fitting
+  consumes named duration, text number, opening shape and tile allocation state.
+  Notice text/window/attributes share the window manager's arguments. Fitting captures
+  the seven arguments in their existing order and publishes rows then columns only
+  after successful measurement. Tests pin glyph failures without size publication and
+  live changes to unrelated fields during fitting with both owners. Encoded language
+  size keys, text lookup and tile budgets remain content/presentation boundaries.

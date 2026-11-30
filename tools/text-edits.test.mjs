@@ -141,27 +141,20 @@ test('English edits activate menu fitting and edited notices bypass obsolete Ger
   const shape = { left: 20, top: 3, columns: 8, rows: 4 };
   const fitted = translatedListWindow(memory, shape, [id]);
   assert.ok(fitted.columns > shape.columns && fitted.columns <= 30 && fitted.left >= 1);
-  const values = new Map([
-    [0xc, 240],
-    [0xa, 64],
-    [8, 2048],
-    [6, 3],
-    [4, 15],
-    [2, 17],
-    [0, 2],
-  ]);
+  const notice = {
+    frames: 240,
+    textNumber: 64,
+    opening: { attributes: 2048, rows: 3, columns: 15, top: 17, left: 2 },
+    windows: { nextTile: memory.read16(0x7e0212) },
+  };
   const noticeId = memory.read16(0x80d9b8 + 2 * 64);
   memory.language.set(noticeId, new TextEncoder().encode('word '.repeat(20)));
   memory.languageData = {
     texts: new Map(),
-    notices: new Map([[[...values.values()].join(','), [3, 15]]]),
+    notices: new Map([['240,64,2048,3,15,17,2', [3, 15]]]),
   };
-  fitNoticeWindow(
-    memory,
-    (o) => values.get(o),
-    (o, v) => values.set(o, v),
-  );
-  assert.ok(values.get(6) > 3 || values.get(4) > 15);
+  fitNoticeWindow(memory, notice);
+  assert.ok(notice.opening.rows > 3 || notice.opening.columns > 15);
   installLanguage(memory, null);
   assert.ok(memory.language, 'English edits survive a language switch');
 });
