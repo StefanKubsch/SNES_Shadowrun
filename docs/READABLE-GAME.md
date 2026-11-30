@@ -115,6 +115,16 @@ contract and destination phase. The state schemas, diagnostic projection, saved
 format and recording compatibility must be considered together. Helper/import
 counts locate dependencies but do not establish a completion percentage.
 
+Run `node tools/game-state-inventory.mjs` for the current provider/import counts,
+consumer findings and completion-group status. Its test rejects new raw helper
+imports/re-exports, explicit byte-image indexing and bank-zero methods in game,
+browser, frontend, intro, Matrix and script consumers. Recording hashes, screen
+transfer setup and Matrix runtime are individually classified remaining boundaries.
+State providers and other layers require their own migration review. The scan is
+not a data-flow proof: arbitrary aliases, indirect calls and ambiguous content or
+presentation bus reads remain outside its automatic classification. Its helper
+**import** count differs from the baseline's lexical helper-name count.
+
 ## Open decisions
 
 - None.
@@ -1241,3 +1251,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Tests cover late leader changes, live direction updates, retained missing-player
   aliases and failure before trail publication; existing ring and placement tests
   retain reset bounds and the no-height exit. The adapter's raw fallback remains open.
+
+- 2026-11-30, phase 3 step 118 (state completion inventory): the structural
+  inventory reads the canonical completion plan and reports actual provider imports
+  and direct consumer findings. Tests detect renamed raw imports, namespace/re-export
+  escapes, bank-zero access, explicit byte indexing, new unclassified operations and
+  stale exceptions, while ignoring comments and strings. Four retained helper imports
+  in three consumer modules have explicit remaining contracts. All eight completion
+  areas remain open; the tool does not infer closure from names or counts. The short
+  status CLI retains its existing fields; the detailed plan stays in the status file.

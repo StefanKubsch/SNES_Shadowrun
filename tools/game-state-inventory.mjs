@@ -1,0 +1,172 @@
+// Phase 3 structural signals, not a completion percentage or a data-flow proof.
+// Scope: game/UI/script consumers. State providers, data, platform and device code
+// retain separate migration contracts. Aliases through arbitrary calls are unproved.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+const { parse } = createRequire(import.meta.resolve('eslint'))('espree');
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const CONSUMER_ROOTS = ['browser', 'game', 'frontend', 'intro', 'matrix', 'script', 'scripts'];
+const RAW_IMPORTS = new Set([
+  'readStateByte',
+  'writeStateByte',
+  'readStateWord',
+  'writeStateWord',
+  'OBJECT_FIELDS',
+]);
+const BRIDGE_IMPORTS = new Set([
+  ...RAW_IMPORTS,
+  'workspaceMemory',
+  'scratchWord',
+  'scratchByte',
+  'stateField',
+  'dataBankWord',
+  'readBankListWord',
+  'writeBankListWord',
+]);
+const BANK_METHODS = new Set(['read16Bank0', 'write16Bank0']);
+// Each exception names a real remaining boundary. Adding another requires review;
+// deleting its last use requires deleting the exception, too.
+export const CONSUMER_BOUNDARIES = Object.freeze({
+  'browser/recording.mjs': {
+    imports: ['readStateByte'],
+    phase: '3:state-boundaries',
+    reason:
+      'Existing recording format hashes the projected byte image; replace through a compatible recording serializer.',
+  },
+  'game/game-screen.mjs': {
+    imports: ['writeStateByte'],
+    phase: '5:presentation',
+    reason: 'Screen setup still initializes the old transfer-channel workspace.',
+  },
+  'matrix/matrix-runtime.mjs': {
+    imports: ['readStateByte', 'writeStateByte'],
+    phase: '3:matrix and 5:presentation',
+    reason: 'Matrix runtime exposes legacy word helpers and the encoded picture transfer queue.',
+  },
+});
+const list = (directory) =>
+  readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? list(join(directory, entry.name))
+      : entry.name.endsWith('.mjs')
+        ? [join(directory, entry.name)]
+        : [],
+  );
+const ast = (source) => parse(source, { ecmaVersion: 'latest', sourceType: 'module', loc: true });
+const property = (node) => (node.computed ? node.property.value : node.property.name);
+function walk(node, visit) {
+  if (!node?.type) return;
+  visit(node);
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) value.forEach((child) => walk(child, visit));
+    else if (value?.type) walk(value, visit);
+  }
+}
+export function scanStateConsumer(source, file) {
+  const findings = [];
+  const add = (node, kind, symbol) =>
+    findings.push({ file, line: node.loc.start.line, kind, symbol });
+  walk(ast(source), (node) => {
+    if (node.type === 'ExportNamedDeclaration' && node.source) {
+      for (const specifier of node.specifiers)
+        if (RAW_IMPORTS.has(specifier.local?.name))
+          add(specifier, 'raw-export', specifier.local.name);
+    }
+    if (
+      node.type === 'ExportAllDeclaration' &&
+      /\/state\/(?:objects|workspace)\.mjs$/.test(node.source.value)
+    )
+      add(node, 'raw-namespace', '*');
+    if (node.type === 'ImportDeclaration') {
+      for (const specifier of node.specifiers) {
+        const name = specifier.imported?.name;
+        if (RAW_IMPORTS.has(name)) add(specifier, 'raw-import', name);
+        if (
+          specifier.type === 'ImportNamespaceSpecifier' &&
+          /\/state\/(?:objects|workspace)\.mjs$/.test(node.source.value)
+        )
+          add(specifier, 'raw-namespace', specifier.local.name);
+      }
+    }
+    if (node.type !== 'MemberExpression') return;
+    const name = property(node);
+    if (BANK_METHODS.has(name)) add(node, 'bank-method', name);
+    if (
+      node.computed &&
+      (node.object.name === 'wram' ||
+        (node.object.type === 'MemberExpression' && property(node.object) === 'wram'))
+    )
+      add(node, 'raw-index', 'wram');
+  });
+  return findings;
+}
+export function auditConsumerFindings(findings, boundaries = CONSUMER_BOUNDARIES) {
+  const remaining = new Set(
+    Object.entries(boundaries).flatMap(([file, boundary]) =>
+      boundary.imports.map((symbol) => `${file}:${symbol}`),
+    ),
+  );
+  const unclassified = findings.filter(({ file, kind, symbol }) => {
+    const boundary = boundaries[file];
+    if (kind === 'raw-import' && boundary?.imports.includes(symbol)) {
+      remaining.delete(`${file}:${symbol}`);
+      return false;
+    }
+    return true;
+  });
+  return { unclassified, unusedBoundaries: [...remaining] };
+}
+export function gameStateInventory(root = ROOT) {
+  const src = join(root, 'src'),
+    stateFiles = list(join(src, 'state'));
+  const relative = (path) => path.slice(src.length + 1).replaceAll('\\', '/');
+  const providers = stateFiles
+    .map((file) => {
+      const imports = ast(readFileSync(file, 'utf8')).body.filter(
+        (node) => node.type === 'ImportDeclaration',
+      );
+      const helpers = imports
+        .flatMap((node) => node.specifiers.map((s) => s.imported?.name))
+        .filter((name) => BRIDGE_IMPORTS.has(name));
+      return { file: relative(file), helpers: [...new Set(helpers)].sort() };
+    })
+    .filter(({ helpers }) => helpers.length);
+  const findings = CONSUMER_ROOTS.flatMap((dir) => list(join(src, dir))).flatMap((file) =>
+    scanStateConsumer(readFileSync(file, 'utf8'), relative(file)),
+  );
+  const plan = JSON.parse(
+    readFileSync(join(root, 'docs/PROJECT-STATUS.json'), 'utf8'),
+  ).phase3_completion;
+  return {
+    completionAreas: plan.groups.map(({ id, status }) => ({ id, status })),
+    stateModules: stateFiles.length,
+    providersWithLegacyHelperImports: providers,
+    consumerFindings: findings,
+    ...auditConsumerFindings(findings),
+  };
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const inventory = gameStateInventory();
+  console.log(
+    JSON.stringify(
+      {
+        completionAreas: inventory.completionAreas,
+        stateModules: inventory.stateModules,
+        providersWithLegacyHelperImports: inventory.providersWithLegacyHelperImports.length,
+        consumerFindings: inventory.consumerFindings.map((finding) => ({
+          ...finding,
+          boundary: CONSUMER_BOUNDARIES[finding.file],
+        })),
+        unclassified: inventory.unclassified,
+        unusedBoundaries: inventory.unusedBoundaries,
+        limits:
+          'Static import/member checks only; arbitrary aliases, indirect calls and content/presentation bus reads require manual review. No completion percentage.',
+      },
+      null,
+      2,
+    ),
+  );
+  if (inventory.unclassified.length || inventory.unusedBoundaries.length) process.exitCode = 1;
+}
