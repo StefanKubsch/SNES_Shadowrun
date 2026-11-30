@@ -12,8 +12,7 @@ import {
   updateTitleScrollFrame,
 } from '../frontend/title.mjs';
 import { updateStartMenuFrame } from '../frontend/start-menu.mjs';
-import { NMI_CALLBACK, NMI_CALLBACK_BANK, RANDOM_STATE, WRAM } from '../data/wram.mjs';
-import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { frameControlState } from '../state/frame-control.mjs';
 import { taskStop } from './task-stop.mjs';
 
 const FRAME_JOBS = new Map([
@@ -32,9 +31,10 @@ const FRAME_JOBS = new Map([
 
 export function runFrameJobs(a, carry) {
   const mem = a.mem,
-    target = mem.read16(WRAM + NMI_CALLBACK) | (mem.read8(WRAM + NMI_CALLBACK_BANK) << WORD_BITS),
+    state = frameControlState(mem.wram),
+    target = state.readCallback(mem),
     run = FRAME_JOBS.get(target);
   if (!run) taskStop('live_frame_callback_frontier', { target });
-  mem.write16(WRAM + RANDOM_STATE, (mem.read16(WRAM + RANDOM_STATE) + 1) & WORD_MASK);
+  state.advanceCounter(mem);
   run({ a }, carry);
 }

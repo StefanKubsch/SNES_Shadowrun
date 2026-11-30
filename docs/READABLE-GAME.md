@@ -945,3 +945,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   and output protocols remain content/presentation boundaries.
   Ratchet: 1,153 ROM literals, 84 WRAM imports, 26 hardware imports, 321 direct
   page names and 1,704 address comments.
+
+- 2026-11-30, phase 3 step 83 (frame control and screen start): callback dispatch,
+  interrupt control and scene-screen clearing use named frame-control state.
+  Byte-only bank/mask writes, callback capture before counter changes, distinct
+  bus widths and sprite-word aliases retain their order. Tests cover raw and
+  independent owners, failed dispatch without counter changes, clear-colour
+  rereads and output callbacks that mutate published control state. Callback
+  tokens, sprite-buffer locations and video protocols remain compatibility bounds.

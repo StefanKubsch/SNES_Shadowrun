@@ -2,15 +2,7 @@
 // and 81:EB97; register-level versions in proof/system/main-scene-video.mjs).
 // NMITIMEN has a shadow in WRAM that the frame wait reads; the NMI handler
 // calls the long callback in 7E:006E-0070.
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
-import {
-  CLEAR_COLOUR,
-  NMI_CALLBACK,
-  NMI_CALLBACK_BANK,
-  NMITIMEN_SHADOW,
-  OAM_SHADOW,
-  WRAM,
-} from '../data/wram.mjs';
+import { frameControlState, SCENE_SPRITE_BUFFER } from '../state/frame-control.mjs';
 import {
   NMITIMEN,
   NMITIMEN_AUTO_JOYPAD,
@@ -23,7 +15,7 @@ import {
   OAM_ENTRY_BYTES,
   OAM_LOW_TABLE_BYTES,
 } from '../constants/ppu.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK } from '../constants/bits.mjs';
 
 // Original instructions, the sites of the device model.
 const ENABLE_SITE = 0x81eb84,
@@ -34,18 +26,11 @@ const ENABLE_SITE = 0x81eb84,
 const SCREEN_START_CALLBACK = 0x81ec15,
   FIRST_CLEARED_COLOUR = 0x10,
   VRAM_ZERO_BYTE = 0x81ee4e,
-  // Direct page 2E is cleared here; no reader is known.
-  CLEARED_WORD = 0x2e,
   // A sprite off screen: X FF, Y F0.
   OAM_OFF_SCREEN = 0xf0ff;
 
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
 function setNmiTimen(wram, port, value, site) {
-  writeStateByte(wram, NMITIMEN_SHADOW, value);
+  frameControlState(wram).interruptMask = value;
   port.write(NMITIMEN, value, 1, site);
 }
 
@@ -54,7 +39,7 @@ export function enableNmiAndJoypad(wram, port) {
   setNmiTimen(
     wram,
     port,
-    readStateByte(wram, NMITIMEN_SHADOW) | NMITIMEN_NMI_ENABLE | NMITIMEN_AUTO_JOYPAD,
+    frameControlState(wram).interruptMask | NMITIMEN_NMI_ENABLE | NMITIMEN_AUTO_JOYPAD,
     ENABLE_SITE,
   );
 }
@@ -63,20 +48,20 @@ export function disableNmi(wram, port) {
   setNmiTimen(
     wram,
     port,
-    readStateByte(wram, NMITIMEN_SHADOW) & ~NMITIMEN_NMI_ENABLE & BYTE_MASK,
+    frameControlState(wram).interruptMask & ~NMITIMEN_NMI_ENABLE & BYTE_MASK,
     DISABLE_SITE,
   );
 }
 // The NMI callback, a long address (80:C109).
 export function setNmiCallback(wram, callback) {
-  setWord(wram, NMI_CALLBACK, callback & WORD_MASK);
-  writeStateByte(wram, NMI_CALLBACK_BANK, callback >>> WORD_BITS);
+  frameControlState(wram).callback = callback;
 }
 // Hide every sprite of the OAM buffer and clear its high table (81:EDB6).
 export function hideAllSprites(wram) {
+  const state = frameControlState(wram);
   for (let at = 0; at < OAM_LOW_TABLE_BYTES; at += OAM_ENTRY_BYTES)
-    setWord(wram, OAM_SHADOW + at, OAM_OFF_SCREEN);
-  for (let at = OAM_LOW_TABLE_BYTES; at < OAM_BYTES; at += 2) setWord(wram, OAM_SHADOW + at, 0);
+    state.writeSceneSpriteWord(at, OAM_OFF_SCREEN);
+  for (let at = OAM_LOW_TABLE_BYTES; at < OAM_BYTES; at += 2) state.writeSceneSpriteWord(at, 0);
 }
 // Start a scene screen (81:EB97): joypad read only, forced blank, the plain callback,
 // default registers, empty VRAM, hidden sprites, and CGRAM from colour 16 in the
@@ -89,8 +74,11 @@ export function startSceneScreen(wram, video, port) {
   video.resetRegisters();
   video.clearVram(VRAM_ZERO_BYTE);
   hideAllSprites(wram);
-  video.copyToOam(WRAM + OAM_SHADOW, OAM_BYTES);
-  video.setColours(FIRST_CLEARED_COLOUR, ...Array(CGRAM_COLOURS).fill(word(wram, CLEAR_COLOUR)));
-  setWord(wram, CLEAR_COLOUR, 0);
-  setWord(wram, CLEARED_WORD, 0);
+  video.copyToOam(SCENE_SPRITE_BUFFER, OAM_BYTES);
+  video.setColours(
+    FIRST_CLEARED_COLOUR,
+    ...Array(CGRAM_COLOURS).fill(frameControlState(wram).clearColour),
+  );
+  frameControlState(wram).clearColour = 0;
+  frameControlState(wram).clearedSceneWord = 0;
 }
