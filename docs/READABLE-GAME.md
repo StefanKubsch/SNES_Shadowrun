@@ -1068,3 +1068,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   shape changes, untouched live top/rows/attributes, width limits, absent labels,
   failed glyph reads, language gating and text-list word reads. Existing translated
   sizes, tile allocation, rendering and encoded text lists remain unchanged.
+
+- 2026-11-30, phase 3 step 98 (unpacking results): long-entry decompression publishes
+  its shared result fields through named unpacking state after decoding succeeds.
+  Tests pin whole bank-word retention/replacement, literal word carry, overlapping
+  references, wrapped cursors, output overrun, fixed-length streams, publication over
+  output aliases, unchanged stream-call workspace and partial output on failures.
+  Encoded streams, output buffer locations and the decoding algorithm are unchanged.
+  Ratchet: 1,153 ROM literals, 65 WRAM imports, 26 hardware imports,
+  185 direct page names and 1,671 address comments.

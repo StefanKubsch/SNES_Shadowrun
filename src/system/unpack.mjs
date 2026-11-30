@@ -1,7 +1,5 @@
-import { writeStateByte } from '../state/objects.mjs';
-// The unpacker (lifted from 80:9E9B-A032; register-level versions in
-// proof/system/native-unpack.mjs; format in
-// src/data/lz.mjs). A stream starts with its output length and the offset of
+import { unpackingState } from '../state/unpacking.mjs';
+// Packed-stream decoder; format in src/data/lz.mjs. A stream starts with its output length and the offset of
 // its bit stream; literal bytes follow from byte 4. Gamma-coded lengths
 // alternate literal runs and references to earlier output (at least three
 // bytes, overlap allowed); after a reference one bit chooses another reference
@@ -154,23 +152,6 @@ export function unpackWithState(mem, source, outputBank, start, length = null) {
   };
 }
 
-// The direct page fields of the original (7E:00DB-00F2): the output limit, start and
-// cursor, the source pointer and its bank word, the bit stream and literal offsets,
-// the output count, the last run, the literal words left, the bits left and the bit
-// buffer.
-const DP_LIMIT = 0xdb,
-  DP_START = 0xdd,
-  DP_CURSOR = 0xdf,
-  DP_SOURCE = 0xe1,
-  DP_SOURCE_BANK = 0xe3,
-  DP_BIT_STREAM = 0xe5,
-  DP_LITERAL = 0xe7,
-  DP_COUNT = 0xe9,
-  DP_RUN = 0xeb,
-  DP_LITERAL_WORDS = 0xed,
-  DP_BITS_LEFT = 0xef,
-  DP_BITS = 0xf1;
-
 // The long entries of the unpacker, as the original's callers pass the stream: the
 // pointer (A) and the bank word (Y, its low byte the bank) of the stream, the output
 // offset (X). 80:9F49 unpacks into bank 7E and reads the translation of the stream
@@ -184,11 +165,6 @@ export const UNPACK_7E = Object.freeze({ outputBank: WRAM_STREAM_BANK, translate
   UNPACK_FIXED_7E = Object.freeze({ ...UNPACK_7E, length: FIXED_LENGTH }),
   UNPACK_7F = Object.freeze({ outputBank: WRAM_STREAM_BANK + 1, translated: false });
 export function unpackLong(mem, pointer, bankWord, start, { outputBank, translated, length }) {
-  const { wram } = mem,
-    setWord = (at, value) => {
-      writeStateByte(wram, at, value & BYTE_MASK);
-      writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-    };
   let source = ((bankWord & BYTE_MASK) << BANK_SHIFT) | pointer;
   if (translated) {
     const target = languageStreamSource(mem, source);
@@ -196,22 +172,7 @@ export function unpackLong(mem, pointer, bankWord, start, { outputBank, translat
     if (target !== source) [source, bankWord] = [target, target >>> BANK_SHIFT];
   }
   const state = unpackWithState(mem, source, outputBank, start, length);
-  for (const [at, value] of [
-    [DP_LIMIT, state.limit],
-    [DP_START, start],
-    [DP_CURSOR, state.cursor],
-    [DP_SOURCE, source],
-    [DP_SOURCE_BANK, bankWord],
-    [DP_BIT_STREAM, state.bitStream],
-    [DP_LITERAL, state.literal],
-    [DP_COUNT, state.count],
-    [DP_RUN, state.lastRun],
-    // Every literal run counts its words down to zero.
-    [DP_LITERAL_WORDS, 0],
-    [DP_BITS_LEFT, state.bitsLeft],
-    [DP_BITS, state.bits],
-  ])
-    setWord(at, value);
+  unpackingState(mem.wram).publish(state, start, source, bankWord);
   return { length: state.limit, sourceEnd: state.endSource, outputEnd: state.endIndex };
 }
 
