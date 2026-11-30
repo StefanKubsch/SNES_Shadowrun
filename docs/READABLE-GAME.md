@@ -1391,3 +1391,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   creation retains its explicit argument source. Tests pin provider, method, count,
   word and append failures, method receiver identity and selection changes. The
   compatibility argument publication and frame allocator remain in their boundary.
+
+- 2026-11-30, phase 3 step 133 (lifecycle caller ownership): graphics release,
+  removal and halt/resume read their object argument and release counter directly
+  from the shared object-work owner. Late detachment and overlapping byte writes
+  preserve creation/task aliases without refreshing stale input bytes. Tile chains,
+  draw entries and their indices retain live caller-bank bus access, including
+  damaged indices and word wrap. Both storage models cover release order, draw
+  rotation and waiting tasks; a focused test pins the independent caller fields.

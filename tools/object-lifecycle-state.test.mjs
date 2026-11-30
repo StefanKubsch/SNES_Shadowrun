@@ -6,10 +6,16 @@ import { objectLifecycleState, LIFECYCLE_FLAGS } from '../src/state/object-lifec
 import { releaseObjectGraphics, removeObject } from '../src/game/object-release.mjs';
 import { haltObject, resumeObject } from '../src/game/object-halt.mjs';
 import * as W from '../src/data/wram.mjs';
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { objectCreationState } from '../src/state/object-creation.mjs';
+import { scriptCallState } from '../src/state/script-calls.mjs';
 for (const detached of [false, true])
   test(`object lifecycle retains free-list order, draw rotation and waiting parent (${detached})`, () => {
     const { mem, a } = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
-    if (detached) detachObjectStorage(mem.wram);
+    if (detached) {
+      detachObjectStorage(mem.wram);
+      detachObjectWork(mem.wram);
+    }
     const state = objectLifecycleState(mem, a);
     state.objectArgument = 0;
     state.freeCount = 0xffff;
@@ -66,3 +72,27 @@ for (const detached of [false, true])
       0x7f0000 + W.VRAM_SLOT_NEXT + 0xffff,
     ]);
   });
+
+test('lifecycle caller fields follow late detachment and overlapping publications', () => {
+  const { mem, a } = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map()),
+    lifecycle = objectLifecycleState(mem, a),
+    creation = objectCreationState(mem.wram),
+    caller = scriptCallState(mem);
+  lifecycle.objectArgument = 0x1234;
+  lifecycle.slotsLeft = 0x5678;
+  const owner = detachObjectWork(mem.wram);
+  mem.wram.fill(0xee, 0, 2);
+  mem.wram.fill(0xee, 0x17, 0x19);
+  assert.equal(lifecycle.objectArgument, 0x1234);
+  assert.equal(lifecycle.slotsLeft, 0x5678);
+  creation.kind = 0xabcd;
+  assert.equal(lifecycle.objectArgument, 0xabcd);
+  lifecycle.slotsLeft = -2;
+  assert.equal(owner.slotChange[0], 0xfffe);
+  caller.setArgument(1, 0x2468);
+  assert.equal(lifecycle.objectArgument, 0x68cd);
+  caller.setArgument(0x16, 0x3579);
+  assert.equal(lifecycle.slotsLeft, 0xff35);
+  assert.equal(mem.wram[0], 0xee);
+  assert.equal(mem.wram[0x17], 0xee);
+});
