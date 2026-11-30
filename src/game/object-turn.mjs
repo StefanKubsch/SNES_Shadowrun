@@ -146,12 +146,26 @@ export function turnObjectTo(mem, object, direction) {
 // A direction observation can occur after object publication. The command keeps
 // intervening caller changes live until to runs, as the native boundary does.
 export function prepareObjectTurn(mem, object) {
+  return prepareObjectFacing(mem, { object });
+}
+
+const FACING_ARGUMENTS = { object: 'actorArgument', direction: 'actionArgument' };
+// Room setup publishes a direction in one step and executes the turn in another.
+// Partial requests retain the live object until execution and expose the result
+// for later steps, including selection paths that publish a content cursor.
+export function prepareObjectFacing(mem, request) {
   const state = objectActionState(mem.wram);
-  state.actorArgument = object;
+  for (const name of Object.keys(request)) state[FACING_ARGUMENTS[name]] = request[name];
   return {
     to(direction) {
       state.actionArgument = direction;
+      return this.turn();
+    },
+    turn() {
       turnObject(mem, mem.wram);
+      return state.actorArgument;
+    },
+    get result() {
       return state.actorArgument;
     },
   };

@@ -106,6 +106,12 @@ export function prepareObjectAt(mem, request) {
   const state = objectCreationState(mem.wram);
   Object.assign(state, request);
   return {
+    update(arguments_) {
+      Object.assign(state, arguments_);
+    },
+    get result() {
+      return state.kind;
+    },
     create(a) {
       createObject(mem, mem.wram, a);
       return state.kind;

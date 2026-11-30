@@ -7,8 +7,12 @@ import { objectCreationState } from '../src/state/object-creation.mjs';
 import { actorRecordState } from '../src/state/actor-records.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachCombat } from '../src/state/combat.mjs';
+import { partyState } from '../src/state/party.mjs';
+import { runnerContent } from '../src/content/runners.mjs';
 import { detachObjectStorage, objectWord, setObjectWord } from '../src/state/objects.mjs';
-import { placeRoomActorsSequence } from '../src/game/room-actors.mjs';
+import { createGroupSequence, placeRoomActorsSequence } from '../src/game/room-actors.mjs';
 import { createObject, createActorItem } from '../src/game/object-create.mjs';
 import { ACTOR_TABLE, ACTORS, ACTOR_BYTES, ACTOR_RECORD } from '../src/data/actors.mjs';
 import * as W from '../src/data/wram.mjs';
@@ -19,11 +23,58 @@ function memory(detached) {
     detachSceneRoom(mem.wram);
     detachMatrix(mem.wram);
     detachObjectStorage(mem.wram);
+    detachObjectWork(mem.wram);
+    detachCombat(mem.wram);
   }
   return mem;
 }
 
 for (const detached of [false, true]) {
+  test(`group setup, creation, turn and metadata retain separate live result steps (${detached})`, () => {
+    const mem = memory(detached),
+      state = roomPlacementState(mem.wram),
+      creation = objectCreationState(mem.wram),
+      party = partyState(mem),
+      number = runnerContent(mem)[0].object;
+    party.lastMember = 0;
+    party.member(0).kind = 0x0b;
+    party.member(0).number = number;
+    Object.assign(state.room, { startX: 10, startY: 20, startHeight: 3, startDirection: 3 });
+    creation.drawIndex = 0xfffe;
+    setObjectWord(mem, 'kind', W.OBJECT_LAST_SLOT, 0xffff);
+    const a = {
+        mem,
+        dataBank: 0x80,
+        tasks: {
+          append() {
+            creation.kind = 2;
+            return 4;
+          },
+        },
+      },
+      sequence = createGroupSequence({ a });
+    sequence.next().value();
+    sequence.next().value();
+    assert.equal(creation.kind, 0x0b);
+    assert.equal(creation.drawIndex, 0xfffe);
+    creation.x = 11;
+    sequence.next().value();
+    assert.equal(objectWord(mem, 'x', W.OBJECT_LAST_SLOT), 44);
+    assert.equal(creation.kind, 2);
+    sequence.next().value();
+    assert.equal(state.room.playerObject, 2);
+    assert.equal(state.action.actionArgument, 3);
+    creation.kind = 4;
+    setObjectWord(mem, 'direction', 4, 3);
+    sequence.next().value();
+    creation.kind = 6;
+    sequence.next().value();
+    assert.equal(party.member(0).slot, 6);
+    assert.equal(objectWord(mem, 'number', 6), number);
+    assert.equal(state.room.playerObject, 2);
+    assert.equal(sequence.next().done, true);
+  });
+
   test(`creation preserves full-slot exit and late task-slot reread (${detached})`, () => {
     const mem = memory(detached),
       state = objectCreationState(mem.wram),

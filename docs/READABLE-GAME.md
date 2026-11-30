@@ -1339,3 +1339,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Source-order review also keeps circle turn-object publication before its final
   phase read through a prepared turn command. Tests pin a failed phase observation
   and a phase read changing the live recipient before the turn.
+
+- 2026-11-30, phase 3 step 127 (group placement calls): party setup publishes a named
+  creation request, creates in the next yielded step, publishes facing in another
+  step and turns separately. Creation/facing commands expose live results so player
+  assignment and post-turn metadata retain their distinct lifetimes. Tests alter
+  coordinates, append results, turn recipients and metadata recipients between steps
+  with both work-storage owners. Native caller/task aliases remain a boundary.

@@ -8,8 +8,8 @@ import { actorRecordState } from '../state/actor-records.mjs';
 import { objectWordIn, setObjectWordIn, setLowObjectWord } from '../state/objects.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { createObjectCall } from './object-create.mjs';
-import { turnObjectCall } from './object-turn.mjs';
+import { createObjectCall, prepareObjectAt } from './object-create.mjs';
+import { prepareObjectFacing } from './object-turn.mjs';
 import {
   ACTOR_DEPTH_FLAGS,
   ACTOR_KIND,
@@ -69,23 +69,38 @@ export function* createGroupSequence(h) {
   };
   for (let member = partyState(mem).lastMember; member >= 0; member--) {
     const kind = partyState(mem).member(member).kind;
+    let creation, facing;
     yield () => {
       state.memberIndex = member;
-      state.creation.x = state.room.startX;
-      state.creation.y = state.room.startY;
-      state.creation.height = state.room.startHeight;
-      state.creation.kind = kind;
-      const number = partyState(mem).member(member).number;
-      state.creation.script = readWord(mem, ACTOR_TABLE + ACTOR_SCRIPT + number);
+      creation = prepareObjectAt(mem, {
+        get x() {
+          return state.room.startX;
+        },
+        get y() {
+          return state.room.startY;
+        },
+        get height() {
+          return state.room.startHeight;
+        },
+        kind,
+        get script() {
+          const number = partyState(mem).member(member).number;
+          return readWord(mem, ACTOR_TABLE + ACTOR_SCRIPT + number);
+        },
+      });
     };
-    yield () => createObjectCall(h);
+    yield () => creation.create(h.a);
     yield () => {
-      if (kind === JAKE_KIND) state.room.playerObject = state.creation.kind;
-      state.action.actionArgument = state.room.startDirection;
+      if (kind === JAKE_KIND) state.room.playerObject = creation.result;
+      facing = prepareObjectFacing(mem, {
+        get direction() {
+          return state.room.startDirection;
+        },
+      });
     };
-    yield () => turnObjectCall(h);
+    yield () => facing.turn();
     yield () => {
-      const slot = state.creation.kind,
+      const slot = facing.result,
         number = partyState(mem).member(member).number;
       // Only a failed creation (no free slot) and a turn through the selection path
       // leave a slot past the object tables, which the original reaches through its
