@@ -1,6 +1,7 @@
 // Shared cutscene motion, animation and byte workspace over existing state owners.
 // Encoded buffers and sprite output remain compatibility boundaries.
 import * as W from '../data/wram.mjs';
+import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 export const CUTSCENE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
@@ -17,7 +18,7 @@ const WORDS = {
     loadedSoundSet: W.SOUND_LOADED_SET,
     soundVoices: W.SOUND_VOICE_MASK,
     music: W.MUSIC,
-    tileSlots: W.VRAM_SLOT_COUNT,
+    tileSlots: OBJECT_LIST_FIELDS.freeCount,
     scene: W.DP_CUTSCENE_SCENE,
     position: W.DP_CUTSCENE_POSITION,
     scrollY: W.DP_CUTSCENE_SCROLL_Y,

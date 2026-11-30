@@ -1179,3 +1179,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   animation captures the bank before its two byte reads. Tests pin full address carry,
   bank changes during reads and distinct accessor memory. Workspace draw indices share
   one descriptor. Encoded object tokens and list offsets remain compatibility bounds.
+
+- 2026-11-30, phase 3 step 112 (shared object list consumers): motion, sorting,
+  glove selection, sprite tiles, animation and frontend setup share the draw-list
+  and graphics-slot schema. Tests pin independent Matrix aliases, live shared indices,
+  shifted sorting guards, unchecked motion reads and the sprite byte read's existing
+  whole-word guard. Title/cutscene free counts remain shared with animation. Existing
+  per-caller guards and access paths stay explicit. Ratchet: 62 WRAM imports.

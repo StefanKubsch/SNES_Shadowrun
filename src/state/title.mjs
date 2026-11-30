@@ -1,6 +1,7 @@
 // Prologue and title animation state, with shared original workspace aliases.
 // Packed fonts, maps, palette and sprite sources remain presentation bridges.
 import * as W from '../data/wram.mjs';
+import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { readStateByte, writeStateByte, fillStateBytes } from './objects.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
@@ -23,7 +24,7 @@ const FIELDS = {
   speedTarget: W.DP_TITLE_SPEED_TARGET,
   upload: W.DP_TITLE_UPLOAD,
   held: W.PAD_HELD,
-  tileSlots: W.VRAM_SLOT_COUNT,
+  tileSlots: OBJECT_LIST_FIELDS.freeCount,
 };
 const states = new WeakMap();
 export function titleState(wram) {

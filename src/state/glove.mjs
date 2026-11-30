@@ -9,7 +9,7 @@ import { cameraState } from './camera.mjs';
 import { windowManagerState } from './windows.mjs';
 import { textDecodingState } from './text-decoding.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { DRAW_LIST, DRAW_LIST_INDEX } from '../data/wram.mjs';
+import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 const SEARCH_SCRATCH = {
   screenX: 0x0e,
   screenY: 0x11,
@@ -48,9 +48,9 @@ export function gloveState(mem) {
         ),
       ),
       drawObject(offset) {
-        if (DRAW_LIST + offset + 1 >= LOW_MIRROR_END)
+        if (OBJECT_LIST_FIELDS.draw + offset + 1 >= LOW_MIRROR_END)
           taskStop('draw_list_required', { index: offset });
-        return raw.read16Bank0(DRAW_LIST + offset);
+        return raw.read16Bank0(OBJECT_LIST_FIELDS.draw + offset);
       },
     },
     {
@@ -83,7 +83,7 @@ export function gloveState(mem) {
       scriptChoice: field('scriptGloveChoice'),
       held: stateField(mem, FRONTEND_FIELDS, frontendState, 'padHeld'),
       pressed: stateField(mem, FRONTEND_FIELDS, frontendState, 'padPressed'),
-      drawIndex: scratchWord(raw, DRAW_LIST_INDEX),
+      drawIndex: scratchWord(raw, OBJECT_LIST_FIELDS.lastDraw),
       targetTag: field('gloveTarget'),
       targetObject: field('gloveObject'),
       nameWindow: stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'gloveNameWindow'),

@@ -4,6 +4,15 @@ import { animationState } from '../src/state/animation.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
 import { objectLifecycleState } from '../src/state/object-lifecycle.mjs';
 import * as W from '../src/data/wram.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
+import { cartridge } from './cartridge-harness.mjs';
+import { detachMatrix, matrixState } from '../src/state/matrix.mjs';
+import { spritePassState } from '../src/state/sprite-pass.mjs';
+import { movingGridState } from '../src/state/moving-grid.mjs';
+import { gloveState } from '../src/state/glove.mjs';
+import { objectSpriteState } from '../src/state/object-sprites.mjs';
+import { titleState } from '../src/state/title.mjs';
+import { cutsceneState } from '../src/state/cutscene.mjs';
 
 test('object lists retain captured byte-read banks, live word banks and store widths', () => {
   const calls = [],
@@ -43,3 +52,63 @@ test('object lists retain captured byte-read banks, live word banks and store wi
     ['lifecycle', 0x7fffff, 0x2345],
   ]);
 });
+
+for (const detached of [false, true])
+  test(`object list consumers share live indices and retain distinct guards (${detached})`, () => {
+    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+    if (detached) detachMatrix(mem.wram);
+    const sprite = spritePassState(mem.wram),
+      motion = movingGridState(mem.wram),
+      glove = gloveState(mem),
+      animation = animationState(mem.wram);
+    sprite.lastIndex = 0x1234;
+    assert.deepEqual(
+      [motion.lastIndex, glove.drawIndex, animation.drawIndex],
+      [0x1234, 0x1234, 0x1234],
+    );
+    if (detached) {
+      matrixState(mem.wram).speedXTail[0] = 0x5678;
+      assert.equal(glove.drawIndex, 0x5678);
+      assert.equal(mem.wram[W.DRAW_LIST_INDEX], 0);
+    }
+    sprite.writeObject(0, 0x4321);
+    assert.equal(motion.readObject(0), 0x4321);
+    assert.equal(glove.drawObject(0), 0x4321);
+    const last = 0x2000 - W.DRAW_LIST - 2;
+    sprite.writeObject(last, 0x8765);
+    assert.equal(sprite.readObject(last), 0x8765);
+    assert.throws(() => sprite.readObject(last, 1), {
+      reason: 'object_slot_required',
+      base: W.DRAW_LIST + 1,
+      index: last,
+    });
+    assert.throws(() => glove.drawObject(last + 1), {
+      reason: 'draw_list_required',
+      index: last + 1,
+    });
+    assert.throws(() => motion.readObject(last + 1, true), {
+      reason: 'object_slot_required',
+      base: W.DRAW_LIST,
+      index: last + 1,
+    });
+    mem.write16(W.WRAM + W.DRAW_LIST + last + 1, 0xabcd);
+    assert.equal(motion.readObject(last + 1), 0xabcd);
+    animation.freeCount = 0x3456;
+    assert.equal(titleState(mem.wram).tileSlots, 0x3456);
+    assert.equal(cutsceneState(mem.wram).tileSlots, 0x3456);
+    const tile = 0x2000 - W.VRAM_SLOT_NEXT - 2;
+    animation.writeNext(tile, 0x9876);
+    assert.equal(animation.readNext(tile), 0x9876);
+    assert.equal(objectSpriteState(mem).nextTile(tile), 0x76);
+    assert.throws(() => animation.readNext(tile + 1), {
+      reason: 'object_slot_required',
+      field: W.VRAM_SLOT_NEXT,
+      index: tile + 1,
+    });
+    // The byte-only sprite read keeps the same whole-word guard.
+    assert.throws(() => objectSpriteState(mem).nextTile(tile + 1), {
+      reason: 'object_slot_required',
+      field: W.VRAM_SLOT_NEXT,
+      index: tile + 1,
+    });
+  });

@@ -3,7 +3,7 @@
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
-import { readBankDrawBytes, drawIndexField } from './object-lists.mjs';
+import { OBJECT_LIST_FIELDS, readBankDrawBytes, drawIndexField } from './object-lists.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 const ANIMATION_FIELDS = {
   tileCount: 0x14,
@@ -11,8 +11,8 @@ const ANIMATION_FIELDS = {
   clockSum: 0x20,
   pictureBit: 0x3b,
   uploadIndex: W.DP_VRAM_UPLOAD_INDEX,
-  freeCount: W.VRAM_SLOT_COUNT,
-  freeHead: W.VRAM_SLOT_FREE_LIST,
+  freeCount: OBJECT_LIST_FIELDS.freeCount,
+  freeHead: OBJECT_LIST_FIELDS.freeHead,
   reloadTiles: 0x44,
   jobs: W.NMI_JOB_LISTS,
 };
@@ -54,9 +54,9 @@ export function animationState(wram) {
         return readBankDrawBytes(mem, services, index);
       },
       ...Object.fromEntries(Object.entries(POINTERS).map(([name, at]) => [name, pointer(at)])),
-      readNext: (index) => raw.read16Bank0(guarded(W.VRAM_SLOT_NEXT, index)),
+      readNext: (index) => raw.read16Bank0(guarded(OBJECT_LIST_FIELDS.nextTile, index)),
       writeNext(index, value) {
-        raw.write16Bank0(guarded(W.VRAM_SLOT_NEXT, index), value);
+        raw.write16Bank0(guarded(OBJECT_LIST_FIELDS.nextTile, index), value);
       },
       job(index) {
         let job = jobs.get(index);

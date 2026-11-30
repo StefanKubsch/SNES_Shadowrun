@@ -1,6 +1,7 @@
 // Per-object sprite projection and occlusion workspace over shared state owners.
 // Each checked access runs in source order; records introduce no preflight guards.
 import * as W from '../data/wram.mjs';
+import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { readStateByte, readStateWord, writeStateWord } from './objects.mjs';
 import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import { cameraState } from './camera.mjs';
@@ -84,7 +85,7 @@ export function objectSpriteState(mem) {
       masks: buffer(W.OCCLUSION_MASKS),
       tiles: buffer(W.OCCLUSION_TILES),
       partPriority: (index) => readStateWord(wram, at(W.OCCLUSION_MASKS - 6, index)),
-      nextTile: (index) => readStateByte(wram, at(W.VRAM_SLOT_NEXT, index)),
+      nextTile: (index) => readStateByte(wram, at(OBJECT_LIST_FIELDS.nextTile, index)),
       wallMap: (index) => longWord(W.WALL_MAP + index),
       wallHeight: (index) => longWord(W.WALL_HEIGHTS + index),
       wallTile: (index) => longWord(W.WALL_TILES + index),
