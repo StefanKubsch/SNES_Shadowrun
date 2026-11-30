@@ -26,14 +26,13 @@ import { setSceneScreen } from '../video/scene-screen.mjs';
 import { restoreDefaultSettings, sendOutputMode, settingsValid } from './settings.mjs';
 import { SETTINGS_CONTROL_TYPE_A, SETTINGS_STEREO_ON } from '../data/wram.mjs';
 import { readSaveSettings, writeSaveSettings } from '../storage/srm.mjs';
+import { bootState } from '../state/boot.mjs';
 
 // The two screens: their scene lists and the frames they are held.
 const LOGO_LIST = 0x8a8000,
   LOGO_FRAMES = 0x96,
   SECOND_SCREEN_LIST = 0x89ec26,
   SECOND_SCREEN_FRAMES = 0xb4;
-// Direct page word 10, cleared at boot (no reader is known).
-const CLEARED_WORD = 0x10;
 // The settings checksum leaves X past its first byte.
 
 // 81:E7BC, a sequence for a native call continuation: h is the accessor of the boot,
@@ -60,8 +59,7 @@ export function* bootScreensInPlace(h, events) {
     };
   yield () => {
     m = sceneRuntime(h);
-    m.wram[CLEARED_WORD] = 0;
-    m.wram[CLEARED_WORD + 1] = 0;
+    bootState(m.wram).clearedWord = 0;
   };
   yield* showScreen(LOGO_LIST);
   yield () => startSoundDriver(m);

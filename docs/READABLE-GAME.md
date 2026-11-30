@@ -1077,3 +1077,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Encoded streams, output buffer locations and the decoding algorithm are unchanged.
   Ratchet: 1,153 ROM literals, 65 WRAM imports, 26 hardware imports,
   185 direct page names and 1,671 address comments.
+
+- 2026-11-30, phase 3 step 99 (boot/reset workspace): startup clearing and the
+  reset's retained bank bytes use named boot state. Clearing remains deferred until
+  the startup action executes; reset residue follows forced blanking and keeps a
+  completed first byte if the second write fails. Tests pin both failure boundaries,
+  adjacent storage and live shared-word changes. Hardware register initialization,
+  boot screen lists and settings handling retain their existing platform/content bounds.

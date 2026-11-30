@@ -40,7 +40,7 @@ import {
   COLDATA_BLUE,
 } from '../constants/ppu.mjs';
 
-import { CODE_BANK } from '../constants/memory-map.mjs';
+import { publishResetResidue } from '../state/boot.mjs';
 
 // Register resets 80:E3FA and 81:EE4F: all WRIO outputs high, COLDATA 0 on all three
 // components, colour math prevented everywhere (CGWSEL bits 4-5 = 3,
@@ -48,10 +48,6 @@ import { CODE_BANK } from '../constants/memory-map.mjs';
 export const WRIO_ALL_HIGH = 0xff,
   CGSWSEL_MATH_PREVENTED = 0x30,
   MEMSEL_FAST_ROM = 1;
-
-// The power-on stack top. The original's PEA-like push of 8080 and its two PLB leave
-// both data bank bytes in the free stack bytes below it; the game state keeps them.
-const POWER_ON_STACK = 0x01ff;
 
 // Sites are the original store instructions. Power-on runs the reset in bank 00, so
 // the device model sees their 16-bit offsets, as for the register-level reset.
@@ -105,8 +101,7 @@ export function resetHardware(port, mem) {
   const write = (register, value, site, width = 1) => port.write(register, value, width, site);
   for (const [register, site] of STOP_SITES) write(register, 0, site);
   write(INIDISP, INIDISP_FORCED_BLANK, INIDISP_SITE);
-  mem.write8(POWER_ON_STACK - 1, CODE_BANK);
-  mem.write8(POWER_ON_STACK, CODE_BANK);
+  publishResetResidue(mem);
   // OBJSEL, OAMADDL/H and VMAINC, VMADDL/H, from the highest register down.
   for (let x = 2; x >= 0; x--) {
     write(OBJSEL + x, 0, OBJECT_SITE);
