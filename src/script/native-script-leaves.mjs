@@ -1,3 +1,4 @@
+import { velocityState } from '../state/velocity.mjs';
 import { randomState } from '../state/random.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 // Script natives without frame waits that run lifted code (docs/MAIN-LOOP-LIFT.md):
@@ -16,7 +17,6 @@ import { sendApuCommand } from '../apu/apu-command.mjs';
 import { playSoundEffect, soundLevels } from '../apu/sound-effect.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { randomBelow, randomWord, rangeMask } from '../system/random.mjs';
-import { DP_POINT_LIST } from '../data/wram.mjs';
 import { addRise, listPoint, objectPoint, setVelocityTowards } from '../game/object-velocity.mjs';
 import { APU_COMMAND_SONG_LEVEL } from '../constants/sound-commands.mjs';
 import {
@@ -28,7 +28,7 @@ import {
 } from '../game/combat-targets.mjs';
 import { payNuyen, setActorStateHolder } from '../game/script-records.mjs';
 import { faceRoomDirection } from '../game/member-facing.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 
 // The sound effect's direct page words.
 const DP_OBJECT = 0,
@@ -101,62 +101,48 @@ export function randomByteNative(a) {
   return finishLeaf(a);
 }
 
-// 80:8D95 leaves its working values in the direct page: the target point, the signs
-// and the x and y magnitudes, the divisor (the natives' result) and half of it, and the
-// halving request plus one in the direct page word 04.
-const DP_POINT_X = 0xb4,
-  DP_POINT_Y = 0xb7,
-  DP_POINT_HEIGHT = 0xba,
-  DP_SIGN_X = 0xa8,
-  DP_SIGN_Y = 0xab,
-  DP_SIGN_HEIGHT = 0xae,
-  DP_DISTANCE_X = 0xa2,
-  DP_DISTANCE_Y = 0xa5,
-  DP_HALF_DIVISOR = 0xb1,
-  DP_HALVING = 4,
-  // 8D7F requests the extra halving with FFFF, so the word ends 0; a jump's ends 1.
-  MOVE_HALVING = 0,
+// Movement and jump natives retain their caller workspace after calculating all
+// three velocities. A move requests extra halving; a jump then adds vertical rise.
+const MOVE_HALVING = 0,
   JUMP_HALVING = 1;
 function velocityTowards(a, point, move) {
   const { mem, wram, port } = leafRuntime(a),
-    object = argument(wram, FIRST_ARGUMENT),
+    state = velocityState(wram),
+    object = state.objectArgument,
     { x, y, height, divisor } = setVelocityTowards(mem, port, object, point, move);
-  for (const [at, value] of [
-    [DP_POINT_X, point.x],
-    [DP_POINT_Y, point.y],
-    [DP_POINT_HEIGHT, point.height],
-    [DP_SIGN_X, x.sign],
-    [DP_SIGN_Y, y.sign],
-    [DP_SIGN_HEIGHT, height.sign],
-    [DP_DISTANCE_X, x.magnitude],
-    [DP_DISTANCE_Y, y.magnitude],
-    [DP_HALVING, move ? MOVE_HALVING : JUMP_HALVING],
-    [FIRST_ARGUMENT, divisor],
-    [DP_HALF_DIVISOR, divisor >>> 1],
-  ])
-    setArgument(wram, at, value);
+  state.pointX = point.x;
+  state.pointY = point.y;
+  state.pointHeight = point.height;
+  state.signX = x.sign;
+  state.signY = y.sign;
+  state.signHeight = height.sign;
+  state.distanceX = x.magnitude;
+  state.distanceY = y.magnitude;
+  state.halving = move ? MOVE_HALVING : JUMP_HALVING;
+  state.objectArgument = divisor;
+  state.halfDivisor = divisor >>> 1;
   return { mem, object, divisor };
 }
-// 80:8D7F: the object (first argument) moves towards the object of the second argument.
+// 80:8D7F: move towards the object in the target argument.
 export function moveObjectTowardsObject(a) {
   const { mem } = a;
-  velocityTowards(a, objectPoint(mem, argument(mem.wram, SECOND_ARGUMENT)), true);
+  velocityTowards(a, objectPoint(mem, velocityState(mem.wram).targetArgument), true);
   return finishLeaf(a);
 }
-// 80:8D3F: the object (first argument) jumps towards the object of the second argument.
+// 80:8D3F: jump towards the object in the target argument.
 export function jumpObjectTowardsObject(a) {
   const { mem } = a,
-    jump = velocityTowards(a, objectPoint(mem, argument(mem.wram, SECOND_ARGUMENT)), false);
+    jump = velocityTowards(a, objectPoint(mem, velocityState(mem.wram).targetArgument), false);
   addRise(jump.mem, jump.object, jump.divisor);
   return finishLeaf(a);
 }
-// 80:8D4E: the object (first argument) jumps towards the point (second argument) of the
-// point list at the long pointer in the direct page F3.
+// 80:8D4E: jump towards a point in the shared room list. Capture the list before
+// reading the point; velocityTowards reads the object argument after those reads.
 export function jumpObjectTowardsPoint(a) {
   const { mem } = a,
-    { wram } = mem,
-    list = argument(wram, DP_POINT_LIST) | (readStateByte(wram, DP_POINT_LIST + 2) << WORD_BITS),
-    jump = velocityTowards(a, listPoint(mem, list, argument(wram, SECOND_ARGUMENT)), false);
+    state = velocityState(mem.wram),
+    list = state.pointList.address,
+    jump = velocityTowards(a, listPoint(mem, list, state.targetArgument), false);
   addRise(jump.mem, jump.object, jump.divisor);
   return finishLeaf(a);
 }

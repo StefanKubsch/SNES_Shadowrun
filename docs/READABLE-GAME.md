@@ -978,3 +978,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   tables and beam-counter observations remain content/platform boundaries.
   Ratchet: 1,153 ROM literals, 79 WRAM imports, 26 hardware imports, 311 direct
   page names and 1,703 address comments.
+
+- 2026-11-30, phase 3 step 87 (movement/jump native callers): object and point
+  arguments, target coordinates, axis signs/magnitudes, halving and divisor
+  results use named velocity workspace. The point-list cursor shares room state.
+  Tests cover raw/independent object owners, wrapped divisor bytes, axis order,
+  point-index borrow with bank carry, list/index capture before content reads,
+  object capture after content reads and retained velocity writes before failures.
+  Workspace publication still follows all three quotient reads; jump rise uses
+  the captured object. Encoded point records and divider observations remain
+  content/platform boundaries.
+  Ratchet: 1,153 ROM literals, 78 WRAM imports, 26 hardware imports, 288 direct
+  page names and 1,702 address comments.
