@@ -12,6 +12,8 @@ export function gameFrameState(wram) {
     fields = Object.fromEntries(
       [
         'padHeld',
+        'padPrevious',
+        'padPressed',
         'brightness',
         'mainLayers',
         'subLayers',

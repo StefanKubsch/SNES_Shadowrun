@@ -960,3 +960,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   deferred counter capture, byte-wide blank polling, early text gating and
   interval cleanup after output failures. Existing pause/audio behavior, hardware
   observations and callback tokens remain unchanged compatibility boundaries.
+
+- 2026-11-30, phase 3 step 85 (controller edge service): held, previous and
+  newly pressed input share the named frame/frontend view. Tests cover raw and
+  independent owners, held/released edges, every invalid low bit, retained previous
+  input after rejection and writes completed before the soft-reset frontier.
+  Controller sampling keeps its word-wide busy polls and full latched value;
+  button masks and hardware input remain existing phase 6/platform boundaries.
