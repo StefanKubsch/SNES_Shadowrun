@@ -1084,3 +1084,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   completed first byte if the second write fails. Tests pin both failure boundaries,
   adjacent storage and live shared-word changes. Hardware register initialization,
   boot screen lists and settings handling retain their existing platform/content bounds.
+
+- 2026-11-30, phase 3 step 100 (compatibility task tables): task queries, event/wait
+  updates, reset links and frame-code reads use named shared records. Fixed long
+  accesses remain distinct from the allocator's live caller-bank accesses. Tests pin
+  validation before access, masked writes, carried frame reads and partial reset
+  publication on a failed link; existing API tests compare scheduler and table state.
+  Script header lookup and legacy frame layout remain compatibility/content bounds.
+  Ratchet: 1,153 ROM literals, 64 WRAM imports, 26 hardware imports,
+  185 direct page names and 1,671 address comments.

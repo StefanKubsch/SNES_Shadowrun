@@ -15,33 +15,18 @@
 // tasksOf(a) gives the tasks of an accessor: the JS scheduler's when one is attached to
 // it (`a.tasks`), else the WRAM tables.
 import { taskStop } from '../system/task-stop.mjs';
-import { WRAM } from '../data/wram.mjs';
+import { WRAM_BASE } from '../constants/memory-map.mjs';
+import { compatibilityTaskState, INITIAL_TASK_HEAP_SIZE } from '../state/compatibility-tasks.mjs';
 import { appendScriptTask } from '../game/task-append.mjs';
 import { NONE, TASK_SLOTS, WAIT_FOR_CHILD } from './scheduler.mjs';
 import { scriptArgumentWords } from './tasks.mjs';
 import { SCRIPTS } from '../scripts/index.mjs';
-import {
-  HEAP_INITIAL_SIZE,
-  HEAP_NEXT_WORD,
-  HEAP_SIZE_WORD,
-  TASK_CURSOR,
-  TASK_EVENTS,
-  TASK_FRAME,
-  TASK_FREE_LIST,
-  TASK_LIST_HEAD,
-  TASK_NEXT,
-  TASK_PREVIOUS,
-  TASK_WAIT,
-  SCRIPT_BANKS,
-  SCRIPT_POINTERS,
-} from '../vm/layout.mjs';
+import { SCRIPT_BANKS, SCRIPT_POINTERS } from '../vm/layout.mjs';
 import { LONG_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 export const NO_TASK = WORD_MASK;
 // A parent waiting for its child task: wait mask bit 15 (80:C36A writes FFFFh).
 const WAITS_FOR_CHILD = WAIT_FOR_CHILD & WORD_SIGN;
-// The frame byte of the script's bank (frame bytes 0-2: the bytecode address).
-const FRAME_CODE_BANK = 2;
 // The scripts, and the header bytes before a script's first opcode.
 const SCRIPT_COUNT = SCRIPTS.length,
   SCRIPT_HEADER_BYTES = 2;
@@ -57,7 +42,7 @@ const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
 // The argument words a caller leaves for a new task in the words 7E:0000.. (as the
 // original's caller does for 80:C34A), in the order the script pulls them.
 export const argumentWords = (mem, script) =>
-  Array.from({ length: scriptArgumentWords(mem, script) }, (_, n) => mem.read16(WRAM + 2 * n));
+  Array.from({ length: scriptArgumentWords(mem, script) }, (_, n) => mem.read16(WRAM_BASE + 2 * n));
 
 // The task that runs for `task`: a parent that waits for its child task stands for the
 // child (the child sits before it in the task list), down to a task that does not wait
@@ -126,38 +111,34 @@ export class WramTasks {
   constructor(a) {
     this.a = a;
     this.mem = a.mem;
+    this.state = compatibilityTaskState(this.mem);
   }
-  word(table, task) {
-    return this.mem.read16(WRAM + table + 2 * slotOf(task));
-  }
-  setWord(table, task, value) {
-    this.mem.write16(WRAM + table + 2 * slotOf(task), value & WORD_MASK);
+  entry(task) {
+    return this.state.task(slotOf(task));
   }
   current() {
-    return this.mem.read16(WRAM + TASK_CURSOR);
+    return this.state.cursor;
   }
   previous(task) {
-    return this.word(TASK_PREVIOUS, task);
+    return this.entry(task).previous;
   }
   wait(task) {
-    return this.word(TASK_WAIT, task);
+    return this.entry(task).wait;
   }
   setWait(task, mask) {
-    this.setWord(TASK_WAIT, task, mask);
+    this.entry(task).wait = mask;
   }
   events(task) {
-    return this.word(TASK_EVENTS, task);
+    return this.entry(task).events;
   }
   setEvents(task, bits) {
-    this.setWord(TASK_EVENTS, task, bits);
+    this.entry(task).events = bits;
   }
   // The script whose bytecode the task's frame points to (none: NO_TASK).
   script(task) {
-    const frame = this.word(TASK_FRAME, task),
+    const frame = this.entry(task).frame,
       { mem } = this;
-    const code =
-      mem.read16(WRAM + frame) |
-      (mem.read8((WRAM + frame + FRAME_CODE_BANK) & LONG_MASK) << WORD_BITS);
+    const code = this.state.code(frame);
     for (let id = 0; id < SCRIPT_COUNT; id++) {
       const header =
         (mem.read8(SCRIPT_BANKS + id) << WORD_BITS) | mem.read16(SCRIPT_POINTERS + 2 * id);
@@ -166,18 +147,20 @@ export class WramTasks {
     return NO_TASK;
   }
   append(script, args) {
-    args.forEach((value, n) => this.mem.write16(WRAM + 2 * n, value));
+    args.forEach((value, n) => this.state.writeArgument(n, value));
     return appendScriptTask(this.a, script);
   }
   // 80:C1A6: all slots in the free list, the task list empty, the heap one free block.
   reset() {
-    const set = (offset, value) => this.mem.write16(WRAM + offset, value);
-    set(TASK_FREE_LIST, 0);
-    for (const offset of [TASK_LIST_HEAD, TASK_CURSOR, TASK_PREVIOUS]) set(offset, NO_TASK);
+    const state = this.state;
+    state.freeTask = 0;
+    state.head = NO_TASK;
+    state.cursor = NO_TASK;
+    state.task(0).previous = NO_TASK;
     for (let slot = TASK_SLOTS - 1; slot >= 0; slot--)
-      set(TASK_NEXT + 2 * slot, slot === TASK_SLOTS - 1 ? NO_TASK : 2 * (slot + 1));
-    set(HEAP_SIZE_WORD, HEAP_INITIAL_SIZE);
-    set(HEAP_NEXT_WORD, 0);
+      state.task(slot).next = slot === TASK_SLOTS - 1 ? NO_TASK : 2 * (slot + 1);
+    state.heapSize = INITIAL_TASK_HEAP_SIZE;
+    state.heapNext = 0;
   }
 }
 
