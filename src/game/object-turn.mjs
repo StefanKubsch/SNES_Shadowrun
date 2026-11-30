@@ -177,3 +177,26 @@ export function selectObjectAnimationFor(mem, object, selection) {
   selectObjectAnimation(mem, mem.wram);
   return state.actorArgument;
 }
+
+// Capture the direction and object before selection replaces their caller words.
+// Native callers already published all three arguments at this boundary.
+export function applyObjectActionAndDirection(mem) {
+  const state = objectActionState(mem.wram),
+    direction = state.directionArgument,
+    object = state.actorArgument;
+  selectObjectAnimation(mem, mem.wram);
+  return turnObjectTo(mem, object, direction);
+}
+
+// Room-facing setup publishes the intended direction before velocity reads.
+// Those reads can still change the live recipient/direction before selection.
+export function prepareObjectAction(mem, direction) {
+  const state = objectActionState(mem.wram);
+  state.directionArgument = direction;
+  return {
+    select(selection) {
+      state.actionArgument = selection;
+      return applyObjectActionAndDirection(mem);
+    },
+  };
+}

@@ -2,7 +2,7 @@
 import { partyState } from '../state/party.mjs';
 import { objectActionState } from '../state/object-actions.mjs';
 import { roomTransitionState } from '../state/room-transition.mjs';
-import { selectObjectAnimation, turnObject } from './object-turn.mjs';
+import { applyObjectActionAndDirection, prepareObjectAction } from './object-turn.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { setObjectWord, objectWord } from '../state/objects.mjs';
 
@@ -44,26 +44,12 @@ export function faceRoomDirection(mem) {
   if (index === SECOND_MEMBER) direction++;
   else if (index === THIRD_MEMBER) direction--;
   direction &= DIRECTION_MASK;
-  state.directionArgument = direction;
+  const action = prepareObjectAction(mem, direction);
   const step = direction << 1;
   setObjectWord(mem, 'velocityX', object, romWord(mem, STEPS_X + step));
   setObjectWord(mem, 'velocityY', object, romWord(mem, STEPS_Y + step));
-  state.actionArgument = WALKING;
-  setActionAndDirection(mem);
+  action.select(WALKING);
 }
 
-// 80:D15C: the object (the direct page word 00) takes the action selection of word 02
-// (80:A985, unless selected) and turns to the direction of word 04 (80:AAAF), which
-// the original passes in word 02 with the object restored to word 00.
-// Its pushed words and JSR return words are not reproduced: they lie only in free stack
-// bytes (game state only, user decision 2026-11-17).
-export function setActionAndDirection(mem) {
-  const { wram } = mem,
-    state = objectActionState(wram),
-    direction = state.directionArgument,
-    object = state.actorArgument;
-  selectObjectAnimation(mem, wram);
-  state.actorArgument = object;
-  state.actionArgument = direction;
-  turnObject(mem, wram);
-}
+// The native action/direction entry shares the service's capture and restore rules.
+export { applyObjectActionAndDirection as setActionAndDirection };

@@ -1362,3 +1362,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   post-turn result. Tests cover normal creation, selection replacing the player result
   with an entry cursor, full tables and caller-bank carry with both work owners.
   Native position/task arguments and the shared creation core remain boundaries.
+
+- 2026-11-30, phase 3 step 130 (member action composition): room-facing setup
+  publishes the intended direction through a prepared action command before velocity
+  reads. Selection then captures the current recipient/direction before record lookup
+  overwrites caller words; explicit turning restores those captured values. Native
+  action/direction calls share that composition. Tests pin a failed velocity read
+  retaining its prefix and a successful read redirecting the subsequent action,
+  including record selection overwriting the caller words, with both owners.
+  All eight completion groups remain open. The next object boundary is the creation
+  core copying task arguments and publishing results through shared caller words.
+  Ratchet: 1,153 ROM literals, 59 WRAM imports, 26 hardware imports,
+  167 direct page names and 1,660 address comments.
