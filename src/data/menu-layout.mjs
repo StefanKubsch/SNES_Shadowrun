@@ -1,6 +1,6 @@
 import { languageTextWidth } from './language.mjs';
-import { DP_WINDOW_LEFT, DP_WINDOW_TOP, DP_WINDOW_COLUMNS, DP_WINDOW_ROWS } from './wram.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { windowManagerState } from '../state/windows.mjs';
+import { workspaceMemory } from '../state/workspace.mjs';
 
 const TILE_PIXELS = 8,
   BORDER_COLUMNS = 2,
@@ -31,30 +31,22 @@ export function listTextIds(memory, pointer, count) {
   return ids;
 }
 
-// Fit before F963 allocates tiles: changing only the frame afterwards would
-// leave the cursor stride, tile allocation and DMA length inconsistent. The window
-// shape lies in the direct page words of its callers (D = 0), read and written as words
-// in WRAM (user decision 2026-11-17: no register widths; the register-level form for
-// register-level callers is in tools/register-forms/menu-layout-registers.mjs).
-const word = (wram, at) => wram[at] | (wram[at + 1] << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  wram[at] = value & BYTE_MASK;
-  wram[at + 1] = (value >>> BYTE_BITS) & BYTE_MASK;
-};
+// Fit the shared opening arguments before tile allocation. Measurements capture
+// the original shape; only left and columns are published after all labels succeed.
 export function fitListWindow(memory, ids, options) {
   if (!memory?.language) return;
-  const { wram } = memory,
+  const opening = windowManagerState(workspaceMemory(memory.wram)).opening,
     shape = translatedListWindow(
       memory,
       {
-        left: word(wram, DP_WINDOW_LEFT),
-        top: word(wram, DP_WINDOW_TOP),
-        columns: word(wram, DP_WINDOW_COLUMNS),
-        rows: word(wram, DP_WINDOW_ROWS),
+        left: opening.left,
+        top: opening.top,
+        columns: opening.columns,
+        rows: opening.rows,
       },
       ids,
       options,
     );
-  setWord(wram, DP_WINDOW_LEFT, shape.left);
-  setWord(wram, DP_WINDOW_COLUMNS, shape.columns);
+  opening.left = shape.left;
+  opening.columns = shape.columns;
 }

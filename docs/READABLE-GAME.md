@@ -1061,3 +1061,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   raises, retained workspace on failures, absent refill values, byte-only writes and
   weapon parameters captured before selection callbacks. Resource arithmetic, runner
   defaults, compatibility cursor aliases and existing equipment behavior are unchanged.
+
+- 2026-11-30, phase 3 step 97 (translated list layout): menu fitting uses the shared
+  named window-opening arguments. It captures the shape before measuring labels and
+  publishes only left/columns after successful measurement. Tests pin callback-time
+  shape changes, untouched live top/rows/attributes, width limits, absent labels,
+  failed glyph reads, language gating and text-list word reads. Existing translated
+  sizes, tile allocation, rendering and encoded text lists remain unchanged.
