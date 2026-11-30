@@ -1,7 +1,7 @@
 // Compose initialization, draw publication and optional task creation in source order.
 import { objectCreationState } from '../state/object-creation.mjs';
 import { initializeObject } from './object-initialize.mjs';
-import { argumentWords, tasksOf } from '../script/task-api.mjs';
+import { appendScript } from '../script/task-api.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { setBankObjectWord } from '../state/objects.mjs';
 
@@ -17,7 +17,7 @@ export function createObject(mem, wram, a) {
   state.writeDrawObject(mem, a, last, slot);
   const script = state.script;
   if (script & WORD_SIGN) return;
-  const task = tasksOf(a).append(script, argumentWords(mem, script));
+  const task = appendScript(a, script, mem);
   // The slot is read again from the direct page word 00, which the argument copy of
   // the append may have overwritten.
   setBankObjectWord(a, 'task', state.kind, task);

@@ -1383,3 +1383,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   and partial writes after content, draw and append failures, with both storage
   models. Shared caller inputs, task argument copying and encoded kind content
   remain explicit boundaries. Golden references are unchanged.
+
+- 2026-11-30, phase 3 step 132 (caller task-start composition): creation and casting
+  delegate argument collection to the task API, alongside dialog, zone and menu
+  starts. The API returns the allocated task separately from mutated caller words.
+  Selected casting retains both live script reads after provider/method resolution;
+  creation retains its explicit argument source. Tests pin provider, method, count,
+  word and append failures, method receiver identity and selection changes. The
+  compatibility argument publication and frame allocator remain in their boundary.

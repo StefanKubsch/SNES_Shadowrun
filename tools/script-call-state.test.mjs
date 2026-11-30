@@ -7,9 +7,10 @@ import {
   setLeafResult,
   finishLeaf,
 } from '../src/system/native-leaf-support.mjs';
-import { argumentWords } from '../src/script/task-api.mjs';
+import { argumentWords, appendScript, appendSelectedScript } from '../src/script/task-api.mjs';
 import { ScriptNatives } from '../src/script/natives.mjs';
 import { detachFrontend, FRONTEND_FIELDS } from '../src/state/frontend.mjs';
+import * as V from '../src/vm/layout.mjs';
 
 test('leaf words use shared bytes while caller collections and result use full bus words', () => {
   const wram = new Uint8Array(0x20000),
@@ -67,6 +68,92 @@ test('task arguments capture the count then read each live bus word', () => {
   };
   assert.deepEqual(argumentWords(mem, 0), [0x1234, 0x4568]);
   assert.equal(reads, 2);
+});
+
+for (const failure of ['provider', 'method', 'count', 'word', 'append', null])
+  test(`caller task append retains resolution order and failure state (${failure})`, () => {
+    const steps = [],
+      error = new Error('injected failure'),
+      mem = {
+        read8() {
+          steps.push('count');
+          if (failure === 'count') throw error;
+          return 4;
+        },
+        read16(at) {
+          steps.push(at);
+          if (failure === 'word') throw error;
+          return at === 0x7e0000 ? 0x1234 : 0x5678;
+        },
+      },
+      tasks = {
+        get append() {
+          steps.push('method');
+          if (failure === 'method') throw error;
+          return function (script, args) {
+            steps.push('append');
+            assert.equal(this, tasks);
+            assert.equal(script, 7);
+            assert.deepEqual(args, [0x1234, 0x5678]);
+            if (failure === 'append') throw error;
+            return 6;
+          };
+        },
+      },
+      a = {
+        get tasks() {
+          steps.push('provider');
+          if (failure === 'provider') throw error;
+          return tasks;
+        },
+        get mem() {
+          return assert.fail('an explicit argument source must be retained');
+        },
+      };
+    if (failure)
+      assert.throws(
+        () => appendScript(a, 7, mem),
+        (caught) => caught === error,
+      );
+    else assert.equal(appendScript(a, 7, mem), 6);
+    const expected = ['provider', 'provider', 'method', 'count', 0x7e0000, 0x7e0002, 'append'];
+    const stop = failure === 'word' ? 0x7e0000 : failure;
+    assert.deepEqual(steps, failure ? expected.slice(0, expected.indexOf(stop) + 1) : expected);
+  });
+
+test('selected script append keeps both selection reads after method resolution', () => {
+  const steps = [];
+  let script = 3;
+  const selection = {
+      get script() {
+        steps.push(script);
+        return script++;
+      },
+    },
+    mem = {
+      read8(at) {
+        steps.push('signature');
+        assert.equal(at, V.SCRIPT_ARGUMENT_BYTES + 4);
+        return 2;
+      },
+      read16() {
+        return 0x1234;
+      },
+    },
+    a = {
+      tasks: {
+        get append() {
+          steps.push('method');
+          return (id, args) => {
+            assert.equal(id, 3);
+            assert.deepEqual(args, [0x1234]);
+            return 8;
+          };
+        },
+      },
+    };
+  assert.equal(appendSelectedScript(a, selection, mem), 8);
+  assert.deepEqual(steps, ['method', 3, 4, 'signature']);
 });
 
 for (const failure of ['target', 'argument', 'native', null])

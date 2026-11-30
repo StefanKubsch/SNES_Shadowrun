@@ -165,7 +165,17 @@ export function tasksOf(a) {
 }
 
 // 80:C34A for lifted callers without its JSR frame: the script as a parameter and its
-// arguments in the words 00..; leaves no registers.
-export function appendScript(a, script) {
-  tasksOf(a).append(script, argumentWords(a.mem, script));
+// arguments in the caller workspace. Resolve the provider and append method before
+// collecting the live arguments. Return the new task independently of caller words,
+// which the compatibility allocator can change. Explicit sources serve compositions
+// whose argument memory and task services are supplied separately.
+export function appendScript(a, script, mem) {
+  return tasksOf(a).append(script, argumentWords(mem ?? a.mem, script));
+}
+
+// Casting reads the selected script once for the task and again for its signature.
+// Keep those live reads after provider resolution, rather than snapshotting selection
+// before entering the task boundary.
+export function appendSelectedScript(a, selection, mem) {
+  return tasksOf(a).append(selection.script, argumentWords(mem ?? a.mem, selection.script));
 }
