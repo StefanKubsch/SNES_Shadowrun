@@ -1093,3 +1093,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Script header lookup and legacy frame layout remain compatibility/content bounds.
   Ratchet: 1,153 ROM literals, 64 WRAM imports, 26 hardware imports,
   185 direct page names and 1,671 address comments.
+
+- 2026-11-30, phase 3 step 101 (script caller state): native dispatch, leaf
+  arguments/results and task argument collection share named caller state. Raw byte
+  words remain distinct from full bus publication and result reads. Tests pin odd
+  aliases, detached frontend ownership, replaced caller storage, live argument reads,
+  target lookup before publication and retained partial arguments on failures.
+  Argument offsets and native target tables remain compatibility/content boundaries.

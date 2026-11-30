@@ -50,9 +50,6 @@ export function compatibilityTaskState(mem) {
           (mem.read8((WRAM_BASE + frame + FRAME_BANK_BYTE) & LONG_MASK) << WORD_BITS)
         );
       },
-      writeArgument(index, value) {
-        mem.write16(WRAM_BASE + 2 * index, value);
-      },
     },
     Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, field(at)])),
   );

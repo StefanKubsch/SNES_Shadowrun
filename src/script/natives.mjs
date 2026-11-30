@@ -25,7 +25,8 @@ import {
 } from '../vm/special-natives.mjs';
 import { WAIT_PAUSED, WAIT_RETURNED } from '../system/native-wait-continuation.mjs';
 import { NATIVE_POINTERS } from '../vm/layout.mjs';
-import { CODE_BANK, CODE_BANK_BASE, WRAM_BASE } from '../constants/memory-map.mjs';
+import { CODE_BANK, CODE_BANK_BASE } from '../constants/memory-map.mjs';
+import { scriptCallState } from '../state/script-calls.mjs';
 
 // Work units of one resumption of a nested visit (the budget belongs to its natives).
 const VISIT_WORK = 1;
@@ -38,6 +39,7 @@ export class ScriptNatives {
   // game's settings as the natives' accessors see them (a.vm: gameplay, cheats).
   constructor(mem, { admitted, implementation, devices = null, host = { mem } }) {
     this.mem = mem;
+    this.caller = scriptCallState(mem);
     this.host = host;
     this.admitted = new Set(admitted);
     this.implementation = implementation;
@@ -110,12 +112,12 @@ export class ScriptNatives {
   call(id, args, scheduler) {
     const mem = this.mem,
       target = nativeTarget(mem, id);
-    args.forEach((value, n) => mem.write16(WRAM_BASE + 2 * n, value));
+    this.caller.publish(args);
     if (this.admitted.has(target)) {
       this.leaf.tasks = scheduler.tasks ??= new JsTasks(scheduler);
       this.calls++;
       this.implementation(target)(this.leaf, false);
-      return mem.read16(WRAM_BASE);
+      return this.caller.result;
     }
     const deviceLeaf = DEVICE_NATIVE_LEAVES.get(target);
     if (deviceLeaf) {
@@ -125,7 +127,7 @@ export class ScriptNatives {
       try {
         deviceLeaf(a, false);
         this.closeObservations(a, target);
-        return mem.read16(WRAM_BASE);
+        return this.caller.result;
       } finally {
         a.io = null;
       }
@@ -152,7 +154,7 @@ export class ScriptNatives {
 
   // The caller consumes only the shared result word.
   finish() {
-    const result = this.mem.read16(WRAM_BASE);
+    const result = this.caller.result;
     this.depth--;
     return result;
   }

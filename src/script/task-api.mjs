@@ -15,7 +15,7 @@
 // tasksOf(a) gives the tasks of an accessor: the JS scheduler's when one is attached to
 // it (`a.tasks`), else the WRAM tables.
 import { taskStop } from '../system/task-stop.mjs';
-import { WRAM_BASE } from '../constants/memory-map.mjs';
+import { scriptCallState } from '../state/script-calls.mjs';
 import { compatibilityTaskState, INITIAL_TASK_HEAP_SIZE } from '../state/compatibility-tasks.mjs';
 import { appendScriptTask } from '../game/task-append.mjs';
 import { NONE, TASK_SLOTS, WAIT_FOR_CHILD } from './scheduler.mjs';
@@ -42,7 +42,7 @@ const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
 // The argument words a caller leaves for a new task in the words 7E:0000.. (as the
 // original's caller does for 80:C34A), in the order the script pulls them.
 export const argumentWords = (mem, script) =>
-  Array.from({ length: scriptArgumentWords(mem, script) }, (_, n) => mem.read16(WRAM_BASE + 2 * n));
+  scriptCallState(mem).arguments(scriptArgumentWords(mem, script));
 
 // The task that runs for `task`: a parent that waits for its child task stands for the
 // child (the child sits before it in the task list), down to a task that does not wait
@@ -147,7 +147,7 @@ export class WramTasks {
     return NO_TASK;
   }
   append(script, args) {
-    args.forEach((value, n) => this.state.writeArgument(n, value));
+    scriptCallState(this.mem).publish(args);
     return appendScriptTask(this.a, script);
   }
   // 80:C1A6: all slots in the free list, the task list empty, the heap one free block.
