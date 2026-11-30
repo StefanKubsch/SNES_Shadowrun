@@ -13,6 +13,13 @@ import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory, SRAM_SIZE } from '../src/vm/memory.mjs';
 import { SaveWatch } from '../src/browser/save-file.mjs';
 import { saveGame } from '../src/game/save-slots.mjs';
+import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachCombat } from '../src/state/combat.mjs';
+import { detachWindowsText } from '../src/state/windows-text.mjs';
+import { roomTransitionState } from '../src/state/room-transition.mjs';
+import { windowManagerState } from '../src/state/windows.mjs';
+import { gloveState } from '../src/state/glove.mjs';
+import { workspaceMemory } from '../src/state/workspace.mjs';
 
 test('completed identical saves notify once after a stable frame through the actual save routine', () => {
   const memory = new VmMemory(
@@ -49,6 +56,44 @@ function fixture() {
   for (let i = 0; i < pixels.length; i++) pixels[i] = i % 251;
   return { game, pixels, set };
 }
+
+for (const detached of [false, true])
+  test(`preview follows live named room, window and glove changes (${detached})`, () => {
+    const { game, pixels, set } = fixture(),
+      preview = new SavePreview();
+    const raw = workspaceMemory(game.memory.wram),
+      room = roomTransitionState(game.memory.wram),
+      windows = windowManagerState(raw),
+      glove = gloveState(raw);
+    if (detached) {
+      detachSceneRoom(game.memory.wram);
+      detachCombat(game.memory.wram);
+      detachWindowsText(game.memory.wram);
+      // Stale compatibility bytes must not override the independent owners.
+      set(ROOM, 123);
+      set(WINDOW_LAST_INDEX, 0);
+      set(GLOVE_KIND, 0xffff);
+    }
+    preview.observe(game, pixels);
+    const initial = preview.take();
+    assert.equal(initial.room, 345);
+    pixels.fill(1);
+    glove.kind = 0xffff;
+    preview.observe(game, pixels);
+    assert.deepEqual(preview.take(), initial);
+    glove.kind = 0;
+    windows.lastIndex = 0;
+    preview.observe(game, pixels);
+    assert.deepEqual(preview.take(), initial);
+    room.room = 346;
+    preview.observe(game, pixels);
+    assert.equal(preview.take(), null);
+    windows.lastIndex = 0xfffe;
+    preview.observe(game, pixels);
+    assert.equal(preview.take().room, 346);
+    assert.equal(preview.take().pixels[0], 1);
+    assert.deepEqual(preview.take(345), initial);
+  });
 
 test('the preview downsamples raw RGBA without changing or retaining transferred frame buffers', () => {
   const { game, pixels } = fixture(),

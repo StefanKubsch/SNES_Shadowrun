@@ -1226,3 +1226,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   target offsets, negative tasks, waiting parents and task failure propagation.
   The phase 3 completion scope is now maintained in PROJECT-STATUS.json; the
   historical step count and legacy-helper/import counts are not completion quotas.
+
+- 2026-11-30, phase 3 step 116 (save preview state): preview capture uses named
+  room, window-list and glove state. Snapshot gating order, room-key aliases,
+  retained bed views, downsampling and buffer ownership remain unchanged. Tests
+  cover late owner detachment and deliberately stale compatibility bytes, live
+  glove/window suppression and a room change before a new capture. The browser
+  preview no longer imports state addresses. Ratchet: 59 WRAM imports.

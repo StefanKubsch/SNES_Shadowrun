@@ -1,8 +1,10 @@
 // Keep the most recent unobstructed game picture in the current room. The
 // worker samples before markers and transfers; no game or device state changes.
-import { readStateByte } from '../state/objects.mjs';
-import { ROOM, WINDOW_LAST_INDEX, GLOVE_KIND } from '../data/wram.mjs';
-import { BYTE_BITS, WORD_SIGN } from '../constants/bits.mjs';
+import { roomTransitionState } from '../state/room-transition.mjs';
+import { windowManagerState } from '../state/windows.mjs';
+import { gloveState } from '../state/glove.mjs';
+import { workspaceMemory } from '../state/workspace.mjs';
+import { WORD_SIGN } from '../constants/bits.mjs';
 import { SCREEN_WIDTH, SCREEN_HEIGHT, RGBA_BYTES } from '../constants/ppu.mjs';
 import { saveAnywhereReachable } from '../game/save-anywhere.mjs';
 import { roomHeader, ROOM_ENTRIES } from '../data/rooms.mjs';
@@ -13,7 +15,6 @@ const PREVIEW_SCALE = 2;
 const CACHED_ROOMS = 2;
 export const PREVIEW_WIDTH = SCREEN_WIDTH / PREVIEW_SCALE,
   PREVIEW_HEIGHT = SCREEN_HEIGHT / PREVIEW_SCALE;
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
 export const previewRoomKeys = (read8) =>
   Array.from({ length: ROOM_ENTRIES }, (_, entry) => roomHeader(read8, entry));
 
@@ -30,7 +31,7 @@ export class SavePreview {
 
   observe(game, pixels) {
     const wram = game.memory.wram,
-      room = word(wram, ROOM),
+      room = roomTransitionState(wram).room,
       key = this.key(room);
     this.room = room;
     // Window release leaves a negative last index when no windows remain.
@@ -38,8 +39,8 @@ export class SavePreview {
     if (
       key === null ||
       !saveAnywhereReachable(game) ||
-      !(word(wram, WINDOW_LAST_INDEX) & WORD_SIGN) ||
-      word(wram, GLOVE_KIND)
+      !(windowManagerState(workspaceMemory(wram)).lastIndex & WORD_SIGN) ||
+      gloveState(workspaceMemory(wram)).kind
     )
       return;
     let sample = this.rooms.get(key);
