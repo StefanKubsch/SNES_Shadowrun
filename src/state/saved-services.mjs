@@ -4,11 +4,9 @@
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { actorRecordField } from './actor-record-schema.mjs';
 const ARGUMENTS = { payment: 0, actor: 0, holder: 2, result: 0 };
-const FLAG_OFFSET = 1,
-  COUNT_OFFSET = 2,
-  HOLDER_OFFSET = 3,
-  VEST_RECORD = 0x381e;
+const VEST_RECORD = 0x381e;
 const callers = new WeakMap();
 export function savedServiceState(wram) {
   let state = callers.get(wram);
@@ -31,24 +29,23 @@ export function gameplayRecordState(a) {
   const record = (id) => {
     let value = records.get(id);
     if (value) return value;
-    const base = WRAM_BASE + id;
+    const base = WRAM_BASE + id,
+      byte = (offset) => ({
+        get: () => a.read(base + offset),
+        set: (value) => a.write(base + offset, value),
+      }),
+      word = (offset) => ({
+        get: () => a.readWord(base + offset),
+        set: (value) => a.writeWord(base + offset, value),
+      }),
+      field = (name) => actorRecordField(name, byte, word);
     value = Object.defineProperties(
       {},
       {
-        tagAndFlags: { get: () => a.readWord(base) },
-        flags: {
-          get: () => a.read(base + FLAG_OFFSET),
-          set(value) {
-            a.write(base + FLAG_OFFSET, value);
-          },
-        },
-        count: { get: () => a.read(base + COUNT_OFFSET) },
-        holder: {
-          get: () => a.readWord(base + HOLDER_OFFSET),
-          set(value) {
-            a.writeWord(base + HOLDER_OFFSET, value);
-          },
-        },
+        tagAndFlags: { get: field('tagAndFlags').get },
+        flags: field('flags'),
+        count: { get: field('count').get },
+        holder: field('holder'),
       },
     );
     records.set(id, value);

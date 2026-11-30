@@ -3,7 +3,7 @@
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
-const RECORD_HOLDER_OFFSET = 3;
+import { actorRecordField } from './actor-record-schema.mjs';
 const games = new WeakMap();
 export function actorRecordState(mem, id) {
   let records = games.get(mem);
@@ -32,7 +32,14 @@ export function actorRecordState(mem, id) {
     };
   record = Object.defineProperties(
     { id },
-    { property: word(0), count: byte(2), countWord: word(2), holder: word(RECORD_HOLDER_OFFSET) },
+    Object.fromEntries(
+      Object.entries({
+        property: 'tagAndFlags',
+        count: 'count',
+        countWord: 'countWord',
+        holder: 'holder',
+      }).map(([name, field]) => [name, actorRecordField(field, byte, word)]),
+    ),
   );
   records.set(id, record);
   return record;

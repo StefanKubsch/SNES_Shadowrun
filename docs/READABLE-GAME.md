@@ -1156,3 +1156,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   after successful measurement. Tests pin glyph failures without size publication and
   live changes to unrelated fields during fitting with both owners. Encoded language
   size keys, text lookup and tile budgets remain content/presentation boundaries.
+
+- 2026-11-30, phase 3 step 109 (saved actor record schema): scene, script and policy
+  adapters share one named field schema. The scene's legacy property alias names the
+  first tag/flags word; script property names the holder. Byte/word accessor paths,
+  count-word overlap, long carry and unnormalized explicit stores remain distinct.
+  Tests compare the three adapters with raw/independent owners, pin lazy construction
+  and preserve a completed low byte after a failed high-byte write. Opaque record
+  identifiers and the serializer's encoded layout remain compatibility boundaries.

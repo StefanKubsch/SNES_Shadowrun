@@ -2,6 +2,7 @@
 // Their property word is the actor holder word, distinct from the actor tag at zero.
 import * as W from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
+import { ACTOR_RECORD_SCHEMA, actorRecordField } from './actor-record-schema.mjs';
 export const OBJECT_FIELD_RULES = Object.freeze({
   depthMask: W.OBJECT_DEPTH_MODE_MASK,
   depthClearMask: W.OBJECT_DEPTH_MODE_CLEAR_MASK,
@@ -21,34 +22,35 @@ export function scriptRecordState(mem, id) {
       enumerable: true,
       get: () => mem.read8(address(offset)),
       set: (value) => mem.write8(address(offset), value & BYTE_MASK),
+    }),
+    word = (offset) => ({
+      enumerable: true,
+      get() {
+        const at = address(offset);
+        return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+      },
+      set(value) {
+        const at = address(offset);
+        mem.write8(at, value & BYTE_MASK);
+        mem.write8((at + 1) & LONG_MASK, value >>> BYTE_BITS);
+      },
     });
   record = Object.defineProperties(
     {
       id,
       // These callers retain their original bus call and value normalization.
       writeCount(value) {
-        mem.write8(address(W.RECORD_COUNT), value);
+        mem.write8(address(ACTOR_RECORD_SCHEMA.count.offset), value);
       },
       writePropertyWord(value) {
-        mem.write16(address(W.RECORD_PROPERTY), value);
+        mem.write16(address(ACTOR_RECORD_SCHEMA.holder.offset), value);
       },
     },
     {
-      firstByte: byte(0),
-      flags: byte(W.RECORD_FLAGS),
-      count: byte(W.RECORD_COUNT),
-      property: {
-        enumerable: true,
-        get() {
-          const at = address(W.RECORD_PROPERTY);
-          return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-        },
-        set(value) {
-          const at = address(W.RECORD_PROPERTY);
-          mem.write8(at, value & BYTE_MASK);
-          mem.write8((at + 1) & LONG_MASK, value >>> BYTE_BITS);
-        },
-      },
+      firstByte: actorRecordField('firstByte', byte, word),
+      flags: actorRecordField('flags', byte, word),
+      count: actorRecordField('count', byte, word),
+      property: actorRecordField('holder', byte, word),
     },
   );
   records.set(id, record);
