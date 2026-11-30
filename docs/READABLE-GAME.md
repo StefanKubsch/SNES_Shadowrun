@@ -1006,3 +1006,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   captured arguments across callbacks and live candidate exclusion after a draw.
   Random range/mask publication retains its post-query order. Target/list tokens,
   line-of-sight content and hardware observations remain existing boundaries.
+
+- 2026-11-30, phase 3 step 90 (saved-state service consumers): payment and actor
+  holder callers and existing vest/topic/defeat policies use named caller and
+  record views. The native leaf module no longer reads raw caller workspace.
+  Tests cover raw/independent saved owners, exact accessor widths and short-circuit
+  order, byte-only vest flags, zero/carried records, captured eligibility and
+  actor/holder arguments, sorted topic shift order, duplicate flags and both
+  capacity guards. Policy values, existing corrections and save format are
+  unchanged; actor tokens and topic capacity remain compatibility boundaries.
+  Ratchet: 1,153 ROM literals, 76 WRAM imports, 26 hardware imports, 260 direct
+  page names and 1,701 address comments.

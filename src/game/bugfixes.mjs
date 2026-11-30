@@ -1,3 +1,4 @@
+import { gameplayRecordState } from '../state/saved-services.mjs';
 import { jakeState } from '../state/jake.mjs';
 import { partyState } from '../state/party.mjs';
 // Optional departures from the European original. Source contracts and
@@ -5,7 +6,6 @@ import { partyState } from '../state/party.mjs';
 import { VmFault } from '../vm/memory.mjs';
 import { BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { tasksOf } from '../script/task-api.mjs';
-import { TOPIC_FLAGS, TOPIC_LIST, WRAM } from '../data/wram.mjs';
 
 // Script 162: Charisma limits and the last word index including Jake.
 const CHARISMA_ONE_FOLLOWER_MAX = 3,
@@ -19,13 +19,9 @@ const AKIMI_OBJECT = 0x1b6d,
   AKIMI_ARRIVED = 0x40,
   AKIMI_ARRIVAL_SCRIPT = 0x38c;
 // Original state record layout (src/data/lz-streams.mjs).
-const STATE_FLAGS = 1,
-  STATE_COUNT = 2,
-  STATE_HOLDER = 3,
-  UNOWNED_HOLDER = WORD_MASK;
+const UNOWNED_HOLDER = WORD_MASK;
 // Exact initial state of actor 18A3; script 28D tests its unavailable bit.
-const BULLETPROOF_VEST_RECORD = WRAM + 0x381e,
-  VEST_UNAVAILABLE_STATE = 0x0100;
+const VEST_UNAVAILABLE_STATE = 0x0100;
 // Dialog 67 and topic 20 in assets/vm-dialogs.json (docs/BUGFIXES.md).
 const PUSHKIN_DIALOG = 67,
   HEAD_COMPUTER_TOPIC = 20,
@@ -143,39 +139,39 @@ export function akimiArrivalFlags(a, object, flags) {
 // Only the original unavailable, unowned shop record is eligible. Purchases
 // move its holder; importing or loading them must never restock the item.
 export function unlockBulletproofVest(a) {
+  if (!fixesEnabled(a)) return;
+  const vest = gameplayRecordState(a).vest;
   if (
-    fixesEnabled(a) &&
-    a.readWord(BULLETPROOF_VEST_RECORD) === VEST_UNAVAILABLE_STATE &&
-    a.read(BULLETPROOF_VEST_RECORD + STATE_COUNT) === 0 &&
-    a.readWord(BULLETPROOF_VEST_RECORD + STATE_HOLDER) === UNOWNED_HOLDER
+    vest.tagAndFlags === VEST_UNAVAILABLE_STATE &&
+    vest.count === 0 &&
+    vest.holder === UNOWNED_HOLDER
   )
-    a.write(BULLETPROOF_VEST_RECORD + STATE_FLAGS, 0);
+    vest.flags = 0;
 }
 
 // 3CA3 holds a sorted, FF-terminated list; 3CD6 holds its parallel flags.
 // Teach Head Computer at Pushkin, preserving the existing Raitsov route.
 export function preparePushkinTopics(a, dialog) {
   if (!fixesEnabled(a) || dialog !== PUSHKIN_DIALOG) return;
-  const base = WRAM + TOPIC_LIST,
-    flags = WRAM + TOPIC_FLAGS,
-    capacity = flags - base;
+  const topics = gameplayRecordState(a).topics,
+    capacity = topics.capacity;
   let end = 0;
-  while (end < capacity && a.read(base + end) !== TOPIC_LIST_END) end++;
+  while (end < capacity && topics.read(end) !== TOPIC_LIST_END) end++;
   if (end === capacity) throw new VmFault('gameplay_topic_list_required');
   let at = 0;
-  while (at < end && a.read(base + at) < HEAD_COMPUTER_TOPIC) at++;
-  if (at < end && a.read(base + at) === HEAD_COMPUTER_TOPIC) {
-    a.write(flags + at, 0);
+  while (at < end && topics.read(at) < HEAD_COMPUTER_TOPIC) at++;
+  if (at < end && topics.read(at) === HEAD_COMPUTER_TOPIC) {
+    topics.writeFlag(at, 0);
     return;
   }
   if (end + 1 >= capacity) throw new VmFault('gameplay_topic_list_full');
   for (let i = end; i > at; i--) {
-    a.write(base + i, a.read(base + i - 1));
-    a.write(flags + i, a.read(flags + i - 1));
+    topics.write(i, topics.read(i - 1));
+    topics.writeFlag(i, topics.readFlag(i - 1));
   }
-  a.write(base + end + 1, TOPIC_LIST_END);
-  a.write(base + at, HEAD_COMPUTER_TOPIC);
-  a.write(flags + at, 0);
+  topics.write(end + 1, TOPIC_LIST_END);
+  topics.write(at, HEAD_COMPUTER_TOPIC);
+  topics.writeFlag(at, 0);
 }
 
 // Script 06C resets the Vampire's state while setting up the Jester fight.
@@ -183,7 +179,8 @@ export function preparePushkinTopics(a, dialog) {
 // sentinel (9D7A) so A3B6 cannot instantiate him again after the portal.
 export function keepVampireDefeated(a, object, value, record) {
   if (!a.vm?.gameplay?.preventExploits || object !== VAMPIRE_OBJECT || value !== 0) return false;
-  if (!(a.read(WRAM + STATE_FLAGS + record) & VAMPIRE_DEFEATED)) return false;
-  a.writeWord(WRAM + STATE_HOLDER + record, REMOVED_HOLDER);
+  const saved = gameplayRecordState(a).record(record);
+  if (!(saved.flags & VAMPIRE_DEFEATED)) return false;
+  saved.holder = REMOVED_HOLDER;
   return true;
 }

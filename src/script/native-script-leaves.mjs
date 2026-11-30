@@ -1,8 +1,8 @@
+import { savedServiceState } from '../state/saved-services.mjs';
 import { combatQueryState } from '../state/combat-query.mjs';
 import { soundState } from '../state/sound.mjs';
 import { velocityState } from '../state/velocity.mjs';
 import { randomState } from '../state/random.mjs';
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
 // Script natives without frame waits that run lifted code (docs/MAIN-LOOP-LIFT.md):
 // each takes its arguments from the direct page words the script interpreter fills,
 // calls the lifted function and returns with the native's RTS. The interpreter's
@@ -13,7 +13,7 @@ import { readStateByte, writeStateByte } from '../state/objects.mjs';
 // proof/replay/native-random.mjs (80:C51F, 80:C560), which register-level callers still use,
 // proof/game-reference/enemy-target-choice.mjs (80:8BC5) and proof/replay/native-combat.mjs (80:8C08,
 // 80:8C8D, 80:8CCF, 80:8D7F, 80:8D3F, 80:8D4E).
-import { FIRST_ARGUMENT, SECOND_ARGUMENT, finishLeaf } from '../system/native-leaf-support.mjs';
+import { finishLeaf } from '../system/native-leaf-support.mjs';
 import { appendToFightList } from '../game/fight-list.mjs';
 import { sendApuCommand } from '../apu/apu-command.mjs';
 import { playSoundEffect, soundLevels } from '../apu/sound-effect.mjs';
@@ -30,13 +30,8 @@ import {
 } from '../game/combat-targets.mjs';
 import { payNuyen, setActorStateHolder } from '../game/script-records.mjs';
 import { faceRoomDirection } from '../game/member-facing.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
 
-const argument = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setArgument = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
 // The script arguments lie in the WRAM words from 0; the natives read them there and
 // check no direct page register (the dispatcher in natives.mjs enters every native
 // with D = 0; user decision 2026-11-17).
@@ -194,14 +189,16 @@ export function canAttackNative(a) {
 // 80:CD20: pay the nuyen of the first argument; the result FFFF if paid, else 0
 // (src/game/script-records.mjs).
 export function payNuyenNative(a) {
-  const { wram } = leafRuntime(a);
-  setArgument(wram, FIRST_ARGUMENT, payNuyen(wram, argument(wram, FIRST_ARGUMENT)) ? WORD_MASK : 0);
+  const { wram } = leafRuntime(a),
+    state = savedServiceState(wram);
+  state.result = payNuyen(wram, state.payment) ? WORD_MASK : 0;
   return finishLeaf(a);
 }
 // 80:CBF7: the actor of the first argument gets the holder of the second.
 export function setActorStateHolderNative(a) {
-  const { mem, wram } = leafRuntime(a);
-  setActorStateHolder(mem, argument(wram, FIRST_ARGUMENT), argument(wram, SECOND_ARGUMENT));
+  const { mem } = leafRuntime(a),
+    state = savedServiceState(mem.wram);
+  setActorStateHolder(mem, state.actor, state.holder);
   return finishLeaf(a);
 }
 // 80:BBA0: the member object (first argument) faces the room's direction
