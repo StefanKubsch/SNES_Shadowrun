@@ -6,8 +6,8 @@ import { ROOM_ACTOR_CLASS_MASK } from '../state/room-placement.mjs';
 // Add a party member, create its object and assign actor, depth and armour fields.
 // The slot saved across the turn differs from the live creation result used for Jake.
 import { taskStop } from '../system/task-stop.mjs';
-import { createObject } from './object-create.mjs';
-import { turnObject } from './object-turn.mjs';
+import { prepareObjectAt } from './object-create.mjs';
+import { prepareObjectFacing } from './object-turn.mjs';
 import { ACTOR_DEPTH_FLAGS, ACTOR_RECORD, ACTOR_SCRIPT, ACTOR_TABLE } from '../data/actors.mjs';
 import { RUNNER_LAST_INDEX } from '../data/runners.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -28,7 +28,7 @@ export function addSceneObject(mem, a) {
     party = partyState(mem);
   const index = party.lastMember + 1;
   party.lastMember = index;
-  party.member(index).kind = state.creation.kind;
+  party.member(index).kind = state.kindArgument;
   // The position plus the coarse position times the row factor (16-bit sums).
   const rows = jakeState(mem).skills.leadership;
   state.scratch = state.position >>> POSITION_SHIFT;
@@ -38,15 +38,22 @@ export function addSceneObject(mem, a) {
   const number = state.number;
   party.member(index).number = number;
   // The creation takes the actor's script; the direction waits in word 6B.
-  state.scratch = state.creation.script;
-  state.creation.script = actorWord(mem, ACTOR_SCRIPT + number);
-  createObject(mem, wram, a);
+  state.scratch = state.directionArgument;
+  const creation = prepareObjectAt(mem, {
+    get script() {
+      return actorWord(mem, ACTOR_SCRIPT + number);
+    },
+  });
   // The original keeps the new slot and the number on the stack over the turn.
-  const slot = state.creation.kind,
+  const slot = creation.create(a),
     actor = number;
-  state.action.actionArgument = state.scratch;
-  turnObject(mem, wram);
-  if (party.lastMember === 0) state.setPlayer(a, state.creation.kind);
+  const facing = prepareObjectFacing(mem, {
+    get direction() {
+      return state.scratch;
+    },
+  });
+  facing.turn();
+  if (party.lastMember === 0) state.setPlayer(a, facing.result);
   setBankObjectWord(a, 'number', slot, actor);
   // The depth flags (bits 6 and 7) go to the high byte, then rotate left by one.
   const flags = (actorWord(mem, actor) & ACTOR_DEPTH_FLAGS) << BYTE_BITS;

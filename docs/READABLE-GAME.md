@@ -1354,3 +1354,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   creation/turn wrappers are removed. Tests cover hidden/held/empty actors, full and
   available tables, inter-step metadata changes and a failed script high-byte read
   retaining the completed kind publication without allocation, for both owners.
+
+- 2026-11-30, phase 3 step 129 (dynamic party addition): scene addition uses named
+  kind/direction inputs instead of exposing creation/action views. A partial script
+  request creates the object, then a separate facing command consumes its live result.
+  Metadata retains the captured creation result while player assignment reads the
+  post-turn result. Tests cover normal creation, selection replacing the player result
+  with an entry cursor, full tables and caller-bank carry with both work owners.
+  Native position/task arguments and the shared creation core remain boundaries.

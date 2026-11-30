@@ -1,7 +1,7 @@
-// Dynamic party addition arguments share creation/turn workspace. Accesses through
+// Dynamic party addition inputs have named fields. Accesses through
 // the caller's bank remain here until the remaining native adapters are removed.
-import { objectCreationState } from './object-creation.mjs';
-import { objectActionState } from './object-actions.mjs';
+import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { stateField } from './named-fields.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { PLAYER_OBJECT } from '../data/wram.mjs';
@@ -16,8 +16,6 @@ export function sceneAdditionState(wram) {
     address = (a, at) => ((dataBankOf(a) << WORD_BITS) + at) & LONG_MASK;
   state = Object.defineProperties(
     {
-      creation: objectCreationState(wram),
-      action: objectActionState(wram),
       setPlayer(a, slot) {
         a.mem.write16(address(a, PLAYER_OBJECT), slot & WORD_MASK);
       },
@@ -25,9 +23,13 @@ export function sceneAdditionState(wram) {
         return a.mem.read16(address(a, RUNNER_OBJECT_NUMBERS + offset));
       },
     },
-    Object.fromEntries(
-      Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
-    ),
+    {
+      kindArgument: stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'kind'),
+      directionArgument: stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'script'),
+      ...Object.fromEntries(
+        Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+      ),
+    },
   );
   states.set(wram, state);
   return state;
