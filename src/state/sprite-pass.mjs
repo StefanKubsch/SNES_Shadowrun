@@ -1,7 +1,7 @@
 // Draw-list sorting and sprite-pass state. The write offset and hide-jump metadata
 // stay compatibility values while per-object sprite/occlusion consumers migrate.
 import * as W from '../data/wram.mjs';
-import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
+import { OBJECT_LIST_FIELDS, drawIndexField, objectListWordField } from './object-lists.mjs';
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
@@ -14,8 +14,6 @@ const SORT_FIELDS = { firstKey: 0x11, secondKey: 0x14, firstObject: 0x17, positi
 const PASS_FIELDS = {
   offset: 0x84,
   hideJump: 0x0e,
-  lastIndex: OBJECT_LIST_FIELDS.lastDraw,
-  jobs: W.NMI_JOB_LISTS,
 };
 const HIDE_SEQUENCE = 0xb933,
   STORE_BYTES = 3,
@@ -73,6 +71,8 @@ export function spritePassState(wram) {
     },
     {
       ...fields(PASS_FIELDS),
+      lastIndex: drawIndexField(wram),
+      jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
       player: stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
     },
   );

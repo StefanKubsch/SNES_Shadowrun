@@ -13,6 +13,53 @@ import { gloveState } from '../src/state/glove.mjs';
 import { objectSpriteState } from '../src/state/object-sprites.mjs';
 import { titleState } from '../src/state/title.mjs';
 import { cutsceneState } from '../src/state/cutscene.mjs';
+import { frameJobsState } from '../src/state/frame-jobs.mjs';
+import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
+import { objectListWordField } from '../src/state/object-lists.mjs';
+
+test('cached draw and upload views share late-detached owners and retain odd word aliases', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
+    animation = animationState(mem.wram),
+    frame = frameJobsState(mem.wram),
+    sprites = spritePassState(mem.wram),
+    next = objectListWordField(mem.wram, W.VRAM_SLOT_NEXT),
+    job = animation.job(0);
+  detachMatrix(mem.wram);
+  detachObjectWork(mem.wram);
+  animation.drawIndex = 12;
+  assert.equal(sprites.lastIndex, 12);
+  frame.jobs = 3;
+  assert.equal(animation.jobs, 3);
+  assert.equal(sprites.jobs, 3);
+  frame.uploadIndex = 4;
+  assert.equal(animation.uploadIndex, 4);
+  assert.equal(objectWork(mem.wram).uploadIndex[0], 4);
+  animation.writeNext(0, 0x4567);
+  assert.equal(next.get(), 0x4567);
+  assert.equal(matrixState(mem.wram).personaXTail[1], 0x4567);
+  for (const [field, read, value] of [
+    ['source', 'pictureSource', 0x1234],
+    ['bank', 'pictureBank', 0x8e],
+    ['address', 'pictureAddress', 0x5678],
+  ]) {
+    job[field] = value;
+    assert.equal(frame[read](0), value);
+  }
+  animation.job(1).source = 0xabcd;
+  assert.equal(frame.pictureSource(1), 0xabcd);
+  assert.equal(job.source, 0xcd34);
+  assert.equal(matrixState(mem.wram).uploadSourcesHead[0], 0xcd34);
+  for (const at of [
+    W.DRAW_LIST_INDEX,
+    W.NMI_JOB_LISTS,
+    W.VRAM_SLOT_NEXT,
+    W.DP_VRAM_UPLOAD_INDEX,
+    W.VRAM_UPLOAD_SOURCES,
+    W.VRAM_UPLOAD_BANKS,
+    W.VRAM_UPLOAD_ADDRESSES,
+  ])
+    assert.equal(mem.wram[at], 0);
+});
 
 test('object lists retain captured byte-read banks, live word banks and store widths', () => {
   const calls = [],

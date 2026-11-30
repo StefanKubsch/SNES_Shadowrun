@@ -1287,3 +1287,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Encoded cursor bank words remain a compatibility view: they intentionally include
   the next field byte, and the picture cursor high byte is still raw storage.
   Replacing encoded content cursors belongs to phase 4; upload encoding to phase 5.
+
+- 2026-11-30, phase 3 step 122 (draw and upload owner access): draw indices,
+  animation tile chains and complete upload words resolve directly to their existing
+  named Matrix overlay fields. The cached descriptors follow late detachment; odd,
+  split and unowned words retain the byte compatibility path. Frame transfer and
+  sprite consumers share job counters, and frame/animation upload indices share the
+  object-work owner. Existing access-time guards, caller-bank bus operations, byte
+  reads and partial queue publication stay distinct. Tests connect producer/consumer
+  values with deliberately stale raw bytes and check that LiveGame installs the owner.
+  Shared argument aliases, Matrix/room transitions and encoded content/presentation
+  cursors remain open; none of the eight completion groups closes in this batch.
+  Ratchet: 1,153 ROM literals, 59 WRAM imports, 26 hardware imports,
+  167 direct page names and 1,663 address comments.

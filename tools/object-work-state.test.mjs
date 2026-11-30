@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OBJECT_WORK_FIELDS, detachObjectWork } from '../src/state/object-work.mjs';
+import { OBJECT_WORK_FIELDS, detachObjectWork, objectWork } from '../src/state/object-work.mjs';
+import { LiveGame } from '../src/video/live-game.mjs';
+import { ROM_SIZE } from '../src/vm/memory.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
 import { objectActionState } from '../src/state/object-actions.mjs';
 import { scriptCallState } from '../src/state/script-calls.mjs';
@@ -19,6 +21,17 @@ test('object arguments import once, own disjoint fields and round-trip diagnosti
     COMBAT_FIELDS,
     SPRITE_FIELDS,
   ]);
+});
+
+test('the live constructor installs independent shared object work before services run', () => {
+  const game = new LiveGame(new Uint8Array(ROM_SIZE)),
+    mem = game.memory,
+    creation = objectCreationState(mem.wram);
+  creation.kind = 0x1234;
+  assert.equal(objectWork(mem.wram).kind[0], 0x1234);
+  assert.equal(mem.read16(WRAM), 0x1234);
+  assert.equal(mem.wram[0], 0);
+  assert.equal(mem.wram[1], 0);
 });
 
 test('creation and overlapping caller views follow late detachment without refreshing bytes', () => {

@@ -3,10 +3,14 @@
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { stateField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
-import { OBJECT_LIST_FIELDS, readBankDrawBytes, drawIndexField } from './object-lists.mjs';
+import {
+  OBJECT_LIST_FIELDS,
+  readBankDrawBytes,
+  drawIndexField,
+  objectListWordField,
+} from './object-lists.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 const ANIMATION_FIELDS = [
   'tileCount',
@@ -59,9 +63,10 @@ export function animationState(wram) {
         return readBankDrawBytes(mem, services, index);
       },
       ...Object.fromEntries(POINTERS.map((name) => [name, pointer(name)])),
-      readNext: (index) => raw.read16Bank0(guarded(OBJECT_LIST_FIELDS.nextTile, index)),
+      readNext: (index) =>
+        objectListWordField(wram, guarded(OBJECT_LIST_FIELDS.nextTile, index)).get(),
       writeNext(index, value) {
-        raw.write16Bank0(guarded(OBJECT_LIST_FIELDS.nextTile, index), value);
+        objectListWordField(wram, guarded(OBJECT_LIST_FIELDS.nextTile, index)).set(value);
       },
       job(index) {
         let job = jobs.get(index);
@@ -73,9 +78,9 @@ export function animationState(wram) {
                 name,
                 {
                   enumerable: true,
-                  get: () => raw.read16Bank0(guarded(base, index)),
+                  get: () => objectListWordField(wram, guarded(base, index)).get(),
                   set(value) {
-                    raw.write16Bank0(guarded(base, index), value);
+                    objectListWordField(wram, guarded(base, index)).set(value);
                   },
                 },
               ]),
@@ -88,7 +93,7 @@ export function animationState(wram) {
     },
     {
       drawIndex: drawIndexField(wram),
-      jobs: stateField(raw, MATRIX_FIELDS, matrixState, 'personaXTail'),
+      jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
       ...Object.fromEntries(
         ANIMATION_FIELDS.map((name) => [
           name,

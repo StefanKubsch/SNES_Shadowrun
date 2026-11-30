@@ -7,6 +7,9 @@ import { readStateByte } from './objects.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
+import { objectListWordField } from './object-lists.mjs';
+import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { stateField } from './named-fields.mjs';
 const PORTRAIT_POINTER = 0xf6,
   PORTRAIT_BANK = 0xf8,
   LOW_END = 0x2000;
@@ -17,8 +20,6 @@ export const FRAME_BUFFERS = Object.freeze({
   pictureBytes: W.VRAM_UPLOAD_BYTES,
 });
 const WORDS = {
-  jobs: W.NMI_JOB_LISTS,
-  uploadIndex: W.DP_VRAM_UPLOAD_INDEX,
   mapHeld: W.MAP_UPLOAD_HELD,
   gloveKind: W.GLOVE_KIND,
   glovePicture: W.GLOVE_LIMIT_KIND,
@@ -77,6 +78,8 @@ export function frameJobsState(wram) {
       ),
     },
     {
+      jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
+      uploadIndex: stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'uploadIndex'),
       ...Object.fromEntries(
         Object.entries(WORDS).map(([name, at]) => [name, scratchWord(raw, at)]),
       ),
