@@ -1,3 +1,4 @@
+import { soundState } from './sound.mjs';
 import { objectCreationState } from './object-creation.mjs';
 // Shared hit result, harmless-hit count, player stun and creation/audio arguments.
 // Scratch views preserve byte/word aliases while the creation adapter is migrated.
@@ -24,20 +25,11 @@ export function hitState(mem) {
   descriptors.frames = stateField(mem, COMBAT_FIELDS, combatState, 'hitFrames');
   descriptors.karma = stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'karma');
   descriptors.player = stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject');
-  const rawFields = (fields) =>
-    Object.defineProperties(
-      {},
-      Object.fromEntries(Object.entries(fields).map(([name, at]) => [name, scratchWord(raw, at)])),
-    );
   state = Object.defineProperties(
     {
       windows: windowManagerState(mem),
       creation: objectCreationState(mem.wram),
-      sound: rawFields({
-        effect: W.DP_SOUND_EFFECT,
-        level: W.DP_SOUND_LEVEL,
-        voices: W.DP_SOUND_VOICE,
-      }),
+      sound: soundState(mem.wram),
     },
     descriptors,
   );

@@ -1,3 +1,4 @@
+import { soundState } from '../state/sound.mjs';
 import { velocityState } from '../state/velocity.mjs';
 import { randomState } from '../state/random.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
@@ -30,11 +31,6 @@ import { payNuyen, setActorStateHolder } from '../game/script-records.mjs';
 import { faceRoomDirection } from '../game/member-facing.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 
-// The sound effect's direct page words.
-const DP_OBJECT = 0,
-  DP_EFFECT = 2,
-  DP_LEVEL = 4,
-  DP_VOICES = 6;
 const argument = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
 const setArgument = (wram, at, value) => {
   writeStateByte(wram, at, value & BYTE_MASK);
@@ -57,24 +53,21 @@ export function appendToFightListNative(a) {
 // (first argument), sent as the sound driver's song level command.
 export function panSongLevelToObject(a) {
   const { wram, port } = leafRuntime(a),
-    levels = soundLevels(
-      wram,
-      port,
-      argument(wram, FIRST_ARGUMENT),
-      argument(wram, SECOND_ARGUMENT),
-    );
+    state = soundState(wram),
+    levels = soundLevels(wram, port, state.object, state.songLevel);
   sendApuCommand(wram, port, APU_COMMAND_SONG_LEVEL, levels);
   return finishLeaf(a);
 }
 // 80:C46E: the sound effect with the object, effect, level and voices in the direct
 // page words 0 to 6 (src/apu/sound-effect.mjs).
 export function playSoundEffectNative(a) {
-  const { mem, wram, port } = leafRuntime(a);
+  const { mem, wram, port } = leafRuntime(a),
+    state = soundState(wram);
   playSoundEffect(mem, port, {
-    object: argument(wram, DP_OBJECT),
-    effect: argument(wram, DP_EFFECT),
-    level: argument(wram, DP_LEVEL),
-    voices: argument(wram, DP_VOICES),
+    object: state.object,
+    effect: state.effect,
+    level: state.level,
+    voices: state.voices,
   });
   return finishLeaf(a);
 }

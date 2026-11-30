@@ -990,3 +990,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   content/platform boundaries.
   Ratchet: 1,153 ROM literals, 78 WRAM imports, 26 hardware imports, 288 direct
   page names and 1,702 address comments.
+
+- 2026-11-30, phase 3 step 88 (sound caller and effect state): effects, song
+  panning, hit/fight audio arguments, stereo camera reads and playback caches
+  share named sound state. Tests cover raw/independent owners, captured arguments
+  versus live camera/cache reads, full level words, callback-time cache changes,
+  cache publication before failed sample loading, zero-voice partial output and
+  success-only caller bank changes. Encoded effect/sample tables, APU handshakes
+  and multiplier observations remain content/platform boundaries.

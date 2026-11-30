@@ -1,3 +1,4 @@
+import { soundState } from './sound.mjs';
 // Fight lifecycle and list state over the shared combat/scene owners. List offsets
 // retain their caller bridge; overflow entries preserve the original low-bank alias.
 import * as W from '../data/wram.mjs';
@@ -26,14 +27,7 @@ export function fightState(mem) {
     {
       windows: windowManagerState(mem),
       notices: noticeState(mem),
-      sound: Object.defineProperties(
-        {},
-        {
-          effect: scratchWord(raw, W.DP_SOUND_EFFECT),
-          level: scratchWord(raw, W.DP_SOUND_LEVEL),
-          voices: scratchWord(raw, W.DP_SOUND_VOICE),
-        },
-      ),
+      sound: soundState(mem.wram),
     },
     {
       lastIndex: field('fightIndex'),
