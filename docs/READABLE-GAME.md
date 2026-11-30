@@ -855,3 +855,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   bonus and equipment rating captured before rendering. Encoded item/kind names
   remain content boundaries. Ratchet: 1,155 ROM literals, 89 WRAM imports,
   26 hardware imports, 411 direct page names and 1,728 address comments.
+
+- 2026-11-30, phase 3 step 72 (status screen): entry, window setup, attributes,
+  balances, submenu selection and cleanup share named display arguments. Health
+  retains its word-wide long read before taking the low byte; balance reads keep
+  their bus path. Tests cover both owners, a carried record read, shared magic/list
+  arguments and a native object captured before notice cleanup overwrites it.
+  Encoded submenu tables, caller entry IDs and portrait/presentation remain existing
+  boundaries. Ratchet: 1,155 ROM literals, 88 WRAM imports, 26 hardware imports,
+  376 direct page names and 1,724 address comments.

@@ -3,7 +3,7 @@ import { findRunnerIndex } from '../content/runners.mjs';
 import { memberMenuState } from '../state/member-menu.mjs';
 import { jakeState } from '../state/jake.mjs';
 import { partyState } from '../state/party.mjs';
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
+import { statusDisplayState } from '../state/status-display.mjs';
 // A selected party member: attributes, health, magic, equipment and portrait,
 // followed by the item, spell, skill and notes submenus. Sound is dimmed until closing.
 import { segmentSequence } from '../system/sequence-runner.mjs';
@@ -29,7 +29,6 @@ import { taskStop } from '../system/task-stop.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { STATUS_LAYOUT } from '../data/native-member-spell-menu.mjs';
 import {
-  DP_MAGIC_MAXIMUM,
   MENU_WINDOW,
   STATUS_MENU_ITEMS,
   STATUS_ROWS,
@@ -39,30 +38,10 @@ import {
   TEXT_SLASH,
   translatedMenuWindow,
 } from '../system/native-status-screen.mjs';
-import {
-  DP_CURSOR_ROW,
-  DP_LIST_TOKEN_BANK,
-  DP_LIST_TOKENS,
-  DP_MENU_COLUMN,
-  DP_MENU_ROW,
-  DP_MENU_VISIBLE_ROWS,
-  DP_WINDOW_ATTRIBUTES,
-  DP_WINDOW_COLUMNS,
-  DP_WINDOW_LEFT,
-  DP_WINDOW_ROWS,
-  DP_WINDOW_TOP,
-  GLOVE_TARGET_OBJECT,
-  GLOVE_TARGET_TAG,
-  KARMA,
-  NUYEN,
-  PLAYER_OBJECT,
-  WRAM,
-} from '../data/wram.mjs';
 import { JAKE_ALTERNATE_PORTRAIT_DIALOG, JAKE_OBJECT_NUMBER } from '../data/runners.mjs';
-import { STATE_COUNT } from '../data/actors.mjs';
 import { APU_COMMAND_VOLUME_TARGET } from '../constants/sound-commands.mjs';
 import { CODE_BANK, CODE_BANK_BASE } from '../constants/memory-map.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord } from '../state/objects.mjs';
 
 // The entries: the script native, Start and Y in the player control.
@@ -86,52 +65,39 @@ const SUBMENUS = 0xed2e,
   MARK_SET = WORD_MASK,
   FIRST_SUBMENU = 1,
   MENU_COLUMN = 1,
-  // Ten times Magic: Magic doubled, then times four plus the double.
   MAGIC_SCALE_SHIFT = 2,
-  KARMA_SHIFT = 3,
-  // The money's 32-bit number for 80:FDCF.
-  DP_NUMBER_LOW = 2,
-  DP_NUMBER_HIGH = 4;
+  KARMA_SHIFT = 3;
 const TEXT_KARMA = 0x7117,
   TEXT_SPELL = 0x7484,
   TEXT_WEAPON = 0x7125,
   TEXT_ARMOUR = 0x70b6;
 
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
 const negative = (value) => (value & WORD_SIGN) !== 0;
-// A long word read: WRAM fields indexed past their bank reach the next one.
-const longWord = (mem, address) => mem.read16(address & LONG_MASK);
 
-// 80:EA6E, 80:EA89 or 80:EA8E: the status screen (see above) for lifted callers, without
-// the JSR frame (the caller's return word lies only in free stack bytes).
+// Status screen entry, rendering and submenu lifecycle.
 export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = drawTextBuffer) {
   const { mem } = h.a,
-    { wram } = mem,
+    display = statusDisplayState(mem),
     native = entry === NATIVE_ENTRY;
-  // The cursor (column DP 02, row DP 1D or kept), a text and a number.
+  // Cursor, text and number arguments share the window workspace.
   const cursor = function* (column, row) {
     yield () => {
-      setWord(wram, 2, column);
-      if (row !== undefined) setWord(wram, DP_CURSOR_ROW, row);
+      display.value = column;
+      if (row !== undefined) display.text.cursorRowArgument = row;
     };
     yield* segmentSequence(() => setTextCursor(h));
   };
   const text = function* (id) {
-    yield () => setWord(wram, 2, id);
+    yield () => (display.value = id);
     yield* printText(h, events, renderBuffer);
   };
   const number = function* (value) {
-    yield () => setWord(wram, 2, value());
+    yield () => (display.value = value());
     yield* printNumber(h, events, renderBuffer);
   };
   // The object's state count from its record.
   const keepStateCount = (object) => {
-    const at = objectWord(mem, 'record', object);
-    memberMenuState(mem).health = longWord(mem, WRAM + STATE_COUNT + at) & BYTE_MASK;
+    memberMenuState(mem).health = display.readHealth(object);
   };
   // Whether the object's number is in the group (searched from the group's index down).
   const inGroup = (object) => {
@@ -145,21 +111,21 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
     memberMenuState(mem).itemsAtOnce = entry === ITEMS_ENTRY ? MARK_SET : 0;
   };
   yield () => sendApuCommandInPlace(h, APU_COMMAND_VOLUME_TARGET, STATUS_VOLUME_TARGET);
-  // The native keeps its object DP 00 over the release (PEI, PLY in the original).
+  // Capture the native's object before notice cleanup changes shared arguments.
   let object;
   yield () => {
     memberMenuState(mem).active = MARK_SET;
-    if (native) object = word(wram, 0);
+    if (native) object = display.argument;
   };
   yield* releaseNoticeWindowsSequence(h, events);
   yield () => {
     if (!native) {
-      const tag = dataBankWord(mem, GLOVE_TARGET_TAG);
-      object = dataBankWord(mem, negative(tag) ? PLAYER_OBJECT : GLOVE_TARGET_OBJECT);
+      const tag = display.targetTag;
+      object = negative(tag) ? display.player : display.targetObject;
     }
     keepStateCount(object);
     if (!inGroup(object)) {
-      object = dataBankWord(mem, PLAYER_OBJECT);
+      object = display.player;
       keepStateCount(object);
       if (!inGroup(object)) taskStop('task_ea6e_endless_search');
     }
@@ -181,22 +147,22 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
         : details.portrait;
     state.datajack = details.datajack ? WORD_MASK : 0;
     memberMenuState(mem).endWord = 0;
-    setWord(wram, DP_WINDOW_LEFT, STATUS_WINDOW_SHAPE.left);
-    setWord(wram, DP_WINDOW_TOP, STATUS_WINDOW_SHAPE.top);
-    setWord(wram, DP_WINDOW_COLUMNS, STATUS_WINDOW_SHAPE.columns);
-    setWord(wram, DP_WINDOW_ROWS, STATUS_WINDOW_SHAPE.rows);
-    setWord(wram, DP_WINDOW_ATTRIBUTES, 0);
+    display.opening.left = STATUS_WINDOW_SHAPE.left;
+    display.opening.top = STATUS_WINDOW_SHAPE.top;
+    display.opening.columns = STATUS_WINDOW_SHAPE.columns;
+    display.opening.rows = STATUS_WINDOW_SHAPE.rows;
+    display.opening.attributes = 0;
   };
   yield* openWindow(h, events);
   yield () => {
-    memberMenuState(mem).window = word(wram, 0);
+    memberMenuState(mem).window = display.argument;
     const doubled = memberMenuState(mem).stats.magic << 1;
-    setWord(wram, DP_MAGIC_MAXIMUM, (doubled << MAGIC_SCALE_SHIFT) + doubled);
+    display.maximumMagic = (doubled << MAGIC_SCALE_SHIFT) + doubled;
   };
   for (const attribute of memberMenuContent(mem).attributes) {
     yield () => {
-      setWord(wram, 2, STATUS_ROWS.labelColumn);
-      setWord(wram, DP_CURSOR_ROW, attribute.row);
+      display.value = STATUS_ROWS.labelColumn;
+      display.text.cursorRowArgument = attribute.row;
     };
     yield* segmentSequence(() => setTextCursor(h));
     yield* text(attribute.text);
@@ -220,7 +186,7 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
   yield* cursor(STATUS_ROWS.countColumn, STATUS_ROWS.magicRow);
   yield* number(() => memberMenuState(mem).resources.magicPoints);
   yield* text(TEXT_SLASH);
-  yield* number(() => word(wram, DP_MAGIC_MAXIMUM));
+  yield* number(() => display.maximumMagic);
   let jake;
   yield () => {
     jake = memberMenuState(mem).number === JAKE_OBJECT_NUMBER;
@@ -229,13 +195,13 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
     yield* cursor(STATUS_ROWS.labelColumn, STATUS_ROWS.karmaRow);
     yield* text(TEXT_KARMA);
     yield* cursor(STATUS_LAYOUT.valueColumn);
-    yield* number(() => longWord(mem, WRAM + KARMA) >>> KARMA_SHIFT);
+    yield* number(() => display.karma >>> KARMA_SHIFT);
     yield* cursor(STATUS_ROWS.labelColumn, STATUS_ROWS.moneyRow);
     yield* text(TEXT_MONEY);
     yield* cursor(STATUS_LAYOUT.valueColumn);
     yield () => {
-      setWord(wram, DP_NUMBER_LOW, longWord(mem, WRAM + NUYEN));
-      setWord(wram, DP_NUMBER_HIGH, longWord(mem, WRAM + NUYEN + 2));
+      display.value = display.fundsLow;
+      display.high = display.fundsHigh;
     };
     yield* decimalNumber(h, events, renderBuffer);
     yield* cursor(STATUS_ROWS.labelColumn, STATUS_ROWS.spellLabelRow);
@@ -253,15 +219,15 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
     direct = memberMenuState(mem).itemsAtOnce !== 0;
     if (direct) return;
     const window = translatedMenuWindow(h.a.mem);
-    setWord(wram, DP_WINDOW_LEFT, window.left);
-    setWord(wram, DP_WINDOW_TOP, window.top);
-    setWord(wram, DP_WINDOW_COLUMNS, window.columns);
-    setWord(wram, DP_WINDOW_ROWS, window.rows);
-    setWord(wram, DP_WINDOW_ATTRIBUTES, 0);
+    display.opening.left = window.left;
+    display.opening.top = window.top;
+    display.opening.columns = window.columns;
+    display.opening.rows = window.rows;
+    display.opening.attributes = 0;
   };
   if (!direct) {
     yield* openWindow(h, events);
-    yield () => (memberMenuState(mem).menuWindow = word(wram, 0));
+    yield () => (memberMenuState(mem).menuWindow = display.argument);
   }
   for (;;) {
     let chosen, close;
@@ -272,18 +238,18 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
       }
       close = memberMenuState(mem).itemsAtOnce !== 0;
       if (close) return;
-      setWord(wram, 0, memberMenuState(mem).menuWindow);
-      setWord(wram, DP_MENU_COLUMN, MENU_COLUMN);
-      setWord(wram, DP_MENU_ROW, 0);
-      setWord(wram, DP_MENU_VISIBLE_ROWS, MENU_WINDOW.visibleRows);
-      setWord(wram, DP_LIST_TOKENS, STATUS_MENU_ITEMS);
-      setWord(wram, DP_LIST_TOKEN_BANK, CODE_BANK);
+      display.argument = memberMenuState(mem).menuWindow;
+      display.value = MENU_COLUMN;
+      display.high = 0;
+      display.visibleRows = MENU_WINDOW.visibleRows;
+      display.list = STATUS_MENU_ITEMS;
+      display.listBank = CODE_BANK;
     };
     if (close) return yield* closeSequence(h, events);
     if (!direct) {
       yield* chooseFromMenu(h, events, renderBuffer, MENU);
       yield () => {
-        chosen = word(wram, 0);
+        chosen = display.argument;
       };
       if (chosen === 0 || negative(chosen)) break;
     }
@@ -309,11 +275,11 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
     };
     if (ended) break;
   }
-  yield () => setWord(wram, 0, memberMenuState(mem).menuWindow);
+  yield () => (display.argument = memberMenuState(mem).menuWindow);
   yield* releaseWindowSequence(h, events);
   return yield* closeSequence(h, events);
 }
-// The status screen as called with JSR (or as the script native); returns with its RTS.
+// Compatibility entry for script and player-control callers.
 export function* statusScreenSequence(
   h,
   events,
@@ -323,13 +289,12 @@ export function* statusScreenSequence(
   yield* statusScreen(h, events, entry, renderBuffer);
 }
 
-// ECF5: the cleanup, the status window released, the mark cleared and the sound
-// restored (the RTS follows in statusScreenSequence).
+// Close the portrait and status window, clear the active mark and restore sound.
 function* closeSequence(h, events) {
   const { mem } = h.a,
-    { wram } = mem;
+    display = statusDisplayState(mem);
   yield* closeDialog(h, events);
-  yield () => setWord(wram, 0, memberMenuState(mem).window);
+  yield () => (display.argument = memberMenuState(mem).window);
   yield* releaseWindowSequence(h, events);
   yield () => {
     memberMenuState(mem).active = 0;
