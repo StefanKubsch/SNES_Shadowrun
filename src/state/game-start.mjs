@@ -4,7 +4,7 @@ import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { stateField } from './named-fields.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
-import { writeStateByte } from './objects.mjs';
+import { savedScriptVariables } from './saved-script-variables.mjs';
 import { partyResourcesState } from './party-resources.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
@@ -23,8 +23,7 @@ export function gameStartupState(wram) {
         raw.write16Bank0(SCENE_ROOM_FIELDS.spells.base, 0);
       },
       clearScriptVariables(count) {
-        const start = SCENE_ROOM_FIELDS.scriptVariables.base;
-        for (let offset = 0; offset < count * 2; offset++) writeStateByte(wram, start + offset, 0);
+        savedScriptVariables(raw).clearWords(count);
       },
     },
     {

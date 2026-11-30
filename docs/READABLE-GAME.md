@@ -1193,3 +1193,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   full bus-word reads before script byte masking. Tests pin late owner detachment,
   live input/target changes, untouched coordinate high bytes and exact target-query
   bus widths. Script queries no longer import WRAM constants. Ratchet: 61 WRAM imports.
+
+- 2026-11-30, phase 3 step 114 (saved script variable boundary): scripts, startup
+  clearing and the debug room share one saved-variable adapter. The debug shortcut
+  names its unlock and return-room words and uses named room transition state.
+  Tests pin odd overlapping words, the adjacent leader record, full address wrapping,
+  live high-byte reads, retained low bytes after failures and saved-return publication
+  before a failed room write. Existing clear bounds and debug replay contracts remain.
+  General script byte offsets and the save serializer stay compatibility boundaries.
+  Ratchet: 1,153 ROM literals, 60 WRAM imports, 26 hardware imports,
+  174 direct page names and 1,663 address comments.
