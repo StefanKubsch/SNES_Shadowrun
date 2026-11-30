@@ -24,14 +24,14 @@ import {
   SPECIAL_NATIVE_CONTINUATIONS,
 } from '../vm/special-natives.mjs';
 import { WAIT_PAUSED, WAIT_RETURNED } from '../system/native-wait-continuation.mjs';
-import { NATIVE_POINTERS } from '../vm/layout.mjs';
-import { CODE_BANK, CODE_BANK_BASE } from '../constants/memory-map.mjs';
+import { scriptCallContent } from '../content/script-calls.mjs';
+import { CODE_BANK } from '../constants/memory-map.mjs';
 import { scriptCallState } from '../state/script-calls.mjs';
 
 // Work units of one resumption of a nested visit (the budget belongs to its natives).
 const VISIT_WORK = 1;
 
-export const nativeTarget = (mem, id) => CODE_BANK_BASE | mem.read16(NATIVE_POINTERS + 2 * id);
+export const nativeTarget = (mem, id) => scriptCallContent(mem).nativeTarget(id);
 
 export class ScriptNatives {
   // admitted and implementation: the lifted natives without devices (target -> run);

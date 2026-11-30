@@ -21,15 +21,13 @@ import { appendScriptTask } from '../game/task-append.mjs';
 import { NONE, TASK_SLOTS, WAIT_FOR_CHILD } from './scheduler.mjs';
 import { scriptArgumentWords } from './tasks.mjs';
 import { SCRIPTS } from '../scripts/index.mjs';
-import { SCRIPT_BANKS, SCRIPT_POINTERS } from '../vm/layout.mjs';
-import { LONG_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { scriptCallContent } from '../content/script-calls.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 export const NO_TASK = WORD_MASK;
 // A parent waiting for its child task: wait mask bit 15 (80:C36A writes FFFFh).
 const WAITS_FOR_CHILD = WAIT_FOR_CHILD & WORD_SIGN;
-// The scripts, and the header bytes before a script's first opcode.
-const SCRIPT_COUNT = SCRIPTS.length,
-  SCRIPT_HEADER_BYTES = 2;
+const SCRIPT_COUNT = SCRIPTS.length;
 
 const isTask = (task) =>
   Number.isInteger(task) && !(task & 1) && task >= 0 && task < 2 * TASK_SLOTS;
@@ -136,15 +134,9 @@ export class WramTasks {
   }
   // The script whose bytecode the task's frame points to (none: NO_TASK).
   script(task) {
-    const frame = this.entry(task).frame,
-      { mem } = this;
+    const frame = this.entry(task).frame;
     const code = this.state.code(frame);
-    for (let id = 0; id < SCRIPT_COUNT; id++) {
-      const header =
-        (mem.read8(SCRIPT_BANKS + id) << WORD_BITS) | mem.read16(SCRIPT_POINTERS + 2 * id);
-      if (((header + SCRIPT_HEADER_BYTES) & LONG_MASK) === code) return id;
-    }
-    return NO_TASK;
+    return scriptCallContent(this.mem).scriptForCode(code, SCRIPT_COUNT) ?? NO_TASK;
   }
   append(script, args) {
     scriptCallState(this.mem).publish(args);

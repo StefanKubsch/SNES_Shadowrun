@@ -8,12 +8,7 @@
 // operand stack in expressions (tools/decompile-scripts.test.mjs compares them with the
 // bytecode interpreter of tools/script-interpreter.mjs).
 import { taskStop } from '../system/task-stop.mjs';
-import {
-  NATIVE_ARGUMENT_COUNTS,
-  NATIVE_RETURN_BYTES,
-  SCRIPT_ARGUMENT_BYTES,
-  SCRIPT_RETURN_BYTES,
-} from '../vm/layout.mjs';
+import { scriptCallContent } from '../content/script-calls.mjs';
 import { SCRIPTS } from '../scripts/index.mjs';
 import { ScriptEnd, NATIVE, SCRIPT } from '../scripts/runtime.mjs';
 import { scriptState } from '../state/scripts.mjs';
@@ -22,8 +17,8 @@ export const CALL_NATIVE = NATIVE;
 export const CALL_SCRIPT = SCRIPT;
 export const EXIT_END = 'end';
 
-export const scriptArgumentWords = (mem, id) => mem.read8(SCRIPT_ARGUMENT_BYTES + id) >>> 1;
-export const nativeArgumentWords = (mem, id) => mem.read8(NATIVE_ARGUMENT_COUNTS + id);
+export const scriptArgumentWords = (mem, id) => scriptCallContent(mem).scriptArgumentWords(id);
+export const nativeArgumentWords = (mem, id) => scriptCallContent(mem).nativeArgumentWords(id);
 
 // A new task for script `id`. `args` lists the argument words in the order the script
 // takes them (args[0] its first argument, the calling script's top word).
@@ -63,9 +58,9 @@ export function stepTask(mem, task, scripts = SCRIPTS) {
 export function finishCall(mem, task, result) {
   const call = task.call;
   if (call === null) taskStop('script_call_not_pending', { script: task.script });
-  const table = call.kind === CALL_NATIVE ? NATIVE_RETURN_BYTES : SCRIPT_RETURN_BYTES;
+  const native = call.kind === CALL_NATIVE;
   task.call = null;
-  if (mem.read8(table + call.id) === 0) return;
+  if (scriptCallContent(mem).returnBytes(native, call.id) === 0) return;
   if (result === null) taskStop('script_result_undefined', { script: task.script, call: call.id });
   task.input = result;
 }

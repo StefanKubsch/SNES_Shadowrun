@@ -1100,3 +1100,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   aliases, detached frontend ownership, replaced caller storage, live argument reads,
   target lookup before publication and retained partial arguments on failures.
   Argument offsets and native target tables remain compatibility/content boundaries.
+
+- 2026-11-30, phase 3 step 102 (task/caller metadata boundary): task creation,
+  return handling, native target lookup and compatibility script lookup use named
+  content queries. Argument counts, return flags and targets remain live reads. Tests
+  pin odd script argument bytes, exact read widths, return publication/failure order,
+  first-match lookup and carried code addresses. Scheduler and native dispatch no
+  longer read encoded table locations directly; decoding those tables and removing
+  compatibility task frames remain migration work. Ratchet: 1,153 ROM literals,
+  64 WRAM imports, 26 hardware imports, 185 direct page names and 1,671 address comments.
