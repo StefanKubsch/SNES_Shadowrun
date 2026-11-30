@@ -847,3 +847,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Divider calls, widths/sites and encoded tile tables are unchanged presentation/
   content boundaries. Ratchet: 1,155 ROM literals, 90 WRAM imports,
   26 hardware imports, 415 direct page names and 1,730 address comments.
+
+- 2026-11-30, phase 3 step 71 (equipment display): rows share named text/window
+  arguments, selected spell and kind-index workspace. Leader queries retain their
+  caller-bank word reads, independently before the spell and equipment rows. Tests
+  cover both state owners, a changed leader between queries, wrapped dermal armour
+  bonus and equipment rating captured before rendering. Encoded item/kind names
+  remain content boundaries. Ratchet: 1,155 ROM literals, 89 WRAM imports,
+  26 hardware imports, 411 direct page names and 1,728 address comments.
