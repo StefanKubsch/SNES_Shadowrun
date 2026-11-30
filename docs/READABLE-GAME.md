@@ -905,3 +905,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   skill reads, cyberware enabled during rendering, Select closing semantics and a
   full spell selection through window release. Record-pointer compatibility and
   encoded spell/name content remain in their existing adapters.
+
+- 2026-11-30, phase 3 step 78 (pad-boundary play options): cheats and save-anywhere
+  availability use named player balances/health, scene/timer and matrix fields.
+  Callback gating, decker byte widths, dead-record exclusion and one-time magic
+  refill remain unchanged. Tests cover both owners, callback/bank/record mismatches,
+  dead Jake, an adjacent computer byte, spent magic, disabling options and save
+  availability boundaries. The callback identity and record token remain isolated
+  compatibility fields; the .srm serializer and recording events are unchanged.
+  Ratchet: 1,153 ROM literals, 85 WRAM imports, 26 hardware imports,
+  331 direct page names and 1,706 address comments.
