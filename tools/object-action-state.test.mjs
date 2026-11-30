@@ -1,3 +1,4 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -14,6 +15,7 @@ for (const detached of [false, true]) {
   test(`blast range and animation caller aliases (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
     if (detached) {
+      detachObjectWork(mem.wram);
       detachCombat(mem.wram);
       detachObjectStorage(mem.wram);
     }

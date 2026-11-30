@@ -7,6 +7,7 @@ import { workspaceMemory } from './workspace.mjs';
 import { OBJECT_LIST_FIELDS, writeBankListWord, drawIndexField } from './object-lists.mjs';
 export const LAST_CREATION_SLOT = W.OBJECT_LAST_SLOT;
 export const CREATION_CLOCK_START = W.ANIMATION_CLOCK_START;
+const CREATION_FIELDS = ['kind', 'x', 'y', 'height', 'script', 'itemRecord', 'itemFlags'];
 const states = new WeakMap();
 export function objectCreationState(wram) {
   let state = states.get(wram);
@@ -22,7 +23,7 @@ export function objectCreationState(wram) {
     {
       drawIndex: drawIndexField(wram),
       ...Object.fromEntries(
-        Object.keys(OBJECT_WORK_FIELDS).map((name) => [
+        CREATION_FIELDS.map((name) => [
           name,
           stateField(raw, OBJECT_WORK_FIELDS, objectWork, name),
         ]),

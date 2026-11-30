@@ -1,3 +1,4 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -9,7 +10,10 @@ import { moveObject } from '../src/game/object-move.mjs';
 for (const detached of [false, true]) {
   test(`target movement keeps blocked axis and live turn arguments (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) detachObjectStorage(mem.wram);
+    if (detached) {
+      detachObjectStorage(mem.wram);
+      detachObjectWork(mem.wram);
+    }
     const objects = objectTable(mem.wram),
       state = movementState(mem.wram);
     objects.x[0] = 100;

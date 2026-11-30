@@ -1269,3 +1269,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Tests pin disjoint ownership, import-once behavior, late detachment and odd aliases.
   Explicit inter-service parameters and content cursor separation remain open; this
   owner alone does not close the object/animation completion group.
+
+- 2026-11-30, phase 3 step 120 (shared action and animation work owner): the named
+  object-work owner now includes action/blast/movement arguments, animation counters,
+  content cursors and free-slot counters. This imports each shared byte once instead
+  of creating separate copies for overlapping services. Turning, selection and movement
+  views read the owner directly; existing blast and movement behavior tests exercise
+  detached work fields. The storage contract checks every new span against all other
+  owners and round-trips the diagnostic snapshot. Content cursor encodings and cross-
+  service aliases remain explicit migration work, not completion of phase 3.
