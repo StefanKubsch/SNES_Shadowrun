@@ -882,3 +882,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   by a test. Encoded powers and rendering remain content/presentation boundaries.
   Ratchet: 1,153 ROM literals, 86 WRAM imports, 26 hardware imports,
   340 direct page names and 1,713 address comments.
+
+- 2026-11-30, phase 3 step 75 (party status display): member cursor, name, maximum
+  magic and text arguments use named state. Health retains its raw byte read,
+  including carried records. Tests cover raw/independent owners, the full party,
+  leader-only display, a wrapped cursor that ends iteration and a maximum changed
+  during rendering. Captured row positioning and late cursor reads remain distinct.
+  Encoded runner names and window presentation remain existing boundaries.
+  Ratchet: 1,153 ROM literals, 86 WRAM imports, 26 hardware imports,
+  331 direct page names and 1,712 address comments.
