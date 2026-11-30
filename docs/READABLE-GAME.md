@@ -864,3 +864,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Encoded submenu tables, caller entry IDs and portrait/presentation remain existing
   boundaries. Ratchet: 1,155 ROM literals, 88 WRAM imports, 26 hardware imports,
   376 direct page names and 1,724 address comments.
+
+- 2026-11-30, phase 3 step 73 (confirmation dialogs): question opening, saved
+  window, menu list and result use named shared arguments. The answer stays captured
+  across release. Tests exercise Yes with B or Y, No and Select cancellation with
+  both owners; a release callback overwrites the result before the captured answer
+  is restored. Language fitting and encoded Yes/No text IDs remain unchanged.
+  Ratchet: 1,153 ROM literals, 87 WRAM imports, 26 hardware imports,
+  352 direct page names and 1,719 address comments.

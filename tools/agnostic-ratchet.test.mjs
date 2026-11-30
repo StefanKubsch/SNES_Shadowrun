@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
-  romLiterals: 1155,
-  wramImports: 88,
+  romLiterals: 1153,
+  wramImports: 87,
   hardwareImports: 26,
-  directPageNames: 376,
-  addressComments: 1724,
+  directPageNames: 352,
+  addressComments: 1719,
 });
 
 test('src/ gains no new references to the original system', () => {
