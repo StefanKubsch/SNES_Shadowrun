@@ -1,7 +1,7 @@
 {
   "updated": "2026-11-30",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Continue phase 3 with object creation and animation workspaces. Object lists, script queries and saved variables share named boundaries. Encoded menus, room-placement reads, list offsets and presentation remain migration work.",
+  "next_step": "Phase 3: eight open areas in phase3_completion. Next: browser controls, formation and save previews, then object/animation workspaces. Data decoding and presentation remain later phases.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -62,5 +62,72 @@
     "docs/GLOVE-MOVEMENT-COMPOSITION.md",
     "docs/HIT-SCENE-COMPOSITION.md",
     "docs/DIALOG-SERVICE-COMPOSITION.md"
-  ]
+  ],
+  "phase3_completion": {
+    "baseline_commit": "9bd7c0d",
+    "baseline_date": "2026-11-30",
+    "interpretation": "The eight groups are closure areas, not an estimate of commits or elapsed time. All remain open until their completion criteria pass. Named adapters alone do not close a group.",
+    "measurements": {
+      "state_modules": 100,
+      "modules_naming_legacy_helpers": 84,
+      "wram_imports_outside_platform": 60
+    },
+    "measurement_limits": "The helper count is a lexical dependency signal, not a count of unmigrated fields. It includes independent-owner bridges, content cursors and presentation adapters. WRAM import counts also include later-phase work.",
+    "groups": [
+      {
+        "id": "objects",
+        "status": "open",
+        "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
+        "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases."
+      },
+      {
+        "id": "motion",
+        "status": "open",
+        "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
+        "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic."
+      },
+      {
+        "id": "interface",
+        "status": "open",
+        "scope": "Windows, text, menus, notices, glove, mouse controls and save previews.",
+        "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts."
+      },
+      {
+        "id": "combat-party",
+        "status": "open",
+        "scope": "Combat, targeting, party, runners, actor state, spells, equipment and saved game fields.",
+        "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout."
+      },
+      {
+        "id": "rooms-scenes",
+        "status": "open",
+        "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
+        "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner."
+      },
+      {
+        "id": "matrix",
+        "status": "open",
+        "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
+        "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded."
+      },
+      {
+        "id": "frontend",
+        "status": "open",
+        "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
+        "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields."
+      },
+      {
+        "id": "state-boundaries",
+        "status": "open",
+        "scope": "Caller workspaces, task compatibility, schema/layout metadata, save/recording compatibility and diagnostic projection.",
+        "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks."
+      }
+    ],
+    "exit_criteria": [
+      "All eight groups meet their completion criteria; no group closes merely because its public accessors have names.",
+      "Every remaining legacy-layout dependency has a specific data, presentation, input or audio contract and destination phase; no blanket exception for src/state.",
+      "Golden traces, saved-game compatibility and recording replay pass without re-recording references for the migration.",
+      "A structural inventory prevents new direct game-state memory accesses and the final milestone uses verify:release:full."
+    ]
+  }
 }

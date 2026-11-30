@@ -100,6 +100,21 @@ names and hardware register imports in `src/`; the counts may only fall.
 Each phase is split into subsystem blocks with `npm run test:block` and the golden
 traces; release and push as in [WORKFLOW.md](WORKFLOW.md).
 
+### Phase 3 completion
+
+The remaining completion groups and their exit criteria are maintained only in
+`phase3_completion` in [PROJECT-STATUS.json](PROJECT-STATUS.json). These groups are
+scope boundaries, not a promise of one commit each or an estimate of elapsed time.
+The numbered progress entries below record delivered changes; their count is not
+a denominator for phase completion.
+
+A named accessor over the old workspace is an intermediate result. A group closes
+when its game state has named ownership and no longer requires that workspace.
+Any dependency deferred to data, presentation, input or audio needs a specific
+contract and destination phase. The state schemas, diagnostic projection, saved
+format and recording compatibility must be considered together. Helper/import
+counts locate dependencies but do not establish a completion percentage.
+
 ## Open decisions
 
 - None.
@@ -1203,3 +1218,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   General script byte offsets and the save serializer stay compatibility boundaries.
   Ratchet: 1,153 ROM literals, 60 WRAM imports, 26 hardware imports,
   174 direct page names and 1,663 address comments.
+
+- 2026-11-30, phase 3 step 115 (browser mouse state): mouse movement, aim release
+  and contextual use read named glove state instead of fixed byte addresses.
+  Coordinate high-byte access remains explicit in the state adapter. Tests cover
+  raw and independent combat/object owners, fractional positions, clamping, wrapped
+  target offsets, negative tasks, waiting parents and task failure propagation.
+  The phase 3 completion scope is now maintained in PROJECT-STATUS.json; the
+  historical step count and legacy-helper/import counts are not completion quotas.

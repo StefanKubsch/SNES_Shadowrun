@@ -4,7 +4,7 @@ import { ACTION_OVERRIDE_ROW } from './action-menu.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { noticeState } from './notices.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import { cameraState } from './camera.mjs';
 import { windowManagerState } from './windows.mjs';
 import { textDecodingState } from './text-decoding.mjs';
@@ -72,6 +72,8 @@ export function gloveState(mem) {
       kind: field('gloveKind'),
       x: field('gloveX'),
       y: field('gloveY'),
+      pixelX: scratchByte(mem.wram, COMBAT_FIELDS.gloveX.base + 1),
+      pixelY: scratchByte(mem.wram, COMBAT_FIELDS.gloveY.base + 1),
       speedX: field('gloveSpeedX'),
       speedY: field('gloveSpeedY'),
       snapX: field('gloveSnapX'),
