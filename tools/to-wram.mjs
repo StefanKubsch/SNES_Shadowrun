@@ -1,3 +1,4 @@
+import { OBJECT_WORK_FIELDS, objectWork } from '../src/state/object-work.mjs';
 import { FRONTEND_FIELDS, frontendState } from '../src/state/frontend.mjs';
 import { MATRIX_FIELDS, matrixState } from '../src/state/matrix.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from '../src/state/scene-room.mjs';
@@ -56,6 +57,7 @@ export function toWram(memory, into = new Uint8Array(memory.wram.length)) {
     [FRONTEND_FIELDS, frontendState],
     [MATRIX_FIELDS, matrixState],
     [SPRITE_FIELDS, spriteTable],
+    [OBJECT_WORK_FIELDS, objectWork],
   ]) {
     const table = get(wram);
     if (table)
@@ -80,6 +82,10 @@ export function restoreWram(memory, bytes) {
   const frontendStateFields = frontendState(wram);
   const sprites = spriteTable(wram);
   wram.set(bytes);
+  const work = objectWork(wram);
+  if (work)
+    for (const [name, { base, bytes: width }] of Object.entries(OBJECT_WORK_FIELDS))
+      work[name][0] = bytes[base] | (width === 2 ? bytes[base + 1] << BYTE_BITS : 0);
   if (sprites)
     for (const [name, { base, count, stride }] of Object.entries(SPRITE_FIELDS))
       for (let i = 0; i < count; i++) sprites[name][i] = bytes[base + i * stride];

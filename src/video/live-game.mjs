@@ -1,3 +1,4 @@
+import { detachObjectWork } from '../state/object-work.mjs';
 import { detachFrontend } from '../state/frontend.mjs';
 import { detachMatrix } from '../state/matrix.mjs';
 import { detachSceneRoom } from '../state/scene-room.mjs';
@@ -96,6 +97,7 @@ export class LiveGame {
       detachSceneRoom,
       detachCombat,
       detachSprites,
+      detachObjectWork,
     ])
       detach(this.memory.wram);
     this.memory.textEdits = cartridge.textEdits ?? null;

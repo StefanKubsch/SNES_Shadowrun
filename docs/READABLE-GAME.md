@@ -1260,3 +1260,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   in three consumer modules have explicit remaining contracts. All eight completion
   areas remain open; the tool does not infer closure from names or counts. The short
   status CLI retains its existing fields; the detailed plan stays in the status file.
+
+- 2026-11-30, phase 3 step 119 (independent creation arguments): live games import
+  creation kind, coordinates, script and item metadata into a named object-work owner
+  once. Creation reads the independent arrays; overlapping script/action callers
+  reach the same fields through the compatibility byte boundary. The diagnostic
+  projection and snapshot restore include every field without refreshing raw bytes.
+  Tests pin disjoint ownership, import-once behavior, late detachment and odd aliases.
+  Explicit inter-service parameters and content cursor separation remain open; this
+  owner alone does not close the object/animation completion group.

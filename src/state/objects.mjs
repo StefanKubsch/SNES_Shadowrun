@@ -1,3 +1,4 @@
+import { OBJECT_WORK_FIELDS, objectWorkByte, setObjectWorkByte } from './object-work.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { FRONTEND_FIELDS, frontendByte, setFrontendByte } from './frontend.mjs';
 import { MATRIX_FIELDS, matrixByte, setMatrixByte } from './matrix.mjs';
@@ -255,6 +256,7 @@ for (const [schema, read, write] of [
   [FRONTEND_FIELDS, frontendByte, setFrontendByte],
   [MATRIX_FIELDS, matrixByte, setMatrixByte],
   [SPRITE_FIELDS, spriteByte, setSpriteByte],
+  [OBJECT_WORK_FIELDS, objectWorkByte, setObjectWorkByte],
 ])
   for (const { base, count, bytes = 2, stride = bytes } of Object.values(schema))
     for (let index = 0; index < count; index++)

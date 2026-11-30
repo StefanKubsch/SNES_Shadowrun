@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { OBJECT_WORK_FIELDS, detachObjectWork } from '../src/state/object-work.mjs';
+import { objectCreationState } from '../src/state/object-creation.mjs';
+import { objectActionState } from '../src/state/object-actions.mjs';
+import { scriptCallState } from '../src/state/script-calls.mjs';
+import { FRONTEND_FIELDS } from '../src/state/frontend.mjs';
+import { MATRIX_FIELDS } from '../src/state/matrix.mjs';
+import { SCENE_ROOM_FIELDS } from '../src/state/scene-room.mjs';
+import { COMBAT_FIELDS } from '../src/state/combat.mjs';
+import { SPRITE_FIELDS } from '../src/state/sprites.mjs';
+import { storageContract, blankMemory, WRAM } from './state-storage-contract.mjs';
+
+test('object arguments import once, own disjoint fields and round-trip diagnostic snapshots', () => {
+  storageContract(OBJECT_WORK_FIELDS, detachObjectWork, [
+    FRONTEND_FIELDS,
+    MATRIX_FIELDS,
+    SCENE_ROOM_FIELDS,
+    COMBAT_FIELDS,
+    SPRITE_FIELDS,
+  ]);
+});
+
+test('creation and overlapping caller views follow late detachment without refreshing bytes', () => {
+  const mem = blankMemory(),
+    creation = objectCreationState(mem.wram),
+    action = objectActionState(mem.wram),
+    caller = scriptCallState(mem);
+  creation.kind = 0x1234;
+  creation.itemRecord = 0x5678;
+  const owner = detachObjectWork(mem.wram);
+  mem.wram.fill(0xee, 0, 10);
+  assert.equal(creation.kind, 0x1234);
+  action.actionArgument = 0xabcd;
+  assert.equal(owner.x[0], 0xabcd);
+  assert.equal(creation.x, 0xabcd);
+  caller.setArgument(1, 0x4567);
+  assert.equal(creation.kind, 0x6734);
+  assert.equal(creation.x, 0xab45);
+  mem.write16(WRAM + 0x28, 0x9988);
+  assert.equal(owner.itemRecord[0], 0x5699);
+  assert.equal(mem.wram[0x29], 0x78);
+  assert.equal(mem.wram[0], 0xee);
+});
