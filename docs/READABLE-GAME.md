@@ -921,3 +921,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   zero-counter wrapping, signed fade magnitude and terminal-frame reloads are tested
   with raw and independent owners. Frame job order and presentation sites remain
   unchanged.
+
+- 2026-11-30, phase 3 step 80 (frame transfer requests): palette, picture,
+  portrait, glove, map, sprite and text jobs use named shared request fields.
+  List-byte guards, reverse queue traversal, byte-only colours/coordinates, captured
+  counts and late pointer/backdrop/text reads are retained. Tests cover both owners,
+  output failures before acknowledgement and request changes during output. Packed
+  sources, buffer locations and transfer protocols remain presentation boundaries.

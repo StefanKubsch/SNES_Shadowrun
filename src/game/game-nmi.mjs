@@ -1,5 +1,5 @@
+import { frameJobsState, FRAME_BUFFERS } from '../state/frame-jobs.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
 // The jobs of the game NMI handler 80:C152 (lifted; the register-level versions in
 // proof/replay/main-game-nmi.mjs are the references, GAME_NMI_ROUTINES; the jobs' table
 // entries for register-level callers are in tools/register-forms/game-nmi-jobs.mjs; recorded runs
@@ -18,48 +18,10 @@ import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { uploadMapEdges } from './camera-scroll.mjs';
 import { readJoypad } from '../system/joypad.mjs';
 import { writePortraitTileChannel } from '../platform/portrait-tiles.mjs';
-import { taskStop } from '../system/task-stop.mjs';
-import { DP_PORTRAIT_BANK, DP_PORTRAIT_POINTER } from '../platform/portrait-tiles.mjs';
 import {
   GLOVE_KIND_CROSSHAIR,
   GLOVE_KIND_SPELL,
 } from '../script/native-glove-crosshair-limits.mjs';
-import {
-  MAP_UPLOAD_HELD,
-  DP_VRAM_UPLOAD_INDEX,
-  GLOVE_KIND,
-  GLOVE_LIMIT_KIND,
-  GLOVE_SCREEN_X,
-  GLOVE_SCREEN_Y,
-  NMI_JOB_LISTS,
-  OAM_BUFFER,
-  PALETTE_BYTES,
-  PALETTE_DIRECTION,
-  PALETTE_REQUEST_POINTER,
-  PALETTE_REQUEST_SLOT,
-  PALETTE_UPLOAD_LIST,
-  PALETTE_UPLOAD_LIST_BYTES,
-  PORTRAIT_DMA_REQUEST,
-  PORTRAIT_PALETTE_START,
-  SCENE_BACKDROP,
-  SCENE_PALETTE_COUNT,
-  SCENE_PALETTE_LIST,
-  SCENE_PALETTE_UPLOAD,
-  TEXT_BUFFER_BYTES,
-  TEXT_BUFFER_READBACK,
-  TEXT_BUFFER_UPLOAD,
-  TEXT_BUFFER_VRAM_ADDRESS,
-  TEXT_MAP_UPLOAD,
-  TEXT_MASK_BUFFER,
-  TEXT_TILE_UPLOAD,
-  TEXT_TILE_UPLOAD_ADDRESS,
-  TEXT_TILE_UPLOAD_BYTES,
-  WINDOW_MAP_BUFFER,
-  VRAM_UPLOAD_ADDRESSES,
-  VRAM_UPLOAD_BANKS,
-  VRAM_UPLOAD_BYTES,
-  VRAM_UPLOAD_SOURCES,
-} from '../data/wram.mjs';
 import { CYCLE_TABLE } from '../data/palette-cycles.mjs';
 import {
   INIDISP_BRIGHTNESS_MASK,
@@ -70,22 +32,6 @@ import {
   OAM_PRIORITY_3,
 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-
-// The data bank 0 reaches WRAM below 2000; the lists lie there in the game.
-const LOW_WRAM_END = 0x2000;
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
-
-// A list entry at base + index, whose bytes must lie below 2000.
-function listByte(wram, base, index) {
-  if (base + index >= LOW_WRAM_END) taskStop('nmi_list_required', { base, index });
-  return readStateByte(wram, base + index);
-}
-const listWord = (wram, base, index) =>
-  listByte(wram, base, index) | (listByte(wram, base, index + 1) << BYTE_BITS);
 
 // The palettes and the 15 colours sent from colour 1 of a slot: the scene palettes
 // (bank 8C, 32 bytes each) to the BG slots, the object palettes (bank 8D, 16 bytes each)
@@ -147,13 +93,14 @@ const VRAM_RECORD_SITES = Object.freeze({
 // carry into its additions: the source gets bit 12 of the palette number, the colour
 // bit 5 of the list index (0 for the game's lists).
 export function uploadObjectPalettes(wram, port) {
-  if (!word(wram, NMI_JOB_LISTS)) return;
+  const state = frameJobsState(wram);
+  if (!state.jobs) return;
   const video = videoOf(port);
-  const bytes = word(wram, PALETTE_UPLOAD_LIST_BYTES);
+  const bytes = state.objectPaletteBytes;
   if (!bytes) return;
   let y = (bytes - 2) & WORD_MASK;
   do {
-    const palette = listWord(wram, PALETTE_UPLOAD_LIST, y);
+    const palette = state.objectPalette(y);
     video.sendPalette(
       paletteSource(OBJECT_PALETTES, palette, PALETTE_SHIFT),
       (y << LIST_TO_COLOUR_SHIFT) + OBJ_FIRST_COLOUR + byteShiftCarry(y, LIST_TO_COLOUR_SHIFT),
@@ -169,13 +116,14 @@ export function uploadObjectPalettes(wram, port) {
 // cleared. The source gets the shifts' carry (bit 11 of the palette number); the slot's
 // first colour is the list index times 8 plus 1.
 export function uploadScenePalettes(wram, port) {
-  if (!word(wram, SCENE_PALETTE_UPLOAD)) return;
+  const state = frameJobsState(wram);
+  if (!state.sceneUpload) return;
   const video = videoOf(port);
-  const count = word(wram, SCENE_PALETTE_COUNT);
+  const count = state.sceneCount;
   if (!count) return;
   let y = (count << 1) & WORD_MASK;
   do {
-    const palette = listWord(wram, SCENE_PALETTE_LIST, y);
+    const palette = state.scenePalette(y);
     video.sendPalette(
       paletteSource(SCENE_PALETTES, palette, SCENE_PALETTE_SHIFT),
       (y << LIST_TO_COLOUR_SHIFT) + 1,
@@ -183,8 +131,8 @@ export function uploadScenePalettes(wram, port) {
     );
     y = (y - 2) & WORD_MASK;
   } while (y);
-  video.setColour(0, word(wram, SCENE_BACKDROP), BACKDROP_SITES);
-  setWord(wram, SCENE_PALETTE_UPLOAD, 0);
+  video.setColour(0, state.backdrop, BACKDROP_SITES);
+  state.sceneUpload = 0;
 }
 
 // 81:80C4: a requested palette cycle step by DMA on channel 0 from its pointer in the
@@ -192,37 +140,39 @@ export function uploadScenePalettes(wram, port) {
 // length is the single PALETTE_BYTES word. The request is then cleared. Returns whether
 // a step was sent (channel 0 then holds the step's registers).
 export function uploadPaletteCycleStep(wram, port) {
-  const pointer = word(wram, PALETTE_REQUEST_POINTER);
+  const state = frameJobsState(wram);
+  const pointer = state.cyclePointer;
   if (!pointer) return false;
-  const slot = word(wram, PALETTE_REQUEST_SLOT);
+  const slot = state.cycleSlot;
   videoOf(port).sendPaletteStep(
     CYCLE_BANK | pointer,
-    word(wram, PALETTE_BYTES),
-    listByte(wram, PALETTE_DIRECTION, slot),
+    state.cycleBytes,
+    state.cycleColour(slot),
     CYCLE_SITES,
   );
-  setWord(wram, PALETTE_REQUEST_POINTER, 0);
+  state.cyclePointer = 0;
   return true;
 }
 
 // 81:A958: with open NMI job lists, each VRAM upload record (from the index in the
-// direct page down to 0) by DMA on channel 1: VRAM_UPLOAD_BYTES bytes from its source
+// direct page down to 0) by DMA on channel 1: a fixed-size picture from its source
 // to its VRAM word address. The index is left past the first record (negative).
 export function uploadVramRecords(wram, port) {
-  if (!word(wram, NMI_JOB_LISTS)) return;
-  let x = word(wram, DP_VRAM_UPLOAD_INDEX);
+  const state = frameJobsState(wram);
+  if (!state.jobs) return;
+  let x = state.uploadIndex;
   if (x & WORD_SIGN) return;
   const video = videoOf(port);
   do {
     video.sendVramRecord(
-      (listByte(wram, VRAM_UPLOAD_BANKS, x) << WORD_BITS) | listWord(wram, VRAM_UPLOAD_SOURCES, x),
-      VRAM_UPLOAD_BYTES,
-      listWord(wram, VRAM_UPLOAD_ADDRESSES, x),
+      (state.pictureBank(x) << WORD_BITS) | state.pictureSource(x),
+      FRAME_BUFFERS.pictureBytes,
+      state.pictureAddress(x),
       VRAM_RECORD_SITES,
     );
     x = (x - 2) & WORD_MASK;
   } while (!(x & WORD_SIGN));
-  setWord(wram, DP_VRAM_UPLOAD_INDEX, x);
+  state.uploadIndex = x;
 }
 
 // The portrait's colours follow 3 bytes after its pointer; a sent request is negative.
@@ -269,25 +219,27 @@ const GLOVE_SITES = Object.freeze({
 // code) to the requested VRAM word address, then its 15 colours by DMA on channel 4
 // from its pointer to the portrait palette; the request is then marked as sent.
 export function uploadPortraitGraphics(wram, port) {
-  const request = word(wram, PORTRAIT_DMA_REQUEST);
+  const state = frameJobsState(wram);
+  const request = state.portraitRequest;
   if (request & WORD_SIGN) return;
   const video = videoOf(port);
   video.startVramTransfer(request, PORTRAIT_SITES);
   video.sendPalette(
-    (readStateByte(wram, DP_PORTRAIT_BANK) << WORD_BITS) |
-      ((word(wram, DP_PORTRAIT_POINTER) + PORTRAIT_COLOURS_OFFSET) & WORD_MASK),
-    readStateByte(wram, PORTRAIT_PALETTE_START),
+    (state.portraitBank << WORD_BITS) |
+      ((state.portraitPointer + PORTRAIT_COLOURS_OFFSET) & WORD_MASK),
+    state.portraitColour,
     PORTRAIT_COLOUR_SITES,
   );
-  setWord(wram, PORTRAIT_DMA_REQUEST, REQUEST_SENT);
+  state.portraitRequest = REQUEST_SENT;
 }
 
 // 80:C06B: after a glove change the picture of the new kind (crosshair, spell or action
 // glove) by DMA on channel 0, then the glove as OAM entry 0: its X, and its Y, tile 0
 // and priority 3, or the hidden Y without a glove.
 export function uploadGlove(wram, port) {
+  const state = frameJobsState(wram);
   const video = videoOf(port),
-    kind = word(wram, GLOVE_LIMIT_KIND);
+    kind = state.glovePicture;
   if (kind) {
     const picture =
       kind === GLOVE_KIND_CROSSHAIR
@@ -296,11 +248,11 @@ export function uploadGlove(wram, port) {
           ? GLOVE_SPELL_PICTURE
           : GLOVE_ACTION_PICTURE;
     video.sendSplitPicture(picture, GLOVE_HALF_BYTES, GLOVE_LOWER_VRAM, GLOVE_SITES);
-    setWord(wram, GLOVE_LIMIT_KIND, 0);
+    state.glovePicture = 0;
   }
-  const x = readStateByte(wram, GLOVE_SCREEN_X);
-  if (!word(wram, GLOVE_KIND)) video.hideFirstSprite(x, HIDDEN_Y, GLOVE_SITES);
-  else video.setFirstSprite(x, readStateByte(wram, GLOVE_SCREEN_Y), 0, OAM_PRIORITY_3, GLOVE_SITES);
+  const x = state.gloveX;
+  if (!state.gloveKind) video.hideFirstSprite(x, HIDDEN_Y, GLOVE_SITES);
+  else video.setFirstSprite(x, state.gloveY, 0, OAM_PRIORITY_3, GLOVE_SITES);
 }
 
 // The text tiles: cleared from the zero byte at 81:AC8C in chunks of 1400 bytes by DMA
@@ -348,7 +300,8 @@ const TEXT_SITES = Object.freeze({
 // 81:8949: unless the map upload is held, with open NMI job lists the marked map edges
 // and the scroll registers (81:8954, src/game/camera-scroll.mjs).
 export function uploadReadyMapEdges(wram, video) {
-  if (word(wram, MAP_UPLOAD_HELD) || !word(wram, NMI_JOB_LISTS)) return;
+  const state = frameJobsState(wram);
+  if (state.mapHeld || !state.jobs) return;
   uploadMapEdges(wram, video);
 }
 
@@ -357,38 +310,39 @@ export function uploadReadyMapEdges(wram, video) {
 // mask and its read back (after the latching dummy read of VMDATAH) are sent whole.
 // Each request is cleared when it is done.
 export function clearTextTiles(wram, port) {
+  const state = frameJobsState(wram);
   const video = videoOf(port);
-  if (word(wram, TEXT_TILE_UPLOAD)) {
-    let bytes = word(wram, TEXT_TILE_UPLOAD_BYTES);
+  if (state.tileUpload) {
+    let bytes = state.tileBytes;
     if (bytes > TEXT_TILE_CHUNK) {
-      setWord(wram, TEXT_TILE_UPLOAD_BYTES, bytes - TEXT_TILE_CHUNK);
+      state.tileBytes = bytes - TEXT_TILE_CHUNK;
       bytes = TEXT_TILE_CHUNK;
-    } else setWord(wram, TEXT_TILE_UPLOAD, 0);
-    const address = word(wram, TEXT_TILE_UPLOAD_ADDRESS);
-    setWord(wram, TEXT_TILE_UPLOAD_ADDRESS, address + TEXT_TILE_CHUNK / VRAM_WORD_BYTES);
+    } else state.tileUpload = 0;
+    const address = state.tileAddress;
+    state.tileAddress = address + TEXT_TILE_CHUNK / VRAM_WORD_BYTES;
     video.clearVramChunk(TEXT_CLEAR_SOURCE, bytes, address, TEXT_SITES.clear);
   }
-  if (word(wram, TEXT_MAP_UPLOAD)) {
-    video.copyWramToVram(WINDOW_MAP_BUFFER, WINDOW_MAP_BYTES, BG3_MAP_VRAM, TEXT_SITES.map);
-    setWord(wram, TEXT_MAP_UPLOAD, 0);
+  if (state.mapUpload) {
+    video.copyWramToVram(FRAME_BUFFERS.windowMap, WINDOW_MAP_BYTES, BG3_MAP_VRAM, TEXT_SITES.map);
+    state.mapUpload = 0;
   }
-  if (word(wram, TEXT_BUFFER_UPLOAD)) {
+  if (state.bufferUpload) {
     video.copyWramToVram(
-      TEXT_MASK_BUFFER,
-      word(wram, TEXT_BUFFER_BYTES),
-      word(wram, TEXT_BUFFER_VRAM_ADDRESS),
+      FRAME_BUFFERS.textMask,
+      state.bufferBytes,
+      state.bufferAddress,
       TEXT_SITES.buffer,
     );
-    setWord(wram, TEXT_BUFFER_UPLOAD, 0);
+    state.bufferUpload = 0;
   }
-  if (word(wram, TEXT_BUFFER_READBACK)) {
+  if (state.bufferReadback) {
     video.readVramToWram(
-      word(wram, TEXT_BUFFER_VRAM_ADDRESS),
+      state.bufferAddress,
       TEXT_READBACK_BYTES,
-      TEXT_MASK_BUFFER,
+      FRAME_BUFFERS.textMask,
       TEXT_SITES.read,
     );
-    setWord(wram, TEXT_BUFFER_READBACK, 0);
+    state.bufferReadback = 0;
   }
 }
 
@@ -405,15 +359,16 @@ const OAM_SITES = Object.freeze({
 // game's typed sprite list (src/state/sprites.mjs), when live play keeps one, goes
 // with it: the picture back end takes the sprites from its fields.
 export function uploadOam(wram, port) {
-  if (!word(wram, NMI_JOB_LISTS)) return;
+  const state = frameJobsState(wram);
+  if (!state.jobs) return;
   videoOf(port).sendOamBuffer(
-    OAM_BUFFER,
+    FRAME_BUFFERS.sprites,
     OAM_BYTES,
     OAMADDH_PRIORITY_ROTATION << BYTE_BITS,
     OAM_SITES,
     spriteTable(wram) ?? null,
   );
-  setWord(wram, NMI_JOB_LISTS, 0);
+  state.jobs = 0;
 }
 
 // 81:B0D1: one step of a brightness fade. A nonzero fade word counts its frames down;
@@ -453,7 +408,8 @@ export function updateGameFrame(h) {
   const scene = sceneRuntime(h).video,
     wram = h.a.mem.wram,
     port = accessorPort(h.a),
-    video = videoOf(port);
+    video = videoOf(port),
+    jobs = frameJobsState(wram);
   video.setDisplay(INIDISP_FORCED_BLANK, BLANK_SITE);
   uploadReadyMapEdges(wram, scene);
   clearTextTiles(wram, video);
@@ -468,7 +424,7 @@ export function updateGameFrame(h) {
   // CGDATA, through the I/O area 8B:2000-5FFF, and the portrait never reaches VRAM; the
   // port restores the portrait's channel setup first (docs/BUGFIXES.md, "Portrait upload
   // after a palette cycle step").
-  if (cycled && !(word(wram, PORTRAIT_DMA_REQUEST) & WORD_SIGN)) writePortraitTileChannel(video);
+  if (cycled && !(jobs.portraitRequest & WORD_SIGN)) writePortraitTileChannel(video);
   uploadPortraitGraphics(wram, video);
   gameFrameState(wram).padHeld = readJoypad(port);
   uploadGlove(wram, video);
