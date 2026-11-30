@@ -1,9 +1,7 @@
 // Create swarm members and advance the circle leader using shared named state.
 import { swarmState } from '../state/swarm.mjs';
-import { objectCreationState } from '../state/object-creation.mjs';
-import { movementState } from '../state/movement.mjs';
-import { createObject } from './object-create.mjs';
-import { turnObject } from './object-turn.mjs';
+import { createObjectAt } from './object-create.mjs';
+import { turnObjectTo } from './object-turn.mjs';
 import { PHASE_MASK, QUARTER_PHASE, WAVE_TABLE } from './object-bob.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -49,38 +47,33 @@ const CIRCLE_SPEED_LIMIT = 0x14,
 
 const waveByte = (mem, phase) => dataBankWord(mem, WAVE_TABLE, phase) & BYTE_MASK;
 
-// The swarm's origin: the object (masked) kept, its position the origin. Returns the
-// unmasked argument.
-function takeOrigin(mem, mask, keep) {
-  const argument = objectCreationState(mem.wram).kind,
-    object = argument & mask;
+// Capture the masked origin object before member creation changes caller arguments.
+function takeOrigin(mem, argument, mask, keep) {
+  const object = argument & mask;
   swarmState(mem)[keep] = object;
   swarmState(mem).swarmOriginX = objectWord(mem, 'x', object);
   swarmState(mem).swarmOriginY = objectWord(mem, 'y', object);
   swarmState(mem).swarmOriginHeight = objectWord(mem, 'height', object);
-  return argument;
 }
-// Create the object of the direct page arguments. The calls' return words and the words
-// the original pushes around them lie only in free stack bytes and are not reproduced
-// (game state only, user decision 2026-11-17).
-const create = (mem, a) => createObject(mem, mem.wram, a);
-// The created member's slot (its low byte) at the member offset.
-const keepMember = (mem, offset) =>
-  swarmState(mem).writeMember(offset, objectCreationState(mem.wram).kind & BYTE_MASK);
-
 // 80:D7DD: start the path swarm around the object in word 00.
-export function startPathSwarm(mem, a) {
-  const { wram } = mem,
-    state = swarmState(mem),
-    creation = objectCreationState(wram),
-    argument = takeOrigin(mem, WORD_MASK ^ FOUR_SWARM_FLAG, 'swarmFourOrigin');
+export function startPathSwarm(mem, a, argument) {
+  const state = swarmState(mem);
+  takeOrigin(mem, argument, WORD_MASK ^ FOUR_SWARM_FLAG, 'swarmFourOrigin');
   for (let offset = 0; offset !== FOUR_MEMBERS_END; offset += MEMBER_BYTES) {
-    creation.kind = argument & FOUR_SWARM_FLAG ? FOUR_FLAGGED_KIND : FOUR_KIND;
-    for (const field of ['x', 'y', 'height'])
-      creation[field] = objectWord(mem, field, argument) >>> FOUR_POSITION_SHIFT;
-    creation.script = FOUR_SCRIPT;
-    create(mem, a);
-    keepMember(mem, offset);
+    const created = createObjectAt(mem, a, {
+      kind: argument & FOUR_SWARM_FLAG ? FOUR_FLAGGED_KIND : FOUR_KIND,
+      get x() {
+        return objectWord(mem, 'x', argument) >>> FOUR_POSITION_SHIFT;
+      },
+      get y() {
+        return objectWord(mem, 'y', argument) >>> FOUR_POSITION_SHIFT;
+      },
+      get height() {
+        return objectWord(mem, 'height', argument) >>> FOUR_POSITION_SHIFT;
+      },
+      script: FOUR_SCRIPT,
+    });
+    state.writeMember(offset, created & BYTE_MASK);
   }
   for (const at of [
     'pathSpeedXy',
@@ -96,19 +89,20 @@ export function startPathSwarm(mem, a) {
 }
 
 // 80:D260: start the wave swarm around the object in word 00.
-export function startWaveSwarm(mem, a) {
-  const { wram } = mem,
-    state = swarmState(mem),
-    creation = objectCreationState(wram),
-    argument = takeOrigin(mem, BYTE_MASK ^ TWELVE_SWARM_FLAG, 'swarmTwelveOrigin');
+export function startWaveSwarm(mem, a, argument) {
+  const state = swarmState(mem);
+  takeOrigin(mem, argument, BYTE_MASK ^ TWELVE_SWARM_FLAG, 'swarmTwelveOrigin');
   for (let offset = 0; offset !== TWELVE_MEMBERS_END; offset += MEMBER_BYTES) {
-    creation.kind = argument & TWELVE_SWARM_FLAG ? TWELVE_FLAGGED_KIND : TWELVE_KIND;
-    creation.x = TWELVE_X;
-    creation.y = TWELVE_Y;
-    creation.height = TWELVE_HEIGHT;
-    creation.script = dataBankWord(mem, TWELVE_SCRIPTS, Math.min(offset, TWELVE_LAST_SCRIPT));
-    create(mem, a);
-    keepMember(mem, offset);
+    const created = createObjectAt(mem, a, {
+      kind: argument & TWELVE_SWARM_FLAG ? TWELVE_FLAGGED_KIND : TWELVE_KIND,
+      x: TWELVE_X,
+      y: TWELVE_Y,
+      height: TWELVE_HEIGHT,
+      get script() {
+        return dataBankWord(mem, TWELVE_SCRIPTS, Math.min(offset, TWELVE_LAST_SCRIPT));
+      },
+    });
+    state.writeMember(offset, created & BYTE_MASK);
   }
   state.waveTargetX = state.swarmOriginX;
   state.waveTargetY = state.swarmOriginY;
@@ -118,9 +112,7 @@ export function startWaveSwarm(mem, a) {
 
 // 80:D63C: move the circling leader one step and, every eighth call, add a follower.
 export function circleSwarmLeader(mem, a) {
-  const { wram } = mem,
-    state = swarmState(mem),
-    creation = objectCreationState(wram);
+  const state = swarmState(mem);
   let speed = state.circleSpeed;
   if (speed >= CIRCLE_SPEED_LIMIT) speed = CIRCLE_SPEED_LIMIT;
   if (speed < CIRCLE_SPEED_FLOOR) speed = CIRCLE_SPEED_FLOOR;
@@ -142,24 +134,25 @@ export function circleSwarmLeader(mem, a) {
     leader,
     waveByte(mem, (state.circlePhase + QUARTER_PHASE) & PHASE_MASK) + CIRCLE_BASE_Y,
   );
-  movementState(wram).objectArgument = leader;
   // The facing: the phase plus half a facing, times four, its high byte (XBA).
   const facing =
     (((state.circlePhase + FACING_ROUNDING) & PHASE_MASK) << FACING_SHIFT) >>> BYTE_BITS;
-  movementState(wram).directionArgument = facing & FACING_MASK;
-  turnObject(mem, wram);
+  turnObjectTo(mem, leader, facing & FACING_MASK);
   if (state.circleFollowerCountdown & WORD_SIGN) return;
   const count = (state.circleFollowerCountdown - 1) & WORD_MASK;
   state.circleFollowerCountdown = count;
   if (count !== 0) return;
   const index = state.circleFollowerIndex;
-  creation.kind = FOLLOWER_KIND;
-  creation.x = FOLLOWER_X;
-  creation.y = FOLLOWER_Y;
-  creation.height = FOLLOWER_HEIGHT;
-  creation.script = dataBankWord(mem, FOLLOWER_SCRIPTS, index);
-  create(mem, a);
-  state.writeFollower(index, creation.kind);
+  const created = createObjectAt(mem, a, {
+    kind: FOLLOWER_KIND,
+    x: FOLLOWER_X,
+    y: FOLLOWER_Y,
+    height: FOLLOWER_HEIGHT,
+    get script() {
+      return dataBankWord(mem, FOLLOWER_SCRIPTS, index);
+    },
+  });
+  state.writeFollower(index, created);
   const next = (index + MEMBER_BYTES) & WORD_MASK;
   state.circleFollowerIndex = next;
   state.circleFollowerCountdown = FOLLOWER_INTERVAL;

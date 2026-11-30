@@ -1317,3 +1317,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Tests pin word normalization, unchanged/no-selection exits and retained selection
   and entry publications when a content read fails, with both storage owners.
   Record decoding and shared native/result publication remain compatibility bounds.
+
+- 2026-11-30, phase 3 step 125 (swarm service calls): path/wave origins arrive as
+  explicit arguments from the native boundary. All three member creators pass named
+  requests and store their returned caller result; circling uses an explicit turn call.
+  Coordinate/script getters preserve publication order and the path retains its
+  deliberately unmasked position source. Tests exercise full tables, partial allocation
+  and an append that changes the caller result, with both work-storage owners.
+  Swarm game code no longer opens object-creation or movement argument views.
