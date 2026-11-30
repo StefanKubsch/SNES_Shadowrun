@@ -1117,3 +1117,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   member-menu tests cover raw/independent owners and late levels; a focused test
   pins carried raw reads. Serialized cursors and encoded runner records remain
   explicit migration boundaries.
+
+- 2026-11-30, phase 3 step 104 (persistent spell selection): selection copies and
+  cast argument publication share a dedicated state view. Casting no longer opens
+  the member-menu state. Saved references retain their existing format; selected
+  levels are read after publishing the reference and bank. Tests pin partial writes
+  on bank failures and late level changes. Menu columns, raw fallback reads and
+  saved reference encoding remain contained compatibility boundaries.

@@ -1,14 +1,10 @@
 // Named spell choices and selected spell resources. Only this migration bridge
 // serializes the old menu columns, saved level reference and diagnostic arguments.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { COMBAT_FIELDS, combatState } from './combat.mjs';
+import { spellSelectionState } from './spell-selection.mjs';
 import { memberMenuState } from './member-menu.mjs';
 import { stateField } from './named-fields.mjs';
 import { memberRecordState } from './member-record.mjs';
-import { memberRecordAddress } from '../content/runners.mjs';
-import { SPELL_NAMES, jakeState } from './jake.mjs';
-import * as W from '../data/wram.mjs';
-import { WRAM_BASE, WRAM_BANK } from '../constants/memory-map.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
 const states = new WeakMap();
@@ -17,13 +13,28 @@ export function memberSpellState(mem) {
   if (state) return state;
   const menu = memberMenuState(mem),
     field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
-    combat = (name) => stateField(mem, COMBAT_FIELDS, combatState, name),
-    selectedPointer = combat('spellLevelPointer'),
+    selection = spellSelectionState(mem),
     choices = new Map(),
     record = memberRecordState(mem),
     skillsPointer = () => record.skillsPointer(menu.runnerIndex),
     address = (index) => record.spellAddress(menu.runnerIndex, index);
-  state = Object.defineProperties({}, { script: combat('spellScript'), name: combat('spellName') });
+  state = Object.defineProperties(
+    {},
+    {
+      script: {
+        get: () => selection.script,
+        set: (value) => {
+          selection.script = value;
+        },
+      },
+      name: {
+        get: () => selection.name,
+        set: (value) => {
+          selection.name = value;
+        },
+      },
+    },
+  );
   state.level = (index) => record.spellLevel(menu.runnerIndex, index);
   state.addressCarry = (index) => (address(index) > WORD_MASK ? 1 : 0);
   state.choice = (row) => {
@@ -50,26 +61,9 @@ export function memberSpellState(mem) {
     }
     return choice;
   };
-  state.select = (row) => {
-    const choice = state.choice(row);
-    state.script = choice.leaderScript;
-    state.name = choice.name;
-    selectedPointer.set(field('listIndices', row + 24).get());
-  };
-  Object.defineProperty(state, 'selectedLevel', {
-    get() {
-      const pointer = selectedPointer.get(),
-        index = pointer - ((memberRecordAddress(mem, 0) + 12) & WORD_MASK);
-      return index >= 0 && index < SPELL_NAMES.length
-        ? jakeState(mem).spells[SPELL_NAMES[index]]
-        : mem.read8(WRAM_BASE + pointer);
-    },
-  });
-  state.prepareCast = () => {
-    mem.write16Bank0(W.DP_SELECTION_POINTER, selectedPointer.get());
-    mem.write16Bank0(W.DP_SELECTION_POINTER_BANK, WRAM_BANK);
-    mem.write16Bank0(0, state.selectedLevel);
-  };
+  state.select = (row) => selection.select(row);
+  Object.defineProperty(state, 'selectedLevel', { get: () => selection.level });
+  state.prepareCast = () => selection.prepareCast();
   states.set(mem, state);
   return state;
 }
