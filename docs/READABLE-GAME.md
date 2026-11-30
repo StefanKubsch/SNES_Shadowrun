@@ -967,3 +967,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   input after rejection and writes completed before the soft-reset frontier.
   Controller sampling keeps its word-wide busy polls and full latched value;
   button masks and hardware input remain existing phase 6/platform boundaries.
+
+- 2026-11-30, phase 3 step 86 (random service and native callers): random draws
+  share named last-byte, frame-counter and caller result/range/mask fields.
+  Service callers publish range/mask after drawing; script natives publish before
+  drawing, and sight callers retain their existing post-draw copies. Tests cover
+  both owners, counter changes during observations, late repeat avoidance with
+  byte wrap, adjacent saved state, rejection counts, mask boundaries, zero ranges
+  and partial caller state after observation failures. Encoded permutation/mask
+  tables and beam-counter observations remain content/platform boundaries.
+  Ratchet: 1,153 ROM literals, 79 WRAM imports, 26 hardware imports, 311 direct
+  page names and 1,703 address comments.

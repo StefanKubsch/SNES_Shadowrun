@@ -1,3 +1,4 @@
+import { randomState } from '../state/random.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 // Script natives without frame waits that run lifted code (docs/MAIN-LOOP-LIFT.md):
 // each takes its arguments from the direct page words the script interpreter fills,
@@ -15,7 +16,7 @@ import { sendApuCommand } from '../apu/apu-command.mjs';
 import { playSoundEffect, soundLevels } from '../apu/sound-effect.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { randomBelow, randomWord, rangeMask } from '../system/random.mjs';
-import { DP_POINT_LIST, DP_RANDOM_MASK } from '../data/wram.mjs';
+import { DP_POINT_LIST } from '../data/wram.mjs';
 import { addRise, listPoint, objectPoint, setVelocityTowards } from '../game/object-velocity.mjs';
 import { APU_COMMAND_SONG_LEVEL } from '../constants/sound-commands.mjs';
 import {
@@ -83,19 +84,20 @@ export function playSoundEffectNative(a) {
 // the register-level native reports them.
 export function randomBelowNative(a) {
   const { mem, wram, port } = leafRuntime(a),
-    range = argument(wram, FIRST_ARGUMENT);
+    state = randomState(wram),
+    range = state.draw;
   if (range === 0) return { ...finishLeaf(a), zeroLimit: true, attempts: 0, mask: null };
   const mask = rangeMask(mem, range),
     counter = {};
-  setArgument(wram, SECOND_ARGUMENT, range);
-  setArgument(wram, DP_RANDOM_MASK, mask);
-  setArgument(wram, FIRST_ARGUMENT, randomBelow(mem, port, range, counter));
+  state.range = range;
+  state.mask = mask;
+  state.draw = randomBelow(mem, port, range, counter);
   return { ...finishLeaf(a), zeroLimit: false, attempts: counter.draws, mask };
 }
 // 80:C560: a random word (two random bytes) as the result.
 export function randomByteNative(a) {
   const { mem, wram, port } = leafRuntime(a);
-  setArgument(wram, FIRST_ARGUMENT, randomWord(mem, port));
+  randomState(wram).draw = randomWord(mem, port);
   return finishLeaf(a);
 }
 
@@ -164,8 +166,9 @@ export function jumpObjectTowardsPoint(a) {
 // direct page working bytes (7E:000E-006C) are not produced.
 function keepDraw(mem, range) {
   if (range === null) return;
-  setArgument(mem.wram, SECOND_ARGUMENT, range);
-  setArgument(mem.wram, DP_RANDOM_MASK, rangeMask(mem, range));
+  const state = randomState(mem.wram);
+  state.range = range;
+  state.mask = rangeMask(mem, range);
 }
 // 80:8BC5: an enemy's (first argument) target in the group as the result.
 export function chooseEnemyTargetNative(a) {

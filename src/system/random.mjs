@@ -1,17 +1,12 @@
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
+import { randomState } from '../state/random.mjs';
 // Random numbers (lifted from 80:C51F and 80:C560; long form 80:F2A8, register-level
 // version in proof/replay/native-random.mjs). A random byte mixes the last byte, the
 // frame counter word and the horizontal and vertical beam counters through the
 // permutation random_bytes; a number below a range takes two such bytes as a word,
 // masks it to the range's bit length (random_masks) and draws again until it fits.
 import { decodeOnce, tableEntries } from '../data/named-tables.mjs';
-import { DP_RANDOM_MASK, RANDOM_BYTE, RANDOM_STATE, RANDOM_STATE_HIGH } from '../data/wram.mjs';
 import { OPHCT, OPVCT, SLHV } from '../constants/hardware-registers.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_SIGN } from '../constants/bits.mjs';
-
-// The direct page words of 80:C51F: the range (and the draw) and the range's copy.
-const DP_DRAW = 0,
-  DP_RANGE = 2;
 
 // Original instructions, the sites of the device model: the latch (its value is
 // not used), then the horizontal and the vertical counter byte.
@@ -29,16 +24,16 @@ const tables = (mem) =>
 // Game state only (user decision 2026-11-17): the Y the original leaves (the high
 // byte's table index) is not kept; no lifted caller reads it.
 export function randomWord(mem, port) {
-  const { wram } = mem,
+  const state = randomState(mem.wram),
     { bytes } = tables(mem);
   port.read(SLHV, 1, LATCH_SITE);
-  const low = bytes[readStateByte(wram, RANDOM_BYTE)] ^ readStateByte(wram, RANDOM_STATE);
+  const low = bytes[state.lastByte] ^ state.frame.counterByte;
   const index = low ^ port.read(OPHCT, 1, HORIZONTAL_SITE),
-    high = bytes[index] ^ readStateByte(wram, RANDOM_STATE_HIGH);
+    high = bytes[index] ^ state.frame.counterHigh;
   let last = high ^ port.read(OPVCT, 1, VERTICAL_SITE);
   // The new byte never repeats the last one.
-  if (last === readStateByte(wram, RANDOM_BYTE)) last = (last + 1) & BYTE_MASK;
-  writeStateByte(wram, RANDOM_BYTE, last);
+  if (last === state.lastByte) last = (last + 1) & BYTE_MASK;
+  state.lastByte = last;
   return low | (high << BYTE_BITS);
 }
 // The mask of a nonzero range's bit length, which a draw is cut to.
@@ -63,16 +58,12 @@ export function randomBelow(mem, port, range, counter = null) {
 // below range into DP 00, which also keeps the range in DP 02 and its mask in DP 04 (a
 // range of 0 leaves them and draws 0); returns the draw.
 export function drawBelowInDirectPage(mem, port, range) {
-  const { wram } = mem,
-    setWord = (at, value) => {
-      writeStateByte(wram, at, value & BYTE_MASK);
-      writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-    };
-  setWord(DP_DRAW, range);
+  const state = randomState(mem.wram);
+  state.draw = range;
   if (range === 0) return 0;
   const value = randomBelow(mem, port, range);
-  setWord(DP_RANGE, range);
-  setWord(DP_RANDOM_MASK, rangeMask(mem, range));
-  setWord(DP_DRAW, value);
+  state.range = range;
+  state.mask = rangeMask(mem, range);
+  state.draw = value;
   return value;
 }
