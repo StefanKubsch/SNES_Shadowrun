@@ -106,27 +106,6 @@ traces; release and push as in [WORKFLOW.md](WORKFLOW.md).
 
 ## Progress
 
-- 2026-11-30, phase 3 step 93 (audio and frontend startup): driver loading uses
-  named source publication, music and command state; the title cycle and outer game
-  owner share named music options, choice and timer fields. Tests pin source capture
-  through callbacks, counter wrapping, publication before readiness failures, token
-  retention after final-output failures, post-upload commands and deferred frontend
-  changes with raw/independent owners. IPL and title/game transfer protocols remain
-  unchanged compatibility boundaries.
-
-- 2026-11-30, phase 3 step 92 (music loading state): the persistent directory,
-  current music word and mode-list byte use shared named sound state. Tests pin
-  partial directory publication, directory capture during content changes, live mode
-  matches, full music-word publication before stop failures, raw destination-byte
-  wrapping and repeated-word transfers. Encoded directories and block lists remain
-  content boundaries; command and sample order are unchanged.
-
-- 2026-11-30, phase 3 step 91 (audio transport state): commands and paired sample
-  bytes share named acknowledgement, pending and first-byte fields. Tests pin token
-  capture and wrapping, live first-byte reads after waits, pending clearance before
-  output and retained state after failures, with raw and independent frontend owners.
-  Port widths, sites and transfer order remain unchanged platform boundaries.
-
 - 2026-11-27: plan and decisions recorded.
 - 2026-11-27, phase 0: the 92 frozen vector tests (14,400 lines) and tools/lift-vectors/
   (1.2 MB) are gone, with 40 register-form modules that only they used; the harness keeps
@@ -1038,3 +1017,33 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   unchanged; actor tokens and topic capacity remain compatibility boundaries.
   Ratchet: 1,153 ROM literals, 76 WRAM imports, 26 hardware imports, 260 direct
   page names and 1,701 address comments.
+
+- 2026-11-30, phase 3 step 91 (audio transport state): commands and paired sample
+  bytes share named acknowledgement, pending and first-byte fields. Tests pin token
+  capture and wrapping, live first-byte reads after waits, pending clearance before
+  output and retained state after failures, with raw and independent frontend owners.
+  Port widths, sites and transfer order remain unchanged platform boundaries.
+
+- 2026-11-30, phase 3 step 92 (music loading state): the persistent directory,
+  current music word and mode-list byte use shared named sound state. Tests pin
+  partial directory publication, directory capture during content changes, live mode
+  matches, full music-word publication before stop failures, raw destination-byte
+  wrapping and repeated-word transfers. Encoded directories and block lists remain
+  content boundaries; command and sample order are unchanged.
+
+- 2026-11-30, phase 3 step 93 (audio and frontend startup): driver loading uses
+  named source publication, music and command state; the title cycle and outer game
+  owner share named music options, choice and timer fields. Tests pin source capture
+  through callbacks, counter wrapping, publication before readiness failures, token
+  retention after final-output failures, post-upload commands and deferred frontend
+  changes with raw/independent owners. IPL and title/game transfer protocols remain
+  unchanged compatibility boundaries.
+
+- 2026-11-30, phase 3 step 94 (scene-list shared state): callback offset and full
+  bank word share frame-control state; palette writes use its named buffer access,
+  and credits read shared frame input. Tests pin callback aliases and partial argument
+  failures, palette write/output failures, zero-count transfers, full source wrapping
+  and separate shadow-index wrapping with raw/independent owners. Encoded commands,
+  packed graphics, buffer locations and output protocols remain content/presentation
+  boundaries. Ratchet: 1,153 ROM literals, 70 WRAM imports, 26 hardware imports,
+  260 direct page names and 1,681 address comments.

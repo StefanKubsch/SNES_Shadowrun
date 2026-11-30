@@ -1,6 +1,4 @@
-import { writeStateByte } from '../state/objects.mjs';
-// Scene command lists (lifted from 81:EC16 and its commands 81:EC41-ECD0, with the
-// palette copy 81:ECF2; register-level version in proof/system/main-scene-video.mjs).
+// Scene command lists and palette copies share the frame-control state.
 // A list of command bytes with their arguments sets up a screen: the NMI
 // callback, packed graphics into VRAM, palettes and single registers. The
 // command table scene_list_commands (81:EC2F) names the handler of each byte;
@@ -19,34 +17,24 @@ import {
 } from '../data/scene-commands.mjs';
 import { unpackStream } from './unpack.mjs';
 import { videoOf } from '../video/picture-video.mjs';
-import {
-  NMI_CALLBACK,
-  NMI_CALLBACK_BANK,
-  PALETTE_SHADOW,
-  SCENE_LAYER_HIGH,
-  WRAM,
-} from '../data/wram.mjs';
+import { frameControlState, SCENE_LIST_BUFFER } from '../state/frame-control.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 const LONG_MASK = 0xffffff,
   // Single register writes address banks 80 (data bank of 81:ECB7).
   REGISTER_BANK = 0x800000,
   REGISTER_SITE = 0x81ecc7;
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
-
 // Copy count colours from source (long address) to CGRAM from colour first and to
 // the palette shadow in WRAM (81:ECF2). A count of 0 copies 64 KB of bytes.
 export function copyPalette(mem, video, source, first, count) {
-  const bytes = (count * 2) & WORD_MASK;
+  const bytes = (count * 2) & WORD_MASK,
+    state = frameControlState(mem.wram);
   let shadow = first * 2,
     offset = 0;
   const colours = [];
   do {
     const value = mem.read8((source + offset) & LONG_MASK);
-    mem.write8(WRAM + PALETTE_SHADOW + (shadow & WORD_MASK), value);
+    state.writeSceneColourByte(mem, shadow & WORD_MASK, value);
     colours.push(value);
     shadow++;
     offset = (offset + 1) & WORD_MASK;
@@ -56,7 +44,7 @@ export function copyPalette(mem, video, source, first, count) {
 
 // Run the scene command list at list (long address).
 export function runSceneList(mem, video, port, list) {
-  const { wram } = mem,
+  const state = frameControlState(mem.wram),
     table = sceneListCommands(mem),
     v = videoOf(video);
   let at = 0;
@@ -73,8 +61,8 @@ export function runSceneList(mem, video, port, list) {
         commandIndex: command * 2,
       });
     if (handler.operation === SCENE_COMMAND_CALLBACK) {
-      setWord(wram, NMI_CALLBACK, word());
-      setWord(wram, NMI_CALLBACK_BANK, word());
+      state.callbackOffset = word();
+      state.callbackBankWord = word();
     } else if (handler.operation === SCENE_COMMAND_PALETTE) {
       const colours = word(),
         bank = word(),
@@ -93,8 +81,8 @@ export function runSceneList(mem, video, port, list) {
         stream = word(),
         bank = word(),
         bytes = word();
-      unpackStream(mem, ((bank & BYTE_MASK) << WORD_BITS) | stream, SCENE_LAYER_HIGH);
-      v.transfer(0, { to: 'vram', address, bytes, source: WRAM + SCENE_LAYER_HIGH }, [
+      unpackStream(mem, ((bank & BYTE_MASK) << WORD_BITS) | stream, SCENE_LIST_BUFFER.offset);
+      v.transfer(0, { to: 'vram', address, bytes, source: SCENE_LIST_BUFFER.source }, [
         'increment',
         'mode',
         'target',

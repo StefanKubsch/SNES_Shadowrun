@@ -1,4 +1,4 @@
-import { readStateByte } from '../state/objects.mjs';
+import { gameFrameState } from '../state/game-frame.mjs';
 // Credits from the start menu (quality-of-life option, fourth in-game menu row):
 // the staff credits that the game otherwise plays only at its end.
 //
@@ -34,9 +34,7 @@ import { readStateByte } from '../state/objects.mjs';
 // on the title's directory played nothing and later read the I/O page. Even
 // without a song, the credits' exit sound 2E requires the game's directory;
 // the title's table gives it invalid parameters and can block menu sounds.
-import { PAD_HELD } from '../data/wram.mjs';
 import { roomHeader, ROOM_HEADER_MUSIC } from '../data/rooms.mjs';
-import { BYTE_BITS } from '../constants/bits.mjs';
 
 // The state lives on the script interpreter, so a recording replays it from
 // its event (src/browser/recording.mjs).
@@ -57,9 +55,8 @@ export function markMenuCredits(vm, running) {
   vm.menuCredits = running;
 }
 export const menuCreditsRunning = (vm) => vm?.menuCredits === true;
-// PAD_HELD (7E:01CA) without a recorded access.
-export const heldPad = (wram) =>
-  readStateByte(wram, PAD_HELD) | (readStateByte(wram, PAD_HELD + 1) << BYTE_BITS);
+// Read the shared input without a recorded bus access.
+export const heldPad = (wram) => gameFrameState(wram).padHeld;
 
 // The ending room: table entry 8 names room 5's header.
 const ENDING_ROOM_ENTRY = 8;

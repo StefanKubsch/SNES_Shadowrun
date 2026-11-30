@@ -6,6 +6,10 @@ import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
 export const SCENE_SPRITE_BUFFER = W.WRAM + W.OAM_SHADOW;
+export const SCENE_LIST_BUFFER = Object.freeze({
+  offset: W.SCENE_LAYER_HIGH,
+  source: W.WRAM + W.SCENE_LAYER_HIGH,
+});
 const states = new WeakMap();
 export function frameControlState(wram) {
   let state = states.get(wram);
@@ -24,6 +28,8 @@ export function frameControlState(wram) {
         mem.write16(W.WRAM + W.RANDOM_STATE, (mem.read16(W.WRAM + W.RANDOM_STATE) + 1) & WORD_MASK);
       },
       writeSceneSpriteWord: (offset, value) => raw.write16Bank0(W.OAM_SHADOW + offset, value),
+      writeSceneColourByte: (mem, offset, value) =>
+        mem.write8(W.WRAM + W.PALETTE_SHADOW + offset, value),
     },
     {
       callback: {
@@ -34,6 +40,8 @@ export function frameControlState(wram) {
         },
       },
       interruptMask: scratchByte(wram, W.NMITIMEN_SHADOW),
+      callbackOffset: pointer,
+      callbackBankWord: scratchWord(raw, W.NMI_CALLBACK_BANK),
       counter: scratchWord(raw, W.RANDOM_STATE),
       counterByte: scratchByte(wram, W.RANDOM_STATE),
       counterHigh: scratchByte(wram, W.RANDOM_STATE_HIGH),
