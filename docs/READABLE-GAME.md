@@ -998,3 +998,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   cache publication before failed sample loading, zero-voice partial output and
   success-only caller bank changes. Encoded effect/sample tables, APU handshakes
   and multiplier observations remain content/platform boundaries.
+
+- 2026-11-30, phase 3 step 89 (combat-query native callers): fight insertion,
+  target selection, nearest-member and attack queries use named caller/result
+  fields and distance workspace. Tests cover both owners, off-screen exits with
+  untouched scratch, reversed equal-distance ties, partial last distances,
+  captured arguments across callbacks and live candidate exclusion after a draw.
+  Random range/mask publication retains its post-query order. Target/list tokens,
+  line-of-sight content and hardware observations remain existing boundaries.

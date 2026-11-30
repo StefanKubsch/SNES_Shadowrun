@@ -1,3 +1,4 @@
+import { combatQueryState } from '../state/combat-query.mjs';
 import { soundState } from '../state/sound.mjs';
 import { velocityState } from '../state/velocity.mjs';
 import { randomState } from '../state/random.mjs';
@@ -46,7 +47,7 @@ function leafRuntime(a) {
 // 80:8521: append the object (first argument) to the fight list (src/game/fight-list.mjs).
 export function appendToFightListNative(a) {
   const { mem, wram, port } = leafRuntime(a);
-  appendToFightList(mem, port, argument(wram, FIRST_ARGUMENT));
+  appendToFightList(mem, port, combatQueryState(wram).objectArgument);
   return finishLeaf(a);
 }
 // 80:C461: the song level (second argument) panned to the screen position of the object
@@ -152,44 +153,41 @@ function keepDraw(mem, range) {
 // 80:8BC5: an enemy's (first argument) target in the group as the result.
 export function chooseEnemyTargetNative(a) {
   const { mem, wram, port } = leafRuntime(a),
-    { target, range } = chooseEnemyTarget(mem, port, argument(wram, FIRST_ARGUMENT));
+    state = combatQueryState(wram),
+    { target, range } = chooseEnemyTarget(mem, port, state.objectArgument);
   keepDraw(mem, range);
-  setArgument(wram, FIRST_ARGUMENT, target);
+  state.result = target;
   return finishLeaf(a);
 }
-// 80:8C08 keeps the last member's working distance, the nearest distance and the
-// nearest member in the direct page.
-const DP_MEMBER_DISTANCE = 0xa2,
-  DP_NEAREST_DISTANCE = 0xa5,
-  DP_NEAREST_MEMBER = 0xa8;
-// 80:8C08: the nearest group member the object (first argument) sees as the result.
+// 80:8C08: nearest visible member; an off-screen caller leaves distance workspace.
 export function findNearestVisibleMemberNative(a) {
   const { mem, wram, port } = leafRuntime(a),
-    nearest = findNearestVisibleMember(mem, port, argument(wram, FIRST_ARGUMENT));
-  if (nearest === null) setArgument(wram, FIRST_ARGUMENT, NO_TARGET);
-  else
-    for (const [at, value] of [
-      [DP_MEMBER_DISTANCE, nearest.lastDistance],
-      [DP_NEAREST_DISTANCE, nearest.distance],
-      [DP_NEAREST_MEMBER, nearest.member],
-      [FIRST_ARGUMENT, nearest.member],
-    ])
-      setArgument(wram, at, value);
+    state = combatQueryState(wram),
+    nearest = findNearestVisibleMember(mem, port, state.objectArgument);
+  if (nearest === null) state.result = NO_TARGET;
+  else {
+    state.memberDistance = nearest.lastDistance;
+    state.nearestDistance = nearest.distance;
+    state.nearestMember = nearest.member;
+    state.result = nearest.member;
+  }
   return finishLeaf(a);
 }
 // 80:8C8D: a random target of the fight list for the object (first argument).
 export function chooseRandomFightTargetNative(a) {
   const { mem, wram, port } = leafRuntime(a),
-    { target, range } = chooseRandomFightTarget(mem, port, argument(wram, FIRST_ARGUMENT));
+    state = combatQueryState(wram),
+    { target, range } = chooseRandomFightTarget(mem, port, state.objectArgument);
   keepDraw(mem, range);
-  setArgument(wram, FIRST_ARGUMENT, target);
+  state.result = target;
   return finishLeaf(a);
 }
 // 80:8CCF: FFFF if the first argument can attack the second, else 0.
 export function canAttackNative(a) {
   const { mem, wram, port } = leafRuntime(a),
-    yes = canAttack(mem, port, argument(wram, FIRST_ARGUMENT), argument(wram, SECOND_ARGUMENT));
-  setArgument(wram, FIRST_ARGUMENT, yes ? WORD_MASK : 0);
+    state = combatQueryState(wram),
+    yes = canAttack(mem, port, state.objectArgument, state.targetArgument);
+  state.result = yes ? WORD_MASK : 0;
   return finishLeaf(a);
 }
 
