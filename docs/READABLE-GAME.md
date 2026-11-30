@@ -1132,3 +1132,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   carried alias and pointer-offset wrapping. Focused query tests pin both paths;
   existing runner tests cover resource changes and retained caller state. Encoded
   records, actor lookup and diagnostic cursor values remain migration boundaries.
+
+- 2026-11-30, phase 3 step 106 (weapon owner queries): shooting resolves owners
+  and fallback bonus records through named content queries, while retaining named
+  runner skills/equipment. The reverse wrapped search, full captured bank word,
+  late fallback bytes and long carry are tested. Shooting tests pin named skill
+  mapping, rounded ranged bonuses and signed range before an absent-target exit
+  with both owners. Packed owner/record tables and diagnostic cursor publication
+  remain compatibility boundaries.

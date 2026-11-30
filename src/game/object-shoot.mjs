@@ -1,3 +1,4 @@
+import { weaponOwner } from '../content/weapon-owners.mjs';
 import { runnerState } from '../state/runners.mjs';
 import { shootingState } from '../state/shooting.mjs';
 // Resolve weapon bonuses, line of sight, facing and the hit roll, then place a hit
@@ -8,7 +9,6 @@ import { dataBankWord } from '../system/data-bank.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { drawBelowInDirectPage } from '../system/random.mjs';
 import { playSoundEffect } from '../apu/sound-effect.mjs';
-import { taskStop } from '../system/task-stop.mjs';
 import { lineOfSight } from './line-of-sight.mjs';
 import { turnObject } from './object-turn.mjs';
 import { createObject } from './object-create.mjs';
@@ -28,29 +28,13 @@ import {
   MISS_SCRIPT,
   MISS_SPOTS,
   RANGED_REACH,
-  RECORD_BONUS_CLOSE,
-  RECORD_BONUS_KIND_5,
-  RECORD_BONUS_RANGED,
   SHOT_SOUND_KIND_0,
   SHOT_SOUND_KIND_1,
   SHOT_SOUND_KIND_6,
   SHOT_SOUND_LEVEL_VOICES,
-  WEAPON_OWNERS,
-  WEAPON_OWNERS_END,
-  WEAPON_RECORD_BANKS,
-  WEAPON_RECORDS,
-  WEAPON_SEARCH_LIMIT,
 } from '../data/native-object-shoot.mjs';
 import { OBJECT_ATTACKED } from '../data/wram.mjs';
-import {
-  BYTE_MASK,
-  BYTE_SIGN,
-  HIGH_BYTE_MASK,
-  LONG_MASK,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { BYTE_SIGN, HIGH_BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord, objectWordIn, setObjectWord, setObjectWordIn } from '../state/objects.mjs';
 
 // The result when the glove's sight is blocked.
@@ -85,31 +69,18 @@ const shotSound = (kind) =>
       : kind === CLOSE_KIND
         ? SHOT_SOUND_KIND_6
         : null;
-// 80:8860: the weapon of the shooter into the direct page (the record pointer in DP AB
-// and AD is overwritten by the close bonus). An unknown object number searches for ever
-// in the original; it stops after one pass over all owners' indices.
+// Resolve the shooter before publishing its captured record and named bonuses.
 function takeWeapon(run, shooter) {
   const { mem, state, port } = run,
-    number = objectWord(mem, 'number', shooter);
-  let owner = WEAPON_OWNERS_END;
-  for (let n = 0; ; n++) {
-    if (n === WEAPON_SEARCH_LIMIT)
-      taskStop('task_native_8860_weapon_search_unbounded', { object: number });
-    owner = (owner - 2) & WORD_MASK;
-    if (dataBankWord(mem, WEAPON_OWNERS, owner) === number) break;
-  }
-  const pointer = dataBankWord(mem, WEAPON_RECORDS, owner),
-    bank = dataBankWord(mem, WEAPON_RECORD_BANKS, owner),
-    record = (offset) =>
-      mem.read8(((pointer | ((bank & BYTE_MASK) << WORD_BITS)) + offset) & LONG_MASK);
-  state.record = pointer;
-  state.recordBank = bank;
-  const stats = runnerState(mem, owner / 2).stats;
-  state.unarmedBonus = stats ? stats.skills.unarmedCombat : record(RECORD_BONUS_KIND_5);
-  const ranged = stats ? stats.skills.armedCombat : record(RECORD_BONUS_RANGED);
+    owner = weaponOwner(mem, objectWord(mem, 'number', shooter));
+  state.record = owner.pointer;
+  state.recordBank = owner.bank;
+  const stats = runnerState(mem, owner.index).stats;
+  state.unarmedBonus = stats ? stats.skills.unarmedCombat : owner.unarmedBonus;
+  const ranged = stats ? stats.skills.armedCombat : owner.rangedBonus;
   state.rangedBonus = (ranged >>> 1) + (ranged & 1);
-  state.closeBonus = stats ? stats.skills.firearms : record(RECORD_BONUS_CLOSE);
-  const weapon = runnerState(mem, owner / 2).weapon,
+  state.closeBonus = stats ? stats.skills.firearms : owner.closeBonus;
+  const weapon = runnerState(mem, owner.index).weapon,
     kind = weapon.kind,
     range = weapon.range;
   state.kind = kind;

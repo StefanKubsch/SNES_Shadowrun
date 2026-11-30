@@ -5,7 +5,11 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { shootingState } from '../src/state/shooting.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
-import { shootAtObjectSequence } from '../src/game/object-shoot.mjs';
+import { runnerState } from '../src/state/runners.mjs';
+import { jakeState } from '../src/state/jake.mjs';
+import { runnerContent } from '../src/content/runners.mjs';
+import { setObjectWord } from '../src/state/objects.mjs';
+import { shootAtGloveTargetSequence, shootAtObjectSequence } from '../src/game/object-shoot.mjs';
 import * as W from '../src/data/wram.mjs';
 
 for (const detached of [false, true]) {
@@ -45,4 +49,35 @@ for (const detached of [false, true]) {
     assert.equal(state.actorArgument, 5);
     assert.equal(state.damage, 789);
   });
+  test(
+    'own weapon publishes named skills and signed range before absent-target exit (' +
+      detached +
+      ')',
+    () => {
+      const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+      if (detached) {
+        detachCombat(mem.wram);
+        detachSceneRoom(mem.wram);
+      }
+      const state = shootingState(mem),
+        runner = runnerState(mem, 0),
+        jake = jakeState(mem);
+      setObjectWord(mem, 'number', 0, runnerContent(mem)[0].object);
+      state.hit.player = 0;
+      state.glove.targetTag = 0xffff;
+      jake.skills.firearms = 5;
+      jake.skills.unarmedCombat = 7;
+      jake.skills.armedCombat = 6;
+      runner.weapon.kind = 2;
+      runner.weapon.damage = 9;
+      runner.weapon.range = 0x80;
+      const sequence = shootAtGloveTargetSequence({ a: { mem } }, []);
+      const finish = sequence.next();
+      assert.equal(finish.done, false);
+      assert.deepEqual([state.closeBonus, state.unarmedBonus, state.rangedBonus], [5, 7, 3]);
+      assert.deepEqual([state.kind, state.damage, state.penalty], [2, 9, 0xff80]);
+      finish.value();
+      assert.equal(sequence.next().done, true);
+    },
+  );
 }

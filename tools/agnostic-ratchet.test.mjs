@@ -11,7 +11,7 @@ const CEILINGS = Object.freeze({
   wramImports: 63,
   hardwareImports: 26,
   directPageNames: 177,
-  addressComments: 1671,
+  addressComments: 1670,
 });
 
 test('src/ gains no new references to the original system', () => {
