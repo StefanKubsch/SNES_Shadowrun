@@ -1,3 +1,4 @@
+import { gameFrameState } from '../state/game-frame.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 // The jobs of the game NMI handler 80:C152 (lifted; the register-level versions in
 // proof/replay/main-game-nmi.mjs are the references, GAME_NMI_ROUTINES; the jobs' table
@@ -24,19 +25,14 @@ import {
   GLOVE_KIND_SPELL,
 } from '../script/native-glove-crosshair-limits.mjs';
 import {
-  BRIGHTNESS_FADE,
-  BRIGHTNESS_FADE_FRAMES,
-  INIDISP_SHADOW,
   MAP_UPLOAD_HELD,
   DP_VRAM_UPLOAD_INDEX,
   GLOVE_KIND,
   GLOVE_LIMIT_KIND,
   GLOVE_SCREEN_X,
   GLOVE_SCREEN_Y,
-  HDMAEN_SHADOW,
   NMI_JOB_LISTS,
   OAM_BUFFER,
-  PAD_HELD,
   PALETTE_BYTES,
   PALETTE_DIRECTION,
   PALETTE_REQUEST_POINTER,
@@ -58,9 +54,6 @@ import {
   TEXT_TILE_UPLOAD,
   TEXT_TILE_UPLOAD_ADDRESS,
   TEXT_TILE_UPLOAD_BYTES,
-  TM_SHADOW,
-  TMW_SHADOW,
-  TS_SHADOW,
   WINDOW_MAP_BUFFER,
   VRAM_UPLOAD_ADDRESSES,
   VRAM_UPLOAD_BANKS,
@@ -429,28 +422,29 @@ export function uploadOam(wram, port) {
 // and reloads the frames with the fade. The fade ends (word cleared) at brightness 0
 // out or 15 in.
 export function stepBrightnessFade(wram) {
-  const fade = word(wram, BRIGHTNESS_FADE);
+  const state = gameFrameState(wram),
+    fade = state.fade;
   if (!fade) return;
-  const frames = (word(wram, BRIGHTNESS_FADE_FRAMES) - 1) & WORD_MASK;
-  setWord(wram, BRIGHTNESS_FADE_FRAMES, frames);
+  const frames = (state.fadeFrames - 1) & WORD_MASK;
+  state.fadeFrames = frames;
   if (frames) return;
   const out = Boolean(fade & WORD_SIGN),
-    shadow = readStateByte(wram, INIDISP_SHADOW),
+    shadow = state.displayByte,
     brightness = shadow & INIDISP_BRIGHTNESS_MASK;
-  setWord(wram, BRIGHTNESS_FADE_FRAMES, out ? -fade : fade);
-  if (out && brightness !== 0) writeStateByte(wram, INIDISP_SHADOW, shadow - 1);
+  state.fadeFrames = out ? -fade : fade;
+  if (out && brightness !== 0) state.displayByte = shadow - 1;
   else if (!out && brightness !== MAX_BRIGHTNESS)
-    writeStateByte(wram, INIDISP_SHADOW, (shadow + 1) & BYTE_MASK & ~INIDISP_FORCED_BLANK);
-  else setWord(wram, BRIGHTNESS_FADE, 0);
+    state.displayByte = (shadow + 1) & BYTE_MASK & ~INIDISP_FORCED_BLANK;
+  else state.fade = 0;
 }
 
 // The handler's screen shadows, copied to their registers after the jobs.
 const SCREEN_SHADOWS = Object.freeze([
-  [INIDISP_SHADOW, 'setDisplay', 0x80c188],
-  [TM_SHADOW, 'setMainLayers', 0x80c18e],
-  [TS_SHADOW, 'setSubLayers', 0x80c194],
-  [TMW_SHADOW, 'setMainWindowLayers', 0x80c19a],
-  [HDMAEN_SHADOW, 'enableHdma', 0x80c1a0],
+  ['brightness', 'setDisplay', 0x80c188],
+  ['mainLayers', 'setMainLayers', 0x80c18e],
+  ['subLayers', 'setSubLayers', 0x80c194],
+  ['windowLayers', 'setMainWindowLayers', 0x80c19a],
+  ['hdmaChannels', 'enableHdma', 0x80c1a0],
 ]);
 const BLANK_SITE = 0x80c156;
 
@@ -476,11 +470,11 @@ export function updateGameFrame(h) {
   // after a palette cycle step").
   if (cycled && !(word(wram, PORTRAIT_DMA_REQUEST) & WORD_SIGN)) writePortraitTileChannel(video);
   uploadPortraitGraphics(wram, video);
-  setWord(wram, PAD_HELD, readJoypad(port));
+  gameFrameState(wram).padHeld = readJoypad(port);
   uploadGlove(wram, video);
   stepBrightnessFade(wram);
   for (const [shadow, method, site] of SCREEN_SHADOWS)
-    video[method](readStateByte(wram, shadow), site);
+    video[method](gameFrameState(wram)[shadow] & BYTE_MASK, site);
 }
 
 // 80:D9AD with 81:B0AC (the script native's JSL): start a brightness fade by n steps (n
@@ -489,6 +483,6 @@ const FADE_FRAMES_BASE = 8;
 export function startBrightnessFade(wram, n) {
   const step = -n & WORD_MASK,
     magnitude = step & WORD_SIGN ? -step & WORD_MASK : step;
-  setWord(wram, BRIGHTNESS_FADE, step);
-  setWord(wram, BRIGHTNESS_FADE_FRAMES, (magnitude + FADE_FRAMES_BASE) & WORD_MASK);
+  gameFrameState(wram).fade = step;
+  gameFrameState(wram).fadeFrames = (magnitude + FADE_FRAMES_BASE) & WORD_MASK;
 }

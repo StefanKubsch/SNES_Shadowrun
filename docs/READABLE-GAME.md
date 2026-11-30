@@ -915,3 +915,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   compatibility fields; the .srm serializer and recording events are unchanged.
   Ratchet: 1,153 ROM literals, 85 WRAM imports, 26 hardware imports,
   331 direct page names and 1,706 address comments.
+
+- 2026-11-30, phase 3 step 79 (frame display and fades): input, display layers and
+  fade counters use named frontend state. Byte writes retain display high bytes;
+  zero-counter wrapping, signed fade magnitude and terminal-frame reloads are tested
+  with raw and independent owners. Frame job order and presentation sites remain
+  unchanged.
