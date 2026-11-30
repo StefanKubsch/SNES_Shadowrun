@@ -13,15 +13,9 @@
 // 008F-0099) and sets each field before it reads it; only the directory
 // pointer 7E:008C-008E is persistent.
 import { sendApuCommand } from './apu-command.mjs';
-import {
-  APU_COMMAND_TOKEN,
-  APU_PAIR_FIRST_BYTE,
-  APU_PAIR_PENDING,
-  AUDIO_DIRECTORY_POINTER,
-  MUSIC,
-  MUSIC_MODE_BYTE,
-} from '../data/wram.mjs';
-import { APUIO0, APUIO1, APUIO2 } from '../constants/hardware-registers.mjs';
+import { sendSampleByte } from './byte-pairs.mjs';
+import { soundState } from '../state/sound.mjs';
+import { AUDIO_DIRECTORY_POINTER, MUSIC, MUSIC_MODE_BYTE } from '../data/wram.mjs';
 import {
   APU_COMMAND_SONG,
   APU_COMMAND_SONG_LEVEL,
@@ -32,11 +26,6 @@ import {
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const LONG_MASK = 0xffffff,
-  // Original instructions, the sites of the device model.
-  ECHO_SITE = 0x81f046,
-  FIRST_SITE = 0x81f050,
-  SECOND_SITE = 0x81f054,
-  TOKEN_SITE = 0x81f058,
   // The long pointers of the sound directories (98:FFFA + number); a directory
   // names its upload block list by the long pointer at its byte 2.
   SOUND_POINTERS = 0x98fffa,
@@ -78,22 +67,8 @@ function loader(mem, port) {
       word(wram, AUDIO_DIRECTORY_POINTER) | (wram[AUDIO_DIRECTORY_POINTER + 2] << WORD_BITS);
   // A byte towards the driver (81:F03A): the first of a pair waits, the second
   // sends both. Returns the byte the original leaves in A (the byte, or the token).
-  const pair = (value) => {
-    if (wram[APU_PAIR_PENDING] === 0) {
-      wram[APU_PAIR_FIRST_BYTE] = value;
-      wram[APU_PAIR_PENDING] = BYTE_MASK;
-      return value;
-    }
-    wram[APU_PAIR_PENDING] = 0;
-    const token = wram[APU_COMMAND_TOKEN];
-    while (port.read(APUIO0, 1, ECHO_SITE) !== token);
-    const next = (token + 1) & BYTE_MASK;
-    port.write(APUIO1, wram[APU_PAIR_FIRST_BYTE], 1, FIRST_SITE);
-    port.write(APUIO2, value, 1, SECOND_SITE);
-    port.write(APUIO0, next, 1, TOKEN_SITE);
-    wram[APU_COMMAND_TOKEN] = next;
-    return next;
-  };
+  const state = soundState(wram),
+    pair = (value) => sendSampleByte(wram, port, value);
   const pairWord = (value) => {
     pair(value & BYTE_MASK);
     pair(value >>> BYTE_BITS);
@@ -123,7 +98,7 @@ function loader(mem, port) {
         const source = readLong(list + y + RAW_SOURCE);
         y = (y + RAW_BLOCK_STEP) & WORD_MASK;
         sendApuCommand(wram, port, APU_COMMAND_TRANSFER, count);
-        wram[APU_PAIR_PENDING] = 0;
+        state.pairPending = 0;
         pairWord(destination);
         let last,
           index = 0;
@@ -140,7 +115,7 @@ function loader(mem, port) {
           bytes = (repeats * 2) & WORD_MASK;
         remaining = (remaining - bytes) & WORD_MASK;
         sendApuCommand(wram, port, APU_COMMAND_TRANSFER, bytes);
-        wram[APU_PAIR_PENDING] = 0;
+        state.pairPending = 0;
         pairWord(destination);
         y = (y + 2) & WORD_MASK;
         const value = readWord(list + y);
@@ -173,7 +148,7 @@ function loader(mem, port) {
     let remaining = (readWord(list) - 2) & WORD_MASK,
       y = 2;
     sendApuCommand(wram, port, APU_COMMAND_UPLOAD, remaining);
-    wram[APU_PAIR_PENDING] = 0;
+    state.pairPending = 0;
     pairWord(readWord(list + y));
     for (;;) {
       y = (y + 2) & WORD_MASK;

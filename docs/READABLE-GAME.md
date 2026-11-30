@@ -106,6 +106,12 @@ traces; release and push as in [WORKFLOW.md](WORKFLOW.md).
 
 ## Progress
 
+- 2026-11-30, phase 3 step 91 (audio transport state): commands and paired sample
+  bytes share named acknowledgement, pending and first-byte fields. Tests pin token
+  capture and wrapping, live first-byte reads after waits, pending clearance before
+  output and retained state after failures, with raw and independent frontend owners.
+  Port widths, sites and transfer order remain unchanged platform boundaries.
+
 - 2026-11-27: plan and decisions recorded.
 - 2026-11-27, phase 0: the 92 frozen vector tests (14,400 lines) and tools/lift-vectors/
   (1.2 MB) are gone, with 40 register-form modules that only they used; the harness keeps
