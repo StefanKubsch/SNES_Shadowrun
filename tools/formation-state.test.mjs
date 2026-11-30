@@ -87,4 +87,30 @@ for (const detached of [false, true]) {
     placeInFormation(mem);
     assert.deepEqual(toWram(mem), before);
   });
+  test(`leader identity stays captured while direction and coordinates remain live (${detached})`, () => {
+    const mem = memory(),
+      trail = formationState(mem);
+    trail.player = 2;
+    setObjectWord(mem, 'x', 2, 101);
+    setObjectWord(mem, 'direction', 2, 3);
+    setObjectWord(mem, 'direction', 4, 7);
+    const leader = trail.leader(trail.player);
+    assert.equal(leader.x, 101);
+    trail.player = 4;
+    setObjectWord(mem, 'direction', 2, 5);
+    assert.equal(leader.direction, 5);
+    assert.equal(trail.leader(trail.player).direction, 7);
+    assert.equal(trail.leader(2), leader);
+    mem.write16(W.WRAM + W.OBJECT_X - 1, 0x3456);
+    assert.equal(trail.leader(0xffff).x, 0x3456);
+    const invalid = 0x1fff - W.OBJECT_X;
+    assert.throws(() => trail.leader(invalid).x, { reason: 'object_slot_required', slot: invalid });
+    trail.player = invalid;
+    const head = trail.head;
+    assert.throws(() => recordFormationStep(mem), {
+      reason: 'object_slot_required',
+      slot: invalid,
+    });
+    assert.equal(trail.head, head);
+  });
 }

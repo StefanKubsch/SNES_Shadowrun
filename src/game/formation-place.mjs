@@ -4,13 +4,15 @@ import { partyState } from '../state/party.mjs';
 import { formationState } from '../state/formation.mjs';
 import { formationSpacing } from '../content/formation.mjs';
 import { selectObjectAnimation, turnObject } from './object-turn.mjs';
-import { readStateWord, writeStateWord, setObjectWord, objectWord } from '../state/objects.mjs';
+import { setObjectWord, objectWord } from '../state/objects.mjs';
+import { objectActionState } from '../state/object-actions.mjs';
 
 const WALKING = 2,
   STANDING = 0;
 export function placeInFormation(mem) {
   const { wram } = mem,
-    object = readStateWord(wram, 0),
+    action = objectActionState(wram),
+    object = action.actorArgument,
     number = objectWord(mem, 'number', object),
     party = partyState(mem),
     trail = formationState(mem);
@@ -24,9 +26,9 @@ export function placeInFormation(mem) {
   setObjectWord(mem, 'height', object, step.height);
   setObjectWord(mem, 'x', object, step.x);
   setObjectWord(mem, 'y', object, step.y);
-  writeStateWord(wram, 2, step.direction);
+  action.actionArgument = step.direction;
   turnObject(mem, wram);
-  writeStateWord(wram, 2, trail.moving ? WALKING : STANDING);
-  writeStateWord(wram, 0, object);
+  action.actionArgument = trail.moving ? WALKING : STANDING;
+  action.actorArgument = object;
   selectObjectAnimation(mem, wram);
 }

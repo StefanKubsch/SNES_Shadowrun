@@ -1,28 +1,16 @@
 // Record the leader's movement in the party trail. A hit or an unchanged position
 // marks it stationary. Room entry clears heights, keeping the other old step fields.
 import { formationState, FORMATION_STEPS } from '../state/formation.mjs';
-import { taskStop } from '../system/task-stop.mjs';
-import { WORD_MASK } from '../constants/bits.mjs';
-import { OBJECT_FIELDS, isObjectSlot, objectWordIn, readStateWord } from '../state/objects.mjs';
-
-const LOW_WRAM_END = 0x2000;
-// Keep the established diagnostic boundary for a missing or invalid player slot.
-function playerField(wram, name, slot) {
-  if (isObjectSlot(slot)) return objectWordIn(wram, name, slot);
-  const at = (OBJECT_FIELDS[name] + slot) & WORD_MASK;
-  if (at + 1 >= LOW_WRAM_END) taskStop('object_slot_required', { slot });
-  return readStateWord(wram, at);
-}
 export function recordFormationStep(mem) {
   const trail = formationState(mem);
   if (trail.hitFrames) {
     trail.moving = false;
     return;
   }
-  const slot = trail.player,
-    x = playerField(mem.wram, 'x', slot),
-    y = playerField(mem.wram, 'y', slot),
-    height = playerField(mem.wram, 'height', slot),
+  const leader = trail.leader(trail.player),
+    x = leader.x,
+    y = leader.y,
+    height = leader.height,
     previous = trail.step(trail.head);
   if (x === previous.x && y === previous.y && height === previous.height) {
     trail.moving = false;
@@ -32,7 +20,7 @@ export function recordFormationStep(mem) {
   step.x = x;
   step.y = y;
   step.height = height;
-  step.direction = playerField(mem.wram, 'direction', slot);
+  step.direction = leader.direction;
   trail.moving = true;
 }
 

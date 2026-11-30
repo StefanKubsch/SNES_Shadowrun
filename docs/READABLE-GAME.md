@@ -1233,3 +1233,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   cover late owner detachment and deliberately stale compatibility bytes, live
   glove/window suppression and a room change before a new capture. The browser
   preview no longer imports state addresses. Ratchet: 59 WRAM imports.
+
+- 2026-11-30, phase 3 step 117 (formation state consumers): trail recording reads
+  a named leader record with captured identity and live coordinate/direction fields.
+  Follower placement shares the existing object action arguments with turning and
+  selection. Neither formation game module reads layout metadata or scratch words.
+  Tests cover late leader changes, live direction updates, retained missing-player
+  aliases and failure before trail publication; existing ring and placement tests
+  retain reset bounds and the no-height exit. The adapter's raw fallback remains open.
