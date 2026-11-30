@@ -10,8 +10,8 @@ const CEILINGS = Object.freeze({
   romLiterals: 1153,
   wramImports: 70,
   hardwareImports: 26,
-  directPageNames: 260,
-  addressComments: 1681,
+  directPageNames: 243,
+  addressComments: 1679,
 });
 
 test('src/ gains no new references to the original system', () => {

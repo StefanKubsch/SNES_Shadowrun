@@ -1047,3 +1047,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   packed graphics, buffer locations and output protocols remain content/presentation
   boundaries. Ratchet: 1,153 ROM literals, 70 WRAM imports, 26 hardware imports,
   260 direct page names and 1,681 address comments.
+
+- 2026-11-30, phase 3 step 95 (Matrix entry): scene requests, deck settings,
+  caller inputs and the runner cursor use named entry state. Tests pin byte copies,
+  separate caller/accessor memory paths, live bank changes, runner capture versus
+  the later party argument, carried object records, missing runners/members, zero
+  records and changes retained before argument failures. Encoded runner tables,
+  object tokens and banked compatibility access remain boundaries.
