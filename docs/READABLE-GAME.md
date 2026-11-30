@@ -1410,3 +1410,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   completion groups remain open. Creation result publication, removal's live target,
   list aliases and content cursors still require migration; golden references stay
   unchanged.
+
+- 2026-11-30, phase 3 step 135 (creation completion): native and explicit game
+  creation share one returned completion value. The state boundary binds the task
+  to the live post-append target, then the composition reads the result again after
+  that write. The allocated slot stays local. A damaged binding target can overwrite
+  the caller result; tests cover this real mirror alias, binding failures, absent
+  scripts and full tables in both storage models. Task copying and binding access
+  paths remain compatibility boundaries; golden references are unchanged.

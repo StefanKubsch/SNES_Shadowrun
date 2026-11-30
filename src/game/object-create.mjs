@@ -3,31 +3,29 @@ import { objectCreationState } from '../state/object-creation.mjs';
 import { initializeObject } from './object-initialize.mjs';
 import { appendScript } from '../script/task-api.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { setBankObjectWord } from '../state/objects.mjs';
 
 // Create an object (80:A835) from live caller inputs. The allocated slot stays local;
 // draw publication and task append can independently replace the caller result.
-export function createObject(mem, wram, a) {
-  const state = objectCreationState(wram);
-  const slot = initializeObject(mem, wram, state);
-  if (slot === undefined) return;
+export function createObject(mem, a) {
+  const state = objectCreationState(mem.wram);
+  const slot = initializeObject(mem, mem.wram, state);
+  if (slot === undefined) return state.result;
   const last = (state.drawIndex + 2) & WORD_MASK;
   state.drawIndex = last;
   // The draw list index may be damaged: the entry is written through the data bank.
   state.writeDrawObject(mem, a, last, slot);
   const script = state.script;
-  if (script & WORD_SIGN) return;
+  if (script & WORD_SIGN) return state.result;
   const task = appendScript(a, script, mem);
-  // The slot is read again from the direct page word 00, which the argument copy of
-  // the append may have overwritten.
-  setBankObjectWord(a, 'task', state.kind, task);
+  state.bindTask(a, task);
+  return state.result;
 }
 
 // Explicit creation arguments and the caller's result, which may differ from the
 // allocated slot after task append. Property order preserves the caller's writes;
 // getters can defer a dependent read until the preceding arguments are published.
-// The compatibility core remains shared with script natives until their task
-// argument copying and result publication no longer use overlapping caller words.
+// The completion boundary retains task copying and binding aliases for natives
+// and game callers alike; the returned value follows the final binding write.
 export function createObjectAt(mem, a, request) {
   return prepareObjectAt(mem, request).create(a);
 }
@@ -43,11 +41,10 @@ export function prepareObjectAt(mem, request) {
       Object.assign(state, arguments_);
     },
     get result() {
-      return state.kind;
+      return state.result;
     },
     create(a) {
-      createObject(mem, mem.wram, a);
-      return state.kind;
+      return createObject(mem, a);
     },
   };
 }

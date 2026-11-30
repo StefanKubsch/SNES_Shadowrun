@@ -8,6 +8,8 @@ import { detachMatrix } from '../src/state/matrix.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { OBJECT_LIST_FIELDS } from '../src/state/object-lists.mjs';
+import { createObjectNative } from '../src/script/native-object-create.mjs';
+import * as W from '../src/data/wram.mjs';
 
 for (const detached of [false, true]) {
   function fixture() {
@@ -145,6 +147,55 @@ for (const detached of [false, true]) {
       assert.equal(objectWord(mem, 'task', LAST_CREATION_SLOT), 0x1234);
       assert.equal(state.kind, phase === 'append' ? 2 : LAST_CREATION_SLOT);
       assert.equal(state.drawIndex, phase === 'content' ? 0xfffe : 0);
+    });
+  }
+
+  for (const native of [false, true]) {
+    for (const bindingFails of [false, true]) {
+      test(`creation completion follows the binding write (${detached}, ${native}, ${bindingFails})`, () => {
+        const { mem, a, state } = fixture();
+        setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+        state.drawIndex = 0xfffe;
+        const target = 0x10000 - W.OBJECT_TASK,
+          failure = new Error('binding failed'),
+          command = prepareObjectAt(mem, { kind: 5, x: 1, y: 2, height: 3, script: 0 });
+        a.tasks = {
+          append() {
+            state.kind = target;
+            return 6;
+          },
+        };
+        if (bindingFails)
+          mem.write16 = (at, value) => {
+            if (at === 0x810000) throw failure;
+            VmMemory.prototype.write16.call(mem, at, value);
+          };
+        const create = () => (native ? createObjectNative(a) : command.create(a));
+        if (bindingFails) {
+          assert.throws(create, (error) => error === failure);
+          assert.equal(command.result, target);
+        } else {
+          assert.equal(create(), 6);
+          assert.equal(command.result, 6);
+        }
+        assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 5);
+        assert.equal(objectWord(mem, 'task', LAST_CREATION_SLOT), 0);
+      });
+    }
+  }
+  for (const allocated of [false, true]) {
+    test(`native creation returns completion without starting a task (${detached}, ${allocated})`, () => {
+      const { mem, a, state } = fixture();
+      if (allocated) setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+      state.drawIndex = 0xfffe;
+      prepareObjectAt(mem, { kind: 5, x: 1, y: 2, height: 3, script: 0xffff });
+      Object.defineProperty(a, 'tasks', {
+        get() {
+          throw new Error('task provider must not be used');
+        },
+      });
+      assert.equal(createObjectNative(a), allocated ? LAST_CREATION_SLOT : 5);
+      assert.equal(state.drawIndex, allocated ? 0 : 0xfffe);
     });
   }
 }

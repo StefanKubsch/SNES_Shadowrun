@@ -170,7 +170,7 @@ for (const detached of [false, true]) {
       a = { mem, dataBank: 0x80 };
     state.kind = 1;
     state.drawIndex = 0xfffe;
-    createObject(mem, mem.wram, a);
+    assert.equal(createObject(mem, a), 1);
     assert.equal(state.kind, 1);
     assert.equal(state.drawIndex, 0xfffe);
     setObjectWord(mem, 'kind', W.OBJECT_LAST_SLOT, 0xffff);
@@ -201,7 +201,7 @@ for (const detached of [false, true]) {
         return 6;
       },
     };
-    createObject(mem, mem.wram, a);
+    assert.equal(createObject(mem, a), 2);
     assert.equal(objectWord(mem, 'task', 2), 6);
     assert.equal(state.kind, 2);
   });
