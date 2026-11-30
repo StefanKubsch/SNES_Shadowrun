@@ -1,4 +1,5 @@
 import { navigationState } from '../state/menu.mjs';
+import { soundState } from '../state/sound.mjs';
 // Menu choices share named navigation and drawing state. Repeat, paging, hotkeys
 // and confirmation retain their existing input and sound behaviour.
 import { segmentSequence } from '../system/sequence-runner.mjs';
@@ -51,6 +52,7 @@ export function* chooseFromMenu(h, events, renderBuffer = drawTextBuffer, entry,
   // The row's word index (Y in the original).
   let index = 0;
   const state = navigationState(h.a),
+    sound = soundState(mem.wram),
     token = () => state.textAt(index),
     hotkey = () => state.valueAt(index);
   const list = () => drawList(h, events, renderBuffer),
@@ -61,20 +63,20 @@ export function* chooseFromMenu(h, events, renderBuffer = drawTextBuffer, entry,
   const selected = () => state.window;
   // The sound effect's arguments in the direct page (the result word 00 set to FFFF).
   const soundArguments = (effect) => {
-    state.window = NONE;
-    state.soundLevel = SOUND_LEVEL;
-    state.soundVoices = SOUND_VOICES;
-    state.soundEffect = effect;
+    sound.object = NONE;
+    sound.level = SOUND_LEVEL;
+    sound.voices = SOUND_VOICES;
+    sound.effect = effect;
   };
   // Confirm the selection: the sound, the row in 00, the pad word once more.
   const confirm = function* () {
     yield () => soundArguments(CONFIRM_SOUND);
     yield* segmentSequence(() =>
       playSoundEffect(mem, accessorPort(h.a), {
-        object: state.window,
-        effect: state.soundEffect,
-        level: state.soundLevel,
-        voices: state.soundVoices,
+        object: sound.object,
+        effect: sound.effect,
+        level: sound.level,
+        voices: sound.voices,
       }),
     );
     yield () => (state.window = state.selection >>> 1);

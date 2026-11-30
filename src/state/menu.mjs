@@ -3,6 +3,7 @@
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
 import { stateField } from './named-fields.mjs';
+import { windowManagerState } from './windows.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import * as W from '../data/wram.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
@@ -28,6 +29,7 @@ export function navigationState(a) {
         mem.write16Bank0(at, value);
       },
     }),
+    windows = windowManagerState(mem),
     descriptors = {};
   for (const name of [
     'pageStart',
@@ -43,16 +45,21 @@ export function navigationState(a) {
   ])
     descriptors[name] = field(name);
   for (const [name, at] of Object.entries({
-    window: 0,
-    argument: 2,
     argumentColumn: W.DP_MENU_COLUMN,
     argumentRow: W.DP_MENU_ROW,
     visibleRows: W.DP_MENU_VISIBLE_ROWS,
-    soundEffect: 2,
-    soundLevel: W.DP_SOUND_LEVEL,
-    soundVoices: W.DP_SOUND_VOICE,
   }))
     descriptors[name] = raw(at);
+  for (const [name, argument] of Object.entries({
+    window: 'windowArgument',
+    argument: 'valueArgument',
+  }))
+    descriptors[name] = {
+      get: () => windows[argument],
+      set(value) {
+        windows[argument] = value;
+      },
+    };
   descriptors.held = stateField(mem, FRONTEND_FIELDS, frontendState, 'padHeld');
   descriptors.pressed = stateField(mem, FRONTEND_FIELDS, frontendState, 'padPressed');
   state = Object.defineProperties({}, descriptors);

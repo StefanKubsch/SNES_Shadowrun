@@ -8,6 +8,7 @@ import { noticeText, noticeEffectSound } from '../src/content/notices.mjs';
 import { noticeTimeoutSequence } from '../src/game/notice-timeout.mjs';
 import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { memberMenuState } from '../src/state/member-menu.mjs';
+import { soundState } from '../src/state/sound.mjs';
 import * as W from '../src/data/wram.mjs';
 
 for (const detached of [false, true]) {
@@ -49,6 +50,37 @@ for (const detached of [false, true]) {
     assert.equal(state.slots[0].frames, 0xffff);
     assert.equal(state.slots[1].frames, 1);
     assert.equal(state.slots[3].frames, 10);
+  });
+  test(`notice effect failure retains elapsed time before publishing sound (${detached})`, () => {
+    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+    if (detached) detachWindowsText(mem.wram);
+    const state = noticeState(mem),
+      sound = soundState(mem.wram);
+    state.resetWindows();
+    state.effectFrames = 2;
+    sound.object = 0x1234;
+    sound.effect = 0x5678;
+    sound.level = 0x9abc;
+    sound.voices = 0xdef0;
+    const failure = new Error('random observation failed'),
+      h = {
+        a: {
+          mem,
+          busRead: () => {
+            throw failure;
+          },
+        },
+      },
+      runner = new SequenceRunner(noticeTimeoutSequence(h, {}));
+    assert.throws(
+      () => runner.run(20),
+      (error) => error === failure,
+    );
+    assert.equal(state.effectFrames, 1);
+    assert.deepEqual(
+      [sound.object, sound.effect, sound.level, sound.voices],
+      [0x1234, 0x5678, 0x9abc, 0xdef0],
+    );
   });
 }
 

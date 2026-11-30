@@ -1140,3 +1140,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   mapping, rounded ranged bonuses and signed range before an absent-target exit
   with both owners. Packed owner/record tables and diagnostic cursor publication
   remain compatibility boundaries.
+
+- 2026-11-30, phase 3 step 107 (menu and notice sound callers): menu confirmation,
+  navigation and notice effects publish through shared named sound arguments.
+  Menu window/result words share the window manager's argument view. Repeat input,
+  paging, restored move arguments and sound ordering remain unchanged. Notice tests
+  pin elapsed effect time with untouched sound arguments when the random observation
+  fails; existing menu tests cover confirmation, cancellation, repeat and hotkeys.
+  Encoded list pointers and platform input masks remain migration boundaries.
