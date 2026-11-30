@@ -21,6 +21,13 @@ for (const detached of [false, true])
     }
     const menu = memberMenuState(mem),
       state = statusDisplayState(mem);
+    mem.write16(W.WRAM + W.SELECTED_SPELL_NAME, 0x1234);
+    const spellRead = mem.read16.bind(mem);
+    mem.read16 = (at) => {
+      assert.notEqual(at, W.WRAM + W.SELECTED_SPELL_NAME, 'spell text keeps raw workspace access');
+      return spellRead(at);
+    };
+    assert.equal(state.spellName, 0x1234);
     menu.runnerIndex = 0;
     menu.object = 2;
     menu.window = 0;

@@ -872,3 +872,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   is restored. Language fitting and encoded Yes/No text IDs remain unchanged.
   Ratchet: 1,153 ROM literals, 87 WRAM imports, 26 hardware imports,
   352 direct page names and 1,719 address comments.
+
+- 2026-11-30, phase 3 step 74 (decimal text): money conversion uses named
+  low/high input, remainder, digit offset and text buffer fields. Repeated subtraction,
+  live high-word reads after power lookups, comma placement and terminators retain
+  their order. Tests cover both owners, zero through the maximum unsigned value,
+  grouping boundaries, retained subtraction fields and lookup-time input mutation.
+  The shared display spell-name getter also retains its raw workspace path, pinned
+  by a test. Encoded powers and rendering remain content/presentation boundaries.
+  Ratchet: 1,153 ROM literals, 86 WRAM imports, 26 hardware imports,
+  340 direct page names and 1,713 address comments.

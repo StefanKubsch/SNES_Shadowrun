@@ -39,7 +39,7 @@ export function statusDisplayState(mem) {
         Object.entries(ARGUMENTS).map(([name, at]) => [name, scratchWord(raw, at)]),
       ),
       kindIndex: scratchWord(raw, KIND_SCRATCH),
-      spellName: stateField(mem, COMBAT_FIELDS, combatState, 'spellName'),
+      spellName: stateField(raw, COMBAT_FIELDS, combatState, 'spellName'),
       player: { get: () => scriptServiceState(mem).player },
       targetTag: { get: () => scriptServiceState(mem).targetTag },
       targetObject: { get: () => scriptServiceState(mem).targetObject },
