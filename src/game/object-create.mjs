@@ -96,10 +96,21 @@ export function createObjectCall(h) {
 // The compatibility core remains shared with script natives until their task
 // argument copying and result publication no longer use overlapping caller words.
 export function createObjectAt(mem, a, request) {
+  return prepareObjectAt(mem, request).create(a);
+}
+
+// Some callers read a facing or random observation after publishing arguments.
+// A prepared command consumes the live caller words when create runs, preserving
+// those reads and any intervening aliases before slot allocation starts.
+export function prepareObjectAt(mem, request) {
   const state = objectCreationState(mem.wram);
   Object.assign(state, request);
-  createObject(mem, mem.wram, a);
-  return state.kind;
+  return {
+    create(a) {
+      createObject(mem, mem.wram, a);
+      return state.kind;
+    },
+  };
 }
 
 // Create an actor's item at a position expressed in the creation function's units.

@@ -1,4 +1,4 @@
-// Shot parameters, bonuses and facing workspace share the hit/creation adapter.
+// Shot parameters, bonuses and facing workspace share the hit caller state.
 // The record bank overlaps the close and unarmed bonuses; write order matters.
 import { hitState } from './hits.mjs';
 import { gloveState } from './glove.mjs';

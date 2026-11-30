@@ -10,10 +10,56 @@ import { WAVE_TABLE } from '../src/game/object-bob.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LAST_CREATION_SLOT } from '../src/state/object-creation.mjs';
+import { CIRCLE_PHASE } from '../src/data/wram.mjs';
 import {
   startPathSwarm as nativePath,
   startWaveSwarm as nativeWave,
 } from '../src/script/native-swarm-start.mjs';
+
+for (const detached of [false, true])
+  for (const fails of [false, true])
+    test(`circle publishes the turn object before its final phase observation (${detached}, failure=${fails})`, () => {
+      const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
+        state = swarmState(mem),
+        creation = objectCreationState(mem.wram);
+      if (detached) {
+        detachObjectStorage(mem.wram);
+        detachObjectWork(mem.wram);
+      }
+      state.circleLeader = 2;
+      state.circleFollowerCountdown = 0xffff;
+      for (const slot of [2, 4]) {
+        setObjectWord(mem, 'direction', slot, 1);
+        setObjectWord(mem, 'selection', slot, 0xffff);
+      }
+      creation.kind = 0x7788;
+      const read = mem.read16.bind(mem),
+        failure = new Error('phase unavailable');
+      let phaseReads = 0;
+      mem.read16 = (at) => {
+        if (at === 0x800000 + CIRCLE_PHASE && ++phaseReads === 4) {
+          assert.equal(creation.kind, 2);
+          if (fails) throw failure;
+          creation.kind = 4;
+        }
+        return read(at);
+      };
+      if (fails) {
+        assert.throws(
+          () => circleSwarmLeader(mem, { mem }),
+          (error) => error === failure,
+        );
+        assert.equal(creation.kind, 2);
+        assert.equal(objectWord(mem, 'direction', 4), 1);
+      } else {
+        circleSwarmLeader(mem, { mem });
+        assert.equal(creation.kind, 4);
+        assert.equal(objectWord(mem, 'direction', 4), 0);
+      }
+      assert.equal(phaseReads, 4);
+      assert.equal(objectWord(mem, 'direction', 2), 1);
+      assert.equal(state.circleFollowerCountdown, 0xffff);
+    });
 
 test('native swarm adapters capture flagged origins and return the final caller result', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),

@@ -2,7 +2,7 @@ import { weaponOwner } from '../content/weapon-owners.mjs';
 import { runnerState } from '../state/runners.mjs';
 import { shootingState } from '../state/shooting.mjs';
 // Resolve weapon bonuses, line of sight, facing and the hit roll, then place a hit
-// or miss effect. Caller arguments and creation scratch remain explicit bridges.
+// or miss effect. Native caller arguments and encoded content remain bridges.
 import { hitObject } from './object-hit.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
@@ -11,7 +11,7 @@ import { drawBelowInDirectPage } from '../system/random.mjs';
 import { playSoundEffect } from '../apu/sound-effect.mjs';
 import { lineOfSight } from './line-of-sight.mjs';
 import { turnObject } from './object-turn.mjs';
-import { createObject } from './object-create.mjs';
+import { createObjectAt } from './object-create.mjs';
 import {
   CLOSE_KIND_LIMIT,
   CLOSE_KIND,
@@ -170,15 +170,23 @@ function placeMiss(run, shooter, target) {
   state.hit.shooter = shooter;
   const range = ((objectWordIn(wram, 'boxHeight', target) + MISS_HEIGHT_RAISE) << 2) & WORD_MASK,
     height = (drawBelow(run, range) + objectWord(mem, 'height', target)) & WORD_MASK;
-  state.hit.creation.height = height >>> BOX_SHIFT;
-  const spot = (drawBelow(run, MISS_SPOTS) << 1) & WORD_MASK;
-  state.hit.creation.x = (objectWord(mem, 'x', target) >>> BOX_SHIFT) + field(MISS_OFFSETS_X, spot);
-  state.hit.creation.y = (objectWord(mem, 'y', target) >>> BOX_SHIFT) + field(MISS_OFFSETS_Y, spot);
-  const facing = field(MISS_FACINGS, spot);
-  state.hit.creation.script = MISS_SCRIPT;
-  state.hit.creation.kind = MISS_KIND;
-  createObject(mem, wram, h.a);
-  setObjectWordIn(wram, 'armour', state.actorArgument, facing);
+  let spot, facing;
+  const created = createObjectAt(mem, h.a, {
+    height: height >>> BOX_SHIFT,
+    get x() {
+      spot = (drawBelow(run, MISS_SPOTS) << 1) & WORD_MASK;
+      return (objectWord(mem, 'x', target) >>> BOX_SHIFT) + field(MISS_OFFSETS_X, spot);
+    },
+    get y() {
+      return (objectWord(mem, 'y', target) >>> BOX_SHIFT) + field(MISS_OFFSETS_Y, spot);
+    },
+    get script() {
+      facing = field(MISS_FACINGS, spot);
+      return MISS_SCRIPT;
+    },
+    kind: MISS_KIND,
+  });
+  setObjectWordIn(wram, 'armour', created, facing);
 }
 // A roll's outcome: the hit, or the miss marker.
 function* rolledSequence(run, hitCall, shooter, target, offset, bonus) {

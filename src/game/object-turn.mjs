@@ -140,11 +140,21 @@ export function turnObject(mem, wram) {
 // Named service calls publish only at the compatibility boundary. Their return is
 // the live caller result; selecting a record can replace it with an entry cursor.
 export function turnObjectTo(mem, object, direction) {
+  return prepareObjectTurn(mem, object).to(direction);
+}
+
+// A direction observation can occur after object publication. The command keeps
+// intervening caller changes live until to runs, as the native boundary does.
+export function prepareObjectTurn(mem, object) {
   const state = objectActionState(mem.wram);
   state.actorArgument = object;
-  state.actionArgument = direction;
-  turnObject(mem, mem.wram);
-  return state.actorArgument;
+  return {
+    to(direction) {
+      state.actionArgument = direction;
+      turnObject(mem, mem.wram);
+      return state.actorArgument;
+    },
+  };
 }
 
 export function selectObjectAnimationFor(mem, object, selection) {

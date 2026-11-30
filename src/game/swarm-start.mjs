@@ -1,7 +1,7 @@
 // Create swarm members and advance the circle leader using shared named state.
 import { swarmState } from '../state/swarm.mjs';
 import { createObjectAt } from './object-create.mjs';
-import { turnObjectTo } from './object-turn.mjs';
+import { prepareObjectTurn } from './object-turn.mjs';
 import { PHASE_MASK, QUARTER_PHASE, WAVE_TABLE } from './object-bob.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -134,10 +134,11 @@ export function circleSwarmLeader(mem, a) {
     leader,
     waveByte(mem, (state.circlePhase + QUARTER_PHASE) & PHASE_MASK) + CIRCLE_BASE_Y,
   );
+  const turn = prepareObjectTurn(mem, leader);
   // The facing: the phase plus half a facing, times four, its high byte (XBA).
   const facing =
     (((state.circlePhase + FACING_ROUNDING) & PHASE_MASK) << FACING_SHIFT) >>> BYTE_BITS;
-  turnObjectTo(mem, leader, facing & FACING_MASK);
+  turn.to(facing & FACING_MASK);
   if (state.circleFollowerCountdown & WORD_SIGN) return;
   const count = (state.circleFollowerCountdown - 1) & WORD_MASK;
   state.circleFollowerCountdown = count;

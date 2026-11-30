@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createObjectAt } from '../src/game/object-create.mjs';
+import { createObjectAt, prepareObjectAt } from '../src/game/object-create.mjs';
 import { objectCreationState, LAST_CREATION_SLOT } from '../src/state/object-creation.mjs';
 import { detachObjectWork } from '../src/state/object-work.mjs';
 import { detachObjectStorage, objectWord, setObjectWord } from '../src/state/objects.mjs';
@@ -79,5 +79,18 @@ for (const detached of [false, true]) {
     assert.equal(state.y, 9);
     assert.equal(state.drawIndex, 0xfffe);
     assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 0xffff);
+  });
+  test(`prepared creation delays allocation and consumes intervening live caller changes (${detached})`, () => {
+    const { mem, a, state } = fixture();
+    setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+    state.drawIndex = 0xfffe;
+    const command = prepareObjectAt(mem, { kind: 5, x: 1, y: 2, height: 3, script: 0xffff });
+    assert.equal(state.kind, 5);
+    assert.equal(state.drawIndex, 0xfffe);
+    assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 0xffff);
+    state.kind = 7;
+    assert.equal(command.create(a), LAST_CREATION_SLOT);
+    assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 7);
+    assert.equal(state.drawIndex, 0);
   });
 }

@@ -14,7 +14,7 @@ import { accessorPort } from '../system/hardware-port.mjs';
 import { drawBelowInDirectPage } from '../system/random.mjs';
 import { playSoundEffect } from '../apu/sound-effect.mjs';
 import { fitListWindow } from '../data/menu-layout.mjs';
-import { createObject } from './object-create.mjs';
+import { createObjectAt, prepareObjectAt } from './object-create.mjs';
 import { protectedJakeHealth } from './cheats.mjs';
 import {
   HARMLESS_NOTICE_ROWS,
@@ -123,39 +123,48 @@ function damageRecord(h, target, draw, damage) {
 // with the damage, less 1.
 function placeHitEffect(h, target, armour) {
   const { mem } = h.a,
-    { wram } = mem,
-    state = hitState(mem),
     field = (name) => objectWord(mem, name, target);
-  state.creation.kind = HIT_EFFECT_KIND;
-  state.creation.x = field('x') >>> BOX_SHIFT;
-  state.creation.y = field('y') >>> BOX_SHIFT;
-  state.creation.script = HIT_EFFECT_SCRIPT;
-  // Two additions without a clear carry between them.
-  const raised = (field('height') >>> BOX_SHIFT) + longObjectWord(mem, 'boxHeight', target),
-    carry = raised > WORD_MASK ? 1 : 0;
-  state.creation.height = raised + HIT_EFFECT_RAISE + carry;
-  createObject(mem, wram, h.a);
-  setLongObjectWord(mem, 'armour', state.argument, (armour - 1) & WORD_MASK);
+  const created = createObjectAt(mem, h.a, {
+    kind: HIT_EFFECT_KIND,
+    get x() {
+      return field('x') >>> BOX_SHIFT;
+    },
+    get y() {
+      return field('y') >>> BOX_SHIFT;
+    },
+    script: HIT_EFFECT_SCRIPT,
+    get height() {
+      // Two additions without a clear carry between them.
+      const raised = (field('height') >>> BOX_SHIFT) + longObjectWord(mem, 'boxHeight', target),
+        carry = raised > WORD_MASK ? 1 : 0;
+      return raised + HIT_EFFECT_RAISE + carry;
+    },
+  });
+  setLongObjectWord(mem, 'armour', created, (armour - 1) & WORD_MASK);
 }
 
 // The impact object at the target, one unit towards the shooter's facing.
 function placeImpact(h, target, shooter) {
   const { mem } = h.a,
-    { wram } = mem,
-    state = hitState(mem),
     field = (name) => objectWord(mem, name, target),
     box = longObjectWord(mem, 'boxHeight', target),
     half = ((field('height') + box) & WORD_MASK) >>> 1,
     facing = (objectWord(mem, 'direction', shooter) << 1) & WORD_MASK,
     offset = dataBankWord(mem, IMPACT_OFFSETS, facing);
-  state.creation.kind = IMPACT_KIND;
-  state.creation.height = ((half + box) & WORD_MASK) >>> 1;
-  state.creation.x = (field('x') >>> BOX_SHIFT) + offset;
-  state.creation.y = (field('y') >>> BOX_SHIFT) + offset;
-  state.creation.script = IMPACT_SCRIPT;
+  const creation = prepareObjectAt(mem, {
+    kind: IMPACT_KIND,
+    height: ((half + box) & WORD_MASK) >>> 1,
+    get x() {
+      return (field('x') >>> BOX_SHIFT) + offset;
+    },
+    get y() {
+      return (field('y') >>> BOX_SHIFT) + offset;
+    },
+    script: IMPACT_SCRIPT,
+  });
   const armour = dataBankWord(mem, IMPACT_FACINGS, facing);
-  createObject(mem, wram, h.a);
-  setLongObjectWord(mem, 'armour', state.argument, armour);
+  const created = creation.create(h.a);
+  setLongObjectWord(mem, 'armour', created, armour);
 }
 
 // 80:881C: the player figure hit.

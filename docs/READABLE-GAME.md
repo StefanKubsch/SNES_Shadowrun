@@ -1325,3 +1325,17 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   deliberately unmasked position source. Tests exercise full tables, partial allocation
   and an append that changes the caller result, with both work-storage owners.
   Swarm game code no longer opens object-creation or movement argument views.
+
+- 2026-11-30, phase 3 step 126 (effect creation calls): hit, impact and miss effects
+  pass named requests and assign armour through the returned caller value. A prepared
+  creation command preserves the facing read between argument publication and slot
+  allocation; miss-marker getters preserve the second draw and facing-read order.
+  The hit state no longer exposes a creation workspace. Tests cover live changes
+  between preparation and creation, facing-read failure without allocation, retained
+  published arguments and an append redirecting the armour recipient, with both owners.
+  Prepared commands intentionally consume the live compatibility words. Room/party
+  creation, native task arguments/results and encoded cursors remain open; the shared
+  core is retained until those callers migrate. All eight phase 3 groups remain open.
+  Source-order review also keeps circle turn-object publication before its final
+  phase read through a prepared turn command. Tests pin a failed phase observation
+  and a phase read changing the live recipient before the turn.

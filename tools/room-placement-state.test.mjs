@@ -4,7 +4,6 @@ import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { roomPlacementState } from '../src/state/room-placement.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
-import { hitState } from '../src/state/hits.mjs';
 import { actorRecordState } from '../src/state/actor-records.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
@@ -29,7 +28,6 @@ for (const detached of [false, true]) {
     const mem = memory(detached),
       state = objectCreationState(mem.wram),
       a = { mem, dataBank: 0x80 };
-    assert.equal(hitState(mem).creation, state);
     state.kind = 1;
     state.drawIndex = 0xfffe;
     createObject(mem, mem.wram, a);

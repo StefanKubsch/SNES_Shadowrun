@@ -1,7 +1,6 @@
 import { soundState } from './sound.mjs';
-import { objectCreationState } from './object-creation.mjs';
-// Shared hit result, harmless-hit count, player stun and creation/audio arguments.
-// Scratch views preserve byte/word aliases while the creation adapter is migrated.
+// Shared hit result, harmless-hit count, player stun and sound/window arguments.
+// Scratch views preserve the remaining native caller byte/word aliases.
 import * as W from '../data/wram.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
@@ -28,7 +27,6 @@ export function hitState(mem) {
   state = Object.defineProperties(
     {
       windows: windowManagerState(mem),
-      creation: objectCreationState(mem.wram),
       sound: soundState(mem.wram),
     },
     descriptors,

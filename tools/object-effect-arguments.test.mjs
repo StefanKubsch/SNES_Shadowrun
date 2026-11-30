@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hitObject } from '../src/game/object-hit.mjs';
+import { objectCreationState, LAST_CREATION_SLOT } from '../src/state/object-creation.mjs';
+import { DAMAGE_FLAGS } from '../src/state/hits.mjs';
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachObjectStorage, setObjectWord, objectWord } from '../src/state/objects.mjs';
+import { IMPACT_KIND, IMPACT_SCRIPT, IMPACT_FACINGS } from '../src/data/native-object-hit.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
+import { cartridge } from './cartridge-harness.mjs';
+
+for (const detached of [false, true])
+  for (const fails of [false, true])
+    test(`impact observes facing after preparation and before allocation (${detached}, failure=${fails})`, () => {
+      const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
+        state = objectCreationState(mem.wram);
+      if (detached) {
+        detachObjectStorage(mem.wram);
+        detachObjectWork(mem.wram);
+      }
+      for (const [field, value] of Object.entries({
+        flags: DAMAGE_FLAGS.damageable,
+        x: 40,
+        y: 80,
+        height: 12,
+        boxHeight: 2,
+      }))
+        setObjectWord(mem, field, 4, value);
+      setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+      state.drawIndex = 0xfffe;
+      const failure = new Error('facing unavailable'),
+        read = mem.read16.bind(mem);
+      let observed = false,
+        appended = false;
+      mem.read16 = (at) => {
+        if (at !== 0x800000 + IMPACT_FACINGS) return read(at);
+        assert.equal(state.kind, IMPACT_KIND);
+        assert.equal(state.script, IMPACT_SCRIPT);
+        assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 0xffff);
+        assert.equal(state.drawIndex, 0xfffe);
+        observed = true;
+        if (fails) throw failure;
+        return 0x3456;
+      };
+      const a = {
+        mem,
+        dataBank: 0x80,
+        tasks: {
+          append(script) {
+            assert.equal(observed, true);
+            assert.equal(script, IMPACT_SCRIPT);
+            appended = true;
+            state.kind = 6;
+            return 2;
+          },
+        },
+      };
+      const sequence = hitObject({ a }, [], undefined, 5, 4, 2);
+      // Isolate the impact callback at the second yielded service boundary.
+      sequence.next();
+      const impact = sequence.next().value;
+      if (fails) {
+        assert.throws(impact, (error) => error === failure);
+        assert.equal(appended, false);
+        assert.equal(state.kind, IMPACT_KIND);
+        assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 0xffff);
+      } else {
+        impact();
+        assert.equal(appended, true);
+        assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), IMPACT_KIND);
+        assert.equal(objectWord(mem, 'armour', 6), 0x3456);
+        assert.equal(objectWord(mem, 'armour', LAST_CREATION_SLOT), 0);
+      }
+      sequence.return();
+    });
