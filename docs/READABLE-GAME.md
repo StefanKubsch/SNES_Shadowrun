@@ -898,3 +898,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   raw/independent owners, balance changes during label rendering and full Exit
   cleanup with a player change between health and magic restoration. Existing
   upgrade limits, costs, source tables and presentation remain unchanged.
+
+- 2026-11-30, phase 3 step 77 (member submenus): skill/notes text and numbers,
+  the spell-menu object input and selected spell level use the shared named member
+  arguments. Tests cover raw/independent owners, captured skill values versus later
+  skill reads, cyberware enabled during rendering, Select closing semantics and a
+  full spell selection through window release. Record-pointer compatibility and
+  encoded spell/name content remain in their existing adapters.

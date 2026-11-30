@@ -5,6 +5,8 @@ import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
 import { runnerState } from './runners.mjs';
+import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { windowManagerState } from './windows.mjs';
 import { runnerMetadata, memberRecordAddress } from '../content/runners.mjs';
 import { DP_MEMBER_RECORD, DP_MEMBER_RECORD_BANK, PAD_SELECT } from '../data/wram.mjs';
 import { WORD_MASK, WORD_SIGN, WORD_BITS } from '../constants/bits.mjs';
@@ -15,7 +17,8 @@ export function memberMenuState(mem) {
   if (state) return state;
   const field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
     selected = field('memberIndex'),
-    descriptors = {};
+    raw = workspaceMemory(mem.wram),
+    descriptors = { argument: scratchWord(raw, 0) };
   for (const [name, owner] of Object.entries({
     number: 'memberNumber',
     object: 'memberObject',
@@ -41,7 +44,7 @@ export function memberMenuState(mem) {
       selected.set(value * 2);
     },
   };
-  state = Object.defineProperties({}, descriptors);
+  state = Object.defineProperties({ text: windowManagerState(raw) }, descriptors);
   const pressed = stateField(mem, FRONTEND_FIELDS, frontendState, 'padPressed');
   const notices = Array.from({ length: 4 }, (_, index) => field('noticeWindows', index));
   Object.defineProperties(state, {

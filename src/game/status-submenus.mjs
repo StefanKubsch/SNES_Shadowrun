@@ -3,7 +3,6 @@
 import { memberMenuState } from '../state/member-menu.mjs';
 import { memberMenuContent } from '../content/member-menus.mjs';
 import { jakeState } from '../state/jake.mjs';
-import { writeStateWord } from '../state/objects.mjs';
 import { openWindowAt } from './window-open.mjs';
 import { releaseWindowAt } from './window-release.mjs';
 import { setTextCursorAt, printNumber } from './window-text.mjs';
@@ -31,7 +30,7 @@ const CYBERWARE = Object.freeze([
 const cyberware = (mem, name) =>
   name === 'skillsoft' ? jakeState(mem).skills.leadership : jakeState(mem)[name];
 function* text(h, events, renderBuffer, value) {
-  yield () => writeStateWord(h.a.mem.wram, 2, value);
+  yield () => (memberMenuState(h.a.mem).text.valueArgument = value);
   yield* printText(h, events, renderBuffer);
 }
 function* cursor(h, window, column, row) {
@@ -61,7 +60,7 @@ export function* skills(h, events, renderBuffer = drawTextBuffer) {
     yield* cursor(h, window, 0, row);
     yield* text(h, events, renderBuffer, skill.text);
     yield* cursor(h, window, shape.valueColumn, row);
-    yield () => writeStateWord(mem.wram, 2, value);
+    yield () => (state.text.valueArgument = value);
     row++;
     yield* printNumber(h, events, renderBuffer);
   }

@@ -11,13 +11,104 @@ import { scriptState } from '../src/state/scripts.mjs';
 import { findRunnerIndex, runnerContent } from '../src/content/runners.mjs';
 import { memberMenuContent } from '../src/content/member-menus.mjs';
 import { memberSpellState } from '../src/state/member-spells.mjs';
-import { buildMemberSpellChoices } from '../src/game/member-spell-menu.mjs';
+import { buildMemberSpellChoices, openSpellMenuSequence } from '../src/game/member-spell-menu.mjs';
 import { detachObjectStorage } from '../src/state/objects.mjs';
 import { savedGameState } from '../src/state/saved-game.mjs';
 import { skills, notes } from '../src/game/status-submenus.mjs';
 import * as W from '../src/data/wram.mjs';
+import { textWindowSide } from './text-window-caller-harness.mjs';
+import { SequenceRunner } from '../src/system/sequence-runner.mjs';
+import { windowState } from '../src/state/windows.mjs';
 
 for (const detached of [false, true]) {
+  const menuSide = () => {
+    const side = textWindowSide();
+    if (detached) {
+      detachWindowsText(side.mem.wram);
+      detachCombat(side.mem.wram);
+      detachSceneRoom(side.mem.wram);
+      detachObjectStorage(side.mem.wram);
+    }
+    side.put(W.WINDOW_ACTIVE, 0xffff);
+    side.put(W.PAD_PREVIOUS, 0);
+    memberMenuState(side.mem).runnerIndex = 0;
+    return side;
+  };
+  for (const body of [skills, notes])
+    test(`member ${body.name} retains captured values and live flags (${detached})`, () => {
+      const { mem, h, events, put } = menuSide(),
+        state = memberMenuState(mem),
+        jake = jakeState(mem);
+      state.number = runnerContent(mem)[0].object;
+      jake.skills.firearms = 2;
+      jake.skills.leadership = 1;
+      const texts = [];
+      function* render() {
+        yield () => {
+          const bytes = [];
+          for (let i = 0; state.text.readTextByte(i); i++) bytes.push(state.text.readTextByte(i));
+          texts.push(String.fromCharCode(...bytes));
+          if (texts.length === 1) {
+            jake.skills.firearms = 9;
+            jake.skills.leadership = 4;
+            jake.dermalArmour = 1;
+          }
+        };
+      }
+      const service = events.interrupts.textWait;
+      events.interrupts.textWait = (...args) => {
+        if (args[3] !== 0x81b0a9) return service(...args);
+        put(W.PAD_HELD, W.PAD_SELECT);
+        put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
+        return true;
+      };
+      const runner = new SequenceRunner(body(h, events, render));
+      runner.run(20000);
+      assert.equal(runner.done, true);
+      assert.equal(texts.length, 4);
+      assert.equal(state.endWord, body === skills ? 0xffff : 0);
+      if (body === skills) assert.deepEqual([texts[1], texts[3]], ['2', '4']);
+      else
+        assert.equal(
+          texts.some((text) => /Dermal/.test(text)),
+          true,
+        );
+      assert.equal(windowState(mem, 2).active, 0);
+    });
+  test(`spell menu passes the selected level through its named argument (${detached})`, () => {
+    const { mem, h, events, put, render } = menuSide(),
+      state = memberMenuState(mem),
+      spells = memberSpellState(mem);
+    state.argument = 0;
+    state.player = 0;
+    jakeState(mem).spells.heal = 2;
+    put(W.OBJECT_NUMBER, runnerContent(mem)[0].object);
+    const select = spells.select;
+    let selected = 0,
+      frames = 0;
+    spells.select = (row) => {
+      assert.equal(state.argument, 2);
+      selected++;
+      select(row);
+    };
+    const service = events.interrupts.textWait,
+      inputs = [W.PAD_DOWN, 0, W.PAD_B];
+    events.interrupts.textWait = (...args) => {
+      if (args[3] !== 0x81b0a9) return service(...args);
+      assert.ok(frames < inputs.length);
+      put(W.PAD_HELD, inputs[frames++]);
+      put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
+      return true;
+    };
+    const runner = new SequenceRunner(openSpellMenuSequence(h, events, render));
+    runner.run(20000);
+    assert.equal(runner.done, true);
+    assert.equal(selected, 1);
+    assert.equal(spells.name, memberMenuContent(mem).spells[1].name);
+    assert.equal(spells.selectedLevel, 2);
+    assert.equal(state.active, 0);
+    assert.equal(mem.read16(W.WINDOW_ACTIVE), 0xffff);
+  });
   test(`spell choices keep their scripts and reread the selected level (${detached ? 'live' : 'fixture'})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
     if (detached) {

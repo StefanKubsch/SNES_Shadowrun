@@ -4,7 +4,7 @@ import { memberMenuState } from '../state/member-menu.mjs';
 import { memberSpellState } from '../state/member-spells.mjs';
 import { memberMenuContent } from '../content/member-menus.mjs';
 import { findRunnerIndex } from '../content/runners.mjs';
-import { objectWord, readStateWord, writeStateWord } from '../state/objects.mjs';
+import { objectWord } from '../state/objects.mjs';
 import { scriptVisitSequence } from '../system/script-visit.mjs';
 import { appendScript } from '../script/task-api.mjs';
 import { openWindowAt } from './window-open.mjs';
@@ -97,7 +97,7 @@ export function* spellMenu(h, events, entry = MENU_ENTRY, renderBuffer = drawTex
       }
       const choice = spells.choice(chosen);
       spellScript = choice.script;
-      writeStateWord(mem.wram, 0, choice.level);
+      state.argument = choice.level;
       if (state.object === state.player) {
         spells.select(chosen);
         return;
@@ -121,7 +121,7 @@ export function* openSpellMenuSequence(h, events, renderBuffer = drawTextBuffer)
     state = memberMenuState(mem);
   yield () => {
     state.active = WORD_MASK;
-    state.object = readStateWord(mem.wram, 0);
+    state.object = state.argument;
     state.number = objectWord(mem, 'number', state.object);
     state.runnerIndex = findRunnerIndex(mem, state.number);
     state.recordPosition = 6;
