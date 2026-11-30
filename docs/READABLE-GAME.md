@@ -1309,3 +1309,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   failing after earlier arguments were published. The compatibility core still serves
   script natives and copies their shared task arguments; this is an explicit remaining
   boundary, not closure of object state.
+
+- 2026-11-30, phase 3 step 124 (explicit turning and selection): named calls take
+  the object and direction/selection explicitly and return the live caller result.
+  The turn body receives captured arguments; native wrappers retain capture order
+  and late selection reads. Formation and target/player facing use the named calls.
+  Tests pin word normalization, unchanged/no-selection exits and retained selection
+  and entry publications when a content read fails, with both storage owners.
+  Record decoding and shared native/result publication remain compatibility bounds.

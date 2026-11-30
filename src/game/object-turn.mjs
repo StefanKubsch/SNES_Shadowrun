@@ -92,11 +92,9 @@ export function selectObjectAnimation(mem, wram) {
   selectAnimation(mem, wram);
 }
 
-// Turn to the requested direction, repeating the last selection when needed.
-export function turnObject(mem, wram) {
-  const state = objectActionState(wram),
-    slot = state.actorArgument,
-    direction = state.actionArgument;
+// Turn using captured service arguments, repeating the last selection when needed.
+function turnWithArguments(mem, wram, slot, direction) {
+  const state = objectActionState(wram);
   const before = objectWord(mem, 'direction', slot);
   // An unchanged direction or no selection to repeat.
   if (before === direction) return;
@@ -129,6 +127,32 @@ export function turnObject(mem, wram) {
   );
   setObjectWordIn(wram, 'animationClock', slot, ANIMATION_RESTART_CLOCK);
   setObjectWord(mem, 'pictureChange', slot, NONE);
+}
+
+// Compatibility callers retain the original capture order and late selection reads.
+export function turnObject(mem, wram) {
+  const state = objectActionState(wram),
+    slot = state.actorArgument,
+    direction = state.actionArgument;
+  turnWithArguments(mem, wram, slot, direction);
+}
+
+// Named service calls publish only at the compatibility boundary. Their return is
+// the live caller result; selecting a record can replace it with an entry cursor.
+export function turnObjectTo(mem, object, direction) {
+  const state = objectActionState(mem.wram);
+  state.actorArgument = object;
+  state.actionArgument = direction;
+  turnObject(mem, mem.wram);
+  return state.actorArgument;
+}
+
+export function selectObjectAnimationFor(mem, object, selection) {
+  const state = objectActionState(mem.wram);
+  state.actionArgument = selection;
+  state.actorArgument = object;
+  selectObjectAnimation(mem, mem.wram);
+  return state.actorArgument;
 }
 
 // The turn on the scene runtime of h.

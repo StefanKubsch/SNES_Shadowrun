@@ -1,5 +1,5 @@
 // Turn towards another object or the player using shared named direction state.
-import { turnObject } from './object-turn.mjs';
+import { turnObjectTo } from './object-turn.mjs';
 import { objectFacingState } from '../state/object-facing.mjs';
 import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord } from '../state/objects.mjs';
@@ -40,8 +40,7 @@ function directionTowards(mem, object, target) {
 const directionToPlayer = (mem) =>
   directionTowards(mem, objectFacingState(mem).objectArgument, objectFacingState(mem).player);
 function turnCall(mem, direction) {
-  objectFacingState(mem).targetArgument = direction;
-  turnObject(mem, mem.wram);
+  turnObjectTo(mem, objectFacingState(mem).objectArgument, direction);
 }
 
 // A target whose low byte is the missing-object marker leaves the state untouched.

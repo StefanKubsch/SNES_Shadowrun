@@ -3,7 +3,7 @@
 import { partyState } from '../state/party.mjs';
 import { formationState } from '../state/formation.mjs';
 import { formationSpacing } from '../content/formation.mjs';
-import { selectObjectAnimation, turnObject } from './object-turn.mjs';
+import { selectObjectAnimationFor, turnObjectTo } from './object-turn.mjs';
 import { setObjectWord, objectWord } from '../state/objects.mjs';
 import { objectActionState } from '../state/object-actions.mjs';
 
@@ -26,9 +26,6 @@ export function placeInFormation(mem) {
   setObjectWord(mem, 'height', object, step.height);
   setObjectWord(mem, 'x', object, step.x);
   setObjectWord(mem, 'y', object, step.y);
-  action.actionArgument = step.direction;
-  turnObject(mem, wram);
-  action.actionArgument = trail.moving ? WALKING : STANDING;
-  action.actorArgument = object;
-  selectObjectAnimation(mem, wram);
+  turnObjectTo(mem, action.actorArgument, step.direction);
+  selectObjectAnimationFor(mem, object, trail.moving ? WALKING : STANDING);
 }
