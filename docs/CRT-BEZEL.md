@@ -28,17 +28,12 @@ that preference. Switching CRT back on restores the selected frame state.
 If the PNG cannot load, the page retains the normal canvas layout and the
 game remains usable.
 
-The same overlay's **Window zoom** button switches between **100%** (default)
-and **200%**, saved as `shadowrun.window.zoom.1`. It scales the complete front
-and game picture together, including the start screen. At 100% the front is
-640 CSS pixels wide, or 90% of the viewport on smaller windows; 200% doubles
-that width. Large views remain reachable by scrolling. The same zoom applies
-with the frame or CRT disabled. Fullscreen retains its viewport fit and
-restores the selected window zoom on exit.
-
-The Options button sits immediately outside the front's upper right corner,
-with its top edge aligned to the bezel. It follows both window zoom levels;
-when the enlarged view exceeds the window, scroll right to reach it.
+User direction, 2026-11-30: the complete monitor now fits the browser viewport
+automatically, preserving its aspect ratio and filling the limiting width or
+height. The fixed 100/200 percent zoom control is removed; its old stored value
+is ignored. Resizing, fullscreen and leaving fullscreen all use the same fit.
+With the bezel or CRT disabled, the game canvas fits using its current aspect
+ratio. The Options button stays fixed at the upper right of the viewport.
 
 The bezel is a static, decorative image above the game canvas, with transparent
 background and screen opening. It ignores pointer events. The existing CRT
@@ -145,10 +140,10 @@ the unused corners of its enclosing box. It preserves
 comparison still checks reference light, controls, plain-output identity and
 fullscreen input.
 
-The same browser test file checks both window zoom sizes, proportional canvas
-and artwork scaling, source-coordinate mapping, actual CRT output resolution,
-stored selection after reload, fullscreen entry and exit, plain output and
-scroll access in a narrow window.
+The same browser test file checks automatic fitting in wide, narrow and short
+windows, proportional canvas and artwork scaling, source-coordinate mapping,
+actual CRT output resolution, fullscreen entry and exit and plain output.
+The complete front and Options remain reachable without scrolling.
 
 The compact-front focused check passes with about 98.05% aperture-width
 coverage and the same one-alpha-unit matte tolerance. In the 800 by 600

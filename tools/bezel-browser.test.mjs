@@ -6,158 +6,78 @@ import { findEdge, withStartPage } from './browser-frame.mjs';
 
 const edge = findEdge();
 test(
-  'window zoom doubles the picture and bezel, persists and resumes after fullscreen',
+  'monitor fits browser resizing with bezel, CRT and plain output independently of old zoom',
   { skip: edge ? false : 'Microsoft Edge not found', timeout: 120000 },
   async () => {
-    await withStartPage({ exe: edge, commandTimeout: 30000 }, async ({ cdp, evalJs, logDir }) => {
+    await withStartPage({ exe: edge, commandTimeout: 30000 }, async ({ cdp, evalJs }) => {
+      await evalJs("localStorage.setItem('shadowrun.window.zoom.1','2')");
       const snapshot = () =>
         evalJs(`(async()=>{
+        const canvas=document.querySelector('#screen'),crt=canvas.crt;
         await document.querySelector('#pvm-bezel').decode();
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        const canvas=document.querySelector('#screen'),crt=canvas.crt;
-        const surface=document.querySelector('#monitor').getBoundingClientRect();
-        const box=canvas.getBoundingClientRect(),art=document.querySelector('#pvm-bezel').getBoundingClientRect();
-        const menuBox=document.querySelector('#menu-toggle').getBoundingClientRect();
-        const css=getComputedStyle(canvas);
-        const width=box.width-parseFloat(css.borderLeftWidth)-parseFloat(css.borderRightWidth);
-        const height=box.height-parseFloat(css.borderTopWidth)-parseFloat(css.borderBottomWidth);
+        const box=canvas.getBoundingClientRect(),front=document.querySelector('#monitor').getBoundingClientRect();
         const {sourceToOutput}=await import('/src/crt/geometry.mjs');
         const {SNES_PAL_RGB}=await import('/src/crt/profiles.mjs');
         let mouseError=0;
         for(const [x,y] of [[0.5,0.5],[64.5,160.5],[255.5,223.5]]){
-          const projected=sourceToOutput(crt.layout,SNES_PAL_RGB,x,y);
-          const source=crt.toSource(box.left+parseFloat(css.borderLeftWidth)+projected.x*width,
-            box.top+parseFloat(css.borderTopWidth)+projected.y*height);
+          const p=sourceToOutput(crt.layout,SNES_PAL_RGB,x,y);
+          const source=crt.toSource(box.left+p.x*box.width,box.top+p.y*box.height);
           mouseError=Math.max(mouseError,Math.abs(source.x-x),Math.abs(source.y-y));
         }
-        return {front:[surface.width,surface.height],canvas:[width,height],art:[art.width,art.height],
-          left:surface.left+scrollX,device:[canvas.width,canvas.height],dpr:devicePixelRatio,mouseError,
-          menuOffset:[menuBox.left-surface.right,menuBox.top-surface.top],
-          bezel:document.querySelector('#monitor').dataset.bezel,crt:crt.enabled,available:crt.available,
-          label:document.querySelector('#window-zoom').textContent,
-          pressed:document.querySelector('#window-zoom').getAttribute('aria-pressed'),
-          stored:localStorage.getItem('shadowrun.window.zoom.1'),full:document.fullscreenElement?.id??null};
+        const menu=document.querySelector('#menu-toggle'),m=menu.getBoundingClientRect();
+        return {width:front.width,height:front.height,left:front.left,top:front.top,
+          view:[innerWidth,innerHeight],aspect:document.querySelector('#monitor').dataset.bezel==='on'?1162/920:crt.layout.aspect,
+          mouseError,device:[canvas.width,canvas.height],canvas:[box.width,box.height],dpr:devicePixelRatio,
+          scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],
+          menu:menu.contains(document.elementFromPoint(m.left+m.width/2,m.top+m.height/2)),
+          zoom:!!document.querySelector('#window-zoom')};
       })()`);
-      const base = await snapshot();
-      assert.ok(base.available, 'float-target CRT is required');
-      assert.equal(base.label, 'Window zoom: 100%');
-      assert.equal(base.pressed, 'false');
-      assert.equal(base.stored, null);
-      assert.equal(base.front[0], 640);
-      assert.deepEqual(
-        base.menuOffset,
-        [0, 0],
-        'Options sits just outside the upper right bezel corner',
-      );
-      await evalJs(`document.querySelector('#window-zoom').click()`);
-      const doubled = await snapshot();
-      assert.equal(doubled.label, 'Window zoom: 200%');
-      assert.equal(doubled.pressed, 'true');
-      assert.equal(doubled.stored, '2');
-      assert.deepEqual(doubled.menuOffset, [0, 0], 'Options follows the enlarged bezel corner');
-      for (const part of ['front', 'canvas', 'art'])
+      function check(actual) {
+        const width = Math.min(actual.view[0], actual.view[1] * actual.aspect);
+        assert.ok(Math.abs(actual.width - width) < 0.1, JSON.stringify(actual));
+        assert.ok(Math.abs(actual.height - width / actual.aspect) < 0.1, JSON.stringify(actual));
+        assert.ok(Math.abs(actual.left - (actual.view[0] - actual.width) / 2) < 0.1);
+        assert.ok(Math.abs(actual.top - (actual.view[1] - actual.height) / 2) < 0.1);
+        assert.ok(actual.mouseError < 1e-6, JSON.stringify(actual));
+        assert.ok(actual.menu, 'Options remains clickable');
+        assert.equal(actual.zoom, false);
+        assert.ok(
+          actual.scroll[0] <= actual.view[0] && actual.scroll[1] <= actual.view[1],
+          'no scrolling needed',
+        );
         for (let axis = 0; axis < 2; axis++)
-          assert.ok(Math.abs(doubled[part][axis] - base[part][axis] * 2) < 0.1, part);
-      assert.ok(
-        doubled.mouseError < 1e-6,
-        'zoom preserves source-coordinate mapping: ' + JSON.stringify(doubled),
-      );
-      for (let axis = 0; axis < 2; axis++)
-        assert.ok(Math.abs(doubled.device[axis] - doubled.canvas[axis] * doubled.dpr) <= 1);
-      const shot = await cdp.call('Page.captureScreenshot', {
-        format: 'png',
-        captureBeyondViewport: true,
-      });
-      await writeFile(join(logDir, 'bezel-window-200.png'), Buffer.from(shot.data, 'base64'));
-
-      await evalJs('globalThis.beforeZoomReload = true');
-      await cdp.call('Page.reload');
-      const deadline = Date.now() + 30000;
-      let reloaded = false;
-      while (Date.now() < deadline) {
-        try {
-          reloaded = await evalJs(
-            `!globalThis.beforeZoomReload && document.querySelector('#screen')?.dataset.stage==='data' && document.querySelector('#window-zoom')?.textContent==='Window zoom: 200%'`,
-          );
-        } catch (error) {
-          if (!/context|navigat/i.test(error.message)) throw error;
-        }
-        if (reloaded) break;
-        await new Promise((resolve) => setTimeout(resolve, 50));
+          assert.ok(Math.abs(actual.device[axis] - actual.canvas[axis] * actual.dpr) <= 1);
       }
-      assert.ok(reloaded, '200% is restored after reload');
-      assert.deepEqual((await snapshot()).front, doubled.front);
+      for (const [width, height] of [
+        [1440, 900],
+        [400, 600],
+        [1200, 400],
+      ]) {
+        await cdp.call('Emulation.setDeviceMetricsOverride', {
+          width,
+          height,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
+        check(await snapshot());
+        await evalJs("document.querySelector('#bezel').click()");
+        check(await snapshot());
+        await evalJs("document.querySelector('#crt').click()");
+        check(await snapshot());
+        await evalJs(
+          "document.querySelector('#crt').click();document.querySelector('#bezel').click()",
+        );
+      }
       await cdp.call('Runtime.evaluate', {
         expression: "document.querySelector('#fullscreen').click()",
         userGesture: true,
       });
-      await evalJs(`new Promise(resolve=>setTimeout(resolve,500))`);
-      const full = await snapshot();
-      const limit = await evalJs(`Math.min(innerWidth,innerHeight*1162/920)`);
-      assert.equal(full.full, 'frame');
-      assert.ok(Math.abs(full.front[0] - limit) < 0.1, 'fullscreen ignores window zoom');
-      await evalJs(`document.exitFullscreen()`);
-      assert.deepEqual((await snapshot()).front, doubled.front);
-
-      await evalJs(`document.querySelector('#bezel').click()`);
-      const bare = await snapshot();
-      assert.equal(bare.bezel, 'off');
-      assert.equal(bare.canvas[0], 1280, 'frame-free CRT keeps the zoom');
-      assert.ok(bare.mouseError < 1e-6);
-      await evalJs(`document.querySelector('#crt').click()`);
-      const plain = await snapshot();
-      assert.equal(plain.crt, false);
-      assert.equal(plain.canvas[0], 1280);
-      assert.ok(Math.abs(plain.canvas[0] / plain.canvas[1] - 256 / 224) < 1e-6);
-      await evalJs(`document.querySelector('#window-zoom').click()`);
-      const reset = await snapshot();
-      assert.equal(reset.canvas[0], 640);
-      assert.equal(reset.label, 'Window zoom: 100%');
-      assert.equal(reset.stored, '1');
-
-      await cdp.call('Emulation.setDeviceMetricsOverride', {
-        width: 400,
-        height: 600,
-        deviceScaleFactor: 1,
-        mobile: false,
-      });
-      await evalJs(
-        `document.querySelector('#crt').click();document.querySelector('#bezel').click()`,
-      );
-      const narrow = await snapshot();
-      assert.equal(narrow.front[0], 360);
-      await evalJs(`document.querySelector('#window-zoom').click()`);
-      const narrowZoom = await snapshot();
-      assert.equal(narrowZoom.front[0], 720);
-      assert.deepEqual(narrowZoom.menuOffset, [0, 0], 'Options stays attached in narrow windows');
-      assert.ok(narrowZoom.left >= 0, 'the left edge remains reachable');
-      const scrolled = await evalJs(
-        `scrollTo(10000,0);({x:scrollX,width:document.documentElement.scrollWidth,view:innerWidth})`,
-      );
-      assert.ok(scrolled.x > 0, 'the enlarged view can be scrolled horizontally');
-      assert.ok(
-        scrolled.width - scrolled.x <= scrolled.view + 1,
-        'the right edge remains reachable',
-      );
-      assert.ok(narrowZoom.mouseError < 1e-6);
-      const menuPoint =
-        await evalJs(`(()=>{const button=document.querySelector('#menu-toggle'),box=button.getBoundingClientRect();
-        const x=box.left+box.width/2,y=box.top+box.height/2;
-        return {x,y,hit:button.contains(document.elementFromPoint(x,y))};})()`);
-      assert.ok(menuPoint.hit, 'the attached button remains reachable by scrolling');
-      for (const type of ['mousePressed', 'mouseReleased'])
-        await cdp.call('Input.dispatchMouseEvent', {
-          type,
-          x: menuPoint.x,
-          y: menuPoint.y,
-          button: 'left',
-          clickCount: 1,
-        });
-      assert.ok(
-        await evalJs(`!document.querySelector('#menu').hidden`),
-        'a real click opens Options',
-      );
-      console.log(JSON.stringify({ base, doubled, full, narrowZoom, logDir }));
+      await evalJs('new Promise(resolve=>setTimeout(resolve,500))');
+      assert.equal(await evalJs('document.fullscreenElement?.id'), 'frame');
+      check(await snapshot());
+      await evalJs('document.exitFullscreen()');
+      check(await snapshot());
     });
   },
 );

@@ -6,7 +6,7 @@ const edge = findEdge();
 const TIMEOUT_MS = 60000;
 
 test(
-  'saved monitor zoom is present on the first frame even before the boot module arrives',
+  'loading animation uses 75 percent of the browser viewport regardless of saved monitor zoom',
   { skip: edge ? false : 'Microsoft Edge not found', timeout: TIMEOUT_MS },
   async () => {
     await withStartPage({ exe: edge, duringLoading: true }, async ({ cdp, evalJs }) => {
@@ -27,7 +27,7 @@ test(
               get(){throw Error('Storage unavailable');}
             });
             const capture=()=>{
-              const monitor=document.querySelector('#loading-monitor');
+              const monitor=document.querySelector('#loading-animation');
               if(monitor)globalThis.firstMonitorWidth=monitor.getBoundingClientRect().width;
               else requestAnimationFrame(capture);
             };requestAnimationFrame(capture);
@@ -41,7 +41,7 @@ test(
             else setTimeout(check,25);
           };check();
         })`);
-        assert.deepEqual(actual, { width: mode === 'double' ? 1280 : 640, boot: false }, mode);
+        assert.deepEqual(actual, { width: 802.5, boot: false }, mode);
         await cdp.call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
       }
     });

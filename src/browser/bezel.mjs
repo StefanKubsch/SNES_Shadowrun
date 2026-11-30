@@ -46,7 +46,7 @@ export function createBezel(
     surface.style.setProperty('--bezel-canvas-x', `${x * PERCENT}%`);
     surface.style.setProperty('--bezel-canvas-y', `${y * PERCENT}%`);
     surface.style.setProperty('--bezel-aspect', String(FRONT_ASPECT));
-    surface.style.setProperty('--bezel-full-width', `${FRONT_ASPECT * PERCENT}vh`);
+    surface.style.setProperty('--bezel-full-width', `${FRONT_ASPECT * PERCENT}dvh`);
     surface.style.setProperty('--bezel-image-x', `${(-FRONT.x / FRONT.width) * PERCENT}%`);
     surface.style.setProperty('--bezel-image-y', `${(-FRONT.y / FRONT.height) * PERCENT}%`);
     surface.style.setProperty(
@@ -97,6 +97,8 @@ export function createBezel(
       available = crt.available;
       crtEnabled = crt.enabled;
       layout = crt.layout;
+      if (layout)
+        surface.style.setProperty('--picture-full-width', `${layout.aspect * PERCENT}dvh`);
       show();
     },
   };

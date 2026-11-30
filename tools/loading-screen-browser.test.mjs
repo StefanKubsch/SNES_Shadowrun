@@ -36,6 +36,7 @@ test(
         const { identifier } = await cdp.call('Page.addScriptToEvaluateOnNewDocument', {
           source: `{
             globalThis.loaderPositions=[];
+            globalThis.loaderFadeSamples=[];
             globalThis.labelFlashSeen=false;
             globalThis.labelFlashPixels=0;
             globalThis.tributeFetches=0;
@@ -50,9 +51,10 @@ test(
               return animation;
             };
             const recordPosition=()=>{
-              const box=document.querySelector('#loading-monitor')?.getBoundingClientRect();
+              const box=document.querySelector('#loading-animation')?.getBoundingClientRect();
               if(box&&loaderPositions.at(-1)!==box.left)loaderPositions.push(box.left);
               const canvas=document.querySelector('#loading-animation');
+              if(canvas?.width&&canvas.style.opacity)loaderFadeSamples.push(Number(canvas.style.opacity));
               if(${delayed}&&canvas&&performance.now()-lastMotionSample>200){
                 lastMotionSample=performance.now();
                 const gl=canvas.getContext('webgl'),w=canvas.width,h=canvas.height;
@@ -108,7 +110,7 @@ test(
           progress:!!document.querySelector('#loading-progress'),
           disabled:document.querySelector('#start').disabled
         })`),
-          { loader: true, bezel: true, inert: true, progress: false, disabled: true },
+          { loader: true, bezel: false, inert: true, progress: false, disabled: true },
         );
         const readRedPixels = () =>
           evalJs(`(()=>{
@@ -128,9 +130,9 @@ test(
               if(pixels[i]>20||pixels[i+1]>20){
                 minX=Math.min(minX,x);maxX=Math.max(maxX,x);
                 minY=Math.min(minY,y);maxY=Math.max(maxY,y);
-                if(y>h*.08&&y<h*.2)front++;
+                if(y>h*.2&&y<h*.8)front++;
               }
-              if(y>h*.08&&y<h*.2)for(let c=0;c<4;c++)hash=(hash*31+pixels[i+c])|0;
+              if(y>h*.2&&y<h*.8)for(let c=0;c<4;c++)hash=(hash*31+pixels[i+c])|0;
             }
             return {margin:Math.min(minX,w-1-maxX,minY,h-1-maxY)/(w/canvas.clientWidth),front,hash};
           })()`);
@@ -142,9 +144,20 @@ test(
             'the raised cartridge clears the screen edges',
           );
           await evalJs('window.loadingScreen.inserted');
+          assert.ok(
+            await evalJs('loaderFadeSamples.some(value=>value>0&&value<1)'),
+            'console and cartridge fade in at the beginning',
+          );
+          assert.equal(
+            await evalJs("getComputedStyle(document.querySelector('#loading-animation')).opacity"),
+            '1',
+          );
           waitingFrame = await readFraming();
           assert.ok(waitingFrame.margin >= 8, 'the inserted console clears the screen edges');
-          assert.ok(waitingFrame.front > 10, 'the front-case comparison contains visible geometry');
+          assert.ok(
+            waitingFrame.front > 10,
+            'the central model comparison contains visible geometry',
+          );
           assert.equal(
             await evalJs('tributeFetches'),
             0,
@@ -201,16 +214,16 @@ test(
             const canvas=document.querySelector('#loading-animation'),overlay=document.querySelector('#loading-screen');
             const fade=canvas.getAnimations()[0];fade.pause();fade.currentTime=325;
             return {consoleOpacity:Number(getComputedStyle(canvas).opacity),
-              bezelOpacity:Number(getComputedStyle(overlay).opacity),bezelFades:overlay.getAnimations().length,
+              backdropOpacity:Number(getComputedStyle(overlay).opacity),backdropFades:overlay.getAnimations().length,
               inert:document.querySelector('main').inert};})()`);
           assert.ok(Math.abs(first.consoleOpacity - 0.5) < 0.01);
-          assert.deepEqual([first.bezelOpacity, first.bezelFades, first.inert], [1, 0, true]);
+          assert.deepEqual([first.backdropOpacity, first.backdropFades, first.inert], [1, 0, true]);
           await evalJs("document.querySelector('#loading-animation').getAnimations()[0].finish()");
           await until("document.querySelector('#loading-screen').getAnimations().length>0");
           assert.equal(
             await evalJs("getComputedStyle(document.querySelector('#loading-animation')).opacity"),
             '0',
-            'the console is fully gone before the bezel starts dissolving',
+            'the console is fully gone before the start screen is revealed',
           );
           await evalJs("document.querySelector('#loading-screen').getAnimations()[0].finish()");
         }
@@ -227,8 +240,8 @@ test(
         assert.equal(await evalJs("!!document.querySelector('#loading-screen')"), false);
         assert.deepEqual(
           await evalJs('loaderPositions'),
-          [215],
-          'a disappearing page scrollbar must not shift the centred wireframe',
+          [133.75],
+          'viewport fitting keeps the loading animation centred',
         );
         assert.equal(await evalJs("document.querySelector('main').inert"), false);
         await cdp.call('Page.removeScriptToEvaluateOnNewDocument', { identifier });

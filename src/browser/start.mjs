@@ -165,23 +165,6 @@ document.querySelector('#crt-reset').addEventListener('click', () => {
   showCrt();
 });
 showCrt();
-// Resize the whole monitor in layout so the CRT renders at the chosen resolution
-// and pointer coordinates still follow the canvas. Fullscreen uses its own fit.
-const WINDOW_ZOOM_KEY = 'shadowrun.window.zoom.1',
-  windowZoomButton = document.querySelector('#window-zoom');
-let windowZoom = readStored(WINDOW_ZOOM_KEY) === '2' ? 2 : 1;
-function showWindowZoom() {
-  document.documentElement.style.setProperty('--window-zoom', String(windowZoom));
-  windowZoomButton.textContent = t('zoom', { value: windowZoom * PERCENT });
-  windowZoomButton.setAttribute('aria-pressed', String(windowZoom === 2));
-}
-windowZoomButton.addEventListener('click', () => {
-  windowZoom = windowZoom === 1 ? 2 : 1;
-  writeStored(WINDOW_ZOOM_KEY, String(windowZoom));
-  showWindowZoom();
-  windowZoomButton.blur();
-});
-showWindowZoom();
 // Full screen: the game picture fills the screen height in device pixels (there the
 // output carries beam and mask). Esc is the back key in the game: with the Keyboard
 // Lock API (Edge, Chrome) a short Esc goes to the game, only a held Esc ends the full
@@ -541,7 +524,6 @@ function showLanguage() {
   for (const overlay of [aboutProject, gameSettings, savesSettings, recordingSettings])
     overlay.setLanguage(language);
   showCrt();
-  showWindowZoom();
   showFullscreen();
   showSoundtrack();
   showMarkers();

@@ -13,7 +13,6 @@ export const MENU_COPY = {
     language: 'Language: English',
     crt: 'CRT picture: {state} (F9)',
     bezel: 'Monitor bezel: {state}',
-    zoom: 'Window zoom: {value}%',
     soundtrackSettings: 'Soundtrack',
     soundtrackHelp:
       'Choose the original SNES music or the Tribute recordings. The volume slider adjusts Tribute music only; original music and sound effects keep their level.',
@@ -122,7 +121,6 @@ export const MENU_COPY = {
     language: 'Sprache: Deutsch',
     crt: 'Röhrenbild: {state} (F9)',
     bezel: 'Monitorrahmen: {state}',
-    zoom: 'Fenstervergrößerung: {value} %',
     soundtrackSettings: 'Musik',
     soundtrackHelp:
       'Wähle die originale SNES-Musik oder die Tribute-Aufnahmen. Der Lautstärkeregler verändert nur die Tribute-Musik; Originalmusik und Spieleffekte behalten ihre Lautstärke.',

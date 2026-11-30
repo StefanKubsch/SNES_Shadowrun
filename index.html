@@ -3,26 +3,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shadowrun Enhanced</title>
-  <script>
-    // Apply the saved surround size before any visible markup can be painted.
-    try {
-      document.documentElement.style.setProperty(
-        '--window-zoom',
-        localStorage.getItem('shadowrun.window.zoom.1') === '2' ? '2' : '1',
-      );
-    } catch {
-      // Keep the default size when browser storage is unavailable.
-    }
-  </script>
   <link rel="modulepreload" href="./src/browser/loading-animation.mjs" fetchpriority="high" />
   <style>
     :root {
       color-scheme: dark;
       font-family: system-ui, sans-serif;
-      background: #080c10;
+      background: black;
       color: #e7eeeb;
-      --window-zoom: 1;
-      --window-picture-width: calc(min(90vw, 640px) * var(--window-zoom));
     }
     body {
       margin: 0;
@@ -31,8 +18,7 @@
       place-items: center;
     }
     main {
-      width: max(min(90vw, 880px), var(--window-picture-width));
-      padding: 48px 0;
+      width: 100%;
     }
     h1 {
       font-size: clamp(28px, 5vw, 48px);
@@ -95,7 +81,8 @@
       border: 0;
     }
     #frame {
-      position: relative;
+      position: fixed;
+      inset: 0;
       display: grid;
       place-items: center;
     }
@@ -106,16 +93,18 @@
      behind the cabinet. The CRT canvas retains its source aspect ratio. */
     #monitor {
       position: relative;
-      width: var(--window-picture-width);
-      margin: 24px 0;
+      width: min(100vw, var(--picture-full-width, 100dvh));
+      margin: 0;
     }
     #monitor canvas {
       margin: 0;
     }
-    #frame:not(:fullscreen) #monitor[data-bezel='off'] #screen {
+    #monitor[data-bezel='off'] #screen {
       width: 100%;
+      border: 0;
     }
     #monitor[data-bezel='on'] {
+      width: min(100vw, var(--bezel-full-width));
       aspect-ratio: var(--bezel-aspect);
       overflow: hidden;
     }
@@ -142,41 +131,15 @@
       place-items: center;
       background: black;
     }
-    #frame:fullscreen #monitor {
-      width: auto;
-      margin: 0;
-    }
-    #frame:fullscreen #menu-toggle {
-      position: fixed;
-      left: auto;
-      right: 12px;
-      top: 12px;
-      z-index: 11;
-    }
-    #frame:fullscreen canvas {
-      width: auto;
-      height: 100vh;
-      max-width: 100vw;
-      margin: 0;
-      border: 0;
-    }
-    #frame:fullscreen #monitor[data-bezel='on'] {
-      width: min(100vw, var(--bezel-full-width));
-      height: auto;
-    }
-    #frame:fullscreen #monitor[data-bezel='on'] #screen {
-      width: var(--bezel-canvas-width);
-      height: auto;
-      max-width: none;
-    }
     #isolation {
       color: #f0c27a;
     }
     /* Options: every control except "Start game" lives in a panel opened by the burger button. */
     #menu-toggle {
-      position: absolute;
-      left: calc(50% + var(--window-picture-width) / 2);
-      top: 24px;
+      position: fixed;
+      right: 12px;
+      top: 12px;
+      z-index: 11;
       width: 48px;
       height: 48px;
       padding: 0;
@@ -204,7 +167,7 @@
       line-height: 1.35;
       background: #0d1318;
       border-left: 1px solid #24332d;
-      z-index: 10;
+      z-index: 12;
     }
     #menu-close {
       float: right;
@@ -246,81 +209,22 @@
       z-index: 100;
       display: grid;
       place-items: center;
-      background: #080c10;
-    }
-    #loading-monitor {
-      position: relative;
-      width: var(--window-picture-width);
-      aspect-ratio: 1162 / 920;
-      background: #020503;
-    }
-    #loading-wireframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      pointer-events: none;
-      fill: none;
-      stroke: #14ff00;
-      stroke-width: 1.5;
-      stroke-linejoin: round;
+      background: black;
     }
     #loading-animation {
-      position: absolute;
-      left: 8.1%;
-      top: 11.85%;
-      width: 83.65%;
-      height: 76.74%;
+      width: 75vw;
+      height: 75dvh;
       margin: 0;
       border: 0;
-      background: #020503;
-      clip-path: polygon(0 1%, 25% 0, 75% 0, 100% 1%, 100% 97%, 75% 99%, 50% 100%, 25% 99%, 0 97%);
+      opacity: 0;
     }
   </style>
 
   <div id="loading-screen" role="status" aria-label="Loading Shadowrun">
-    <div id="loading-monitor">
-      <svg id="loading-wireframe" viewBox="48 152 1162 920" aria-hidden="true">
-        <rect x="53" y="158" width="1150" height="906" rx="10" />
-        <path
-          d="M73 241H1183V996H73Z M73 241L142 262Q628 248 1115 261L1183 241
-          M73 996L142 948Q628 992 1115 948L1183 996 M142 262V948 M1115 261V948"
-        />
-        <path
-          d="M53 158L73 241 M1203 158L1183 241 M53 1064L73 996 M1203 1064L1183 996
-          M142 262L53 158 M1115 261L1203 158 M142 948L53 1064 M1115 948L1203 1064"
-          opacity=".35"
-        />
-        <rect x="590" y="179" width="76" height="35" />
-        <path d="M595 184H661V209H595Z" opacity=".4" />
-        <!-- Letter contours follow the wide slab serifs of the pixel bezel wordmark. -->
-        <g transform="translate(559 1020)" fill="none" stroke-width=".8">
-          <path
-            d="M25 1H28V9H25C23 5 19 3 13 3C8 3 5 4 5 6
-            C5 8 9 8 16 9C25 10 29 12 29 17C29 22 24 24 16 24
-            C10 24 6 22 3 21L2 23H0V14H3C5 19 10 21 16 21
-            C21 21 24 20 24 18C24 16 20 16 13 15C5 14 1 12 1 7
-            C1 2 6 0 13 0C18 0 22 2 24 3Z"
-          />
-          <path
-            d="M49 0C38 0 32 4 32 12C32 20 38 24 49 24
-            C60 24 66 20 66 12C66 4 60 0 49 0Z
-            M49 3C43 3 40 6 40 12C40 18 43 21 49 21
-            C55 21 58 18 58 12C58 6 55 3 49 3Z"
-          />
-          <path d="M68 1H81L99 17V4H94V1H105V4H103V23H97L77 5V20H82V23H68V20H73V4H68Z" />
-          <path
-            d="M108 1H124V4H120L125 12L130 4H126V1H142V4H139
-            L129 15V20H135V23H115V20H121V15L111 4H108Z"
-          />
-        </g>
-      </svg>
-      <canvas
-        id="loading-animation"
-        aria-label="A Shadowrun cartridge is inserted into a PAL SNES"
-      ></canvas>
-    </div>
+    <canvas
+      id="loading-animation"
+      aria-label="A Shadowrun cartridge is inserted into a PAL SNES"
+    ></canvas>
   </div>
   <script type="module" src="./src/browser/boot.mjs"></script>
   <link rel="stylesheet" href="./src/browser/overlays.css" />
@@ -566,7 +470,6 @@
     <section class="overlay-card settings-buttons">
       <button id="crt" type="button" aria-pressed="false" hidden>CRT picture: off (F9)</button>
       <button id="bezel" type="button" aria-pressed="true" hidden>Monitor bezel: on</button>
-      <button id="window-zoom" type="button" aria-pressed="false">Window zoom: 100%</button>
     </section>
     <section id="crt-settings" class="overlay-card" hidden>
       <h3 data-menu-text="crtSettings">CRT settings</h3>

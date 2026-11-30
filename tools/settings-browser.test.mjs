@@ -42,6 +42,15 @@ test(
       };
       const open = async (name) => {
         await click('#menu-toggle');
+        assert.equal(
+          await evalJs(`(()=>{
+          const close=document.querySelector('#menu-close'),box=close.getBoundingClientRect();
+          return [0.25,0.75].every(x=>close.contains(document.elementFromPoint(
+            box.left+box.width*x,box.top+box.height/2)));
+        })()`),
+          true,
+          'Close remains visible and clickable above the menu toggle',
+        );
         await click(`#${openerId(name)}`);
       };
       const checked = "document.querySelector('#audio-settings input:checked').value";
@@ -73,7 +82,7 @@ test(
         await evalJs(`[
         document.querySelector('#audio-settings-open').textContent,
         document.querySelector('#video-settings-open').textContent,
-        document.querySelectorAll('#menu #analog-audio,#menu #soundtrack,#menu #tribute-volume,#menu #crt,#menu #bezel,#menu #window-zoom,#menu #crt-settings').length
+        document.querySelectorAll('#menu #analog-audio,#menu #soundtrack,#menu #tribute-volume,#menu #crt,#menu #bezel,#menu #crt-settings').length
       ]`),
         ['Audio', 'Graphics', 0],
       );
@@ -256,7 +265,7 @@ test(
         if (name === 'video')
           assert.equal(
             await evalJs(
-              `['crt','bezel','window-zoom','crt-brightness','crt-contrast'].every(id=>document.querySelector('#video-settings').contains(document.getElementById(id)))`,
+              `['crt','bezel','crt-brightness','crt-contrast'].every(id=>document.querySelector('#video-settings').contains(document.getElementById(id)))`,
             ),
             true,
           );

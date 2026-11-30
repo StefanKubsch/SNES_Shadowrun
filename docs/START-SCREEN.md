@@ -22,8 +22,9 @@ room. Errors restore the startup screen and its usable start button. A missing
 logo falls back to text.
 
 User direction, 2026-11-29: show the supplied PAL SNES wireframe animation
-before this screen. The progress track has been removed. Inline SVG draws the
-current PVM fascia contours immediately, without downloading its bitmap. The
+before this screen. The progress track has been removed. User refinement, 2026-11-30: the wireframe bezel is removed. The console
+and cartridge fade in together over the first 400 ms on a uniform dark
+background, while insertion and camera motion begin. The
 small [boot.mjs](../src/browser/boot.mjs) entry loads the independent
 [loading-animation.mjs](../src/browser/loading-animation.mjs) renderer and
 starts the game module graph after the browser has had a paint opportunity.
@@ -47,31 +48,25 @@ and broader soft halo surround the label; the
 LED uses stronger inner glow and a broad halo too. These are depth-tested
 mesh edges, so occlusion and rotation remain intact. The console stays green.
 The pulse ends before the final pose and the subsequent console fade.
-Once ready, the console first fades out over 650 ms while the wireframe
-surround and its dark screen stay fully visible. Only after that fade ends,
-a one-second eased dissolve transforms the wireframe surround into the pixel
-bezel and reveals the filtered logo/button underneath. Input
-stays inert until the transition completes. The loading layer uses the full viewport
-width (100vw) so its centre stays fixed while the hidden game's initial canvas
-changes to the shorter bezel layout and the page scrollbar disappears. At a 1070 by 680 viewport, the former scrollbar
-removal shifted the loader 7.5 CSS pixels right (207.5 to 215); both initial
-and ready layout now keep its left edge at 215. A browser regression records
-its position through startup and verifies the two fade phases separately.
+Once ready, the console first fades out over 650 ms against the dark loading background. Only after that fade ends,
+a one-second eased dissolve reveals the pixel bezel and filtered logo/button underneath. Input
+stays inert until the transition completes. The loading animation uses 75 percent of the browser viewport width and height,
+centred independently of the saved monitor
+zoom. Its camera frames the complete console and cartridge within that area
+and adapts to window resizing. A browser regression checks the first layout
+with the boot module blocked and with both saved zoom settings.
 The power LED lights up bright red on switch-on, with a depth-tested red glow
 that fades in with the existing power motion.
 
 Reduced-motion preferences show the inserted cartridge with power off, then
 switch directly to the powered final pose when data is ready. They skip the
-label flash and both fades. A loader graphics failure does
+label flash, initial fade-in and both exit fades. A loader graphics failure does
 not block readiness; a game data failure removes the loader immediately and
 shows the existing error screen. Module loading errors also reveal a readable
 HTML status. The animation releases its resize observer and WebGL context.
 
-The saved monitor size (100 or 200 percent) is restored by a small synchronous
-script in the HTML head, before visible markup. It does not wait for the boot
-module or game downloads, so a cold network load cannot briefly show the bezel
-at the default size. Unavailable browser storage keeps the 100 percent default.
-The browser regression checks the first frame with the boot module blocked.
+The monitor and game picture fit the browser viewport automatically; the
+loading animation keeps its separate centred 75 percent viewport area.
 
 The animation originated in the user-supplied
 `shadowrun_snes_green_wireframe_v6.html` prototype. The standalone HTML file
@@ -79,14 +74,7 @@ has been removed; the production loader lives in
 [loading-animation.mjs](../src/browser/loading-animation.mjs), retaining the
 depth-tested WebGL renderer and software fallback. The cartridge label,
 PAL console mesh and lettering are refined below. Preview click/restart/seek
-controls are omitted. It renders at the
-monitor opening's size instead of the full viewport. The wireframe is browser
-artwork based on our existing bezel, not SNES output or new hardware evidence.
-The lower SONY wordmark uses fixed outlined letter contours, with the wide
-proportions and slab serifs of the pixel bezel, instead of browser serif text.
-The Y has mirrored upper arms and equally wide top serifs, with its fork
-centred over the stem.
-The upper-left HR Trinitron legend is omitted from the wireframe.
+controls are omitted. It renders within 75 percent of the browser viewport. This is browser artwork, not SNES output or new hardware evidence.
 The server and static build already include browser modules, so no resource
 folder or additional serving permission is needed.
 

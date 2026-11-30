@@ -87,7 +87,7 @@ preserve the disabled gameplay controls of a running session.
 
 **Options → Audio** groups Original/Tribute soundtrack selection, Tribute volume,
 the analog filter switch and five explained audio profiles. **Options → Graphics**
-(**Grafik** in German) groups the CRT switch, bezel, window zoom, brightness and
+(**Grafik** in German) groups the CRT switch, bezel, brightness and
 contrast. **Controls**, **Game**, **Cheats**, **Save/load game** and **Recording**
 also open overlays; there are no expandable sections in the main menu. Game
 groups bug fixes, vampire farming prevention, instant menus and dialogs

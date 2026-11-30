@@ -154,7 +154,9 @@ const POWER_LED = {
 };
 const COLOR_ALPHA = 3,
   RGB_COMPONENTS = 3;
+const LOADING_BACKGROUND = [0, 0, 0, 1];
 const TIMELINE = {
+  fadeIn: 0.4,
   cameraEnd: 5.6,
   powerStart: 4.35,
   powerTravel: 0.38,
@@ -1188,13 +1190,14 @@ export function createLoadingAnimation(canvas) {
     RIBBON = [0, 1, 2, 2, 1, 3];
   function draw() {
     if (!W || !vertices.length) return;
+    canvas.style.opacity = reduced ? 1 : smooth(clock / TIMELINE.fadeIn);
     updateView();
     if (!gl) {
       softwareDraw();
       return;
     }
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.006, 0.015, 0.009, 1);
+    gl.clearColor(...LOADING_BACKGROUND);
     gl.clearDepth(1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
@@ -1282,7 +1285,7 @@ export function createLoadingAnimation(canvas) {
   const littleEndian = new Uint8Array(Uint32Array.of(1).buffer)[0] === 1;
   const pack = (r, g, b) =>
     littleEndian ? (255 << 24) | (b << 16) | (g << 8) | r : (r << 24) | (g << 16) | (b << 8) | 255;
-  const backgroundPixel = pack(2, 4, 2);
+  const backgroundPixel = pack(0, 0, 0);
   function bilinear(p, j, k, l, m, fx, fy) {
     return mix(mix(p[j], p[k], fx), mix(p[l], p[m], fx), fy);
   }
