@@ -11,6 +11,7 @@ import { CREATION_CLOCK_START } from './object-creation.mjs';
 import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
 import { stateField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
+import { objectLifecycleTarget } from './object-lifecycle-targets.mjs';
 export const LIFECYCLE_FLAGS = Object.freeze({
   halted: MOTION_FLAGS.halted,
   animationClockStart: CREATION_CLOCK_START,
@@ -32,6 +33,7 @@ export function objectLifecycleState(mem, a) {
     argument = (name) => stateField(raw, OBJECT_WORK_FIELDS, objectWork, name);
   state = Object.defineProperties(
     {
+      object: (slot) => objectLifecycleTarget(mem, a, slot),
       // Removal keeps reading its subject after graphics and draw callbacks.
       // This adapter owns the caller alias; explicit callers can supply another
       // live subject without publishing through the shared argument fields.

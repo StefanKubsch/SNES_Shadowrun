@@ -1434,3 +1434,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   game fields. Tests cover full tables, last-free selection, index boundaries, word
   wrap and detachment during the kind read, including fields that creation must
   leave untouched. Existing script handles and kind content remain boundaries.
+
+- 2026-11-30, phase 3 step 138 (lifecycle object records): graphics release, removal
+  and halt/resume operate on named object records. Their state provider preserves
+  independent arrays, distinct explicit/service memories and the original mixed
+  access paths for unusual handles, resolving caller banks at each operation.
+  Cached valid records copy no fields and share prototype accessors; unusual
+  handles are not retained. Tests pin bank changes between flag reads/writes,
+  stale bytes, memory reselection and partial graphics resets in source order.
+  Creation inputs, task argument copying, list aliases and encoded content remain
+  boundaries. All eight phase 3 groups stay open; golden references are unchanged.

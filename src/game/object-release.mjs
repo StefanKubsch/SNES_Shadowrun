@@ -2,7 +2,6 @@
 import { taskStop } from '../system/task-stop.mjs';
 import { objectLifecycleState, LIFECYCLE_FLAGS } from '../state/object-lifecycle.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
-import { bankObjectWord, setBankObjectWord, setLongObjectWord } from '../state/objects.mjs';
 
 // A free object kind.
 const FREE_KIND = WORD_MASK;
@@ -11,36 +10,37 @@ const ENTRY_BYTES = 2,
   INDEX_TURN = (WORD_MASK + 1) / ENTRY_BYTES;
 
 // Clear graphics and return each tile slot to the shared free-list head.
-export function releaseObjectGraphics(mem, a, object) {
-  const state = objectLifecycleState(mem, a);
+export function releaseObjectGraphics(mem, a, slot) {
+  const state = objectLifecycleState(mem, a),
+    object = state.object(slot);
   for (const name of ['boxX1', 'boxX2', 'boxY1', 'boxY2', 'boxHeight', 'motionActive'])
-    setLongObjectWord(mem, name, object, 0);
-  setBankObjectWord(a, 'pictureChange', object, 0);
-  setLongObjectWord(mem, 'picture', object, 0);
-  setBankObjectWord(a, 'actionDirections', object, 0);
-  setBankObjectWord(a, 'selection', object, WORD_MASK);
-  setLongObjectWord(mem, 'animationClock', object, LIFECYCLE_FLAGS.animationClockStart);
-  setLongObjectWord(mem, 'frameRepeats', object, 1);
-  const count = bankObjectWord(a, 'vramSlotCount', object);
+    object[name] = 0;
+  object.pictureChange = 0;
+  object.picture = 0;
+  object.actionDirections = 0;
+  object.selection = WORD_MASK;
+  object.animationClock = LIFECYCLE_FLAGS.animationClockStart;
+  object.frameRepeats = 1;
+  const count = object.vramSlotCount;
   if (count === 0) return;
   state.slotsLeft = count;
   state.freeCount = count + state.freeCount;
   do {
-    const slot = bankObjectWord(a, 'vramSlotHead', object);
-    setBankObjectWord(a, 'vramSlotHead', object, state.readNext(slot));
+    const slot = object.vramSlotHead;
+    object.vramSlotHead = state.readNext(slot);
     const free = state.freeHead;
     state.freeHead = slot;
     state.writeNext(slot, free);
     state.slotsLeft = state.slotsLeft - 1;
   } while (state.slotsLeft !== 0);
-  setBankObjectWord(a, 'vramSlotCount', object, 0);
+  object.vramSlotCount = 0;
 }
 
 // Free the kind and rotate later draw-list entries over this object.
 export function removeObject(mem, a, removal) {
   const state = objectLifecycleState(mem, a);
   releaseObjectGraphics(mem, a, removal.object);
-  setLongObjectWord(mem, 'kind', removal.object, FREE_KIND);
+  state.object(removal.object).kind = FREE_KIND;
   let index = state.drawIndex;
   state.drawIndex = state.drawIndex - 1;
   state.drawIndex = state.drawIndex - 1;

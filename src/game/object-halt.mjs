@@ -3,19 +3,15 @@ import { LIFECYCLE_FLAGS } from '../state/object-lifecycle.mjs';
 import { tasksOf, waitingTask } from '../script/task-api.mjs';
 import { WAIT_HALTED } from '../script/scheduler.mjs';
 import { WORD_SIGN } from '../constants/bits.mjs';
-import { bankObjectWord, setBankObjectWord } from '../state/objects.mjs';
+import { objectLifecycleTarget } from '../state/object-lifecycle-targets.mjs';
 
 const withBit = (value, bit, set) => (set ? value | bit : value & ~bit);
 
 // Set or clear the halt bits of the supplied object and its waiting task.
-function setHalted(a, object, set) {
-  setBankObjectWord(
-    a,
-    'flags',
-    object,
-    withBit(bankObjectWord(a, 'flags', object), LIFECYCLE_FLAGS.halted, set),
-  );
-  const task = bankObjectWord(a, 'task', object);
+function setHalted(a, slot, set) {
+  const object = objectLifecycleTarget(a.mem, a, slot);
+  object.flags = withBit(object.flags, LIFECYCLE_FLAGS.halted, set);
+  const task = object.task;
   if (task & WORD_SIGN) return;
   const tasks = tasksOf(a),
     waiting = waitingTask(tasks, task);
