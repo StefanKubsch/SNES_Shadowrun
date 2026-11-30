@@ -2,8 +2,8 @@
 // guarded access runs in source order; record creation performs no preflight.
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
-import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
-import { dataBankOf } from '../system/data-bank.mjs';
+import { WORD_BITS } from '../constants/bits.mjs';
+import { readBankDrawBytes, drawIndexField } from './object-lists.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 const ANIMATION_FIELDS = {
   tileCount: 0x14,
@@ -15,7 +15,6 @@ const ANIMATION_FIELDS = {
   freeHead: W.VRAM_SLOT_FREE_LIST,
   reloadTiles: 0x44,
   jobs: W.NMI_JOB_LISTS,
-  drawIndex: W.DRAW_LIST_INDEX,
 };
 const POINTERS = { pointer: 0x11, picture: 0x35, stream: 0x3e, reloadPicture: 0x41 },
   LOW_MIRROR_END = 0x2000;
@@ -52,8 +51,7 @@ export function animationState(wram) {
   state = Object.defineProperties(
     {
       readDrawObject(mem, services, index) {
-        const at = (dataBankOf(services) << WORD_BITS) + W.DRAW_LIST + index;
-        return mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+        return readBankDrawBytes(mem, services, index);
       },
       ...Object.fromEntries(Object.entries(POINTERS).map(([name, at]) => [name, pointer(at)])),
       readNext: (index) => raw.read16Bank0(guarded(W.VRAM_SLOT_NEXT, index)),
@@ -83,9 +81,12 @@ export function animationState(wram) {
         return job;
       },
     },
-    Object.fromEntries(
-      Object.entries(ANIMATION_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
-    ),
+    {
+      drawIndex: drawIndexField(wram),
+      ...Object.fromEntries(
+        Object.entries(ANIMATION_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+      ),
+    },
   );
   states.set(wram, state);
   return state;

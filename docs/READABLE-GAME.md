@@ -1172,3 +1172,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   a property's nonzero guard and its second lookup. Existing actor/runner tests pin
   captured update records and reverse restoration order. Encoded actor entries,
   room-placement reads and opaque reference values remain migration boundaries.
+
+- 2026-11-30, phase 3 step 111 (object list bus boundary): creation, animation and
+  lifecycle share named draw-list locations and caller-bank access. Creation retains
+  unnormalized word publication; lifecycle retains accessor memory and masked stores;
+  animation captures the bank before its two byte reads. Tests pin full address carry,
+  bank changes during reads and distinct accessor memory. Workspace draw indices share
+  one descriptor. Encoded object tokens and list offsets remain compatibility bounds.

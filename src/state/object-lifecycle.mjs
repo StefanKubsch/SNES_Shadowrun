@@ -1,11 +1,16 @@
 // Object lifecycle arguments and tile/draw lists through the caller's actual bank.
 // Each access resolves that bank anew; there is no buffer wrap or capacity guard.
-import * as W from '../data/wram.mjs';
-import { dataBankOf } from '../system/data-bank.mjs';
-import { LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
+import {
+  OBJECT_LIST_FIELDS as LIST,
+  readBankListWord,
+  writeBankListWord,
+} from './object-lists.mjs';
+import { MOTION_FLAGS } from './moving-grid.mjs';
+import { CREATION_CLOCK_START } from './object-creation.mjs';
 export const LIFECYCLE_FLAGS = Object.freeze({
-  halted: W.OBJECT_HALTED,
-  animationClockStart: W.ANIMATION_CLOCK_START,
+  halted: MOTION_FLAGS.halted,
+  animationClockStart: CREATION_CLOCK_START,
 });
 const games = new WeakMap();
 export function objectLifecycleState(mem, a) {
@@ -13,9 +18,8 @@ export function objectLifecycleState(mem, a) {
   if (!accessors) games.set(mem, (accessors = new WeakMap()));
   let state = accessors.get(a);
   if (state) return state;
-  const address = (offset) => ((dataBankOf(a) << WORD_BITS) + offset) & LONG_MASK,
-    read = (offset) => a.mem.read16(address(offset)),
-    write = (offset, value) => a.mem.write16(address(offset), value & WORD_MASK),
+  const read = (offset) => readBankListWord(a.mem, a, offset),
+    write = (offset, value) => writeBankListWord(a.mem, a, offset, 0, value & WORD_MASK),
     bankField = (offset) => ({
       enumerable: true,
       get: () => read(offset),
@@ -28,17 +32,17 @@ export function objectLifecycleState(mem, a) {
     });
   state = Object.defineProperties(
     {
-      readNext: (offset) => read(W.VRAM_SLOT_NEXT + offset),
-      writeNext: (offset, value) => write(W.VRAM_SLOT_NEXT + offset, value),
-      readDraw: (offset) => read(W.DRAW_LIST + offset),
-      writeDraw: (offset, value) => write(W.DRAW_LIST + offset, value),
+      readNext: (offset) => read(LIST.nextTile + offset),
+      writeNext: (offset, value) => write(LIST.nextTile + offset, value),
+      readDraw: (offset) => read(LIST.draw + offset),
+      writeDraw: (offset, value) => write(LIST.draw + offset, value),
     },
     {
       objectArgument: argument(0),
       slotsLeft: argument(0x17),
-      freeCount: bankField(W.VRAM_SLOT_COUNT),
-      freeHead: bankField(W.VRAM_SLOT_FREE_LIST),
-      drawIndex: bankField(W.DRAW_LIST_INDEX),
+      freeCount: bankField(LIST.freeCount),
+      freeHead: bankField(LIST.freeHead),
+      drawIndex: bankField(LIST.lastDraw),
     },
   );
   accessors.set(a, state);
