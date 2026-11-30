@@ -953,3 +953,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   independent owners, failed dispatch without counter changes, clear-colour
   rereads and output callbacks that mutate published control state. Callback
   tokens, sprite-buffer locations and video protocols remain compatibility bounds.
+
+- 2026-11-30, phase 3 step 84 (frame waits and instant text): waits use named
+  interrupt-mask and counter views; instant text uses the distinct bank-zero
+  callback read. Tests cover both owners, high-byte changes versus byte waits,
+  deferred counter capture, byte-wide blank polling, early text gating and
+  interval cleanup after output failures. Existing pause/audio behavior, hardware
+  observations and callback tokens remain unchanged compatibility boundaries.
