@@ -29,6 +29,10 @@ export function soundState(wram) {
       setDirectoryByte(index, value) {
         raw.write8(W.WRAM + W.AUDIO_DIRECTORY_POINTER + index, value);
       },
+      setUploadSource(value) {
+        raw.write16Bank0(W.AUDIO_BLOCK_LIST_POINTER, value);
+        raw.write8(W.WRAM + W.AUDIO_BLOCK_LIST_POINTER + 2, value >>> WORD_BITS);
+      },
     },
     {
       commandToken: scratchByte(wram, W.APU_COMMAND_TOKEN),

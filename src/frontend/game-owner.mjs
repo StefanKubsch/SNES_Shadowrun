@@ -1,4 +1,3 @@
-import { writeStateByte } from '../state/objects.mjs';
 // The outer game owner (lifted from 80:A139 and its resume point 80:A157;
 // register-level reference retired on 2026-11-25).
 //
@@ -9,13 +8,10 @@ import { titleCycle } from './title-cycle.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { setUpGameAudio } from '../intro/intro-scene.mjs';
 import {
-  GAME_OPTIONS,
-  OPTION_MUSIC,
-  OPTION_MUSIC_RESTORE,
-  TIMER,
-  TIMER_STOPPED,
-} from '../data/wram.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+  gameStartupState,
+  STARTUP_MUSIC_OPTIONS,
+  STOPPED_STARTUP_TIMER,
+} from '../state/game-start.mjs';
 import { readSaveSettings } from '../storage/srm.mjs';
 
 // The owner's entry after the start-up, its resume point after a game, and the
@@ -23,31 +19,23 @@ import { readSaveSettings } from '../storage/srm.mjs';
 export const GAME_OWNER_ENTRY = 0xa139,
   GAME_OWNER_RESUME = 0xa157,
   GAME_OWNER_RETURN_WORD = 0xa156;
-// The game's main start reads the cycle's choice from direct page word 0.
-const CHOICE = 0;
-
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
-
 // 80:A139 / 80:A157: the caller explicitly chooses whether to show the title.
 // The selected save slot or new-game marker is returned as a value. Direct page
 // word 0 is retained for legacy callers; it does not select live control flow.
 export function* gameOwnerSequence(h, events, showTitle = true) {
-  const { wram } = h.a.mem;
+  const state = gameStartupState(h.a.mem.wram);
   yield () => {
     // The cycle keeps the music on and restores it after the attract game.
-    setWord(wram, GAME_OPTIONS, OPTION_MUSIC | OPTION_MUSIC_RESTORE);
+    state.musicOptions = STARTUP_MUSIC_OPTIONS;
   };
   const choice = yield* titleCycle(h, events, showTitle);
   yield () => {
-    setWord(wram, CHOICE, choice);
+    state.choice = choice;
     // The game plays music as the saved setting says.
-    setWord(wram, GAME_OPTIONS, readSaveSettings(h.a.mem.sram).musicWord);
+    state.musicOptions = readSaveSettings(h.a.mem.sram).musicWord;
     setUpGameAudio(sceneRuntime(h));
     // The game starts without a countdown.
-    setWord(wram, TIMER, TIMER_STOPPED);
+    state.timer = STOPPED_STARTUP_TIMER;
   };
   return choice;
 }

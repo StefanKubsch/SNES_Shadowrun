@@ -106,6 +106,14 @@ traces; release and push as in [WORKFLOW.md](WORKFLOW.md).
 
 ## Progress
 
+- 2026-11-30, phase 3 step 93 (audio and frontend startup): driver loading uses
+  named source publication, music and command state; the title cycle and outer game
+  owner share named music options, choice and timer fields. Tests pin source capture
+  through callbacks, counter wrapping, publication before readiness failures, token
+  retention after final-output failures, post-upload commands and deferred frontend
+  changes with raw/independent owners. IPL and title/game transfer protocols remain
+  unchanged compatibility boundaries.
+
 - 2026-11-30, phase 3 step 92 (music loading state): the persistent directory,
   current music word and mode-list byte use shared named sound state. Tests pin
   partial directory publication, directory capture during content changes, live mode

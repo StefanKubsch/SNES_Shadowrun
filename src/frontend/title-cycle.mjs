@@ -1,4 +1,3 @@
-import { writeStateByte } from '../state/objects.mjs';
 // The title cycle and the attract game (lifted from 80:A18C, 80:A168 and 80:96F3;
 // register-level reference retired on 2026-11-25).
 //
@@ -24,20 +23,16 @@ import {
   markMenuCredits,
   takeCreditsRequest,
 } from '../game/credits.mjs';
-import { MUSIC, TIMER, TIMER_STOPPED } from '../data/wram.mjs';
+import { soundState } from '../state/sound.mjs';
+import { gameStartupState, STOPPED_STARTUP_TIMER } from '../state/game-start.mjs';
 import { APU_COMMAND_VOLUME_TARGET, SOUND_DIRECTORY_TITLE } from '../constants/sound-commands.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
 
 // The title song; the start menu's answer of a cancel or timeout; the attract room.
 const SONG_NONE = 0,
   SONG_TITLE = 1,
   MENU_CANCELLED = 0xfffe,
   ATTRACT_ROOM = 0xab;
-
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
 
 // 80:A18C: the title cycle. title is false when the cycle starts after a game (A zero
 // in the original). The start menu's choice (the save slot, or FFFF for a new game)
@@ -103,7 +98,7 @@ function* playMenuCredits(h, events, m) {
   yield () => markMenuCredits(h.a.vm, false);
   // The music stop 81:EF94 with its sound command 81:F007.
   yield () => {
-    setWord(h.a.mem.wram, MUSIC, WORD_MASK);
+    soundState(h.a.mem.wram).music = WORD_MASK;
     sendApuCommandInPlace(h, APU_COMMAND_VOLUME_TARGET, 0);
   };
   yield () => {
@@ -135,7 +130,7 @@ export function* attractGame(h, events) {
 // their scheduler visits still retain the separate native compatibility adapter.
 export function* attractDemo(h, events) {
   yield () => {
-    setWord(h.a.mem.wram, TIMER, TIMER_STOPPED);
+    gameStartupState(h.a.mem.wram).timer = STOPPED_STARTUP_TIMER;
   };
   yield () => startNewGame(h.a);
   yield* runAttractRounds(h, events, ATTRACT_ROOM);
