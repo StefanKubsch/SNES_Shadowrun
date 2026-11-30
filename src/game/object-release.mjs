@@ -11,9 +11,8 @@ const ENTRY_BYTES = 2,
   INDEX_TURN = (WORD_MASK + 1) / ENTRY_BYTES;
 
 // Clear graphics and return each tile slot to the shared free-list head.
-export function releaseObjectGraphics(mem, a) {
+export function releaseObjectGraphics(mem, a, object) {
   const state = objectLifecycleState(mem, a);
-  const object = state.objectArgument;
   for (const name of ['boxX1', 'boxX2', 'boxY1', 'boxY2', 'boxHeight', 'motionActive'])
     setLongObjectWord(mem, name, object, 0);
   setBankObjectWord(a, 'pictureChange', object, 0);
@@ -40,7 +39,7 @@ export function releaseObjectGraphics(mem, a) {
 // Free the kind and rotate later draw-list entries over this object.
 export function removeObject(mem, a) {
   const state = objectLifecycleState(mem, a);
-  releaseObjectGraphics(mem, a);
+  releaseObjectGraphics(mem, a, state.objectArgument);
   setLongObjectWord(mem, 'kind', state.objectArgument, FREE_KIND);
   let index = state.drawIndex;
   state.drawIndex = state.drawIndex - 1;

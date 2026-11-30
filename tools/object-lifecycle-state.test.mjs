@@ -24,7 +24,7 @@ for (const detached of [false, true])
     state.writeNext(6, 0xffff);
     setObjectWord(mem, 'vramSlotHead', 0, 4);
     setObjectWord(mem, 'vramSlotCount', 0, 2);
-    releaseObjectGraphics(mem, a);
+    releaseObjectGraphics(mem, a, 0);
     assert.equal(state.freeHead, 6);
     assert.equal(state.readNext(6), 4);
     assert.equal(state.readNext(4), 8);
@@ -52,10 +52,10 @@ for (const detached of [false, true])
     };
     setObjectWord(mem, 'task', 2, 0);
     setObjectWord(mem, 'flags', 2, 0x80);
-    haltObject(mem, a);
+    haltObject(a, 2);
     assert.equal(waits.get(2), 0x1001);
     assert.equal(waits.get(0), 0xffff);
-    resumeObject(mem, a);
+    resumeObject(a, 2);
     assert.equal(waits.get(2), 1);
     assert.equal(objectWord(mem, 'flags', 2), 0x80);
     const reads = [];

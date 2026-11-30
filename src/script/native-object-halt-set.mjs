@@ -1,14 +1,14 @@
 import { finishLeaf } from '../system/native-leaf-support.mjs';
+import { objectLifecycleState } from '../state/object-lifecycle.mjs';
 import {
   haltObject as haltLiftedObject,
   resumeObject as resumeLiftedObject,
 } from '../game/object-halt.mjs';
 
-// 80:8E96 and 80:8EB8 (lifted in src/game/object-halt.mjs; register-level references in
-// proof/game-reference/object-halt.mjs): halt or resume the object (first argument) and
-// its task.
+// 80:8E96 and 80:8EB8: pass the captured object to the shared lifecycle operation.
+// Task callbacks may change caller words; the native returns their current result.
 const run = (a, lifted) => {
-  lifted(a.mem, a);
+  lifted(a, objectLifecycleState(a.mem, a).objectArgument);
   return finishLeaf(a);
 };
 // 80:8E96: halt the object (first argument) and its task.

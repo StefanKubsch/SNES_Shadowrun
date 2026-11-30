@@ -1399,3 +1399,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   draw entries and their indices retain live caller-bank bus access, including
   damaged indices and word wrap. Both storage models cover release order, draw
   rotation and waiting tasks; a focused test pins the independent caller fields.
+
+- 2026-11-30, phase 3 step 134 (explicit lifecycle targets): graphics release and
+  halt/resume take the target object as an argument. Native adapters capture it
+  before calling game logic and retain the live caller result on return. Removal
+  deliberately rereads its target after graphics release and during draw rotation;
+  it must not inherit the graphics operation's retained target. Tests cover caller
+  changes in graphics/task callbacks, direct and native calls, missing tasks and
+  partial halt updates on failure, with both storage models. All eight phase 3
+  completion groups remain open. Creation result publication, removal's live target,
+  list aliases and content cursors still require migration; golden references stay
+  unchanged.
