@@ -1426,3 +1426,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   callback. Tests cover target changes during initial reads, rotation reads/writes,
   partial draw failures and native graphics callbacks in both storage models. The
   alias adapter and caller-bank list accesses remain explicit state boundaries.
+
+- 2026-11-30, phase 3 step 137 (initialization records): allocation searches named
+  kind entries by ordinary index and returns a cached object record. Initialization
+  writes that record directly, without word-access helpers or a byte-offset scan.
+  Records resolve the current independent arrays after late detachment and copy no
+  game fields. Tests cover full tables, last-free selection, index boundaries, word
+  wrap and detachment during the kind read, including fields that creation must
+  leave untouched. Existing script handles and kind content remain boundaries.

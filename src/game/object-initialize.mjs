@@ -1,8 +1,8 @@
 // Object initialization is independent of task argument collection and publication.
-import { LAST_CREATION_SLOT, CREATION_CLOCK_START } from '../state/object-creation.mjs';
+import { CREATION_CLOCK_START } from '../state/object-creation.mjs';
 import { KIND_FLAGS_OFFSET, KIND_TABLE } from '../data/kinds.mjs';
-import { BYTE_BITS, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { objectWordIn, setObjectWordIn } from '../state/objects.mjs';
+import { BYTE_BITS, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { findFreeObject } from '../state/object-entries.mjs';
 
 const LONG_MASK = 0xffffff,
   // A position argument is stored times four.
@@ -15,14 +15,12 @@ const readWord = (mem, at) =>
 
 // Initialize the last free slot. Read each live input at its original boundary;
 // publish the allocated slot before the kind-content read. No task is started here.
-export function initializeObject(mem, wram, state) {
-  let slot = LAST_CREATION_SLOT;
-  while (!(objectWordIn(wram, 'kind', slot) & WORD_SIGN)) {
-    slot -= 2;
-    if (slot < 0) return;
-  }
-  const kind = state.kind;
-  setObjectWordIn(wram, 'kind', slot, kind);
+export function initializeObject(mem, state) {
+  const object = findFreeObject(mem.wram);
+  if (!object) return;
+  const slot = object.slot,
+    kind = state.kind;
+  object.kind = kind;
   for (const name of [
     'velocityX',
     'velocityY',
@@ -39,13 +37,13 @@ export function initializeObject(mem, wram, state) {
     'pictureChange',
     'picture',
   ])
-    setObjectWordIn(wram, name, slot, 0);
+    object[name] = 0;
   const x = (state.x << POSITION_SHIFT) & WORD_MASK,
     y = (state.y << POSITION_SHIFT) & WORD_MASK;
-  setObjectWordIn(wram, 'x', slot, x);
-  setObjectWordIn(wram, 'y', slot, y);
-  setObjectWordIn(wram, 'diagonal', slot, ((x + y) & WORD_MASK) >>> 1);
-  setObjectWordIn(wram, 'height', slot, state.height << POSITION_SHIFT);
+  object.x = x;
+  object.y = y;
+  object.diagonal = ((x + y) & WORD_MASK) >>> 1;
+  object.height = state.height << POSITION_SHIFT;
   for (const name of [
     'actionDirections',
     'vramSlotCount',
@@ -54,16 +52,16 @@ export function initializeObject(mem, wram, state) {
     'record',
     'depthOrder',
   ])
-    setObjectWordIn(wram, name, slot, 0);
-  setObjectWordIn(wram, 'selection', slot, WORD_MASK);
-  setObjectWordIn(wram, 'number', slot, WORD_MASK);
-  setObjectWordIn(wram, 'animationClock', slot, CREATION_CLOCK_START);
-  setObjectWordIn(wram, 'frameRepeats', slot, 1);
+    object[name] = 0;
+  object.selection = WORD_MASK;
+  object.number = WORD_MASK;
+  object.animationClock = CREATION_CLOCK_START;
+  object.frameRepeats = 1;
   state.kind = slot;
   // kind * 6 as kind * 4 + kind * 2, with the bit shifted out of kind * 2 as carry.
   const twice = (kind << KIND_SHIFT) & WORD_MASK,
     entry = ((twice << KIND_SHIFT) + twice + (twice >>> (WORD_BITS - 1))) & WORD_MASK;
   state.x = twice;
-  setObjectWordIn(wram, 'flags', slot, readWord(mem, KIND_TABLE + KIND_FLAGS_OFFSET + entry));
+  object.flags = readWord(mem, KIND_TABLE + KIND_FLAGS_OFFSET + entry);
   return slot;
 }

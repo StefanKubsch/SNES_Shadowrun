@@ -8,7 +8,7 @@ import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 // draw publication and task append can independently replace the caller result.
 export function createObject(mem, a) {
   const state = objectCreationState(mem.wram);
-  const slot = initializeObject(mem, mem.wram, state);
+  const slot = initializeObject(mem, state);
   if (slot === undefined) return state.result;
   const last = (state.drawIndex + 2) & WORD_MASK;
   state.drawIndex = last;
