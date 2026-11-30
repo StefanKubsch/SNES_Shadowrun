@@ -891,3 +891,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Encoded runner names and window presentation remain existing boundaries.
   Ratchet: 1,153 ROM literals, 86 WRAM imports, 26 hardware imports,
   331 direct page names and 1,712 address comments.
+
+- 2026-11-30, phase 3 step 76 (karma menu caller workspace): labels, balance
+  numbers, header windows and health/magic restoration use named text arguments
+  and a restoration adapter. The player is reread for each restoration. Tests cover
+  raw/independent owners, balance changes during label rendering and full Exit
+  cleanup with a player change between health and magic restoration. Existing
+  upgrade limits, costs, source tables and presentation remain unchanged.

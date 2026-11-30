@@ -5,14 +5,17 @@ import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
 import { jakeState } from './jake.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { windowManagerState } from './windows.mjs';
 const states = new WeakMap();
 export function karmaMenuState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const window = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
-    rows = new Map();
+    rows = new Map(),
+    raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
-    { rowCount: 0, previousRowCount: -1, selectedRow: 0 },
+    { rowCount: 0, previousRowCount: -1, selectedRow: 0, text: windowManagerState(raw) },
     {
       balance: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'karma'),
       player: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
@@ -22,6 +25,10 @@ export function karmaMenuState(mem) {
       listWindow: window('menuWindows', 3),
     },
   );
+  state.prepareRestoration = (amount) => {
+    raw.write16Bank0(0, state.player);
+    raw.write16Bank0(2, amount);
+  };
   state.row = (index) => {
     let row = rows.get(index);
     if (!row) {

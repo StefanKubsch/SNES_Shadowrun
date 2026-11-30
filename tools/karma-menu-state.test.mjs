@@ -4,14 +4,94 @@ import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { karmaMenuState } from '../src/state/karma-menu.mjs';
 import { memberMenuContent } from '../src/content/member-menus.mjs';
-import { buildKarmaChoices, buyStep } from '../src/game/karma-menu.mjs';
+import { buildKarmaChoices, buyStep, karmaLine, karmaMenu } from '../src/game/karma-menu.mjs';
 import { jakeState } from '../src/state/jake.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { KARMA_LISTS } from './karma-source-layout.mjs';
 import * as W from '../src/data/wram.mjs';
+import { textWindowSide } from './text-window-caller-harness.mjs';
+import { SequenceRunner } from '../src/system/sequence-runner.mjs';
+import { detachCombat } from '../src/state/combat.mjs';
+import { setObjectWord } from '../src/state/objects.mjs';
+import { partyState } from '../src/state/party.mjs';
+import { actorRecordState } from '../src/state/actor-records.mjs';
+import { runnerState } from '../src/state/runners.mjs';
+import { noticeState } from '../src/state/notices.mjs';
+import { JAKE_OBJECT_NUMBER } from '../src/data/runners.mjs';
 
 for (const detached of [false, true]) {
+  test(`karma display rereads the balance after its label (${detached})`, () => {
+    const { mem, h, events } = textWindowSide();
+    if (detached) {
+      detachSceneRoom(mem.wram);
+      detachWindowsText(mem.wram);
+    }
+    const state = karmaMenuState(mem),
+      texts = [];
+    state.balanceWindow = 0;
+    state.balance = 8;
+    function* render() {
+      yield () => {
+        const bytes = [];
+        for (let i = 0; state.text.readTextByte(i); i++) bytes.push(state.text.readTextByte(i));
+        texts.push(String.fromCharCode(...bytes));
+        state.balance = 80;
+      };
+    }
+    const runner = new SequenceRunner(karmaLine(h, events, render));
+    runner.run(20000);
+    assert.equal(runner.done, true);
+    assert.equal(texts[1], '10');
+  });
+  test(`karma menu cancellation refills resources with a fresh player argument (${detached})`, () => {
+    const { mem, h, events, put, render } = textWindowSide();
+    if (detached) {
+      detachSceneRoom(mem.wram);
+      detachWindowsText(mem.wram);
+      detachCombat(mem.wram);
+    }
+    const state = karmaMenuState(mem),
+      health = actorRecordState(mem, 0x33dc),
+      jake = jakeState(mem);
+    state.player = 0;
+    jake.body = 3;
+    jake.maxHealth = 30;
+    jake.magic = 2;
+    health.count = 5;
+    partyState(mem).lastMember = 0;
+    partyState(mem).member(0).number = JAKE_OBJECT_NUMBER;
+    for (const slot of [0, 2]) {
+      setObjectWord(mem, 'record', slot, 0x33dc);
+      setObjectWord(mem, 'number', slot, JAKE_OBJECT_NUMBER);
+    }
+    put(W.WINDOW_ACTIVE, 0xffff);
+    put(W.GLOVE_TARGET_TAG, 0xffff);
+    put(W.PAD_PREVIOUS, 0);
+    noticeState(mem).resetWindows();
+    const service = events.interrupts.textWait;
+    let changed = false;
+    events.interrupts.textWait = (...args) => {
+      if (args[3] === 0x81b0a9) {
+        put(W.PAD_HELD, W.PAD_B);
+        put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
+        return true;
+      }
+      if (health.count === 30) {
+        changed = true;
+        state.player = 2;
+      }
+      return service(...args);
+    };
+    const runner = new SequenceRunner(karmaMenu(h, events, render));
+    runner.run(20000);
+    assert.equal(runner.done, true);
+    assert.equal(health.count, 30);
+    assert.equal(changed, true);
+    assert.equal(state.text.windowArgument, 2);
+    assert.equal(runnerState(mem, 0).magicPoints, 20);
+    assert.equal(mem.read16(W.WINDOW_ACTIVE), 0xffff);
+  });
   const memory = () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
     if (detached) {

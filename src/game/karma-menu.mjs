@@ -4,7 +4,6 @@ import { karmaMenuState } from '../state/karma-menu.mjs';
 import { memberMenuState } from '../state/member-menu.mjs';
 import { memberMenuContent } from '../content/member-menus.mjs';
 import { jakeState } from '../state/jake.mjs';
-import { writeStateWord } from '../state/objects.mjs';
 import { chooseFromList } from './menu-choice.mjs';
 import { openWindowAt, clearWindowText } from './window-open.mjs';
 import { setTextCursorAt, printNumber } from './window-text.mjs';
@@ -25,7 +24,7 @@ import { WORD_MASK, WORD_SIGN, BYTE_MASK } from '../constants/bits.mjs';
 const TEXT_KARMA = 0x7117,
   TEXT_INSUFFICIENT = 0x711b;
 function* text(h, events, renderBuffer, value) {
-  yield () => writeStateWord(h.a.mem.wram, 2, value);
+  yield () => (karmaMenuState(h.a.mem).text.valueArgument = value);
   yield* printText(h, events, renderBuffer);
 }
 function* fittedWindow(h, events, shape, ids = [], options) {
@@ -38,7 +37,7 @@ export function* karmaLine(h, events, renderBuffer = drawTextBuffer) {
   yield () => setTextCursorAt(h, state.balanceWindow, 0, 0);
   yield* text(h, events, renderBuffer, TEXT_KARMA);
   yield () => setTextCursorAt(h, state.balanceWindow, 6, 0);
-  yield () => writeStateWord(h.a.mem.wram, 2, state.balance >>> 3);
+  yield () => (state.text.valueArgument = state.balance >>> 3);
   yield* printNumber(h, events, renderBuffer);
 }
 export function* buyStep(h, events, upgrade, renderBuffer = drawTextBuffer) {
@@ -115,8 +114,7 @@ export function* karmaList(h, events, category, renderBuffer = drawTextBuffer) {
     if (paid && upgrade.field === 'body') {
       yield () => {
         jakeState(mem).maxHealth += 10;
-        writeStateWord(mem.wram, 0, state.player);
-        writeStateWord(mem.wram, 2, 10);
+        state.prepareRestoration(10);
       };
       yield* raiseStateCountAndRedraw(h, events);
     }
@@ -192,17 +190,14 @@ export function* karmaMenu(h, events, renderBuffer = drawTextBuffer) {
       { valueColumns: 3 },
     );
     const category = chosen === 1 ? 'attributes' : chosen === 2 ? 'skills' : 'spells';
-    yield () => writeStateWord(mem.wram, 0, state.headerWindow);
+    yield () => (state.text.windowArgument = state.headerWindow);
     yield* karmaList(h, events, category, renderBuffer);
     yield* releaseWindowAt(h, events, state.listWindow);
     yield* releaseWindowAt(h, events, state.headerWindow);
   }
   yield* releaseWindowAt(h, events, state.categoryWindow);
   yield* releaseWindowAt(h, events, state.balanceWindow);
-  const leaderArguments = () => {
-    writeStateWord(mem.wram, 0, state.player);
-    writeStateWord(mem.wram, 2, BYTE_MASK);
-  };
+  const leaderArguments = () => state.prepareRestoration(BYTE_MASK);
   yield leaderArguments;
   yield* raiseStateCountAndRedraw(h, events);
   yield leaderArguments;
