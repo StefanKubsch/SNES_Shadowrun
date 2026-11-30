@@ -1124,3 +1124,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   levels are read after publishing the reference and bank. Tests pin partial writes
   on bank failures and late level changes. Menu columns, raw fallback reads and
   saved reference encoding remain contained compatibility boundaries.
+
+- 2026-11-30, phase 3 step 105 (runner record queries): health/magic restoration
+  and Strength resolve runner identities and record cursors through named content
+  queries. Game loops use runner indices rather than table byte offsets. Fixed
+  byte reads and caller word reads remain distinct, including the missing-runner
+  carried alias and pointer-offset wrapping. Focused query tests pin both paths;
+  existing runner tests cover resource changes and retained caller state. Encoded
+  records, actor lookup and diagnostic cursor values remain migration boundaries.

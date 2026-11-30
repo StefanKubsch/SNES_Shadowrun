@@ -3,53 +3,23 @@ import { runnerState } from '../state/runners.mjs';
 import { partyState } from '../state/party.mjs';
 import { runnerLifecycleState } from '../state/runner-lifecycle.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
 import { pointerWord } from '../system/open-bus.mjs';
+import { RECORD_COUNT_MAX, RECORD_MAGIC, RUNNERS } from '../data/runners.mjs';
 import {
-  RECORD_COUNT_MAX,
-  RECORD_MAGIC,
-  RUNNER_LAST_INDEX,
-  RUNNER_OBJECT_NUMBERS,
-  RUNNER_RECORD_BANKS,
-  RUNNER_RECORD_POINTERS,
-} from '../data/runners.mjs';
+  runnerObjectNumber,
+  findRunnerRecordIndex,
+  runnerRecordCursor,
+} from '../content/runner-records.mjs';
 import { ACTOR_RECORD, ACTOR_TABLE } from '../data/actors.mjs';
-import {
-  BYTE_BITS,
-  BYTE_MASK,
-  LONG_MASK,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
-import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { objectWord } from '../state/objects.mjs';
 
 // The magic points are ten times the magic attribute: twice it plus eight times it.
 const MAGIC_DOUBLE_SHIFT = 1,
   MAGIC_EIGHT_SHIFT = 3;
 
-// The object fields are reached through the data bank 80 as the original does
-// (src/system/data-bank.mjs).
+// Actor record words retain their byte-wise content access.
 const romWord = (mem, address) => mem.read8(address) | (mem.read8(address + 1) << BYTE_BITS);
-
-// Search value in the word list at at from index down to 0; returns the index where
-// it is (its sign bit clear) or the first negative index.
-function searchDown(read, at, index, value) {
-  for (;;) {
-    if (read(at + index) === value) return index;
-    index = (index - 2) & WORD_MASK;
-    if (index & WORD_SIGN) return index;
-  }
-}
-// The member record of the runner row (row index, or FFFE past the first row) as a long
-// address plus offset, as the original adds it in 16 bits.
-function runnerRecord(mem, row, offset) {
-  const pointer =
-      (romWord(mem, CODE_BANK_BASE + RUNNER_RECORD_POINTERS + row) + offset) & WORD_MASK,
-    bank = mem.read8(CODE_BANK_BASE + RUNNER_RECORD_BANKS + row);
-  return (bank << WORD_BITS) | pointer;
-}
 
 // The member of object: the object or, when its number is not in the group, the leader
 // (the original searches forever when neither is; stop is the reason); returns the
@@ -68,13 +38,7 @@ function findMember(mem, object, stop) {
     number = objectWord(mem, 'number', object);
     if (!inGroup(number)) taskStop(stop);
   }
-  const row = searchDown(
-    (at) => romWord(mem, CODE_BANK_BASE + at),
-    RUNNER_OBJECT_NUMBERS,
-    RUNNER_LAST_INDEX,
-    number,
-  );
-  return { object, row };
+  return { object, index: findRunnerRecordIndex(mem, number) };
 }
 
 // Raise the state count of object's member by amount, at most the member's maximum
@@ -84,9 +48,9 @@ function findMember(mem, object, stop) {
 // values.
 export function raiseStateCount(mem, object, amount) {
   const { wram } = mem,
-    { object: member, row } = findMember(mem, object, 'task_cecb_endless_search'),
-    record = runnerRecord(mem, row, RECORD_COUNT_MAX),
-    max = row <= RUNNER_LAST_INDEX ? runnerState(mem, row / 2).stats.maxHealth : mem.read8(record),
+    { object: member, index } = findMember(mem, object, 'task_cecb_endless_search'),
+    record = runnerRecordCursor(mem, index, RECORD_COUNT_MAX),
+    max = index < RUNNERS ? runnerState(mem, index).stats.maxHealth : mem.read8(record),
     objectRecord = objectWord(mem, 'record', member);
   if (objectRecord !== 0) {
     const recordState = runnerLifecycleState(wram).record(objectRecord),
@@ -101,14 +65,14 @@ export function raiseStateCount(mem, object, amount) {
 // original's direct page values: the record pointer's bank, twice the magic attribute
 // (which the original stores over the pointer's word) and the maximum.
 export function raiseMagicPoints(mem, object, amount) {
-  const { row } = findMember(mem, object, 'task_native_cf2e_player_outside_group'),
-    record = runnerRecord(mem, row, RECORD_MAGIC),
+  const { index } = findMember(mem, object, 'task_native_cf2e_player_outside_group'),
+    record = runnerRecordCursor(mem, index, RECORD_MAGIC),
     doubleMagic =
-      (row <= RUNNER_LAST_INDEX ? runnerState(mem, row / 2).stats.magic : mem.read8(record)) <<
+      (index < RUNNERS ? runnerState(mem, index).stats.magic : mem.read8(record)) <<
       MAGIC_DOUBLE_SHIFT,
     // Eight times the attribute plus twice it.
     max = (doubleMagic << (MAGIC_EIGHT_SHIFT - MAGIC_DOUBLE_SHIFT)) + doubleMagic,
-    runner = runnerState(mem, row >>> 1),
+    runner = runnerState(mem, index),
     raised = (runner.magicPoints + amount) & WORD_MASK;
   runner.magicPoints = raised >= max ? max : raised;
   return { bank: record >>> WORD_BITS, doubleMagic, max };
@@ -122,20 +86,16 @@ export function restoreRunners(mem) {
   const { wram } = mem;
   let record = 0,
     doubleMagic;
-  for (let row = RUNNER_LAST_INDEX; row >= 0; row -= 2) {
-    record = runnerRecord(mem, row, RECORD_MAGIC);
-    const number = romWord(mem, CODE_BANK_BASE + RUNNER_OBJECT_NUMBERS + row),
+  for (let index = RUNNERS - 1; index >= 0; index--) {
+    record = runnerRecordCursor(mem, index, RECORD_MAGIC);
+    const number = runnerObjectNumber(mem, index),
       objectRecord = romWord(mem, ACTOR_TABLE + ACTOR_RECORD + number);
     if (objectRecord === 0) continue;
-    const magic = runnerState(mem, row / 2).stats.magic;
+    const magic = runnerState(mem, index).stats.magic;
     doubleMagic = (magic << MAGIC_DOUBLE_SHIFT) & BYTE_MASK;
-    runnerState(mem, row >>> 1).magicPoints =
-      ((magic << MAGIC_EIGHT_SHIFT) & BYTE_MASK) + doubleMagic;
+    runnerState(mem, index).magicPoints = ((magic << MAGIC_EIGHT_SHIFT) & BYTE_MASK) + doubleMagic;
     record = (record & ~WORD_MASK) | ((record + RECORD_COUNT_MAX - RECORD_MAGIC) & WORD_MASK);
-    runnerLifecycleState(wram).record(objectRecord).count = runnerState(
-      mem,
-      row / 2,
-    ).stats.maxHealth;
+    runnerLifecycleState(wram).record(objectRecord).count = runnerState(mem, index).stats.maxHealth;
   }
   return { record, doubleMagic };
 }
@@ -145,24 +105,20 @@ export function restoreRunners(mem) {
 // before the table's first). The record's long pointer stays in the direct page words A2
 // and A4 (only its bank byte written); the byte goes to word 00. A pointer into the
 // system area reads the open bus (src/system/open-bus.mjs).
-const STRENGTH_BYTE = 2,
-  RUNNER_BYTES = 2;
+const STRENGTH_BYTE = 2;
 function runnerRecordByte(mem) {
   const { wram } = mem,
     state = runnerLifecycleState(wram),
     number = objectWord(mem, 'number', state.objectArgument);
-  let runner = RUNNER_LAST_INDEX;
-  while (number !== dataBankWord(mem, RUNNER_OBJECT_NUMBERS, runner)) {
-    runner = (runner - RUNNER_BYTES) & WORD_MASK;
-    if (runner & WORD_SIGN) break;
-  }
-  const pointer = dataBankWord(mem, RUNNER_RECORD_POINTERS, runner),
-    bank = mem.read8((CODE_BANK_BASE + RUNNER_RECORD_BANKS + runner) & LONG_MASK);
+  const index = findRunnerRecordIndex(mem, number, true),
+    record = runnerRecordCursor(mem, index, 0, true),
+    pointer = record & WORD_MASK,
+    bank = record >>> WORD_BITS;
   state.recordPointer = pointer;
   state.recordBank = bank;
   const value =
-    runner <= RUNNER_LAST_INDEX
-      ? runnerState(mem, runner / 2).stats.strength
+    index < RUNNERS
+      ? runnerState(mem, index).stats.strength
       : pointerWord(mem, (bank << WORD_BITS) | pointer, state.recordOffset);
   state.objectArgument = value & BYTE_MASK;
 }
