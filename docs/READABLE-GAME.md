@@ -1278,3 +1278,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   detached work fields. The storage contract checks every new span against all other
   owners and round-trips the diagnostic snapshot. Content cursor encodings and cross-
   service aliases remain explicit migration work, not completion of phase 3.
+
+- 2026-11-30, phase 3 step 121 (animation state access): animation counters, free
+  slot state and cursor components read the independent object-work arrays directly;
+  its pending-job counter reads the existing Matrix overlay owner. Animation tests
+  now detach work storage as well as object/Matrix fields and verify stale raw bytes,
+  overlapping cursor words, reload counters and retained writes before queue errors.
+  Encoded cursor bank words remain a compatibility view: they intentionally include
+  the next field byte, and the picture cursor high byte is still raw storage.
+  Replacing encoded content cursors belongs to phase 4; upload encoding to phase 5.

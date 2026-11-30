@@ -1,22 +1,24 @@
 // Animation work pointers, tile-slot free list and queued picture uploads. Each
 // guarded access runs in source order; record creation performs no preflight.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
+import { stateField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import { OBJECT_LIST_FIELDS, readBankDrawBytes, drawIndexField } from './object-lists.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-const ANIMATION_FIELDS = {
-  tileCount: 0x14,
-  slotChange: 0x17,
-  clockSum: 0x20,
-  pictureBit: 0x3b,
-  uploadIndex: W.DP_VRAM_UPLOAD_INDEX,
-  freeCount: OBJECT_LIST_FIELDS.freeCount,
-  freeHead: OBJECT_LIST_FIELDS.freeHead,
-  reloadTiles: 0x44,
-  jobs: W.NMI_JOB_LISTS,
-};
-const POINTERS = { pointer: 0x11, picture: 0x35, stream: 0x3e, reloadPicture: 0x41 },
+const ANIMATION_FIELDS = [
+  'tileCount',
+  'slotChange',
+  'clockSum',
+  'pictureBit',
+  'uploadIndex',
+  'freeCount',
+  'freeHead',
+  'reloadTiles',
+];
+const POINTERS = ['pointer', 'picture', 'stream', 'reloadPicture'],
   LOW_MIRROR_END = 0x2000;
 const JOB_FIELDS = {
   source: W.VRAM_UPLOAD_SOURCES,
@@ -34,13 +36,16 @@ export function animationState(wram) {
       taskStop('object_slot_required', { field: base, index });
     return base + index;
   };
-  const pointer = (at) => {
+  const pointer = (name) => {
+    const bank = name + 'Bank';
     const value = Object.defineProperties(
       {},
       {
-        offset: scratchWord(raw, at),
-        bank: scratchByte(wram, at + 2),
-        bankWord: scratchWord(raw, at + 2),
+        offset: stateField(raw, OBJECT_WORK_FIELDS, objectWork, name + 'Offset'),
+        bank: stateField(raw, OBJECT_WORK_FIELDS, objectWork, bank),
+        // This encoded content cursor's word includes a byte of the next field.
+        // The picture cursor's upper byte is still unowned compatibility storage.
+        bankWord: scratchWord(raw, OBJECT_WORK_FIELDS[bank].base),
       },
     );
     Object.defineProperty(value, 'address', {
@@ -53,7 +58,7 @@ export function animationState(wram) {
       readDrawObject(mem, services, index) {
         return readBankDrawBytes(mem, services, index);
       },
-      ...Object.fromEntries(Object.entries(POINTERS).map(([name, at]) => [name, pointer(at)])),
+      ...Object.fromEntries(POINTERS.map((name) => [name, pointer(name)])),
       readNext: (index) => raw.read16Bank0(guarded(OBJECT_LIST_FIELDS.nextTile, index)),
       writeNext(index, value) {
         raw.write16Bank0(guarded(OBJECT_LIST_FIELDS.nextTile, index), value);
@@ -83,8 +88,12 @@ export function animationState(wram) {
     },
     {
       drawIndex: drawIndexField(wram),
+      jobs: stateField(raw, MATRIX_FIELDS, matrixState, 'personaXTail'),
       ...Object.fromEntries(
-        Object.entries(ANIMATION_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        ANIMATION_FIELDS.map((name) => [
+          name,
+          stateField(raw, OBJECT_WORK_FIELDS, objectWork, name),
+        ]),
       ),
     },
   );

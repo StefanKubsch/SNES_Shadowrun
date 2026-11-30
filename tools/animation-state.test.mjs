@@ -5,6 +5,7 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { animationState } from '../src/state/animation.mjs';
 import { detachObjectStorage, setObjectWord, objectWord } from '../src/state/objects.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
+import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { stepAnimationInPlace } from '../src/game/object-animation.mjs';
 import * as W from '../src/data/wram.mjs';
 
@@ -14,6 +15,7 @@ for (const detached of [false, true])
     if (detached) {
       detachObjectStorage(mem.wram);
       detachMatrix(mem.wram);
+      detachObjectWork(mem.wram);
     }
     const state = animationState(mem.wram);
     for (const [name, value] of Object.entries({
@@ -32,6 +34,11 @@ for (const detached of [false, true])
     assert.equal(objectWord(mem, 'animationSpeed', 0), 0);
     assert.equal(objectWord(mem, 'selection', 0), 0x8005);
     assert.equal(state.uploadIndex, 0xfffe);
+    if (detached) {
+      assert.equal(objectWork(mem.wram).clockSum[0], 128);
+      assert.equal(mem.wram[0x20], 0);
+      assert.equal(mem.wram[W.DP_VRAM_UPLOAD_INDEX], 0);
+    }
     state.pointer.bankWord = 0x129b;
     assert.equal(state.tileCount, 0x12);
     state.reloadPicture.bankWord = 0x349c;
@@ -40,6 +47,14 @@ for (const detached of [false, true])
     assert.equal(state.reloadPicture.bankWord, 0x789c);
     state.stream.bankWord = 0x128c;
     assert.equal(state.reloadPicture.offset & 0xff, 0x12);
+    state.picture.bankWord = 0x459c;
+    state.picture.bank = 0x9b;
+    assert.equal(state.picture.bankWord, 0x459b);
+    assert.equal(mem.wram[0x38], 0x45);
+    if (detached) {
+      assert.equal(objectWork(mem.wram).pictureBank[0], 0x9b);
+      assert.equal(mem.wram[0x37], 0);
+    }
     const index = 0x2000 - W.VRAM_UPLOAD_ADDRESSES - 1;
     const job = state.job(index);
     job.source = 0x1234;
