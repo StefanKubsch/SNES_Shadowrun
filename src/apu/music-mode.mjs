@@ -1,21 +1,14 @@
-// Music modes and sample loading (lifted from 81:EF47, 81:F25A, 81:F1FA, 81:F130,
-// 81:F100, 81:F122/F1E8, 81:F03A and the directory load 81:F092; register-level
-// versions in proof/replay/native-audio-compose.mjs (that of 81:F092 retired on 2026-11-25);
-// directory and block formats in
-// src/data/sound.mjs).
+// Music modes and sample loading. Directory and block formats: src/data/sound.mjs.
 //
 // A music mode starts its song, loads the samples its mode list names and sets
 // the song level and volume. Samples go to the sound driver as byte pairs: a
 // transfer command with the byte count, the destination address, then the
 // data. Pairs wait for the driver's echo of the command token on port 0.
 //
-// The original keeps the loader state in the direct page (7E:0089-008B,
-// 008F-0099) and sets each field before it reads it; only the directory
-// pointer 7E:008C-008E is persistent.
+// Block cursors are local; the directory and playback fields are shared sound state.
 import { sendApuCommand } from './apu-command.mjs';
 import { sendSampleByte } from './byte-pairs.mjs';
 import { soundState } from '../state/sound.mjs';
-import { AUDIO_DIRECTORY_POINTER, MUSIC, MUSIC_MODE_BYTE } from '../data/wram.mjs';
 import {
   APU_COMMAND_SONG,
   APU_COMMAND_SONG_LEVEL,
@@ -51,24 +44,17 @@ const LONG_MASK = 0xffffff,
   SONG_LEVELS = 0x2020,
   VOLUME_TARGET = 0x7f7f;
 
-const word = (wram, at) => wram[at] | (wram[at + 1] << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  wram[at] = value & BYTE_MASK;
-  wram[at + 1] = (value >>> BYTE_BITS) & BYTE_MASK;
-};
-
 // The loader of one music change; read(address) reads a cartridge byte.
 function loader(mem, port) {
   const { wram } = mem,
     read = (address) => mem.read8(address & LONG_MASK),
     readWord = (address) => read(address) | (read(address + 1) << BYTE_BITS),
     readLong = (address) => readWord(address) | (read(address + 2) << WORD_BITS),
-    directory =
-      word(wram, AUDIO_DIRECTORY_POINTER) | (wram[AUDIO_DIRECTORY_POINTER + 2] << WORD_BITS);
+    state = soundState(wram),
+    directory = state.directory.address;
   // A byte towards the driver (81:F03A): the first of a pair waits, the second
   // sends both. Returns the byte the original leaves in A (the byte, or the token).
-  const state = soundState(wram),
-    pair = (value) => sendSampleByte(wram, port, value);
+  const pair = (value) => sendSampleByte(wram, port, value);
   const pairWord = (value) => {
     pair(value & BYTE_MASK);
     pair(value >>> BYTE_BITS);
@@ -130,16 +116,16 @@ function loader(mem, port) {
   };
   // Store the mode byte and load every sample set its mode list names (81:F1FA).
   const loadModeSamples = (mode) => {
-    wram[MUSIC_MODE_BYTE] = mode;
+    state.modeByte = mode;
     let at = readWord(directory);
     for (;;) {
       const entry = read(directory + at);
       if (entry === 0) break;
       at = (at + 1) & WORD_MASK;
-      if (entry === wram[MUSIC_MODE_BYTE]) loadSamples(LOAD_FLAG | read(directory + at));
+      if (entry === state.modeByte) loadSamples(LOAD_FLAG | read(directory + at));
       at = (at + 1) & WORD_MASK;
     }
-    return wram[MUSIC_MODE_BYTE];
+    return state.modeByte;
   };
   // Send the block list at list as one upload (81:F092): command 01 with the byte
   // count, the destination word, the raw bytes and repeated words of its blocks,
@@ -184,11 +170,10 @@ function loader(mem, port) {
 // pointer at 98:FFFA + number becomes the directory pointer 7E:008C, and the block
 // list named by the long pointer at directory + 2 goes to the driver.
 export function loadSoundDirectory(mem, port, number) {
-  const { wram } = mem;
+  const state = soundState(mem.wram);
   for (let n = 0; n < DIRECTORY_POINTER_BYTES; n++)
-    wram[AUDIO_DIRECTORY_POINTER + n] = mem.read8((SOUND_POINTERS + number + n) & LONG_MASK);
-  const directory =
-    word(wram, AUDIO_DIRECTORY_POINTER) | (wram[AUDIO_DIRECTORY_POINTER + 2] << WORD_BITS);
+    state.setDirectoryByte(n, mem.read8((SOUND_POINTERS + number + n) & LONG_MASK));
+  const directory = state.directory.address;
   let list = 0;
   for (let n = DIRECTORY_POINTER_BYTES - 1; n >= 0; n--)
     list = (list << BYTE_BITS) | mem.read8((directory + DIRECTORY_LIST + n) & LONG_MASK);
@@ -198,7 +183,7 @@ export function loadSoundDirectory(mem, port, number) {
 // Switch the music to mode (81:EF47).
 export function setMusicMode(mem, port, mode) {
   const { wram } = mem;
-  setWord(wram, MUSIC, mode);
+  soundState(wram).music = mode;
   // 81:F25A: stop the song; a nonzero mode loads its samples and restarts it.
   sendApuCommand(wram, port, APU_COMMAND_SONG, 0);
   const modeByte = mode & BYTE_MASK;

@@ -106,6 +106,13 @@ traces; release and push as in [WORKFLOW.md](WORKFLOW.md).
 
 ## Progress
 
+- 2026-11-30, phase 3 step 92 (music loading state): the persistent directory,
+  current music word and mode-list byte use shared named sound state. Tests pin
+  partial directory publication, directory capture during content changes, live mode
+  matches, full music-word publication before stop failures, raw destination-byte
+  wrapping and repeated-word transfers. Encoded directories and block lists remain
+  content boundaries; command and sample order are unchanged.
+
 - 2026-11-30, phase 3 step 91 (audio transport state): commands and paired sample
   bytes share named acknowledgement, pending and first-byte fields. Tests pin token
   capture and wrapping, live first-byte reads after waits, pending clearance before
