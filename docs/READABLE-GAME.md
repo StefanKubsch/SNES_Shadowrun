@@ -1164,3 +1164,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Tests compare the three adapters with raw/independent owners, pin lazy construction
   and preserve a completed low byte after a failed high-byte write. Opaque record
   identifiers and the serializer's encoded layout remain compatibility boundaries.
+
+- 2026-11-30, phase 3 step 110 (live actor record queries): actor flags/counts,
+  holder updates and runner restoration resolve record references through one named
+  content query. It reads exactly two live bytes without loading the actor catalogue.
+  Tests pin full address carry, missing high bytes and a changed reference between
+  a property's nonzero guard and its second lookup. Existing actor/runner tests pin
+  captured update records and reverse restoration order. Encoded actor entries,
+  room-placement reads and opaque reference values remain migration boundaries.

@@ -9,13 +9,19 @@ import {
 } from '../data/actors.mjs';
 import { readKinds, KIND_TABLE } from '../data/kinds.mjs';
 import { textPointerWord } from '../data/rom-bytes.mjs';
-import { HEX_RADIX, WORD_MASK, WORD_BITS, LONG_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, HEX_RADIX, WORD_MASK, WORD_BITS, LONG_MASK } from '../constants/bits.mjs';
 const states = new WeakMap();
 const textId = (label) => {
   if (!label) return WORD_MASK;
   const [bank, offset] = label.split(':');
   return textPointerWord(bank, offset);
 };
+// Live record-only lookup for script/runner callers. Do not construct or cache
+// the full actor catalogue: these callers retain byte reads and partial failures.
+export function actorRecordReference(mem, number) {
+  const at = (ACTOR_TABLE + ACTOR_RECORD + number) & LONG_MASK;
+  return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+}
 export function actorContent(mem) {
   let content = states.get(mem);
   if (!content) {

@@ -1,17 +1,14 @@
 // Actor state shares the script-facing record view and retains captured records.
 import { scriptRecordState } from '../state/object-records.mjs';
 import { objectWord } from '../state/objects.mjs';
-import { ACTOR_RECORD, ACTOR_TABLE } from '../data/actors.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { actorRecordReference } from '../content/actors.mjs';
+import { BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 
 // A script's truth value.
 const TRUE = WORD_MASK;
 
-const longWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-
 // The state record of the actor entry (0: none).
-export const actorState = (mem, actor) => longWord(mem, ACTOR_TABLE + ACTOR_RECORD + actor);
+export const actorState = actorRecordReference;
 // 80:CB2B: the flag byte of the actor's state record.
 export const actorStateFlags = (mem, actor) => scriptRecordState(mem, actorState(mem, actor)).flags;
 // 80:CB3C: the count byte of the actor's state record.

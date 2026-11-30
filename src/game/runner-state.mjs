@@ -10,16 +10,13 @@ import {
   findRunnerRecordIndex,
   runnerRecordCursor,
 } from '../content/runner-records.mjs';
-import { ACTOR_RECORD, ACTOR_TABLE } from '../data/actors.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { actorRecordReference } from '../content/actors.mjs';
+import { BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { objectWord } from '../state/objects.mjs';
 
 // The magic points are ten times the magic attribute: twice it plus eight times it.
 const MAGIC_DOUBLE_SHIFT = 1,
   MAGIC_EIGHT_SHIFT = 3;
-
-// Actor record words retain their byte-wise content access.
-const romWord = (mem, address) => mem.read8(address) | (mem.read8(address + 1) << BYTE_BITS);
 
 // The member of object: the object or, when its number is not in the group, the leader
 // (the original searches forever when neither is; stop is the reason); returns the
@@ -89,7 +86,7 @@ export function restoreRunners(mem) {
   for (let index = RUNNERS - 1; index >= 0; index--) {
     record = runnerRecordCursor(mem, index, RECORD_MAGIC);
     const number = runnerObjectNumber(mem, index),
-      objectRecord = romWord(mem, ACTOR_TABLE + ACTOR_RECORD + number);
+      objectRecord = actorRecordReference(mem, number);
     if (objectRecord === 0) continue;
     const magic = runnerState(mem, index).stats.magic;
     doubleMagic = (magic << MAGIC_DOUBLE_SHIFT) & BYTE_MASK;

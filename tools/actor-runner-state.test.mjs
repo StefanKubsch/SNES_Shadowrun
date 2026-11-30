@@ -14,7 +14,9 @@ import {
   setActorStateFlags,
   countDownObjectState,
   raiseActorStateCount,
+  isActorStateProperty,
 } from '../src/game/actor-state.mjs';
+import { actorRecordReference } from '../src/content/actors.mjs';
 import { setItemProperty } from '../src/game/runner-equipment.mjs';
 import { runnerStrength, restoreRunners } from '../src/game/runner-state.mjs';
 import { runnerContent } from '../src/content/runners.mjs';
@@ -127,4 +129,43 @@ for (const detached of [false, true]) {
     assert.equal(mem.read8(0xa5), 0x7b);
     assert.equal(state.recordOffset, 2);
   });
+  test(`actor property predicates reread the reference after the nonzero guard (${detached})`, () => {
+    const mem = memory(),
+      read = mem.read8.bind(mem),
+      visits = [];
+    let queries = 0;
+    mem.write16(0x7e2e08, 0xbeef);
+    mem.read8 = (at) => {
+      visits.push(at);
+      if (at === 0x8db020) return ++queries === 1 ? 0 : 5;
+      if (at === 0x8db021) return 0x2e;
+      return read(at);
+    };
+    assert.equal(isActorStateProperty(mem, 0, 0xbeef), 0xffff);
+    assert.deepEqual(visits, [0x8db020, 0x8db021, 0x8db020, 0x8db021, 0x7e2e08, 0x7e2e09]);
+  });
 }
+
+test('actor record queries use only two live bytes, including full address carry', () => {
+  const visits = [],
+    mem = {
+      read8(at) {
+        visits.push(at);
+        return at === 0xffffff ? 0x34 : 0x12;
+      },
+    };
+  assert.equal(actorRecordReference(mem, 0xffffff - 0x8db020), 0x1234);
+  assert.deepEqual(visits, [0xffffff, 0]);
+  visits.length = 0;
+  const failure = new Error('record high byte missing');
+  mem.read8 = (at) => {
+    visits.push(at);
+    if (visits.length === 2) throw failure;
+    return 0;
+  };
+  assert.throws(
+    () => actorRecordReference(mem, 7),
+    (error) => error === failure,
+  );
+  assert.deepEqual(visits, [0x8db027, 0x8db028]);
+});
