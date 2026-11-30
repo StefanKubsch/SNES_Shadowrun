@@ -35,7 +35,7 @@ for (const detached of [false, true])
     state.objectArgument = 2;
     state.drawIndex = 4;
     [0, 2, 4].forEach((value, index) => state.writeDraw(index * 2, value));
-    removeObject(mem, a);
+    removeObject(mem, a, state.removal);
     assert.equal(state.drawIndex, 2);
     assert.deepEqual(
       [0, 2, 4].map((index) => state.readDraw(index)),

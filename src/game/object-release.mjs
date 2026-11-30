@@ -37,17 +37,17 @@ export function releaseObjectGraphics(mem, a, object) {
 }
 
 // Free the kind and rotate later draw-list entries over this object.
-export function removeObject(mem, a) {
+export function removeObject(mem, a, removal) {
   const state = objectLifecycleState(mem, a);
-  releaseObjectGraphics(mem, a, state.objectArgument);
-  setLongObjectWord(mem, 'kind', state.objectArgument, FREE_KIND);
+  releaseObjectGraphics(mem, a, removal.object);
+  setLongObjectWord(mem, 'kind', removal.object, FREE_KIND);
   let index = state.drawIndex;
   state.drawIndex = state.drawIndex - 1;
   state.drawIndex = state.drawIndex - 1;
   // Each entry from the end down moves one word down until the object's entry is
   // overwritten.
   let carried = state.readDraw(index);
-  for (let step = 0; carried !== state.objectArgument; step++) {
+  for (let step = 0; carried !== removal.object; step++) {
     if (step === INDEX_TURN) taskStop('draw_list_object_required');
     index = (index - ENTRY_BYTES) & WORD_MASK;
     const entry = state.readDraw(index);

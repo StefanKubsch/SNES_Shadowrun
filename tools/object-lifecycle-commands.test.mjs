@@ -4,6 +4,7 @@ import { releaseObjectGraphics, removeObject } from '../src/game/object-release.
 import { haltObject, resumeObject } from '../src/game/object-halt.mjs';
 import { releaseObjectGraphics as releaseNative } from '../src/script/native-object-release-direct.mjs';
 import { haltObject as haltNative } from '../src/script/native-object-halt-set.mjs';
+import { removeObject as removeNative } from '../src/script/native-object-release.mjs';
 import { objectLifecycleState, LIFECYCLE_FLAGS } from '../src/state/object-lifecycle.mjs';
 import { detachObjectStorage, objectWord, setObjectWord } from '../src/state/objects.mjs';
 import { detachObjectWork } from '../src/state/object-work.mjs';
@@ -100,13 +101,64 @@ for (const detached of [false, true]) {
       state.objectArgument = 2;
       return readNext(offset);
     };
-    removeObject(mem, a);
+    assert.equal(removeNative(a), 2);
     assert.equal(objectWord(mem, 'kind', 0), 7);
     assert.equal(objectWord(mem, 'kind', 2), 0xffff);
     assert.equal(objectWord(mem, 'vramSlotCount', 0), 0);
     assert.equal(state.drawIndex, 2);
     assert.deepEqual([0, 2, 4].map(state.readDraw), [0, 4, 4]);
   });
+
+  for (const phase of [
+    'first read',
+    'rotation read',
+    'rotation write',
+    'read failure',
+    'write failure',
+  ]) {
+    test(`explicit removal keeps its live subject and partial draw state (${detached}, ${phase})`, () => {
+      const { mem, a, state } = fixture(detached);
+      state.objectArgument = 6;
+      let object = 0;
+      const removal = {
+          get object() {
+            return object;
+          },
+        },
+        failure = new Error(phase),
+        readDraw = state.readDraw,
+        writeDraw = state.writeDraw;
+      setObjectWord(mem, 'kind', 0, 7);
+      setObjectWord(mem, 'kind', 6, 9);
+      state.drawIndex = 4;
+      [0, 2, 4].forEach((value, index) => writeDraw(index * 2, value));
+      state.readDraw = (index) => {
+        if (phase === 'read failure' && index === 2) throw failure;
+        if (phase === 'first read') object = 4;
+        if (phase === 'rotation read' && index === 2) object = 2;
+        return readDraw(index);
+      };
+      state.writeDraw = (index, value) => {
+        if (phase === 'write failure') throw failure;
+        writeDraw(index, value);
+        if (phase === 'rotation write') object = 2;
+      };
+      if (phase.endsWith('failure'))
+        assert.throws(
+          () => removeObject(mem, a, removal),
+          (error) => error === failure,
+        );
+      else removeObject(mem, a, removal);
+      assert.equal(state.objectArgument, 6);
+      assert.equal(objectWord(mem, 'kind', 0), 0xffff);
+      assert.equal(objectWord(mem, 'kind', 6), 9);
+      assert.equal(state.drawIndex, 2);
+      assert.deepEqual(
+        [0, 2, 4].map(readDraw),
+        phase.startsWith('rotation') ? [0, 4, 4] : [0, 2, 4],
+      );
+    });
+  }
 
   for (const noTask of [false, true]) {
     test(`halt retains partial flags when tasks are absent or fail (${detached}, ${noTask})`, () => {

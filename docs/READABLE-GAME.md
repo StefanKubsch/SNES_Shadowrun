@@ -1418,3 +1418,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the caller result; tests cover this real mirror alias, binding failures, absent
   scripts and full tables in both storage models. Task copying and binding access
   paths remain compatibility boundaries; golden references are unchanged.
+
+- 2026-11-30, phase 3 step 136 (live removal requests): removal accepts an explicit
+  live subject. Its native adapter owns the shared caller alias; independent game
+  requests need no argument publication. Graphics release captures the first target,
+  freeing the kind reads it again, and draw comparisons keep reading after each
+  callback. Tests cover target changes during initial reads, rotation reads/writes,
+  partial draw failures and native graphics callbacks in both storage models. The
+  alias adapter and caller-bank list accesses remain explicit state boundaries.

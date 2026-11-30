@@ -32,6 +32,14 @@ export function objectLifecycleState(mem, a) {
     argument = (name) => stateField(raw, OBJECT_WORK_FIELDS, objectWork, name);
   state = Object.defineProperties(
     {
+      // Removal keeps reading its subject after graphics and draw callbacks.
+      // This adapter owns the caller alias; explicit callers can supply another
+      // live subject without publishing through the shared argument fields.
+      removal: {
+        get object() {
+          return state.objectArgument;
+        },
+      },
       readNext: (offset) => read(LIST.nextTile + offset),
       writeNext: (offset, value) => write(LIST.nextTile + offset, value),
       readDraw: (offset) => read(LIST.draw + offset),
