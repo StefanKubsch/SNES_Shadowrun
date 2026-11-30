@@ -1,3 +1,5 @@
+import { windowScreenState } from '../src/state/window-screen.mjs';
+import { noticeState } from '../src/state/notices.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
@@ -98,6 +100,12 @@ for (const detached of [false, true]) {
       sound.music = 5;
       sound.loadedSoundSet = 6;
       sound.soundVoices = 7;
+      const windows = windowScreenState(wram),
+        notices = noticeState(mem);
+      windows.slots.forEach((slot) => {
+        slot.active = 7;
+      });
+      notices.effectFrames = 9;
       let reset = false,
         enabled = false;
       const originalWrite = runtime.port.write;
@@ -116,6 +124,17 @@ for (const detached of [false, true]) {
       setUpGameScreen(runtime, {
         reset() {
           reset = true;
+          assert.ok(windows.slots.every((slot) => slot.active === 0));
+          assert.deepEqual(
+            [
+              windows.manager.firstIndex,
+              windows.manager.lastIndex,
+              windows.manager.nextTile,
+              windows.manager.loadedStyle,
+              notices.effectFrames,
+            ],
+            [0, 0xfffe, 0x2027, 0, 0],
+          );
           assert.equal(room.request, 3);
           assert.equal(glove.memberMenuActive, 7);
           assert.deepEqual([sound.music, sound.loadedSoundSet, sound.soundVoices], [5, 6, 7]);

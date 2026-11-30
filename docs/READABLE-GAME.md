@@ -935,3 +935,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   task reset before scene/sound cleanup and final layer changes after callback
   enabling. Input and the existing fade countdown remain untouched by setup.
   Video setup, packed font/style content and transfer protocols remain boundaries.
+
+- 2026-11-30, phase 3 step 82 (window screen lifecycle): font/style setup, map
+  composition and direct text transfers use named window and frame-request views.
+  Reverse map carry, unwrapped map boundaries, full source-bank words, cached-style
+  exits, late reads after colour output, chunk remainders and readback failure
+  acknowledgements are tested with both owners. All sixteen window slots and list
+  endpoints are covered during full setup. Packed styles/fonts, buffer locations
+  and output protocols remain content/presentation boundaries.
+  Ratchet: 1,153 ROM literals, 84 WRAM imports, 26 hardware imports, 321 direct
+  page names and 1,704 address comments.

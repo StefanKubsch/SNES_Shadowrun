@@ -1,5 +1,6 @@
+import { windowScreenState } from '../state/window-screen.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
-import { frameJobsState } from '../state/frame-jobs.mjs';
+import { frameJobsState, FRAME_BUFFERS } from '../state/frame-jobs.mjs';
 import { gloveState } from '../state/glove.mjs';
 import { cameraState } from '../state/camera.mjs';
 import { cameraScrollingState } from '../state/camera-scrolling.mjs';
@@ -9,7 +10,7 @@ import { roomTransitionState } from '../state/room-transition.mjs';
 import { workspaceMemory } from '../state/workspace.mjs';
 import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
 import { noticeState } from '../state/notices.mjs';
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
+import { writeStateByte } from '../state/objects.mjs';
 // The game screen set-up (lifted from 80:9629 with 81:B064, 80:8FB3, 80:BC1A,
 // 81:891A, 81:8CB9, 81:8000, 81:A840, 81:A772, 81:AB2C, 81:AA9C, 81:A9B2, 81:A9E1,
 // 80:C1A6, 80:CC44, 80:E41B, 81:EF26 and 80:C109, and Jake's state bar 81:AF1F
@@ -27,26 +28,6 @@ import { videoOf } from '../video/picture-video.mjs';
 import { UNPACK_7E, unpackLong, unpackStream } from '../system/unpack.mjs';
 import { languageStreamSource } from '../data/language.mjs';
 import { drawJakeStateBar } from './state-bar.mjs';
-import {
-  EMPTY_LIST,
-  LOADED_WINDOW_STYLE,
-  TEXT_BUFFER_BYTES,
-  TEXT_BUFFER_READBACK,
-  TEXT_BUFFER_UPLOAD,
-  TEXT_BUFFER_VRAM_ADDRESS,
-  TEXT_MAP_UPLOAD,
-  TEXT_MASK_BUFFER,
-  TEXT_TILE_UPLOAD,
-  TEXT_TILE_UPLOAD_ADDRESS,
-  TEXT_TILE_UPLOAD_BYTES,
-  WINDOW_ACTIVE,
-  WINDOW_FIRST_INDEX,
-  WINDOW_LAST_INDEX,
-  WINDOW_MAP_BUFFER,
-  WINDOW_MAP_SOURCE,
-  WINDOW_MAP_SOURCE_BANK,
-  WINDOW_NEXT_TILE,
-} from '../data/wram.mjs';
 import {
   BBAD0,
   CGDATA,
@@ -82,7 +63,8 @@ import {
 import { WRAM_BANK } from '../constants/memory-map.mjs';
 import { BYTE_BITS, BYTE_MASK, NIBBLE_BITS, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
-const NONE = WORD_MASK,
+const EMPTY_LIST = WORD_MASK - 1,
+  NONE = WORD_MASK,
   LONG_MASK = 0xffffff;
 // VRAM word addresses of the game screen (Book I PDF 119, 2-27-5): the BG1, BG2 and
 // BG3 maps and the character segments of BG1/BG2 and BG3.
@@ -133,7 +115,6 @@ const FONT_SOURCE = 0x95f160,
   FONT_COLOURS_BYTES = 0x30,
   TEXT_CLEAR_SOURCE = 0x81ac8c,
   WINDOW_FIRST_TILE = TILE_PRIORITY | 0x27,
-  WINDOW_LAST_SLOT = 0x1e,
   FIRST_WINDOW_STYLE = 0;
 // 81:AA9C: the window styles at 80:FFAD (three bytes apart): the packed tiles' word
 // and bank, the colours' word and bank; the tiles follow the font in VRAM, six colour
@@ -145,8 +126,7 @@ const WINDOW_STYLES = 0x80ffad,
   STYLE_COLOURS_BANK = 5,
   WINDOW_TILES_VRAM = BG3_CHARACTER_VRAM + FONT_BYTES / VRAM_WORD_BYTES,
   WINDOW_COLOURS_FIRST = 0x0d,
-  WINDOW_COLOUR_BYTES = 6,
-  DP_STYLE = 0xd8;
+  WINDOW_COLOUR_BYTES = 6;
 // 81:A9B2: the window map words get the tile bias 2017, carried from word to word.
 const WINDOW_MAP_LAST_WORD_OFFSET = 0x73e,
   WINDOW_MAP_TILE_BIAS = 0x2017;
@@ -156,21 +136,8 @@ const TEXT_TILE_CHUNK = 0x1400,
   WINDOW_MAP_BYTES = 0x740,
   TEXT_READBACK_BYTES = 0x10;
 
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
-const setWords = (wram, addresses, value) => {
-  for (const at of addresses) setWord(wram, at, value);
-};
 const readWord = (mem, at) =>
   mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-// Every second word from last down to 0.
-const fillWordList = (wram, start, last, value) => {
-  for (let x = last; x >= 0; x -= 2) setWord(wram, start + x, value);
-};
-
 // Mode 1, the BG map and character bases, and the screen blanked through the shadows
 // (81:B064).
 function setUpGameVideo(wram, video) {
@@ -296,18 +263,13 @@ function unpackWithLength(mem, source, target) {
 // only (user decision 2026-11-17): the registers the original leaves are produced by
 // the register-level reference in proof/system/native-render-unpack.mjs.
 export function unpackWindowMap(m) {
-  const { mem, wram } = m;
-  unpackLong(
-    mem,
-    word(wram, WINDOW_MAP_SOURCE),
-    word(wram, WINDOW_MAP_SOURCE_BANK),
-    WINDOW_MAP_BUFFER,
-    UNPACK_7E,
-  );
+  const { mem, wram } = m,
+    state = windowScreenState(wram);
+  unpackLong(mem, state.source, state.sourceBank, FRAME_BUFFERS.windowMap, UNPACK_7E);
   let carry = 0;
   for (let x = WINDOW_MAP_LAST_WORD_OFFSET; x >= 0; x -= 2) {
-    const sum = word(wram, WINDOW_MAP_BUFFER + x) + WINDOW_MAP_TILE_BIAS + carry;
-    setWord(wram, WINDOW_MAP_BUFFER + x, sum);
+    const sum = state.readMap(x) + WINDOW_MAP_TILE_BIAS + carry;
+    state.writeMap(x, sum);
     carry = sum >>> WORD_BITS;
   }
   drawJakeStateBar(m);
@@ -315,10 +277,11 @@ export function unpackWindowMap(m) {
 // Load the window style unless it is loaded (81:AA9C): its tiles after the font by
 // DMA, its six colour bytes into CGRAM, then the window map from the style's source.
 export function loadWindowStyle(m, style) {
-  const { mem, wram, video } = m;
-  if (style === word(wram, LOADED_WINDOW_STYLE)) return;
-  setWord(wram, LOADED_WINDOW_STYLE, style);
-  setWord(wram, DP_STYLE, style);
+  const { mem, wram, video } = m,
+    state = windowScreenState(wram);
+  if (style === state.manager.loadedStyle) return;
+  state.manager.loadedStyle = style;
+  state.styleArgument = style;
   const entry = WINDOW_STYLES + ((style * STYLE_BYTES) & WORD_MASK);
   const tiles =
     (mem.read8((entry + STYLE_TILES_BANK) & LONG_MASK) << WORD_BITS) | readWord(mem, entry);
@@ -326,14 +289,14 @@ export function loadWindowStyle(m, style) {
     WRAM_COPY_CHANNEL,
     {
       to: 'vram',
-      bytes: unpackWithLength(mem, tiles, WINDOW_MAP_BUFFER),
-      source: WINDOW_MAP_BUFFER,
+      bytes: unpackWithLength(mem, tiles, FRAME_BUFFERS.windowMap),
+      source: FRAME_BUFFERS.windowMap,
       address: WINDOW_TILES_VRAM,
     },
     ['bytes', 'source', 'address', 'increment', 'start'],
   );
   const bank = mem.read8((entry + STYLE_COLOURS_BANK) & LONG_MASK);
-  setWord(wram, WINDOW_MAP_SOURCE_BANK, bank);
+  state.sourceBank = bank;
   let at = readWord(mem, entry + STYLE_COLOURS);
   const colours = [];
   for (let n = 0; n < WINDOW_COLOUR_BYTES; n++) {
@@ -341,44 +304,40 @@ export function loadWindowStyle(m, style) {
     at = (at + 1) & WORD_MASK;
   }
   video.setColourBytes(WINDOW_COLOURS_FIRST, colours);
-  setWord(wram, WINDOW_MAP_SOURCE, at);
+  state.source = at;
   unpackWindowMap(m);
 }
 // The pending text uploads (81:A9E1): a chunk of the text tile clear, the window map,
 // the text buffer, and the readback of text mask bytes from VRAM.
 export function runTextUploads(m) {
-  const { wram, video, port } = m;
-  if (word(wram, TEXT_TILE_UPLOAD) !== 0) {
-    let bytes = word(wram, TEXT_TILE_UPLOAD_BYTES);
+  const { wram, video, port } = m,
+    state = frameJobsState(wram);
+  if (state.tileUpload !== 0) {
+    let bytes = state.tileBytes;
     if (bytes > TEXT_TILE_CHUNK) {
-      setWord(wram, TEXT_TILE_UPLOAD_BYTES, bytes - TEXT_TILE_CHUNK);
+      state.tileBytes = bytes - TEXT_TILE_CHUNK;
       bytes = TEXT_TILE_CHUNK;
-    } else setWord(wram, TEXT_TILE_UPLOAD, 0);
-    const address = word(wram, TEXT_TILE_UPLOAD_ADDRESS);
-    setWord(wram, TEXT_TILE_UPLOAD_ADDRESS, address + TEXT_TILE_CHUNK / VRAM_WORD_BYTES);
+    } else state.tileUpload = 0;
+    const address = state.tileAddress;
+    state.tileAddress = address + TEXT_TILE_CHUNK / VRAM_WORD_BYTES;
     video.clearVramChunk(TEXT_CLEAR_SOURCE, bytes, address, NO_SITES);
   }
-  if (word(wram, TEXT_MAP_UPLOAD) !== 0) {
-    video.copyWramToVram(WINDOW_MAP_BUFFER, WINDOW_MAP_BYTES, BG3_MAP_VRAM, NO_SITES);
-    setWord(wram, TEXT_MAP_UPLOAD, 0);
+  if (state.mapUpload !== 0) {
+    video.copyWramToVram(FRAME_BUFFERS.windowMap, WINDOW_MAP_BYTES, BG3_MAP_VRAM, NO_SITES);
+    state.mapUpload = 0;
   }
-  if (word(wram, TEXT_BUFFER_UPLOAD) !== 0) {
-    video.copyWramToVram(
-      TEXT_MASK_BUFFER,
-      word(wram, TEXT_BUFFER_BYTES),
-      word(wram, TEXT_BUFFER_VRAM_ADDRESS),
-      NO_SITES,
-    );
-    setWord(wram, TEXT_BUFFER_UPLOAD, 0);
+  if (state.bufferUpload !== 0) {
+    video.copyWramToVram(FRAME_BUFFERS.textMask, state.bufferBytes, state.bufferAddress, NO_SITES);
+    state.bufferUpload = 0;
   }
-  if (word(wram, TEXT_BUFFER_READBACK) !== 0) {
+  if (state.bufferReadback !== 0) {
     video.transfer(
       READBACK_CHANNEL,
       {
         to: 'vramRead',
-        address: word(wram, TEXT_BUFFER_VRAM_ADDRESS),
+        address: state.bufferAddress,
         bytes: TEXT_READBACK_BYTES,
-        source: TEXT_MASK_BUFFER,
+        source: FRAME_BUFFERS.textMask,
       },
       ['address', 'bytes', 'source', 'increment'],
     );
@@ -386,14 +345,16 @@ export function runTextUploads(m) {
     // hardware port reads it, so a recorded read matches by register in any bank.
     port.read(RDVRAMH, 1, VRAM_READ_SITE);
     video.transfer(READBACK_CHANNEL, {}, ['start']);
-    setWord(wram, TEXT_BUFFER_READBACK, 0);
+    state.bufferReadback = 0;
   }
 }
 // The font and its colours by DMA, DMA channels 5-7 for the text transfers, colour
 // math on the backdrop and all layers, BG3 on the main screen, no windows, the first
 // window style and the window map upload (81:AB2C).
 function uploadFont(m) {
-  const { wram, video } = m;
+  const { wram, video } = m,
+    windows = windowScreenState(wram),
+    state = frameJobsState(wram);
   video.transfer(
     0,
     { to: 'vram', source: FONT_SOURCE, bytes: FONT_BYTES, address: BG3_CHARACTER_VRAM },
@@ -415,25 +376,19 @@ function uploadFont(m) {
   video.setColourSelect(CGSWSEL_SUB_SCREEN);
   video.setColourMathLayers(CGADSUB_BACKDROP | LAYER_OBJ | LAYER_BG3 | LAYER_BG2 | LAYER_BG1);
   gameFrameState(wram).mainLayers |= LAYER_BG3;
-  fillWordList(wram, WINDOW_ACTIVE, WINDOW_LAST_SLOT, 0);
-  setWord(wram, LOADED_WINDOW_STYLE, NONE);
+  for (let index = windows.slots.length - 1; index >= 0; index--) windows.slots[index].active = 0;
+  windows.manager.loadedStyle = NONE;
   noticeState(m.mem).resetWindows();
   loadWindowStyle(m, FIRST_WINDOW_STYLE);
-  setWord(wram, WINDOW_NEXT_TILE, WINDOW_FIRST_TILE);
-  setWords(
-    wram,
-    [
-      TEXT_MAP_UPLOAD,
-      TEXT_TILE_UPLOAD,
-      TEXT_BUFFER_UPLOAD,
-      TEXT_BUFFER_READBACK,
-      WINDOW_FIRST_INDEX,
-    ],
-    0,
-  );
+  windows.manager.nextTile = WINDOW_FIRST_TILE;
+  state.mapUpload = 0;
+  state.tileUpload = 0;
+  state.bufferUpload = 0;
+  state.bufferReadback = 0;
+  windows.manager.firstIndex = 0;
   noticeState(m.mem).effectFrames = 0;
-  setWord(wram, WINDOW_LAST_INDEX, EMPTY_LIST);
-  setWord(wram, TEXT_MAP_UPLOAD, word(wram, TEXT_MAP_UPLOAD) + 1);
+  windows.manager.lastIndex = EMPTY_LIST;
+  state.mapUpload = state.mapUpload + 1;
   runTextUploads(m);
 }
 
