@@ -1300,3 +1300,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   cursors remain open; none of the eight completion groups closes in this batch.
   Ratchet: 1,153 ROM literals, 59 WRAM imports, 26 hardware imports,
   167 direct page names and 1,663 address comments.
+
+- 2026-11-30, phase 3 step 123 (explicit creation requests): object creation accepts
+  a named request and returns the live caller result. Actor-item creation uses this
+  interface, including ordered actor and position reads. The result remains the input
+  kind on a full table and may differ from the allocated slot after task append. Tests
+  cover both owners, wrapping coordinates, late append publication and a request getter
+  failing after earlier arguments were published. The compatibility core still serves
+  script natives and copies their shared task arguments; this is an explicit remaining
+  boundary, not closure of object state.

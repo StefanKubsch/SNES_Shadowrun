@@ -90,18 +90,42 @@ export function createObjectCall(h) {
   createObject(mem, wram, h.a);
 }
 
+// Explicit creation arguments and the caller's result, which may differ from the
+// allocated slot after task append. Property order preserves the caller's writes;
+// getters can defer a dependent read until the preceding arguments are published.
+// The compatibility core remains shared with script natives until their task
+// argument copying and result publication no longer use overlapping caller words.
+export function createObjectAt(mem, a, request) {
+  const state = objectCreationState(mem.wram);
+  Object.assign(state, request);
+  createObject(mem, mem.wram, a);
+  return state.kind;
+}
+
 // Create an actor's item at a position expressed in the creation function's units.
 // Compatibility arguments stay here; callers keep coordinates and actor fields by name.
 export function createActorItem(mem, a, actor, position) {
-  const { wram } = mem,
-    state = objectCreationState(wram);
-  state.itemFlags = actor.flags;
-  state.itemRecord = actor.record;
-  state.kind = actor.kind;
-  state.script = actor.script;
-  state.x = position.x;
-  state.y = position.y;
-  state.height = position.height;
-  createObject(mem, wram, a);
-  return state.kind;
+  return createObjectAt(mem, a, {
+    get itemFlags() {
+      return actor.flags;
+    },
+    get itemRecord() {
+      return actor.record;
+    },
+    get kind() {
+      return actor.kind;
+    },
+    get script() {
+      return actor.script;
+    },
+    get x() {
+      return position.x;
+    },
+    get y() {
+      return position.y;
+    },
+    get height() {
+      return position.height;
+    },
+  });
 }

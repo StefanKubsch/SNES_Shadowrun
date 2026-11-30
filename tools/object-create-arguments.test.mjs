@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createObjectAt } from '../src/game/object-create.mjs';
+import { objectCreationState, LAST_CREATION_SLOT } from '../src/state/object-creation.mjs';
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachObjectStorage, objectWord, setObjectWord } from '../src/state/objects.mjs';
+import { detachMatrix } from '../src/state/matrix.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
+import { cartridge } from './cartridge-harness.mjs';
+
+for (const detached of [false, true]) {
+  function fixture() {
+    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+    if (detached) {
+      detachObjectStorage(mem.wram);
+      detachObjectWork(mem.wram);
+      detachMatrix(mem.wram);
+    }
+    return { mem, a: { mem, dataBank: 0x80 }, state: objectCreationState(mem.wram) };
+  }
+
+  test(`explicit creation returns the input kind when no slot is free (${detached})`, () => {
+    const { mem, a, state } = fixture();
+    state.drawIndex = 0xfffe;
+    mem.read8 = () => assert.fail('a full object table must not read kind content');
+    const result = createObjectAt(mem, a, { kind: 5, x: 11, y: 12, height: 13, script: 0xffff });
+    assert.equal(result, 5);
+    assert.equal(state.x, 11);
+    assert.equal(state.drawIndex, 0xfffe);
+    assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 0);
+  });
+
+  test(`creation result follows append publication instead of the retained allocated slot (${detached})`, () => {
+    const { mem, a, state } = fixture();
+    setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+    state.drawIndex = 0xfffe;
+    a.tasks = {
+      append(script) {
+        assert.equal(script, 0);
+        assert.equal(state.kind, LAST_CREATION_SLOT);
+        state.kind = 2;
+        return 6;
+      },
+    };
+    const result = createObjectAt(mem, a, { kind: 5, x: 0x4001, y: 2, height: 3, script: 0 });
+    assert.equal(result, 2);
+    assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 5);
+    assert.equal(objectWord(mem, 'x', LAST_CREATION_SLOT), 4);
+    assert.equal(objectWord(mem, 'task', LAST_CREATION_SLOT), 0);
+    assert.equal(objectWord(mem, 'task', result), 6);
+  });
+
+  test(`creation request reads retain publication order and stop before allocation on failure (${detached})`, () => {
+    const { mem, a, state } = fixture();
+    state.y = 9;
+    state.drawIndex = 0xfffe;
+    setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+    const failure = new Error('position unavailable');
+    assert.throws(
+      () =>
+        createObjectAt(mem, a, {
+          kind: 5,
+          get x() {
+            assert.equal(state.kind, 5);
+            return 11;
+          },
+          get y() {
+            assert.equal(state.x, 11);
+            throw failure;
+          },
+          get height() {
+            throw new Error('later arguments must not be read');
+          },
+        }),
+      (error) => error === failure,
+    );
+    assert.equal(state.kind, 5);
+    assert.equal(state.x, 11);
+    assert.equal(state.y, 9);
+    assert.equal(state.drawIndex, 0xfffe);
+    assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 0xffff);
+  });
+}
