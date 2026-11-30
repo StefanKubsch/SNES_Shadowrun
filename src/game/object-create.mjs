@@ -1,76 +1,16 @@
-// Initialize the last free object slot and append its optional script. Creation
-// arguments and the draw-list write retain their shared compatibility adapter.
-import {
-  objectCreationState,
-  LAST_CREATION_SLOT,
-  CREATION_CLOCK_START,
-} from '../state/object-creation.mjs';
+// Compose initialization, draw publication and optional task creation in source order.
+import { objectCreationState } from '../state/object-creation.mjs';
+import { initializeObject } from './object-initialize.mjs';
 import { argumentWords, tasksOf } from '../script/task-api.mjs';
-import { KIND_FLAGS_OFFSET, KIND_TABLE } from '../data/kinds.mjs';
-import { BYTE_BITS, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { objectWordIn, setBankObjectWord, setObjectWordIn } from '../state/objects.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { setBankObjectWord } from '../state/objects.mjs';
 
-const LONG_MASK = 0xffffff,
-  // A position argument is stored times four.
-  POSITION_SHIFT = 2,
-  // The kind table has six bytes per kind (kind * 4 + kind * 2).
-  KIND_SHIFT = 1;
-
-const readWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-
-// Create an object (80:A835) from the direct page arguments.
+// Create an object (80:A835) from live caller inputs. The allocated slot stays local;
+// draw publication and task append can independently replace the caller result.
 export function createObject(mem, wram, a) {
   const state = objectCreationState(wram);
-  let slot = LAST_CREATION_SLOT;
-  while (!(objectWordIn(wram, 'kind', slot) & WORD_SIGN)) {
-    slot -= 2;
-    if (slot < 0) return;
-  }
-  const kind = state.kind;
-  setObjectWordIn(wram, 'kind', slot, kind);
-  for (const name of [
-    'velocityX',
-    'velocityY',
-    'velocityZ',
-    'depthRule',
-    'boxX1',
-    'boxX2',
-    'boxY1',
-    'boxY2',
-    'boxHeight',
-    'armour',
-    'dialog',
-    'motionActive',
-    'pictureChange',
-    'picture',
-  ])
-    setObjectWordIn(wram, name, slot, 0);
-  const x = (state.x << POSITION_SHIFT) & WORD_MASK,
-    y = (state.y << POSITION_SHIFT) & WORD_MASK;
-  setObjectWordIn(wram, 'x', slot, x);
-  setObjectWordIn(wram, 'y', slot, y);
-  setObjectWordIn(wram, 'diagonal', slot, ((x + y) & WORD_MASK) >>> 1);
-  setObjectWordIn(wram, 'height', slot, state.height << POSITION_SHIFT);
-  for (const name of [
-    'actionDirections',
-    'vramSlotCount',
-    'vramSlotHead',
-    'direction',
-    'record',
-    'depthOrder',
-  ])
-    setObjectWordIn(wram, name, slot, 0);
-  setObjectWordIn(wram, 'selection', slot, WORD_MASK);
-  setObjectWordIn(wram, 'number', slot, WORD_MASK);
-  setObjectWordIn(wram, 'animationClock', slot, CREATION_CLOCK_START);
-  setObjectWordIn(wram, 'frameRepeats', slot, 1);
-  state.kind = slot;
-  // kind * 6 as kind * 4 + kind * 2, with the bit shifted out of kind * 2 as carry.
-  const twice = (kind << KIND_SHIFT) & WORD_MASK,
-    entry = ((twice << KIND_SHIFT) + twice + (twice >>> (WORD_BITS - 1))) & WORD_MASK;
-  state.x = twice;
-  setObjectWordIn(wram, 'flags', slot, readWord(mem, KIND_TABLE + KIND_FLAGS_OFFSET + entry));
+  const slot = initializeObject(mem, wram, state);
+  if (slot === undefined) return;
   const last = (state.drawIndex + 2) & WORD_MASK;
   state.drawIndex = last;
   // The draw list index may be damaged: the entry is written through the data bank.

@@ -7,6 +7,7 @@ import { detachObjectStorage, objectWord, setObjectWord } from '../src/state/obj
 import { detachMatrix } from '../src/state/matrix.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { cartridge } from './cartridge-harness.mjs';
+import { OBJECT_LIST_FIELDS } from '../src/state/object-lists.mjs';
 
 for (const detached of [false, true]) {
   function fixture() {
@@ -93,4 +94,57 @@ for (const detached of [false, true]) {
     assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 7);
     assert.equal(state.drawIndex, 0);
   });
+
+  test(`draw publication can replace the script before argument collection (${detached})`, () => {
+    const { mem, a, state } = fixture();
+    setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+    // The damaged index reaches caller word 08 through the next bank's mirror.
+    state.drawIndex = (8 - OBJECT_LIST_FIELDS.draw - 2) & 0xffff;
+    const calls = [];
+    a.tasks = {
+      append(script, args) {
+        calls.push({ script, args });
+        state.kind = 2;
+        return 6;
+      },
+    };
+    assert.equal(createObjectAt(mem, a, { kind: 5, x: 1, y: 2, height: 3, script: 0xffff }), 2);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].script, LAST_CREATION_SLOT);
+    assert.equal(objectWord(mem, 'task', 2), 6);
+    assert.equal(objectWord(mem, 'task', LAST_CREATION_SLOT), 0);
+  });
+
+  for (const phase of ['content', 'draw', 'append']) {
+    test(`creation retains completed writes after ${phase} failure (${detached})`, () => {
+      const { mem, a, state } = fixture();
+      setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
+      setObjectWord(mem, 'task', LAST_CREATION_SLOT, 0x1234);
+      state.drawIndex = 0xfffe;
+      const failure = new Error(`${phase} unavailable`);
+      a.tasks = {
+        append() {
+          state.kind = 2;
+          throw failure;
+        },
+      };
+      if (phase === 'content')
+        mem.read8 = () => {
+          throw failure;
+        };
+      if (phase === 'draw')
+        mem.write16 = () => {
+          throw failure;
+        };
+      assert.throws(
+        () => createObjectAt(mem, a, { kind: 5, x: 1, y: 2, height: 3, script: 0 }),
+        (error) => error === failure,
+      );
+      assert.equal(objectWord(mem, 'kind', LAST_CREATION_SLOT), 5);
+      assert.equal(objectWord(mem, 'x', LAST_CREATION_SLOT), 4);
+      assert.equal(objectWord(mem, 'task', LAST_CREATION_SLOT), 0x1234);
+      assert.equal(state.kind, phase === 'append' ? 2 : LAST_CREATION_SLOT);
+      assert.equal(state.drawIndex, phase === 'content' ? 0xfffe : 0);
+    });
+  }
 }

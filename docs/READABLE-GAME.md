@@ -1374,3 +1374,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   core copying task arguments and publishing results through shared caller words.
   Ratchet: 1,153 ROM literals, 59 WRAM imports, 26 hardware imports,
   167 direct page names and 1,660 address comments.
+
+- 2026-11-30, phase 3 step 131 (creation initialization boundary): slot search and
+  object initialization no longer collect task arguments or start scripts. The
+  composition retains the allocated slot separately from the live caller result;
+  draw publication still precedes script selection and argument collection. Tests
+  cover a damaged draw index replacing the script, append replacing the result,
+  and partial writes after content, draw and append failures, with both storage
+  models. Shared caller inputs, task argument copying and encoded kind content
+  remain explicit boundaries. Golden references are unchanged.
