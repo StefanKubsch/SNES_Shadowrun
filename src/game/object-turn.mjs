@@ -1,7 +1,6 @@
 // Turn an object while retaining its animation phase, or select its new action.
 // Encoded action records and caller argument aliases remain compatibility bridges.
 import { objectActionState, ANIMATION_RESTART_CLOCK } from '../state/object-actions.mjs';
-import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { isOpenBus } from '../system/open-bus.mjs';
 import { ACTION_TABLE } from '../data/actions.mjs';
 import {
@@ -177,10 +176,4 @@ export function selectObjectAnimationFor(mem, object, selection) {
   state.actorArgument = object;
   selectObjectAnimation(mem, mem.wram);
   return state.actorArgument;
-}
-
-// The turn on the scene runtime of h.
-export function turnObjectCall(h) {
-  const { mem, wram } = sceneRuntime(h);
-  turnObject(mem, wram);
 }

@@ -5,7 +5,6 @@ import {
   LAST_CREATION_SLOT,
   CREATION_CLOCK_START,
 } from '../state/object-creation.mjs';
-import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { argumentWords, tasksOf } from '../script/task-api.mjs';
 import { KIND_FLAGS_OFFSET, KIND_TABLE } from '../data/kinds.mjs';
 import { BYTE_BITS, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -82,12 +81,6 @@ export function createObject(mem, wram, a) {
   // The slot is read again from the direct page word 00, which the argument copy of
   // the append may have overwritten.
   setBankObjectWord(a, 'task', state.kind, task);
-}
-
-// The object creation on the scene runtime of h.
-export function createObjectCall(h) {
-  const { mem, wram } = sceneRuntime(h);
-  createObject(mem, wram, h.a);
 }
 
 // Explicit creation arguments and the caller's result, which may differ from the

@@ -1,3 +1,4 @@
+import { objectActionState } from '../src/state/object-actions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -14,7 +15,14 @@ import { runnerContent } from '../src/content/runners.mjs';
 import { detachObjectStorage, objectWord, setObjectWord } from '../src/state/objects.mjs';
 import { createGroupSequence, placeRoomActorsSequence } from '../src/game/room-actors.mjs';
 import { createObject, createActorItem } from '../src/game/object-create.mjs';
-import { ACTOR_TABLE, ACTORS, ACTOR_BYTES, ACTOR_RECORD } from '../src/data/actors.mjs';
+import {
+  ACTOR_TABLE,
+  ACTORS,
+  ACTOR_BYTES,
+  ACTOR_RECORD,
+  ACTOR_KIND,
+  ACTOR_SCRIPT,
+} from '../src/data/actors.mjs';
 import * as W from '../src/data/wram.mjs';
 
 function memory(detached) {
@@ -30,6 +38,87 @@ function memory(detached) {
 }
 
 for (const detached of [false, true]) {
+  function roomActorFixture(free) {
+    const mem = memory(detached),
+      state = roomPlacementState(mem.wram),
+      creation = objectCreationState(mem.wram);
+    state.room.header.offset = 0x6000;
+    state.room.header.bank = 0x7e;
+    state.room.storyStage = 1;
+    mem.write8(W.WRAM + 0x6004, 1);
+    mem.write16(W.WRAM + 0x6005, 10);
+    mem.write16(W.WRAM + 0x6007, 20);
+    mem.write16(W.WRAM + 0x6009, 0);
+    const record = mem.read16(ACTOR_TABLE + ACTOR_RECORD);
+    if (record) actorRecordState(mem, record).holder = 0xffff;
+    creation.drawIndex = 0xfffe;
+    if (free) setObjectWord(mem, 'kind', W.OBJECT_LAST_SLOT, 0xffff);
+    let appends = 0;
+    const a = {
+      mem,
+      dataBank: 0x80,
+      tasks: {
+        append() {
+          appends++;
+          creation.kind = 2;
+          return 4;
+        },
+      },
+    };
+    return {
+      mem,
+      state,
+      creation,
+      sequence: placeRoomActorsSequence({ a }),
+      appends: () => appends,
+    };
+  }
+  for (const free of [false, true])
+    test(`visible room actors keep staged requests and live metadata recipients (${detached}, free=${free})`, () => {
+      const { mem, state, creation, sequence, appends } = roomActorFixture(free);
+      sequence.next().value();
+      sequence.next().value();
+      assert.equal(creation.x, 10);
+      assert.equal(creation.y, 20);
+      assert.equal(creation.drawIndex, 0xfffe);
+      sequence.next().value();
+      creation.kind = 6;
+      creation.script = 0;
+      sequence.next().value();
+      assert.equal(creation.kind, free ? 2 : 6);
+      assert.equal(appends(), free ? 1 : 0);
+      creation.kind = 4;
+      state.actorFlags = 0x80;
+      state.actorRecord = 0x1234;
+      sequence.next().value();
+      assert.equal(objectWord(mem, 'number', 4), 0);
+      assert.equal(objectWord(mem, 'depthOrder', 4), 1);
+      assert.equal(objectWord(mem, 'record', 4), 0x1234);
+      sequence.next().value();
+      sequence.next().value();
+      assert.equal(state.actorsLeft, 0);
+      assert.equal(state.room.actorsEnd.offset, 0x600b);
+      assert.equal(sequence.next().done, true);
+    });
+  test(`room script lookup failure retains published kind without allocating (${detached})`, () => {
+    const { mem, creation, sequence } = roomActorFixture(true);
+    sequence.next().value();
+    sequence.next().value();
+    creation.script = 0x5678;
+    const kind = mem.read16(ACTOR_TABLE + ACTOR_KIND),
+      read = mem.read8.bind(mem),
+      failure = new Error('actor script unavailable');
+    mem.read8 = (at) => {
+      if (at === ACTOR_TABLE + ACTOR_SCRIPT + 1) throw failure;
+      return read(at);
+    };
+    assert.throws(sequence.next().value, (error) => error === failure);
+    assert.equal(creation.kind, kind);
+    assert.equal(creation.script, 0x5678);
+    assert.equal(creation.drawIndex, 0xfffe);
+    assert.equal(objectWord(mem, 'kind', W.OBJECT_LAST_SLOT), 0xffff);
+    sequence.return();
+  });
   test(`group setup, creation, turn and metadata retain separate live result steps (${detached})`, () => {
     const mem = memory(detached),
       state = roomPlacementState(mem.wram),
@@ -63,7 +152,7 @@ for (const detached of [false, true]) {
     assert.equal(creation.kind, 2);
     sequence.next().value();
     assert.equal(state.room.playerObject, 2);
-    assert.equal(state.action.actionArgument, 3);
+    assert.equal(objectActionState(mem.wram).actionArgument, 3);
     creation.kind = 4;
     setObjectWord(mem, 'direction', 4, 3);
     sequence.next().value();
@@ -128,7 +217,7 @@ for (const detached of [false, true]) {
       state.room.actorsEnd.bank = 0x7e;
       state.actorRecord = 0x1234;
       state.actorsLeft = 0x55;
-      state.creation.kind = 0x3456;
+      objectCreationState(mem.wram).kind = 0x3456;
       let actor = 0;
       if (mode !== 'empty') {
         for (; actor < ACTORS * ACTOR_BYTES; actor += ACTOR_BYTES) {
@@ -147,11 +236,11 @@ for (const detached of [false, true]) {
       for (const step of placeRoomActorsSequence({ a: { mem } })) step();
       assert.equal(state.room.actorsEnd.offset, mode === 'empty' ? 0x6005 : 0x600b);
       assert.equal(state.actorsLeft, mode === 'empty' ? 0x55 : 0);
-      assert.equal(state.creation.kind, 0x3456);
+      assert.equal(objectCreationState(mem.wram).kind, 0x3456);
       if (mode !== 'empty') {
-        assert.equal(state.creation.x, 1);
-        assert.equal(state.creation.y, 2);
-        assert.equal(state.creation.height, 0x21f);
+        assert.equal(objectCreationState(mem.wram).x, 1);
+        assert.equal(objectCreationState(mem.wram).y, 2);
+        assert.equal(objectCreationState(mem.wram).height, 0x21f);
         assert.equal(
           state.actorRecord,
           mode === 'hidden' ? 0x1234 : mem.read16(ACTOR_TABLE + ACTOR_RECORD + actor),

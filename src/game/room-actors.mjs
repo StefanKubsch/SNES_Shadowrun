@@ -8,7 +8,7 @@ import { actorRecordState } from '../state/actor-records.mjs';
 import { objectWordIn, setObjectWordIn, setLowObjectWord } from '../state/objects.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { createObjectCall, prepareObjectAt } from './object-create.mjs';
+import { prepareObjectAt } from './object-create.mjs';
 import { prepareObjectFacing } from './object-turn.mjs';
 import {
   ACTOR_DEPTH_FLAGS,
@@ -144,23 +144,31 @@ export function* placeRoomActorsSequence(h) {
       record = readWord(mem, ACTOR_TABLE + ACTOR_RECORD + actor),
       shown = (flags | state.room.storyStage) !== 0;
     let create = shown;
+    let creation;
     yield () => {
-      state.creation.x = x & ACTOR_COORDINATE_MASK;
-      state.creation.y = y & ACTOR_COORDINATE_MASK;
-      state.creation.height =
-        (x >>> ACTOR_BITS_SHIFT) | ((y >>> ACTOR_BITS_SHIFT) << ACTOR_Y_BITS_SHIFT);
+      creation = prepareObjectAt(mem, {
+        x: x & ACTOR_COORDINATE_MASK,
+        y: y & ACTOR_COORDINATE_MASK,
+        height: (x >>> ACTOR_BITS_SHIFT) | ((y >>> ACTOR_BITS_SHIFT) << ACTOR_Y_BITS_SHIFT),
+      });
       state.actorFlags = flags;
       if (shown) state.actorRecord = record;
       if (shown && record) create = actorRecordState(mem, record).holder === NONE;
     };
     if (create) {
       yield () => {
-        state.creation.kind = readWord(mem, ACTOR_TABLE + ACTOR_KIND + actor);
-        state.creation.script = readWord(mem, ACTOR_TABLE + ACTOR_SCRIPT + actor);
+        creation.update({
+          get kind() {
+            return readWord(mem, ACTOR_TABLE + ACTOR_KIND + actor);
+          },
+          get script() {
+            return readWord(mem, ACTOR_TABLE + ACTOR_SCRIPT + actor);
+          },
+        });
       };
-      yield () => createObjectCall(h);
+      yield () => creation.create(h.a);
       yield () => {
-        const slot = state.creation.kind;
+        const slot = creation.result;
         setObjectWordIn(wram, 'number', slot, actor);
         setObjectWordIn(wram, 'depthOrder', slot, depthOrder(state.actorFlags));
         setObjectWordIn(wram, 'record', slot, state.actorRecord);

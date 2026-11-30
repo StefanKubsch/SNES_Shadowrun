@@ -1,7 +1,5 @@
-// Placement workspace shares room entry, creation and turn arguments. The saved
+// Placement workspace and room entry state. The saved
 // member cursor uses ordinary indices; its compatibility word keeps doubled values.
-import { objectCreationState } from './object-creation.mjs';
-import { objectActionState } from './object-actions.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { OBJECT_CLASS_MASK } from '../data/wram.mjs';
@@ -21,8 +19,6 @@ export function roomPlacementState(wram) {
   state = Object.defineProperties(
     {
       room: roomTransitionState(wram),
-      creation: objectCreationState(wram),
-      action: objectActionState(wram),
     },
     descriptors,
   );

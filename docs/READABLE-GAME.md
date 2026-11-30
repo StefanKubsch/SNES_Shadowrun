@@ -1346,3 +1346,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   assignment and post-turn metadata retain their distinct lifetimes. Tests alter
   coordinates, append results, turn recipients and metadata recipients between steps
   with both work-storage owners. Native caller/task aliases remain a boundary.
+
+- 2026-11-30, phase 3 step 128 (room actor placement): visible and skipped actors
+  use partial prepared creation requests at the original yielded boundaries. Actor
+  kind and script update in order; metadata reads the live result after creation.
+  Placement state no longer exposes creation/action views, and unused scene-runtime
+  creation/turn wrappers are removed. Tests cover hidden/held/empty actors, full and
+  available tables, inter-step metadata changes and a failed script high-byte read
+  retaining the completed kind publication without allocation, for both owners.
