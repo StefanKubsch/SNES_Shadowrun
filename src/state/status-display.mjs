@@ -1,6 +1,7 @@
 // Equipment display arguments share the text/window workspace. The player query
 // keeps its caller-bank bus access; the selected spell uses its combat owner.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { scriptServiceState } from './script-services.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
@@ -36,9 +37,9 @@ export function statusDisplayState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(ARGUMENTS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(ARGUMENTS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
-      kindIndex: scratchWord(raw, KIND_SCRATCH),
+      kindIndex: workspaceWord(raw, KIND_SCRATCH),
       spellName: stateField(raw, COMBAT_FIELDS, combatState, 'spellName'),
       player: { get: () => scriptServiceState(mem).player },
       targetTag: { get: () => scriptServiceState(mem).targetTag },

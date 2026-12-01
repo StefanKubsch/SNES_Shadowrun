@@ -4,7 +4,8 @@ import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { fillStateBytes } from './objects.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const SHAPE_GEOMETRY = Object.freeze({
   bytes: SCENE_ROOM_FIELDS.shapeGrid.count * 2,
@@ -64,7 +65,9 @@ export function sceneBuildingState(wram) {
   if (state) return state;
   const raw = workspaceMemory(wram),
     fields = (layout) =>
-      Object.fromEntries(Object.entries(layout).map(([name, at]) => [name, scratchWord(raw, at)])),
+      Object.fromEntries(
+        Object.entries(layout).map(([name, at]) => [name, workspaceWord(raw, at)]),
+      ),
     cells = new Map();
   const cell = (offset) => {
     let access = cells.get(offset);
@@ -76,7 +79,7 @@ export function sceneBuildingState(wram) {
   };
   const record = Object.defineProperties(
     {},
-    { offset: scratchWord(raw, RECORD_CURSOR), bank: scratchByte(wram, RECORD_CURSOR + 2) },
+    { offset: workspaceWord(raw, RECORD_CURSOR), bank: scratchByte(wram, RECORD_CURSOR + 2) },
   );
   Object.defineProperty(record, 'address', {
     get: () => record.offset | (record.bank << WORD_BITS),
@@ -85,9 +88,9 @@ export function sceneBuildingState(wram) {
     const value = Object.defineProperties(
       {},
       {
-        offset: scratchWord(raw, at),
+        offset: workspaceWord(raw, at),
         bank: scratchByte(wram, at + 2),
-        bankWord: scratchWord(raw, at + 2),
+        bankWord: workspaceWord(raw, at + 2),
       },
     );
     Object.defineProperty(value, 'address', {

@@ -3,7 +3,8 @@
 // bridges until content and presentation are migrated.
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { stateField } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
@@ -36,7 +37,7 @@ export function roomTransitionState(wram) {
   const raw = workspaceMemory(wram),
     descriptors = {},
     field = (schema, owner, name) => stateField(raw, schema, owner, name);
-  for (const [name, at] of Object.entries(ROOM_SCRATCH)) descriptors[name] = scratchWord(raw, at);
+  for (const [name, at] of Object.entries(ROOM_SCRATCH)) descriptors[name] = workspaceWord(raw, at);
   for (const name of [
     'room',
     'storyStage',
@@ -62,7 +63,7 @@ export function roomTransitionState(wram) {
     const pointer = Object.defineProperties(
       {},
       {
-        offset: scratchWord(raw, at),
+        offset: workspaceWord(raw, at),
         bank: scratchByte(wram, at + 2),
       },
     );

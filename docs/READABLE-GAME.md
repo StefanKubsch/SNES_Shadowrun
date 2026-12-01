@@ -1465,3 +1465,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   and the shot record bank word that straddles a slot edge keep the byte path. Tests
   cover the storage contract, live installation, cross-service sharing and straddling
   aliases with and without detachment. Golden references are unchanged.
+
+- 2026-12-01, phase 3 step 141 (low scratch grid): the scratch slot owner also takes
+  the unowned slots of the lower direct page grid (0E, 1A/1D, 23/26, 2F/32, 38 and
+  47 to 80), in runs named by their first address; grid slots held by the object work
+  arguments stay there. `workspaceWord` (src/state/workspace-words.mjs) gives a
+  workspace word by its owner (scratch slot, object work word, or the byte path), and
+  camera, camera scrolling, collision query, static grid, scene building, glove,
+  player control, room transition, runner lifecycle, sprite pass, start menu,
+  confirmation, status display and Matrix text build their named fields with it.
+  Tests cover disjoint runs, owner resolution and a word straddling a slot and the
+  upload index. Golden references are unchanged.

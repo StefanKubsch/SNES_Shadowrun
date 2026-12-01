@@ -3,7 +3,8 @@
 import { gloveState } from './glove.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 const FACING_SCRATCH = {
   gloveX: 0x1a,
   gloveY: 0x1d,
@@ -29,14 +30,14 @@ export function playerControlState(mem) {
   }))
     descriptors[name] = stateField(mem, COMBAT_FIELDS, combatState, field);
   for (const [name, at] of Object.entries(CONTROL_ARGUMENTS))
-    descriptors[name] = scratchWord(raw, at);
+    descriptors[name] = workspaceWord(raw, at);
   state = Object.defineProperties(
     {
       glove: gloveState(mem),
       facing: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(FACING_SCRATCH).map(([name, at]) => [name, scratchWord(raw, at)]),
+          Object.entries(FACING_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
         ),
       ),
     },

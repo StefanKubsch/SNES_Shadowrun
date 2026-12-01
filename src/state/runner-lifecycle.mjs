@@ -2,7 +2,8 @@
 // Record offsets and the byte-only cursor bank remain compatibility fields.
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { scriptRecordState } from './object-records.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 const FIELDS = {
   player: SCENE_ROOM_FIELDS.playerObject.base,
   objectArgument: 0,
@@ -34,7 +35,7 @@ export function runnerLifecycleState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       recordBank: scratchByte(wram, RECORD_BANK),
       resourceBank: scratchByte(wram, RESOURCE_BANK),

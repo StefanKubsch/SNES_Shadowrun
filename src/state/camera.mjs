@@ -1,6 +1,7 @@
 // Camera tracking and room-bound workspace over shared named owners.
 // Projected coordinates and box-copy bytes retain their compatibility aliases.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
@@ -27,7 +28,8 @@ export function cameraState(wram) {
   for (const name of ['x', 'y', 'speedX', 'speedY'])
     descriptors[name] = stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, name);
   descriptors.player = stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject');
-  for (const [name, at] of Object.entries(CAMERA_SCRATCH)) descriptors[name] = scratchWord(mem, at);
+  for (const [name, at] of Object.entries(CAMERA_SCRATCH))
+    descriptors[name] = workspaceWord(mem, at);
   const box = Array.from({ length: BOX_BYTES }, (_, index) =>
     stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, 'box', index),
   );

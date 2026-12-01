@@ -11,7 +11,8 @@ import {
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { OAM_HIGH_ALL_LARGE } from '../constants/ppu.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -32,7 +33,9 @@ export function spritePassState(wram) {
     drawList = objectDrawList(wram),
     ys = new Map(),
     fields = (layout) =>
-      Object.fromEntries(Object.entries(layout).map(([name, at]) => [name, scratchWord(raw, at)]));
+      Object.fromEntries(
+        Object.entries(layout).map(([name, at]) => [name, workspaceWord(raw, at)]),
+      );
   const y = (index) => {
     let value = ys.get(index);
     if (!value) {

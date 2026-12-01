@@ -2,6 +2,7 @@
 // Word arguments, low-byte frame increments and actual bus random accesses stay distinct.
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { fillStateBytes, writeStateByte } from './objects.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 export const START_MENU_RESOURCES = Object.freeze({
@@ -79,7 +80,7 @@ export function startMenuState(mem) {
       setSpriteSizes: (value) => raw.write16Bank0(W.OAM_SHADOW_HIGH, value),
     },
     {
-      ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, scratchWord(raw, at)])),
+      ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
       frameByte: scratchByte(wram, W.FRONTEND_FRAME_COUNTER),
       randomLow: longField(W.FRONTEND_RANDOM),
       randomHigh: longField(W.FRONTEND_RANDOM_HIGH),

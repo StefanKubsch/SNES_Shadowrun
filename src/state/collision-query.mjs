@@ -1,9 +1,10 @@
+import { workspaceWord } from './workspace-words.mjs';
 // Action-box query workspace and reads through the original long memory interface.
 // Out-of-span box/node/owner reads can reach the bus and must not become raw RAM reads.
 import { COLLISION_FIELDS, collisionTable } from './collision.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
-import { scratchWord } from './workspace.mjs';
+
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
 const QUERY_FIELDS = {
@@ -56,7 +57,7 @@ export function collisionQueryState(mem) {
   const pointer = (at) => {
     const value = Object.defineProperties(
       {},
-      { offset: scratchWord(mem, at), bankWord: scratchWord(mem, at + 2) },
+      { offset: workspaceWord(mem, at), bankWord: workspaceWord(mem, at + 2) },
     );
     Object.defineProperty(value, 'address', {
       get: () => value.offset | (mem.read8(at + 2) << WORD_BITS),
@@ -97,7 +98,7 @@ export function collisionQueryState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(QUERY_FIELDS).map(([name, at]) => [name, scratchWord(mem, at)]),
+        Object.entries(QUERY_FIELDS).map(([name, at]) => [name, workspaceWord(mem, at)]),
       ),
       player: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
     },

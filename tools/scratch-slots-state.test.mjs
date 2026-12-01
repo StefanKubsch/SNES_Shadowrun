@@ -6,6 +6,9 @@ import {
   scratchSlots,
   scratchSlot,
 } from '../src/state/scratch-slots.mjs';
+import { objectWork } from '../src/state/object-work.mjs';
+import { workspaceWord } from '../src/state/workspace-words.mjs';
+import { workspaceMemory } from '../src/state/workspace.mjs';
 import { OBJECT_WORK_FIELDS, detachObjectWork } from '../src/state/object-work.mjs';
 import { FRONTEND_FIELDS } from '../src/state/frontend.mjs';
 import { MATRIX_FIELDS } from '../src/state/matrix.mjs';
@@ -34,13 +37,17 @@ test('scratch slots import once, own disjoint words and round-trip diagnostic sn
   ]);
   assert.throws(() => scratchSlot(0xaf), { reason: 'scratch_slot_required' });
   assert.throws(() => scratchSlot(0xdb), { reason: 'scratch_slot_required' });
+  // Grid slots owned by the object work arguments are not scratch slots.
+  assert.throws(() => scratchSlot(0x11), { reason: 'scratch_slot_required' });
+  assert.deepEqual(scratchSlot(0x80), { name: 'run47', index: 19 });
 });
 
 test('the live constructor installs the slot owner before services run', () => {
   const game = new LiveGame(new Uint8Array(ROM_SIZE)),
     mem = game.memory;
   velocityState(mem.wram).pointX = 0x1234;
-  assert.equal(scratchSlots(mem.wram).slots[scratchSlot(0xb4)], 0x1234);
+  const { name, index } = scratchSlot(0xb4);
+  assert.equal(scratchSlots(mem.wram)[name][index], 0x1234);
   assert.equal(mem.read16(WRAM + 0xb4), 0x1234);
   assert.equal(mem.wram[0xb4], 0);
 });
@@ -90,3 +97,26 @@ for (const detached of [false, true])
     velocity.distanceX = 0x0304;
     assert.equal(shooting.kind, 0x0304);
   });
+
+test('workspace words resolve their owner and keep the byte path elsewhere', () => {
+  const mem = blankMemory(),
+    { wram } = mem,
+    raw = workspaceMemory(wram);
+  detachObjectWork(wram);
+  const slots = detachScratchSlots(wram);
+  const slot = Object.defineProperty({}, 'v', workspaceWord(raw, 0x80)),
+    work = Object.defineProperty({}, 'v', workspaceWord(raw, 0x11)),
+    odd = Object.defineProperty({}, 'v', workspaceWord(raw, 0x81));
+  slot.v = 0x1234;
+  assert.equal(slots.run47[19], 0x1234);
+  work.v = 0x5678;
+  assert.equal(objectWork(wram).pointerOffset[0], 0x5678);
+  // 81/82: the slot's high byte and the upload index's low byte.
+  objectWork(wram).uploadIndex[0] = 0x9a;
+  assert.equal(odd.v, 0x9a12);
+  odd.v = 0xbcde;
+  assert.equal(slot.v, 0xde34);
+  assert.equal(objectWork(wram).uploadIndex[0], 0xbc);
+  assert.equal(wram[0x80], 0);
+  assert.equal(wram[0x81], 0);
+});

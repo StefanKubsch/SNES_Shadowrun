@@ -1,6 +1,7 @@
 // Named camera edge buffers and scrolling workspace over the existing map owner.
 // Offsets retain byte units until the map/presentation representation is migrated.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { stateField } from './named-fields.mjs';
@@ -19,7 +20,8 @@ export function cameraScrollingState(wram) {
   if (state) return state;
   const mem = workspaceMemory(wram),
     descriptors = {};
-  for (const [name, at] of Object.entries(SCROLL_SCRATCH)) descriptors[name] = scratchWord(mem, at);
+  for (const [name, at] of Object.entries(SCROLL_SCRATCH))
+    descriptors[name] = workspaceWord(mem, at);
   const buffers = new Map();
   const cell = (name, offset) => {
     let cells = buffers.get(name);

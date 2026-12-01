@@ -1,7 +1,8 @@
 // Matrix text ring, typing cursor, gauges and shared colour-cycle state.
 // Existing object/matrix owners remain authoritative through the byte boundary.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 export const MATRIX_TEXT_CONTENT = Object.freeze({
   countText: W.MATRIX_IC_TEXT_BUFFER,
@@ -45,7 +46,7 @@ export function matrixTextWindowState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       messages: scratchByte(mem.wram, W.MATRIX_MESSAGES),
       pointerBankByte: scratchByte(mem.wram, FIELDS.pointerBank),

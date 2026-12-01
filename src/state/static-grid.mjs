@@ -2,7 +2,8 @@
 // owner. Byte offsets, unaligned fields and overflow aliases remain in this bridge.
 import { COLLISION_FIELDS, collisionTable } from './collision.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import {
   COLLISION_BOX_BYTES,
@@ -47,7 +48,7 @@ export function staticGridState(wram) {
   const at = (name, offset) => {
     const layout = COLLISION_FIELDS[name],
       index = offset / layout.stride;
-    return Number.isInteger(index) ? field(name, index) : scratchWord(raw, layout.base + offset);
+    return Number.isInteger(index) ? field(name, index) : workspaceWord(raw, layout.base + offset);
   };
   const head = (offset) => {
     let access = heads.get(offset);
@@ -60,7 +61,7 @@ export function staticGridState(wram) {
   const pointer = (at) => {
     const cursor = Object.defineProperties(
       {},
-      { offset: scratchWord(raw, at), bank: scratchByte(wram, at + 2) },
+      { offset: workspaceWord(raw, at), bank: scratchByte(wram, at + 2) },
     );
     Object.defineProperty(cursor, 'address', {
       get: () => cursor.offset | (cursor.bank << WORD_BITS),
@@ -107,7 +108,7 @@ export function staticGridState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(GRID_SCRATCH).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(GRID_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       boxEnd: field('staticBoxEnd'),
       nodeEnd: field('staticNodeEnd'),
