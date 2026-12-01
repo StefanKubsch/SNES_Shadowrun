@@ -99,8 +99,20 @@ Read-only header checks and cold headless-Edge loads of the deployed Worker
   fresh browser, and the stall never occurred against the local server or with
   `start.mjs` blocked. The wait therefore lies in the cold GPU process, not in
   shader size. The loader now polls `KHR_parallel_shader_compile` completion
-  and reads links, locations and uniforms only afterwards. The main thread
-  stays free, and motion starts once both the shaders and the label are ready.
+  and reads links, locations and uniforms only afterwards; motion starts once
+  both the shaders and the label are ready. After deployment (ff2c963) the
+  stall moved to `canvas.getContext('webgl')`, in three of five cold loads
+  (1.3 to 1.8 s). The cause is the freshly started browser's first WebGL
+  context: in the same browser, creating one context on another page first
+  took 0.1 to 1.1 s. The game page then showed the console after 0.37 to
+  1.0 s without a long task. A browser whose GPU process is already running
+  therefore avoids the wait. Removing it entirely would need the loader to
+  render from a worker through an `OffscreenCanvas`.
+- Deployed results with packed BMPs and the module preload list (two cold and
+  two repeated headless loads): content ready 2.8 to 3.0 s instead of 3.3 to
+  3.6 s, and 1.0 to 1.2 s instead of 1.3 to 1.7 s on repetition. The twelve
+  `.bmp.gz` files transfer 292,030 bytes as `application/gzip`, without a
+  second transfer encoding.
 - All responses use `max-age=0, must-revalidate`. Long-lived caching would need
   content-hashed URLs, including for the worker's module graph, and remains
   open. The optional tribute soundtrack preloads 58 MB after the required
