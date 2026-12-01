@@ -11,6 +11,25 @@ the tribute recording bypasses the SNES analogue approximation.
 
 ## Research result
 
+The Audio overlay compares frequency responses on a fixed logarithmic 20 Hz
+to 16 kHz axis and a fixed 0 to -15 dB scale. PAL 1CHIP Standard always stays
+visible in the theme's muted green; the chosen alternative overlays it in
+bright phosphor green with a dashed line. The legend uses the same strokes.
+Only Standard and the selected alternative are visible. Numeric differences
+at 20 Hz, 1 kHz and 15 kHz also describe the comparison without relying on colour.
+The difference readout is hidden when Standard itself is selected.
+The curves evaluate the actual playback FIR and IIR coefficients, excluding
+presentation headroom, so they compare tone rather than overall playback volume.
+With the filter off, both the chart and profile choices are hidden; turning it
+back on restores the selected profile. The profile list sits on the left and
+the chart on the right on desktop screens; they stack on narrow screens. All profile
+descriptions stay visible; radio rows have no card borders or label focus frames.
+Keyboard focus remains visible on the radio controls. This is a
+visualization of the implemented profiles, not new console measurement evidence.
+Profile descriptions explain the audible changes in English and German and
+include input capacitance, input resistance and optional low-pass frequency,
+formatted directly from the profile parameters.
+
 The digital DSP path includes Gaussian interpolation and the eight-tap echo
 FIR. After the user's approval on 2026-11-02, the browser also applies a
 separate nominal PAL 1CHIP output model in the AudioWorklet, after the raw PCM

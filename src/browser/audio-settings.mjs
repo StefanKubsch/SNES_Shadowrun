@@ -1,5 +1,10 @@
 import { createOverlayDialog } from './overlay-dialog.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from './audio-profiles.mjs';
+import { createAudioFrequencyChart } from './audio-frequency-chart.mjs';
+
+const NANOFARADS_PER_FARAD = 1e9,
+  OHMS_PER_KILOOHM = 1000,
+  HZ_PER_KHZ = 1000;
 
 const COPY = {
   en: {
@@ -10,26 +15,32 @@ const COPY = {
     filterHelp:
       'Console-style output for original music and effects. Off plays unfiltered digital audio. Tribute music always bypasses this filter.',
     profiles: 'Choose an audio profile',
-    help: 'Standard approximates PAL 1CHIP; comparisons and experiments are not console measurements. Choices stay in this browser and apply on return to the game.',
+    help: 'Alternative sounds to try, not measurements of original consoles.',
+    curve: 'Frequency response',
+    bass: 'Bass',
+    treble: 'Treble',
+    difference: 'Difference from Standard',
+    input: 'Input',
+    lowPass: 'Low-pass',
     pal_1chip_nominal_100n_100k: [
       'PAL 1CHIP · Standard',
-      'The existing sound: gently reduces deep bass and upper treble. Nominal 100 nF / 100 kΩ model.',
+      'The usual console sound: slightly softer deep bass and high treble.',
     ],
     pal_1chip_reference_150n_100k: [
       'Comparison · More deep bass',
-      'Slightly more deep bass. SNES Jr. coupling candidate: 150 nF, with an assumed 100 kΩ input.',
+      'Keeps a little more deep bass than Standard.',
     ],
     pal_1chip_150n_47k: [
       'Comparison · Less deep bass',
-      'Less deep bass than Standard. Uses 150 nF with a stronger assumed input load of 47 kΩ.',
+      'Reduces deep bass a little more than Standard.',
     ],
     pal_1chip_100n_150k: [
-      'Comparison · Alternative input',
-      '100 nF / 150 kΩ: sounds identical to “More deep bass” with the current ideal-source assumption.',
+      'Comparison · More deep bass (alternative)',
+      'A different setup with the same sound and curve as “More deep bass”.',
     ],
     pal_1chip_optional_lp12k: [
       'Experiment · Softer treble',
-      'Unverified 12 kHz low-pass: softer treble. Lower safety gain also makes bypass quieter.',
+      'More deep bass and softer high treble. This experimental profile also plays a little quieter, even with the filter off.',
     ],
   },
   de: {
@@ -40,26 +51,32 @@ const COPY = {
     filterHelp:
       'Konsolenklang für Originalmusik und Effekte. Aus: ungefilterter Digitalton. Die Tribute-Musik umgeht den Filter immer.',
     profiles: 'Wähle ein Audioprofil',
-    help: 'Standard nähert PAL 1CHIP an. Vergleiche und Experimente sind keine Messungen an Originalkonsolen. Die Auswahl bleibt im Browser gespeichert und wirkt bei der Rückkehr zum Spiel.',
+    help: 'Klangvarianten zum Ausprobieren; keine Messungen an Originalkonsolen.',
+    curve: 'Frequenzkurve',
+    bass: 'Bässe',
+    treble: 'Höhen',
+    difference: 'Unterschied zu Standard',
+    input: 'Eingang',
+    lowPass: 'Tiefpass',
     pal_1chip_nominal_100n_100k: [
       'PAL 1CHIP · Standard',
-      'Der bisherige Klang: sanft gedämpfte tiefste Bässe und obere Höhen. Nominelles Modell mit 100 nF / 100 kΩ.',
+      'Der gewohnte Konsolenklang: etwas sanftere tiefste Bässe und oberste Höhen.',
     ],
     pal_1chip_reference_150n_100k: [
       'Vergleich · Mehr Tiefbass',
-      'Etwas mehr Tiefbass. Vergleichswert aus dem SNES Jr.: 150 nF, mit angenommenen 100 kΩ am Eingang.',
+      'Behält etwas mehr tiefe Bässe als Standard.',
     ],
     pal_1chip_150n_47k: [
       'Vergleich · Weniger Tiefbass',
-      'Weniger Tiefbass als Standard. 150 nF mit stärkerer angenommener Eingangsbelastung von 47 kΩ.',
+      'Dämpft die tiefen Bässe etwas stärker als Standard.',
     ],
     pal_1chip_100n_150k: [
-      'Vergleich · Alternativer Eingang',
-      '100 nF / 150 kΩ: klingt unter der aktuellen Annahme einer idealen Quelle genauso wie „Mehr Tiefbass“.',
+      'Vergleich · Mehr Tiefbass (Alternative)',
+      'Ein anderer Aufbau mit demselben Klang und derselben Kurve wie „Mehr Tiefbass“.',
     ],
     pal_1chip_optional_lp12k: [
       'Experiment · Sanftere Höhen',
-      'Unbestätigter 12-kHz-Tiefpass: sanftere Höhen. Zum Schutz vor Übersteuerung auch bei ausgeschaltetem Filter leiser.',
+      'Mehr Tiefbass und sanftere hohe Töne. Dieses experimentelle Profil spielt auch etwas leiser, selbst bei ausgeschaltetem Filter.',
     ],
   },
 };
@@ -90,6 +107,7 @@ export function createAudioSettings({
     onClose,
   });
   function render() {
+    const chart = createAudioFrequencyChart({ copy: COPY[language], language, profile, enabled });
     const copy = COPY[language],
       filterCard = document.createElement('section'),
       filter = document.createElement('button'),
@@ -99,16 +117,19 @@ export function createAudioSettings({
       help = document.createElement('p');
     overlay.setLanguage(language);
     filterCard.className = 'overlay-card';
+    filterCard.classList.add('audio-filter-card');
     filter.id = 'analog-audio';
     filter.type = 'button';
     const syncFilter = () => {
       filter.setAttribute('aria-pressed', String(enabled));
       filter.textContent = `${copy.filter}: ${copy[enabled ? 'on' : 'off']}`;
+      profiles.hidden = !enabled;
     };
     syncFilter();
     filter.addEventListener('click', () => {
       enabled = !enabled;
       syncFilter();
+      chart.update(profile, enabled);
       onChange({ enabled, profile });
     });
     filterHelp.id = 'audio-filter-help';
@@ -134,18 +155,24 @@ export function createAudioSettings({
       radio.checked = profile === id;
       name.textContent = copy[id][0];
       description.id = `audio-${id}-help`;
-      description.textContent = copy[id][1];
+      const parameters = AUDIO_PROFILES[id].parameters,
+        nanoFarads = parameters.inputCapacitanceF * NANOFARADS_PER_FARAD,
+        kiloOhms = parameters.inputResistanceOhm / OHMS_PER_KILOOHM;
+      description.textContent = `${copy[id][1]} ${copy.input}: ${nanoFarads.toLocaleString(language)} nF / ${kiloOhms.toLocaleString(language)} kΩ.`;
+      if (parameters.mixerLowPassHz)
+        description.textContent += ` ${copy.lowPass}: ${(parameters.mixerLowPassHz / HZ_PER_KHZ).toLocaleString(language)} kHz.`;
       radio.setAttribute('aria-describedby', description.id);
       radio.addEventListener('change', () => {
         if (!radio.checked) return;
         profile = id;
+        chart.update(profile, enabled);
         onChange({ enabled, profile });
       });
       label.append(radio, name);
       card.append(label, description);
       profiles.append(card);
     }
-    content.replaceChildren(soundtrackControls, filterCard, profiles);
+    content.replaceChildren(soundtrackControls, filterCard, profiles, chart.element);
   }
   render();
   return {

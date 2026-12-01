@@ -180,9 +180,88 @@
   border: 1px solid var(--ui-line-dim);
   border-radius: 4px;
 }
-.audio-profile-list .overlay-card:has(input:checked) {
-  background: var(--ui-active);
-  border-color: var(--ui-phosphor);
+#audio-settings {
+  width: min(1040px, calc(100vw - 24px));
+}
+#audio-settings label:focus-within {
+  outline: none;
+}
+#audio-settings .audio-profile-list .overlay-card:has(input:checked) label span {
+  color: var(--ui-phosphor-bright);
+}
+.audio-frequency-chart {
+  align-self: start;
+}
+.audio-frequency-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.audio-frequency-chart svg text {
+  fill: var(--ui-text);
+  font-family: inherit;
+  font-size: 18px;
+}
+.audio-chart-grid {
+  stroke: var(--ui-line-faint);
+  stroke-width: 1;
+}
+.audio-response-line {
+  fill: none;
+  stroke-width: 2;
+}
+.audio-response-line.is-baseline {
+  stroke: var(--ui-text-muted);
+}
+.audio-response-line.is-comparison {
+  stroke: var(--ui-phosphor-bright);
+  stroke-dasharray: 6 3;
+}
+.audio-chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 16px;
+}
+.audio-chart-key[hidden] {
+  display: none;
+}
+.audio-chart-key::before {
+  content: '';
+  width: 24px;
+  border-top: 2px solid var(--ui-text-muted);
+}
+.audio-chart-key.is-comparison::before {
+  border-top: 2px dashed var(--ui-phosphor-bright);
+}
+.audio-response-readout {
+  font-variant-numeric: tabular-nums;
+}
+#audio-settings .audio-profile-list[hidden],
+#audio-settings .audio-frequency-chart[hidden] {
+  display: none;
+}
+#audio-settings .audio-profile-list {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+#audio-settings .audio-profile-list .overlay-card {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+}
+#audio-settings .audio-profile-list > p {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  #audio-settings .settings-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .audio-frequency-chart svg text {
+    font-size: 20px;
+  }
 }
 #soundtrack-status {
   display: block;
