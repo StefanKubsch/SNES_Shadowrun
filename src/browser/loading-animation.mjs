@@ -118,30 +118,20 @@ const PAL_CARTRIDGE = {
     outerEdge: 0.9,
     innerEdge: 0.7,
   },
+  // Grooved grip recess, measured by the user (2026-12-01): 72 by 6 mm, its top
+  // 11 mm below the label's lower edge, 3 mm deep in the outer thirds and 5 mm
+  // in the middle third. Its five ribs are left out at the user's request
+  // (2026-12-01): at this scale they made the recess look restless.
   grip: {
-    y: 32.3,
-    outerWidth: 76.5,
-    outerHeight: 9.2,
-    outerRadius: 4.6,
-    innerWidth: 73.7,
-    innerHeight: 6.6,
-    innerRadius: 3.3,
-    outerLift: 0.21,
-    innerLift: 0.36,
-    sections: 3,
-    ribs: 6,
-    ribFirst: 30.05,
-    ribStep: 0.9,
-    sectionFirst: -35.1,
-    sectionStep: 24.1,
-    ribLength: 22,
-    ribLift: 0.49,
-    ribWidth: 0.7,
-    dividerX: 12.7,
-    dividerBottom: 29.7,
-    dividerTop: 34.9,
-    dividerLift: 0.5,
-    dividerWidth: 0.8,
+    labelGap: 11,
+    width: 72,
+    height: 6,
+    radius: 3,
+    sideDepth: 3,
+    centreDepth: 5,
+    thirds: 3,
+    rimWidth: 0.85,
+    floorWidth: 0.6,
   },
   screw: {
     x: 57,
@@ -221,6 +211,8 @@ const LABEL_FLASH = {
 const MILLISECONDS_PER_SECOND = 1000;
 // The label artwork splits into halves at the front ridge.
 const LABEL_SPLIT_U = 0.5;
+// rr() emits four quarter arcs of equal length.
+const RR_CORNERS = 4;
 // Longest wait for the separate label image before the motion starts.
 const LABEL_WAIT_MS = 1500;
 const CLIP_W = 3;
@@ -1034,6 +1026,14 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
       ridge = PAL_CARTRIDGE.screw.x;
     // Front depth at x: the face tapers linearly from the centre line to the screws.
     const FZ = (x) => z + cartridgeFront(x);
+    // Grip recess in measured heights, placed from the label's lower edge.
+    const grip = PAL_CARTRIDGE.grip,
+      labelShape = PAL_CARTRIDGE.label,
+      gripTop = cartridgeY(labelShape.y - labelShape.imageHeight / 2) - grip.labelGap,
+      gripLow = gripTop - grip.height,
+      gripY = gripTop - grip.height / 2,
+      gripHalf = grip.width / 2,
+      third = gripHalf / grip.thirds;
     // Ridge and screw-line points on the top and bottom edges, shared by every
     // ring so the bridges keep matching vertex counts; without them the front
     // edge lines would run straight behind the raised centre.
@@ -1069,6 +1069,15 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
     bridge(ff, f, C.front);
     // Exact front/back caps made of horizontal strips, preserving scalloped
     // concavities. Front strips also break at the centre ridge and the screw lines.
+    // One horizontal cap strip between two rows; xs are interior columns.
+    const strip = (lower, upper, xs) => {
+      const row = (edge) => [edge[0], ...xs.map((x) => V(x, edge[0][1], FZ(x))), edge[1]];
+      const a = row(lower),
+        b = row(upper);
+      for (let j = 0; j < a.length - 1; j++) poly([a[j], a[j + 1], b[j + 1], b[j]], C.front);
+    };
+    // The front strip around the grip recess leaves the recess's bounding box
+    // open; its rounded ends are filled separately with the recess.
     const cap = (p, ridged) => {
       const n = outlineRight.length;
       for (let i = 0; i < n - 1; i++) {
@@ -1076,11 +1085,31 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
           left = [p[2 * n - 1 - i], p[2 * n - 2 - i]],
           reach = Math.min(right[0][0], right[1][0]),
           inner = ridged ? [-ridge, 0, ridge].filter((x) => Math.abs(x) < reach) : [];
-        const row = (k) => [left[k], ...inner.map((x) => V(x, right[k][1], FZ(x))), right[k]];
-        const lower = row(0),
-          upper = row(1);
-        for (let j = 0; j < lower.length - 1; j++)
-          poly([lower[j], lower[j + 1], upper[j + 1], upper[j]], C.front);
+        if (!ridged || right[0][1] > gripLow || right[1][1] < gripTop) {
+          strip([left[0], right[0]], [left[1], right[1]], inner);
+          continue;
+        }
+        const at = (edge, y) => {
+          const t = (y - edge[0][1]) / (edge[1][1] - edge[0][1]);
+          return V(mix(edge[0][0], edge[1][0], t), y, mix(edge[0][2], edge[1][2], t));
+        };
+        const r0 = at(right, gripLow),
+          r1 = at(right, gripTop),
+          l0 = at(left, gripLow),
+          l1 = at(left, gripTop),
+          outside = inner.filter((x) => Math.abs(x) > gripHalf);
+        strip([left[0], right[0]], [l0, r0], inner);
+        strip([l1, r1], [left[1], right[1]], inner);
+        strip(
+          [l0, V(-gripHalf, gripLow, FZ(gripHalf))],
+          [l1, V(-gripHalf, gripTop, FZ(gripHalf))],
+          outside.filter((x) => x < 0),
+        );
+        strip(
+          [V(gripHalf, gripLow, FZ(gripHalf)), r0],
+          [V(gripHalf, gripTop, FZ(gripHalf)), r1],
+          outside.filter((x) => x > 0),
+        );
       }
     };
     cap(b.core, false);
@@ -1098,14 +1127,14 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
     // Split 2D face points at the ridge and screw lines, so lines and panels
     // bend with the face instead of cutting through it.
     const KINKS = [-ridge, 0, ridge];
-    function bend(points, closed) {
+    function bend(points, closed, kinks = KINKS) {
       const out = [];
       const count = closed ? points.length : points.length - 1;
       for (let i = 0; i < count; i++) {
         const [x0, y0] = points[i],
           [x1, y1] = points[(i + 1) % points.length];
         out.push([x0, y0]);
-        for (const k of x0 < x1 ? KINKS : KINKS.slice().reverse())
+        for (const k of x0 < x1 ? kinks : kinks.slice().reverse())
           if ((k - x0) * (k - x1) < 0) out.push([k, mix(y0, y1, (k - x0) / (x1 - x0))]);
       }
       if (!closed) out.push(points.at(-1));
@@ -1131,7 +1160,6 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
       facePath(outline, offset, edge, lw, true);
     };
     // The label proportions follow the photographed sticker and its molded recess.
-    const labelShape = PAL_CARTRIDGE.label;
     FR(
       0,
       labelShape.y,
@@ -1208,49 +1236,55 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
         C.dim,
         lip.width,
       );
-    // A shallow capsule pocket, six fine ribs and three separated gripping sections.
-    const grip = PAL_CARTRIDGE.grip;
-    FR(
-      0,
-      grip.y,
-      grip.outerWidth,
-      grip.outerHeight,
-      grip.outerRadius,
-      grip.outerLift,
-      C.button,
-      C.edge,
-    );
-    FR(
-      0,
-      grip.y,
-      grip.innerWidth,
-      grip.innerHeight,
-      grip.innerRadius,
-      grip.innerLift,
-      C.inset,
-      C.dim,
-    );
-    for (let section = 0; section < grip.sections; section++)
-      for (let rib = 0; rib < grip.ribs; rib++) {
-        const x = grip.sectionFirst + section * grip.sectionStep,
-          y = grip.ribFirst + rib * grip.ribStep;
-        facePath(
-          [
-            [x, y],
-            [x + grip.ribLength, y],
-          ],
-          grip.ribLift,
-          C.dim,
-          grip.ribWidth,
-        );
-      }
-    for (const x of [-grip.dividerX, grip.dividerX])
-      line(
-        P(x, grip.dividerBottom, grip.dividerLift),
-        P(x, grip.dividerTop, grip.dividerLift),
-        C.dim,
-        grip.dividerWidth,
+    // Grip recess: walls from the rim down to a floor that follows the face
+    // taper, deeper in the middle third.
+    const M = (x, y, depth = 0) => V(x, bottom + y, FZ(x) - depth);
+    const depthAt = (x) => (Math.abs(x) < third ? grip.centreDepth : grip.sideDepth);
+    const rimRaw = rr(0, gripY, grip.width, grip.height, grip.radius),
+      rim = bend(rimRaw, true, [-third, 0, third]);
+    // Face-level fill between the box-shaped cap opening and the rounded ends.
+    const quarter = rimRaw.length / RR_CORNERS;
+    rimRaw.forEach((_, i) => {
+      if (i % quarter === quarter - 1) return;
+      const corner = Math.floor(i / quarter),
+        cornerX = corner < 2 ? gripHalf : -gripHalf,
+        cornerY = corner === 1 || corner === 2 ? gripTop : gripLow;
+      poly([M(cornerX, cornerY), M(...rimRaw[i]), M(...rimRaw[i + 1])], C.front);
+    });
+    rim.forEach(([x0, y0], i) => {
+      const [x1, y1] = rim[(i + 1) % rim.length],
+        depth = depthAt((x0 + x1) / 2);
+      poly([M(x0, y0), M(x1, y1), M(x1, y1, depth), M(x0, y0, depth)], C.side);
+    });
+    // Each third is outlined once; the middle floor is filled in two planar
+    // halves that meet at the face ridge without a drawn seam.
+    const floor = (from, to, depth) =>
+      rim.filter(([x]) => x >= from && x <= to).map(([x, y]) => M(x, y, depth));
+    for (const [from, to, depth] of [
+      [-gripHalf, -third, grip.sideDepth],
+      [-third, third, grip.centreDepth],
+      [third, gripHalf, grip.sideDepth],
+    ]) {
+      const fills = from < 0 && to > 0 ? [floor(from, 0, depth), floor(0, to, depth)] : [];
+      for (const part of fills.length ? fills : [floor(from, to, depth)]) poly(part, C.inset);
+      path(floor(from, to, depth), C.dim, grip.floorWidth, true);
+    }
+    for (const x of [-third, third])
+      poly(
+        [
+          M(x, gripLow, grip.sideDepth),
+          M(x, gripTop, grip.sideDepth),
+          M(x, gripTop, grip.centreDepth),
+          M(x, gripLow, grip.centreDepth),
+        ],
+        C.side,
       );
+    path(
+      rim.map(([x, y]) => M(x, y)),
+      C.edge,
+      grip.rimWidth,
+      true,
+    );
     // Smaller gamebit heads sit inside the two unchanged circular recesses, at
     // the depth of their inner (thicker) edge on the taper.
     const screw = PAL_CARTRIDGE.screw;

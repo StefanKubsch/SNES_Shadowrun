@@ -241,8 +241,14 @@ back stays 10 mm behind. The front cap breaks at the centre ridge and both
 screw lines. Every edge ring carries the same ridge points on the top and
 bottom edges, so the bright front edge lines follow the raised centre. Without
 those points they ran straight behind it. Label recess, grip panels and lines
-bend along the face. The
-label artwork is drawn as two decal halves with split texture coordinates.
+bend along the face. The grooved grip recess follows the user's measurements.
+It is 72 by 6 mm, with its top 11 mm below the label's lower edge. It is 3 mm
+deep in the outer thirds and 5 mm in the middle third. Its five ribs are left
+out at the user's request because they looked restless at this scale. The
+photo layout was a flat 76.5 by 9.2 panel with six ribs. It is now a real
+opening in the front cap. Walls run down to floors that follow the face taper,
+step walls stand at ±12 mm, and face-level fills close the gaps between the
+box-shaped opening and the rounded ends. The label artwork is drawn as two decal halves with split texture coordinates.
 The insertion path and depth are unchanged because the bottom edge stays
 fixed. `loading-projection.test.mjs` checks the height mapping and the taper.
 
