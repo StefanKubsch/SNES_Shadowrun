@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  cartridgeFront,
+  cartridgeY,
   consoleCaseHeight,
   projectLoadingPoint,
   ejectButtonOffset,
@@ -57,4 +59,21 @@ test('the eject key stays down until contact and rises with the final insertion'
     assert.ok(offset >= previous && offset <= 0);
     previous = offset;
   }
+});
+
+// User measurement of a PAL cartridge, 2026-12-01: 127 by 88 mm, 20 mm thick in
+// the middle and about 17 mm at the screws. Only the front tapers, linearly
+// from the centre line; the back is flat at 10 mm behind the seam.
+test('the cartridge follows the measured height and front taper', () => {
+  assert.equal(cartridgeY(0), 0);
+  assert.equal(cartridgeY(92), 88);
+  // The label zone only moves down, so the label keeps its measured size.
+  assert.equal(cartridgeY(85) - cartridgeY(50), 35);
+  const back = 10;
+  assert.equal(back + cartridgeFront(0), 20);
+  assert.equal(back + cartridgeFront(57), 17);
+  assert.equal(back + cartridgeFront(-57), 17);
+  assert.equal(back + cartridgeFront(63.5), 17);
+  assert.equal(back + cartridgeFront(28.5), 18.5);
+  assert.equal(cartridgeFront(-20), cartridgeFront(20));
 });

@@ -75,9 +75,31 @@ const PAL_PRINT = {
   ledCaptionZ: 86,
   ledCaptionHeight: 3.4,
 };
-// Relative cartridge geometry from Ressources/ShadowrunCartridge.png.
+// Relative cartridge geometry from Ressources/ShadowrunCartridge.png, corrected
+// by the user's measurement of a PAL cartridge (2026-12-01): 127 mm wide, 88 mm
+// high, 20 mm thick in the middle and about 17 mm at the screws. Only the front
+// tapers, linearly from the centre line; see cartridgeFront. The photo outline
+// is 92 high; see cartridgeY.
 const PAL_CARTRIDGE = {
-  height: 92,
+  height: 88,
+  photoHeight: 92,
+  // Photo height where the label recess begins; the label keeps its size.
+  labelBottom: 46.75,
+  thickness: { middle: 20, screws: 17, bevel: 1.05, edgeInset: 0.85, backPocket: 0.27 },
+  // Molded vertical seams beside the grip and the rear label pocket (photo heights).
+  seam: { x: 44, top: 46.7, bottom: 0.85, offset: 0.65, width: 0.85, shadowWidth: 0.55 },
+  backPocket: { y: 64, width: 95, height: 38, radius: 4, edge: 0.8 },
+  // Top lip: vertical seam stubs and the short horizontal lines beside the label.
+  lip: {
+    seamTop: 91.1,
+    seamBottom: 87.5,
+    seamWidth: 0.85,
+    y: 87.8,
+    inner: 45,
+    outer: 61,
+    lift: 0.3,
+    width: 0.65,
+  },
   halfWidth: 63.5,
   notch: { first: 60.2, count: 6, step: 4.3, height: 3.55, depth: 2.7, samples: 12, sideStart: 60 },
   label: {
@@ -135,6 +157,22 @@ const PAL_CARTRIDGE = {
     edge: 0.6,
   },
 };
+// Map a photo height on the cartridge face to the measured shell. The label
+// zone already matches the measured sticker, so it only moves down; the lower
+// face below it absorbs the difference.
+export function cartridgeY(y) {
+  const { photoHeight, height, labelBottom } = PAL_CARTRIDGE,
+    shortfall = photoHeight - height;
+  return y >= labelBottom ? y - shortfall : (y * (labelBottom - shortfall)) / labelBottom;
+}
+// Front face depth from the seam plane at x. The back is flat at half the
+// middle thickness; the front tapers linearly from the centre line to the
+// screw lines and stays at the screw thickness beyond them.
+export function cartridgeFront(x) {
+  const { middle, screws } = PAL_CARTRIDGE.thickness,
+    t = Math.min(1, Math.abs(x) / PAL_CARTRIDGE.screw.x);
+  return middle / 2 - (middle - screws) * t;
+}
 const POWER_LED = {
   x: 57,
   z: 94,
@@ -181,6 +219,8 @@ const LABEL_FLASH = {
   haloOpacity: 0.2,
 };
 const MILLISECONDS_PER_SECOND = 1000;
+// The label artwork splits into halves at the front ridge.
+const LABEL_SPLIT_U = 0.5;
 // Longest wait for the separate label image before the motion starts.
 const LABEL_WAIT_MS = 1500;
 const CLIP_W = 3;
@@ -561,7 +601,8 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
     const decalData = [];
     for (const d of decals) {
       d.first = decalData.length / decalMesh.stride;
-      for (const i of QUAD) decalData.push(d.p[i].x, d.p[i].y, d.p[i].z, d.p[i].group, ...UV[i]);
+      for (const i of QUAD)
+        decalData.push(d.p[i].x, d.p[i].y, d.p[i].z, d.p[i].group, ...(d.uv ?? UV)[i]);
     }
     upload(decalMesh, decalData);
     dynamicPalette = dynamicColors;
@@ -963,7 +1004,7 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
   // Cartridge front silhouette: six rounded side notches visible in the original photo.
   const outlineRight = [];
   function R(x, y) {
-    outlineRight.push([x, y]);
+    outlineRight.push([x, cartridgeY(y)]);
   }
   R(59.5, 0);
   R(61.8, 0.5);
@@ -988,38 +1029,62 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
   function cartridge() {
     const bottom = 0,
       z = slotZ;
-    const cartRing = (zz, inset) => {
-      let p = outlineRight.map(([x, y]) =>
-        V(
-          x - inset,
-          bottom + mix(inset, PAL_CARTRIDGE.height - inset, y / PAL_CARTRIDGE.height),
-          zz,
-        ),
-      );
-      return p.concat(
-        p
-          .slice()
-          .reverse()
-          .map((v) => V(-v[0], v[1], v[2])),
-      );
+    const { middle, bevel, edgeInset, backPocket } = PAL_CARTRIDGE.thickness,
+      back = z - middle / 2,
+      ridge = PAL_CARTRIDGE.screw.x;
+    // Front depth at x: the face tapers linearly from the centre line to the screws.
+    const FZ = (x) => z + cartridgeFront(x);
+    // Ridge and screw-line points on the top and bottom edges, shared by every
+    // ring so the bridges keep matching vertex counts; without them the front
+    // edge lines would run straight behind the raised centre.
+    const edgeKinks = (x) => [-ridge, 0, ridge].filter((k) => Math.abs(k) < x - edgeInset);
+    const topKinks = edgeKinks(outlineRight.at(-1)[0]).reverse(),
+      bottomKinks = edgeKinks(outlineRight[0][0]);
+    // side -1 is the flat back, 0 the seam plane and 1 the tapered front;
+    // depthInset pulls the ring in from its face, inset shrinks the outline.
+    // The ring carries its plain outline as core for the strip caps.
+    const cartRing = (side, depthInset, inset) => {
+      const depth = (x) => (side < 0 ? back + depthInset : side > 0 ? FZ(x) - depthInset : z);
+      const p = outlineRight.map(([x, y]) => {
+        const height = mix(inset, PAL_CARTRIDGE.height - inset, y / PAL_CARTRIDGE.height);
+        return V(x - inset, bottom + height, depth(x - inset));
+      });
+      const left = p
+        .slice()
+        .reverse()
+        .map((v) => V(-v[0], v[1], v[2]));
+      const kinks = (xs, y) => xs.map((x) => V(x, y, depth(x)));
+      const ring = [...p, ...kinks(topKinks, p.at(-1)[1]), ...left, ...kinks(bottomKinks, p[0][1])];
+      ring.core = p.concat(left);
+      return ring;
     };
-    let b = cartRing(z - 9.75, 0.85),
-      bb = cartRing(z - 8.7, 0),
-      mid = cartRing(z, 0),
-      ff = cartRing(z + 8.7, 0),
-      f = cartRing(z + 9.75, 0.85);
+    let b = cartRing(-1, 0, edgeInset),
+      bb = cartRing(-1, bevel, 0),
+      mid = cartRing(0, 0, 0),
+      ff = cartRing(1, bevel, 0),
+      f = cartRing(1, 0, edgeInset);
     bridge(b, bb, C.side);
     bridge(bb, mid, C.side);
     bridge(mid, ff, C.side);
     bridge(ff, f, C.front);
-    // Exact front/back caps made of horizontal strips, preserving scalloped concavities.
-    const cap = (p) => {
-      let n = outlineRight.length;
-      for (let i = 0; i < n - 1; i++)
-        poly([p[i], p[i + 1], p[2 * n - 2 - i], p[2 * n - 1 - i]], C.front);
+    // Exact front/back caps made of horizontal strips, preserving scalloped
+    // concavities. Front strips also break at the centre ridge and the screw lines.
+    const cap = (p, ridged) => {
+      const n = outlineRight.length;
+      for (let i = 0; i < n - 1; i++) {
+        const right = [p[i], p[i + 1]],
+          left = [p[2 * n - 1 - i], p[2 * n - 2 - i]],
+          reach = Math.min(right[0][0], right[1][0]),
+          inner = ridged ? [-ridge, 0, ridge].filter((x) => Math.abs(x) < reach) : [];
+        const row = (k) => [left[k], ...inner.map((x) => V(x, right[k][1], FZ(x))), right[k]];
+        const lower = row(0),
+          upper = row(1);
+        for (let j = 0; j < lower.length - 1; j++)
+          poly([lower[j], lower[j + 1], upper[j + 1], upper[j]], C.front);
+      }
     };
-    cap(b);
-    cap(f);
+    cap(b.core, false);
+    cap(f.core, true);
     for (let [p, col, w] of [
       [b, C.dim, 0.65],
       [bb, C.dim, 0.75],
@@ -1028,12 +1093,43 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
       [f, C.bright, 1.05],
     ])
       path(p, col, w, true);
-    // Narrow bevel and seam lines around the original molded shell.
-    // Continuous bevel contours only; no artificial crossbars.
-    let FZ = z + 9.75;
-    const P = (x, y, offset = 0.3) => V(x, bottom + y, FZ + offset);
-    const FR = (cx, cy, w, h, r, offset, fill, edge = C.dim, lw = 0.8) =>
-      front(cx, bottom + cy, w, h, r, FZ + offset, fill, edge, lw);
+    // Face details take photo heights and follow the tapered front.
+    const P = (x, y, offset = 0.3) => V(x, bottom + cartridgeY(y), FZ(x) + offset);
+    // Split 2D face points at the ridge and screw lines, so lines and panels
+    // bend with the face instead of cutting through it.
+    const KINKS = [-ridge, 0, ridge];
+    function bend(points, closed) {
+      const out = [];
+      const count = closed ? points.length : points.length - 1;
+      for (let i = 0; i < count; i++) {
+        const [x0, y0] = points[i],
+          [x1, y1] = points[(i + 1) % points.length];
+        out.push([x0, y0]);
+        for (const k of x0 < x1 ? KINKS : KINKS.slice().reverse())
+          if ((k - x0) * (k - x1) < 0) out.push([k, mix(y0, y1, (k - x0) / (x1 - x0))]);
+      }
+      if (!closed) out.push(points.at(-1));
+      return out;
+    }
+    const facePath = (points, offset, col, width, closed = false) =>
+      path(
+        bend(points, closed).map(([x, y]) => P(x, y, offset)),
+        col,
+        width,
+        closed,
+      );
+    // A rounded panel on the face: filled as one convex half on each side of the
+    // centre ridge (panels stay inside the screw lines), outlined along the bend.
+    const FR = (cx, cy, w, h, r, offset, fill, edge = C.dim, lw = 0.8) => {
+      const outline = rr(cx, cy, w, h, r);
+      const bent = bend(outline, true);
+      for (const keep of [(x) => x <= 0, (x) => x >= 0])
+        poly(
+          bent.filter(([x]) => keep(x)).map(([x, y]) => P(x, y, offset)),
+          fill,
+        );
+      facePath(outline, offset, edge, lw, true);
+    };
     // The label proportions follow the photographed sticker and its molded recess.
     const labelShape = PAL_CARTRIDGE.label;
     FR(
@@ -1059,19 +1155,29 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
       labelShape.innerEdge,
     );
     if (labelTex) {
-      const left = -labelShape.imageWidth / 2,
-        right = -left;
-      const top = labelShape.y + labelShape.imageHeight / 2,
-        bottom = labelShape.y - labelShape.imageHeight / 2;
-      decals.push({
-        tex: labelTex,
-        p: [
-          P(left, top, labelShape.imageLift),
-          P(right, top, labelShape.imageLift),
-          P(right, bottom, labelShape.imageLift),
-          P(left, bottom, labelShape.imageLift),
-        ],
-      });
+      // Two halves meet at the ridge; each keeps its half of the artwork.
+      const half = labelShape.imageWidth / 2,
+        top = labelShape.y + labelShape.imageHeight / 2,
+        low = labelShape.y - labelShape.imageHeight / 2;
+      for (const [x0, x1, u0, u1] of [
+        [-half, 0, 0, LABEL_SPLIT_U],
+        [0, half, LABEL_SPLIT_U, 1],
+      ])
+        decals.push({
+          tex: labelTex,
+          p: [
+            P(x0, top, labelShape.imageLift),
+            P(x1, top, labelShape.imageLift),
+            P(x1, low, labelShape.imageLift),
+            P(x0, low, labelShape.imageLift),
+          ],
+          uv: [
+            [u0, 0],
+            [u1, 0],
+            [u1, 1],
+            [u0, 1],
+          ],
+        });
     }
     labelGlowColor = POWER_LED.glow.slice();
     labelHaloColor = POWER_LED.glow.slice();
@@ -1081,21 +1187,27 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
       LABEL_FLASH.width,
       LABEL_FLASH.height,
       LABEL_FLASH.radius,
-    ).map(([x, y]) => P(x, y, LABEL_FLASH.lift));
-    path(labelOutline, labelHaloColor, LABEL_FLASH.haloWidth, true);
-    path(labelOutline, labelGlowColor, LABEL_FLASH.glowWidth, true);
+    );
+    facePath(labelOutline, LABEL_FLASH.lift, labelHaloColor, LABEL_FLASH.haloWidth, true);
+    facePath(labelOutline, LABEL_FLASH.lift, labelGlowColor, LABEL_FLASH.glowWidth, true);
     // Molded vertical separation lines and top panel lip from the PAL cartridge photograph.
-    for (let x of [-44, 44]) {
-      path([P(x, 91.1), P(x, 87.5)], C.edge, 0.85);
-      path([P(x, 46.7), P(x, 0.85)], C.edge, 0.85);
-      path(
-        [P(x + (x < 0 ? -0.65 : 0.65), 46.7), P(x + (x < 0 ? -0.65 : 0.65), 0.85)],
-        C.faint,
-        0.55,
-      );
+    const { seam, lip } = PAL_CARTRIDGE;
+    for (let x of [-seam.x, seam.x]) {
+      path([P(x, lip.seamTop), P(x, lip.seamBottom)], C.edge, lip.seamWidth);
+      path([P(x, seam.top), P(x, seam.bottom)], C.edge, seam.width);
+      const shadow = x + Math.sign(x) * seam.offset;
+      path([P(shadow, seam.top), P(shadow, seam.bottom)], C.faint, seam.shadowWidth);
     }
-    path([P(-61, 87.8), P(-45, 87.8)], C.dim, 0.65);
-    path([P(45, 87.8), P(61, 87.8)], C.dim, 0.65);
+    for (const side of [-1, 1])
+      facePath(
+        [
+          [side * lip.outer, lip.y],
+          [side * lip.inner, lip.y],
+        ],
+        lip.lift,
+        C.dim,
+        lip.width,
+      );
     // A shallow capsule pocket, six fine ribs and three separated gripping sections.
     const grip = PAL_CARTRIDGE.grip;
     FR(
@@ -1122,7 +1234,15 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
       for (let rib = 0; rib < grip.ribs; rib++) {
         const x = grip.sectionFirst + section * grip.sectionStep,
           y = grip.ribFirst + rib * grip.ribStep;
-        line(P(x, y, grip.ribLift), P(x + grip.ribLength, y, grip.ribLift), C.dim, grip.ribWidth);
+        facePath(
+          [
+            [x, y],
+            [x + grip.ribLength, y],
+          ],
+          grip.ribLift,
+          C.dim,
+          grip.ribWidth,
+        );
       }
     for (const x of [-grip.dividerX, grip.dividerX])
       line(
@@ -1131,25 +1251,50 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
         C.dim,
         grip.dividerWidth,
       );
-    // Smaller gamebit heads sit inside the two unchanged circular recesses.
+    // Smaller gamebit heads sit inside the two unchanged circular recesses, at
+    // the depth of their inner (thicker) edge on the taper.
     const screw = PAL_CARTRIDGE.screw;
+    const screwY = cartridgeY(screw.y),
+      screwZ = FZ(screw.x - screw.recess / 2);
     for (const x of [-screw.x, screw.x]) {
-      oval(x, bottom + screw.y, FZ + screw.recessLift, screw.recess, screw.recess, C.inset, C.edge);
-      oval(x, bottom + screw.y, FZ + screw.headLift, screw.head, screw.head, C.button, C.dim);
+      oval(
+        x,
+        bottom + screwY,
+        screwZ + screw.recessLift,
+        screw.recess,
+        screw.recess,
+        C.inset,
+        C.edge,
+      );
+      oval(x, bottom + screwY, screwZ + screw.headLift, screw.head, screw.head, C.button, C.dim);
       const shape = [];
       for (let i = 0; i < screw.bitPoints; i++) {
         const angle = (i * Math.PI) / (screw.bitPoints / 2),
           radius = i % 2 ? screw.bitInner : screw.bitOuter;
         shape.push(
-          P(x + radius * Math.cos(angle), screw.y + radius * Math.sin(angle), screw.bitLift),
+          V(
+            x + radius * Math.cos(angle),
+            bottom + screwY + radius * Math.sin(angle),
+            screwZ + screw.bitLift,
+          ),
         );
       }
       poly(shape, C.inset);
       path(shape, C.dim, screw.edge, true);
     }
-    // Flat molded cartridge face: no decorative surface grid.
-    // Molded back label pocket and rear seam (also real geometry).
-    front(0, bottom + 64, 95, 38, 4, z - 10.02, C.side, C.dim, 0.8);
+    // Molded back label pocket and rear seam (also real geometry) on the flat back.
+    const pocket = PAL_CARTRIDGE.backPocket;
+    front(
+      0,
+      bottom + cartridgeY(pocket.y),
+      pocket.width,
+      pocket.height,
+      pocket.radius,
+      back - backPocket,
+      C.side,
+      C.dim,
+      pocket.edge,
+    );
   }
   let c, s, ce, se;
   const deckLift = consoleCaseHeight(CONSOLE_HEIGHT.slotDeck) - CONSOLE_HEIGHT.slotDeck;
@@ -1504,7 +1649,7 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
           p[ids[2]],
           null,
           d.tex,
-          ids.map((i) => uv[i]),
+          ids.map((i) => (d.uv ?? uv)[i]),
           d.tex === labelTex ? labelFlash : 0,
         );
     }

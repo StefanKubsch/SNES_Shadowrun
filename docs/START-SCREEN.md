@@ -222,6 +222,30 @@ small protrusions, corner curves and rear details remain photo-based artwork,
 not a complete measured CAD replica. Tests cover near/far convergence, clip
 depth, symmetry, official height and preserved cartridge insertion depth.
 
+Cartridge dimension review, 2026-12-01: the user measured a PAL cartridge at
+127 mm wide and 88 mm high. It is 20 mm thick in the middle and about 17 mm at
+the screws. Only the front face thins, linearly from the centre line to the
+screw lines; the back is flat. The photo-derived model was 127 by 92 by 19.5
+with parallel faces. The photograph's height-to-width ratio of 0.724 produced
+the 92, against a measured 0.693. Published figures are close but unsourced or
+unverified.
+[Wikipedia](https://en.wikipedia.org/wiki/Super_Nintendo_Entertainment_System_Game_Pak)
+lists PAL/JP at about 130 by 86 by 20 mm. A RetroPie forum measurement reports
+127.75 by 87 mm and a 105.25 by 37.5 mm label. Its page blocks automated
+reading, so these figures come from a search summary. The modelled label
+(106.8 by 37.7, ratio 2.83) already matches that sticker ratio (2.81).
+`cartridgeY` therefore keeps the label zone's size and moves it down; the
+lower face below it absorbs the 4 mm. `cartridgeFront` puts the front 10 mm
+in front of the seam at the centre line and 7 mm at x = ±57 and beyond; the
+back stays 10 mm behind. The front cap breaks at the centre ridge and both
+screw lines. Every edge ring carries the same ridge points on the top and
+bottom edges, so the bright front edge lines follow the raised centre. Without
+those points they ran straight behind it. Label recess, grip panels and lines
+bend along the face. The
+label artwork is drawn as two decal halves with split texture coordinates.
+The insertion path and depth are unchanged because the bottom edge stays
+fixed. `loading-projection.test.mjs` checks the height mapping and the taper.
+
 ## In-game start menu
 
 The game menu opened after the title has four entries: New Game, Saved Game,
