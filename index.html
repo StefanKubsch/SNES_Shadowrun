@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shadowrun Enhanced</title>
   <link rel="modulepreload" href="./src/browser/loading-animation.mjs" fetchpriority="high" />
+  <link rel="modulepreload" href="./src/browser/loading-caption.mjs" />
   <style>
     /* One interface palette taken from the loading animation's wireframe console
      (src/browser/loading-animation.mjs, palette C and its print colour): phosphor
@@ -243,6 +244,18 @@
       border: 0;
       opacity: 0;
     }
+    /* Vector caption in the free strip below the console (loading-caption.mjs). */
+    #loading-caption {
+      position: absolute;
+      left: 0;
+      bottom: 6dvh;
+      width: 100vw;
+      height: 9dvh;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      pointer-events: none;
+    }
   </style>
 
   <div id="loading-screen" role="status" aria-label="Loading Shadowrun">
@@ -250,6 +263,7 @@
       id="loading-animation"
       aria-label="A Shadowrun cartridge is inserted into a PAL SNES"
     ></canvas>
+    <canvas id="loading-caption" aria-hidden="true" hidden></canvas>
   </div>
   <script type="module" src="./src/browser/boot.mjs"></script>
   <link rel="stylesheet" href="./src/browser/overlays.css" />

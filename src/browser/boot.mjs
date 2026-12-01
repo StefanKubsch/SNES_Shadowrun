@@ -15,12 +15,23 @@ const initialized = import('./loading-animation.mjs')
   .catch(() => {
     // A graphics failure must not prevent the game from becoming available.
   });
+// The caption only shows while game data is actually loading.
+let caption;
+import('./loading-caption.mjs')
+  .then(({ createLoadingCaption }) => {
+    if (disposed || dataReady) return;
+    caption = createLoadingCaption(document.querySelector('#loading-caption'));
+  })
+  .catch(() => {
+    // The caption is decoration; loading continues without it.
+  });
 const done = initialized.then((animation) => animation?.done);
 window.loadingScreen = {
   done,
   inserted: initialized.then((animation) => animation?.inserted),
   ready() {
     dataReady = true;
+    caption?.complete();
     animation?.allowPowerOn();
     return done;
   },
@@ -40,6 +51,7 @@ window.loadingScreen = {
       }).finished;
     }
     animation?.dispose();
+    caption?.dispose();
     overlay.remove();
     document.querySelector('main').inert = false;
   },

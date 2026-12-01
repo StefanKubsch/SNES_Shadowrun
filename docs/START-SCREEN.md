@@ -78,6 +78,18 @@ controls are omitted. It renders within 75 percent of the browser viewport. This
 The server and static build already include browser modules, so no resource
 folder or additional serving permission is needed.
 
+User direction, 2026-12-01: a "LOADING GAME DATA" caption sits in a strip
+below the console ([loading-caption.mjs](../src/browser/loading-caption.mjs)).
+It uses a small stroke font drawn with the wireframe's halo, body and core
+passes and colours (`WIREFRAME_COLORS`). It appears only while game data is
+loading. `boot.mjs` does not create it once data is ready, and
+`loadingScreen.ready()` starts its exit. Characters reveal with an intro
+glitch, and idle bursts tear horizontal bands, add a faint ghost and briefly
+swap glyphs. Three dots cycle. The exit glitches and collapses to a line.
+Under reduced motion the caption is static and vanishes at once. The loader
+browser test checks that it is visible while loading is held and hidden after
+readiness.
+
 The original H1, button and live status remain semantic HTML, visually clipped
 to avoid duplicate unfiltered content. Keyboard focus is shown on the raster
 button. Its native Enter/Space activation is preserved, and pointer activation
@@ -93,6 +105,12 @@ as `--ui-*` custom properties; `overlays.css` and `start-screen.mjs` read them.
 Hovered controls light up with a soft green glow. Overlay paragraphs use the
 same text colour as tables and cards; only search results and binding
 explanations stay muted. Error and occupied-slot red remains unchanged.
+
+User direction, 2026-12-01: the phosphor-green "Enhanced" subtitle sits flush
+in the logo's bottom-right corner; it stays centred below the text title when
+the logo is missing. Ready data shows no status text, because the enabled
+Start Game button is enough. The button therefore moves down (y 164 to 188 of
+224), and startup messages begin at y 198.
 
 Loading and rendering measurements, request scheduling and asynchronous CRT
 preparation are documented in [STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md).

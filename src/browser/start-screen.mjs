@@ -3,7 +3,7 @@
 import { pixelAspect } from '../crt/geometry.mjs';
 import { OPAQUE, RGBA_BYTES, SCREEN_HEIGHT, SCREEN_WIDTH } from '../constants/ppu.mjs';
 
-export const START_BUTTON = { x: 76, y: 148, width: 104, height: 24 };
+export const START_BUTTON = { x: 76, y: 164, width: 104, height: 24 };
 
 // Layout of the start screen in game pixels (256 x 224).
 const CENTRE_X = SCREEN_WIDTH / 2;
@@ -23,7 +23,7 @@ const MESSAGE_WIDTH = 224,
   MESSAGE_LINES_START = 3,
   MESSAGE_LINE_HEIGHT = 10,
   MESSAGE_BOTTOM_RUNNING = 218,
-  MESSAGE_TOP_START = 187,
+  MESSAGE_TOP_START = 198,
   MESSAGE_BOX_MARGIN = 8,
   MESSAGE_BOX_TOP = 7;
 // Glow radius of the lit start button in game pixels (artwork value).
@@ -96,15 +96,24 @@ export function createStartScreen({ canvas, crt, source, logo, title, start, sta
           width = (height * ratio) / par;
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = 'high';
-        context.drawImage(logo, (SCREEN_WIDTH - width) / 2, LOGO_TOP, width, height);
+        const left = (SCREEN_WIDTH - width) / 2;
+        context.drawImage(logo, left, LOGO_TOP, width, height);
+        // The subtitle sits flush in the logo's empty bottom-right corner.
+        context.font = '9px monospace';
+        context.fillStyle = PALETTE.phosphor;
+        context.textAlign = 'right';
+        context.textBaseline = 'bottom';
+        context.fillText('Enhanced', left + width, LOGO_TOP + height);
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
       } else {
         context.font = 'bold 21px monospace';
         context.fillStyle = '#d8cda5';
         context.fillText(title.textContent.replace(/\s+Enhanced$/, ''), CENTRE_X, TITLE_Y);
+        context.font = '9px monospace';
+        context.fillStyle = PALETTE.phosphor;
+        context.fillText('Enhanced', CENTRE_X, SUBTITLE_Y);
       }
-      context.font = '9px monospace';
-      context.fillStyle = '#d8cda5';
-      context.fillText('Enhanced', CENTRE_X, SUBTITLE_Y);
       if (!start.hidden) {
         const b = START_BUTTON,
           lit = hovered && !start.disabled;

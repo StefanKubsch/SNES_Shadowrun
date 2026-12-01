@@ -102,6 +102,10 @@ test(
         });
         await cdp.call('Page.reload', { ignoreCache: true });
         await until('globalThis.releaseLoading');
+        // The caption shows only while game data is still loading.
+        await until(
+          "document.querySelector('#loading-caption')?.dataset.state==='loading'&&!document.querySelector('#loading-caption').hidden",
+        );
         assert.deepEqual(
           await evalJs(`({
           loader:!!document.querySelector('#loading-screen'),
@@ -184,6 +188,9 @@ test(
         await evalJs('releaseLoading()');
         if (delayed) {
           await evalJs('window.loadingScreen.done');
+          await until(
+            "document.querySelector('#loading-caption').dataset.state==='done'&&document.querySelector('#loading-caption').hidden",
+          );
           const poweredFrame = await readFraming();
           assert.notEqual(
             poweredFrame.hash,

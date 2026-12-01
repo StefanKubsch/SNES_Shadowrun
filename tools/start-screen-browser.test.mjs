@@ -40,9 +40,9 @@ test(
       const client=p=>({x:box.left+p.x*box.width,y:box.top+p.y*box.height});
       // Distinct raster regions must contain the actual logo, subtitle, button
       // and status, rather than relying on unfiltered HTML above the canvas.
-      const energy=(first,last)=>{let sum=0;for(let y=first;y<last;y++)for(let x=16;x<240;x++)for(let k=0;k<3;k++)sum+=overlay[(y*256+x)*4+k];return sum;};
+      const energy=(first,last,left=16,right=240)=>{let sum=0;for(let y=first;y<last;y++)for(let x=left;x<right;x++)for(let k=0;k<3;k++)sum+=overlay[(y*256+x)*4+k];return sum;};
       return {sourceBlack,difference,presentation:c.dataset.presentation,logo:[document.querySelector('#start-logo').naturalWidth,document.querySelector('#start-logo').naturalHeight],
-        regions:[energy(18,125),energy(129,140),energy(148,172),energy(182,203)],
+        regions:[energy(18,112),energy(112,125,160,240),energy(164,188),energy(193,220)],
         accessible:[document.querySelector('h1').textContent,button.textContent,status.getAttribute('role')],
         onScreenDom:button.getBoundingClientRect().width,button:client(point),outside:client(outside)};
     })()`);

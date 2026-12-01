@@ -561,7 +561,8 @@ Promise.all([pendingCartridge, startLanguage]).then(
     cartridge = data;
     start.hidden = false;
     start.disabled = false;
-    status.textContent = 'Game data loaded.';
+    // Ready needs no status text: the enabled Start Game button says enough.
+    status.textContent = '';
     await window.loadingScreen?.dispose();
     canvas.dataset.stage = 'data';
   },

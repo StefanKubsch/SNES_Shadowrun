@@ -242,6 +242,20 @@ export function projectLoadingPoint(view, projected) {
   projected[2] = -view[2] / LOADING_CAMERA.depthRange / w;
   projected[CLIP_W] = w;
 }
+// Linear RGBA wireframe palette, shared with the loading caption.
+export const WIREFRAME_COLORS = Object.freeze({
+  edge: [0.06, 0.94, 0.008, 1],
+  bright: [0.14, 1, 0.015, 1],
+  dim: [0.035, 0.66, 0.005, 1],
+  faint: [0.018, 0.35, 0.002, 1],
+  top: [0.024, 0.062, 0.037, 1],
+  side: [0.016, 0.04, 0.025, 1],
+  front: [0.022, 0.049, 0.031, 1],
+  inset: [0.006, 0.018, 0.01, 1],
+  button: [0.032, 0.082, 0.049, 1],
+  black: [0.006, 0.015, 0.009, 1],
+  pin: [0.035, 0.11, 0.057, 1],
+});
 export function createLoadingAnimation(canvas) {
   let finished;
   const done = new Promise((resolve) => {
@@ -264,19 +278,7 @@ export function createLoadingAnimation(canvas) {
     preserveDrawingBuffer: true,
   });
   const ctx = gl ? null : canvas.getContext('2d', { alpha: false });
-  const C = {
-    edge: [0.06, 0.94, 0.008, 1],
-    bright: [0.14, 1, 0.015, 1],
-    dim: [0.035, 0.66, 0.005, 1],
-    faint: [0.018, 0.35, 0.002, 1],
-    top: [0.024, 0.062, 0.037, 1],
-    side: [0.016, 0.04, 0.025, 1],
-    front: [0.022, 0.049, 0.031, 1],
-    inset: [0.006, 0.018, 0.01, 1],
-    button: [0.032, 0.082, 0.049, 1],
-    black: [0.006, 0.015, 0.009, 1],
-    pin: [0.035, 0.11, 0.057, 1],
-  };
+  const C = WIREFRAME_COLORS;
   const DURATION = TIMELINE.duration,
     reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let clock = reduced ? TIMELINE.powerStart : 0,
