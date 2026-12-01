@@ -331,24 +331,32 @@ export function createLoadingAnimation(canvas) {
     },
     mix = (a, b, t) => a + (b - a) * t,
     V = (x, y, z) => [x, y, z];
+  // Shaders compile and link without status queries: any query, including
+  // attribute or uniform lookups, would wait for the GPU process. On a cold
+  // browser that wait measured up to about 1.8 s on the hosted page, blocking
+  // the main thread. KHR_parallel_shader_compile lets watchShaders poll instead.
+  const parallelCompile = gl?.getExtension('KHR_parallel_shader_compile');
   function shader(type, src) {
     let s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
     return s;
   }
   function program(v, f) {
     const p = gl.createProgram(),
-      vs = shader(gl.VERTEX_SHADER, v),
-      fs = shader(gl.FRAGMENT_SHADER, f);
-    gl.attachShader(p, vs);
-    gl.attachShader(p, fs);
+      shaders = [shader(gl.VERTEX_SHADER, v), shader(gl.FRAGMENT_SHADER, f)];
+    for (const s of shaders) gl.attachShader(p, s);
     gl.linkProgram(p);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    p.shaders = shaders;
     return p;
+  }
+  // After completion: report a failed link with its compile logs, then free the shaders.
+  function checkProgram(p) {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+      throw Error(
+        [gl.getProgramInfoLog(p), ...p.shaders.map((s) => gl.getShaderInfoLog(s))].join('\n'),
+      );
+    for (const s of p.shaders) gl.deleteShader(s);
   }
   // WebGL keeps the whole model in static buffers in model coordinates. The
   // vertex shader repeats placeVertex and updateView: rigid part offsets, case
@@ -387,12 +395,8 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
         'precision mediump float;uniform sampler2D tex;uniform float flash;uniform vec3 flashTint;uniform float flashGain;varying vec2 t;void main(){vec4 v=texture2D(tex,t);if(v.a<.02)discard;v.rgb=mix(v.rgb,flashTint,flash*min(1.,v.g*flashGain));gl_FragColor=v;}',
       )
     : null;
-  const flashUniform = gl ? gl.getUniformLocation(texP, 'flash') : null;
-  if (gl) {
-    gl.useProgram(texP);
-    gl.uniform3fv(gl.getUniformLocation(texP, 'flashTint'), LABEL_FLASH.tint);
-    gl.uniform1f(gl.getUniformLocation(texP, 'flashGain'), LABEL_FLASH.gain);
-  }
+  let flashUniform = null,
+    shadersReady = !gl;
   // Per-frame shader inputs, filled by updateView.
   const placement = {
     motion: new Float32Array(MOTION_GROUPS * RGB_COMPONENTS),
@@ -405,26 +409,27 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
   const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
   // The dynamic colour arrays of the current build, in uniform slot order.
   let dynamicPalette = [];
-  // A static mesh: one buffer, interleaved attributes [name, size] and the
-  // locations of the placement uniforms its program declares.
+  // A static mesh: one buffer with interleaved attributes [name, size]. Its
+  // attribute and placement-uniform locations are read once the program is linked.
   function mesh(program, attributes) {
     if (!gl) return null;
     let offset = 0;
-    const layout = attributes.map(([name, size]) => {
-      const entry = [gl.getAttribLocation(program, name), size, offset];
+    const names = attributes.map(([name, size]) => {
+      const entry = [name, size, offset];
       offset += size;
       return entry;
     });
-    return {
-      program,
-      stride: offset,
-      buffer: gl.createBuffer(),
-      count: 0,
-      layout,
-      uniforms: Object.keys(placement)
-        .map((name) => [name, gl.getUniformLocation(program, name)])
-        .filter(([, location]) => location),
-    };
+    return { program, stride: offset, buffer: gl.createBuffer(), count: 0, names };
+  }
+  function locate(target) {
+    target.layout = target.names.map(([name, size, offset]) => [
+      gl.getAttribLocation(target.program, name),
+      size,
+      offset,
+    ]);
+    target.uniforms = Object.keys(placement)
+      .map((name) => [name, gl.getUniformLocation(target.program, name)])
+      .filter(([, location]) => location);
   }
   const faceMesh = mesh(colorP, [
     ['a', ATTRIBUTE_SIZE.vector],
@@ -447,6 +452,39 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
     ['g', ATTRIBUTE_SIZE.scalar],
     ['uv', ATTRIBUTE_SIZE.uv],
   ]);
+  // Poll shader completion without blocking, then finish the GL setup. A link
+  // failure ends the loader like any other graphics failure: the game must stay
+  // available, so the animation reports itself finished.
+  function watchShaders() {
+    if (!gl || disposed) return;
+    const programs = [colorP, lineP, texP];
+    if (
+      parallelCompile &&
+      !programs.every((p) => gl.getProgramParameter(p, parallelCompile.COMPLETION_STATUS_KHR))
+    ) {
+      requestAnimationFrame(watchShaders);
+      return;
+    }
+    try {
+      for (const p of programs) checkProgram(p);
+    } catch (error) {
+      console.warn('Loading animation shaders failed:', error);
+      canvas.dataset.phase = 'finished';
+      playing = false;
+      markInserted();
+      finished();
+      return;
+    }
+    for (const target of [faceMesh, edgeMesh, decalMesh]) locate(target);
+    flashUniform = gl.getUniformLocation(texP, 'flash');
+    gl.useProgram(texP);
+    gl.uniform3fv(gl.getUniformLocation(texP, 'flashTint'), LABEL_FLASH.tint);
+    gl.uniform1f(gl.getUniformLocation(texP, 'flashGain'), LABEL_FLASH.gain);
+    shadersReady = true;
+    canvas.dataset.shaders = 'ready';
+    tryBegin();
+    draw();
+  }
   function upload(target, values) {
     const data = new Float32Array(values);
     gl.bindBuffer(gl.ARRAY_BUFFER, target.buffer);
@@ -1466,7 +1504,7 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
     QUAD = [0, 1, 2, 0, 2, 3],
     RIBBON = [0, 1, 2, 2, 1, 3];
   function draw() {
-    if (!W || !vertices.length) return;
+    if (!W || !vertices.length || !shadersReady) return;
     canvas.style.opacity = reduced ? 1 : smooth(clock / TIMELINE.fadeIn);
     updateView();
     if (!gl) {
@@ -1747,6 +1785,14 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
     canvas.height = Math.max(1, Math.round(H * dpr));
     draw();
   }
+  let begun = false,
+    disposed = false;
+  function tryBegin() {
+    if (begun || !labelSettled || !shadersReady) return;
+    begun = true;
+    last = performance.now();
+    schedule();
+  }
   function schedule() {
     if (playing && !frameId) frameId = requestAnimationFrame(frame);
   }
@@ -1783,19 +1829,19 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
   observer.observe(canvas);
   buildGeometry();
   resize();
-  // Motion starts once the label artwork has arrived, so it never appears
-  // mid-turn; a slow or missing label holds the loader for LABEL_WAIT_MS at most.
-  let begun = false;
-  const begin = () => {
-    if (begun) return;
-    begun = true;
-    last = performance.now();
-    schedule();
-  };
-  if (label.complete) begin();
-  label.addEventListener('load', begin);
-  label.addEventListener('error', begin);
-  setTimeout(begin, LABEL_WAIT_MS);
+  // Motion starts once the shaders are ready and the label artwork has arrived,
+  // so the label never appears mid-turn; a slow or missing label holds the
+  // loader for LABEL_WAIT_MS at most.
+  let labelSettled = false;
+  function settleLabel() {
+    labelSettled = true;
+    tryBegin();
+  }
+  if (label.complete) settleLabel();
+  label.addEventListener('load', settleLabel);
+  label.addEventListener('error', settleLabel);
+  setTimeout(settleLabel, LABEL_WAIT_MS);
+  watchShaders();
   if (reduced) {
     markInserted();
     canvas.dataset.phase = 'waiting';
@@ -1819,6 +1865,7 @@ void main(){vec4 p=place(a,g);gl_Position=vec4(p.xyz*p.w,p.w);t=uv;}`,
       }
     },
     dispose() {
+      disposed = true;
       pause();
       observer.disconnect();
       label.onload = null;

@@ -23,7 +23,19 @@ const SUPPORT_FILES = [
 const PACKAGE_FILE =
   /^(?:vm-[a-z0-9-]+\.(?:json|bin|bmp)|scripts\.json|vm-samples\/[0-9a-f]{6}\.wav)$/i;
 
-export function createAssetReader(base, fetchFile = fetch) {
+// Static builds ship package BMPs also as gzip, because the host does not
+// compress image/bmp (tools/build-web.mjs). A host may still decode the file in
+// transit, so the gzip magic bytes decide whether to inflate.
+const PACKED_BMP = /\.bmp$/i;
+const GZIP_MAGIC = [0x1f, 0x8b];
+async function inflate(bytes) {
+  if (bytes[0] !== GZIP_MAGIC[0] || bytes[1] !== GZIP_MAGIC[1]) return bytes;
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// gzipBmp: fetch "name.bmp.gz" for package BMPs (dist/index.html asset-encoding meta).
+export function createAssetReader(base, fetchFile = fetch, { gzipBmp = false } = {}) {
   const cache = new Map(),
     queue = [];
   let active = 0;
@@ -41,9 +53,11 @@ export function createAssetReader(base, fetchFile = fetch) {
       const job = queue.shift();
       active++;
       (async () => {
-        const response = await fetchFile(new URL(job.name, base));
+        const packed = gzipBmp && PACKED_BMP.test(job.name);
+        const response = await fetchFile(new URL(job.name + (packed ? '.gz' : ''), base));
         if (!response.ok) throw Error(`Game data missing: ${job.name}`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
+        let bytes = new Uint8Array(await response.arrayBuffer());
+        if (packed) bytes = await inflate(bytes);
         if (DISCOVERY_FILES.has(job.name)) {
           // Malformed content is reported by its normal consumer, in stage order.
           try {

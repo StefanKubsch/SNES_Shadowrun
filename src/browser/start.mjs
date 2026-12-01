@@ -87,7 +87,10 @@ let language = readStored(LANGUAGE_KEY) === GERMAN ? GERMAN : ENGLISH;
 const t = (key, values) => menuText(language, key, values);
 const stateText = (enabled) => t(enabled ? 'on' : 'off');
 const PERCENT = 100;
-const assetReader = createAssetReader(new URL('../../assets/', import.meta.url));
+// A static build marks gzip copies of the package BMPs (tools/build-web.mjs).
+const assetReader = createAssetReader(new URL('../../assets/', import.meta.url), fetch, {
+  gzipBmp: document.querySelector('meta[name="asset-encoding"]')?.content === 'bmp-gzip',
+});
 const asset = (name) => assetReader.read(name);
 // Downloads can run while the tube compiles asynchronously.
 const pendingCartridge = loadCartridge(asset);

@@ -80,6 +80,34 @@ immutable headers would require fingerprinted deployment URLs. The current cache
 and cross-origin isolation settings remain appropriate. The local development
 server's `no-store` header is not the deployed Worker's cache policy.
 
+## Worker review, 2026-12-01
+
+Read-only header checks and cold headless-Edge loads of the deployed Worker
+(c89d6d9) found these points:
+
+- The deployed loader was current, with Brotli, HTTP/3, edge-cache hits and
+  COOP/COEP. The twelve package BMPs (1.38 MB) arrived uncompressed because
+  Cloudflare does not compress `image/bmp`. Compression Rules cannot change that
+  on a `workers.dev` address. The static build now ships gzip copies; see
+  [STATIC-HOSTING.md](STATIC-HOSTING.md).
+- Modules were discovered import level by level. The build now preloads the
+  static graph of `start.mjs`.
+- In about three of four cold remote loads, one main-thread task blocked for
+  1.5 to 2.2 s. The first console frame then appeared at about 2.1 s instead of
+  0.2 to 0.4 s. The CPU profile placed the wait in the loader's synchronous
+  `getProgramParameter(LINK_STATUS)`. The same shaders link in 1 to 15 ms in a
+  fresh browser, and the stall never occurred against the local server or with
+  `start.mjs` blocked. The wait therefore lies in the cold GPU process, not in
+  shader size. The loader now polls `KHR_parallel_shader_compile` completion
+  and reads links, locations and uniforms only afterwards. The main thread
+  stays free, and motion starts once both the shaders and the label are ready.
+- All responses use `max-age=0, must-revalidate`. Long-lived caching would need
+  content-hashed URLs, including for the worker's module graph, and remains
+  open. The optional tribute soundtrack preloads 58 MB after the required
+  data, unless the original soundtrack is selected.
+- The Worker answered without Cloudflare Access, contrary to the privacy
+  requirement above. Enabling Access is a dashboard setting for the owner.
+
 ## Repeating measurements
 
 Run `node tools/startup-benchmark.mjs --network` outside the managed sandbox

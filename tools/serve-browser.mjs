@@ -16,7 +16,8 @@ const TRIBUTE_PATHS = new Set(
 );
 // Files the game page may load: the page, overlay styles, its images, modules and data
 // package (docs/ROM-FREE.md, no ROM; samples as WAV in vm-samples/). tools/build-web.mjs
-// copies exactly these files for a static host.
+// copies exactly these files for a static host. The build adds gzip copies of the
+// package BMPs; serving them lets the same server run a built dist/ directory.
 export const isServedPath = (path) =>
   !path.includes('..') &&
   (path === '/' ||
@@ -27,6 +28,7 @@ export const isServedPath = (path) =>
     path === '/src/browser/loading-label.webp' ||
     TRIBUTE_PATHS.has(path) ||
     /^\/src\/[a-z0-9/-]+\.mjs$/i.test(path) ||
+    /^\/assets\/vm-[a-z0-9-]+\.bmp\.gz$/.test(path) ||
     /^\/assets\/(vm-[a-z0-9-]+\.(json|bin|bmp)|scripts\.json|vm-samples\/[0-9A-F]{6}\.wav)$/.test(
       path,
     ));
@@ -56,6 +58,7 @@ export function browserServer(root = process.cwd()) {
             '.bmp': 'image/bmp',
             '.png': 'image/png',
             '.webp': 'image/webp',
+            '.gz': 'application/gzip',
             '.wav': 'audio/wav',
             '.ogg': 'audio/ogg',
           }[extname(path === '/' ? '.html' : path)] ?? 'text/html; charset=utf-8',

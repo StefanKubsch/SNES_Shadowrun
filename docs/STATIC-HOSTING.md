@@ -29,6 +29,20 @@ that is merely unlisted is still public.
 - Deploy from this computer instead (no LFS question): `npm run build:web`,
   then `npx wrangler deploy`.
 
+The build adds two delivery optimizations to `dist/` only; the local
+development page is unchanged:
+
+- Cloudflare compresses JSON, JavaScript and HTML with Brotli, but not
+  `image/bmp`. Each package BMP therefore also ships as `.bmp.gz`, about 0.29 MB
+  instead of 1.38 MB for all twelve. `dist/index.html` carries
+  `<meta name="asset-encoding" content="bmp-gzip">`, so the
+  [asset reader](../src/browser/asset-reader.mjs) fetches the `.gz` files and
+  inflates them with `DecompressionStream`. When a host has already decoded the
+  file in transit, the missing gzip magic bytes leave it as it is.
+- `dist/index.html` preloads the whole static import graph of `start.mjs`, 178
+  modules at the time of writing. The browser then fetches them in parallel
+  instead of discovering one import level per round trip.
+
 Startup measurements, the live Worker header check and the browser-side loading
 optimizations are recorded in [STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md).
 The development server's `no-store` header is local; Workers Static Assets use
