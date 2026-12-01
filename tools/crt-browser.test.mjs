@@ -204,12 +204,15 @@ test(
       const restored = await evalJs(`(()=>{
       const crt=document.querySelector('#screen').crt,settings=document.querySelector('#crt-settings'),before=crt.controls;
       dispatchEvent(new KeyboardEvent('keydown',{code:'F9'}));const disabled=settings.querySelector('fieldset').disabled;
+      const disabledStyle=getComputedStyle(settings.querySelector('fieldset'));
+      const inactiveAppearance={opacity:disabledStyle.opacity,filter:disabledStyle.filter};
       dispatchEvent(new KeyboardEvent('keydown',{code:'F9'}));const enabled=!settings.querySelector('fieldset').disabled;
-      document.querySelector('#crt-reset').click();return {before,disabled,enabled,after:crt.controls,stored:localStorage.getItem('shadowrun.crt.controls.1')};
+      document.querySelector('#crt-reset').click();return {before,disabled,inactiveAppearance,enabled,after:crt.controls,stored:localStorage.getItem('shadowrun.crt.controls.1')};
     })()`);
       assert.deepEqual(restored, {
         before: { brightness: 0.061, contrast: 1.4 },
         disabled: true,
+        inactiveAppearance: { opacity: '0.4', filter: 'grayscale(1)' },
         enabled: true,
         after: { brightness: 0, contrast: 1 },
         stored: null,

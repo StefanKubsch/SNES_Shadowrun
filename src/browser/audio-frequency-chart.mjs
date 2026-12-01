@@ -118,7 +118,7 @@ export function createAudioFrequencyChart({ copy, language, profile, enabled }) 
   function update(selected, filterEnabled) {
     figure.dataset.profile = selected;
     figure.dataset.enabled = String(filterEnabled);
-    figure.hidden = !filterEnabled;
+    figure.setAttribute('aria-disabled', String(!filterEnabled));
     const name = copy[selected][0];
     comparisonLabel.hidden = selected === DEFAULT_AUDIO_PROFILE;
     readout.hidden = selected === DEFAULT_AUDIO_PROFILE;

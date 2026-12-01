@@ -123,7 +123,7 @@ export function createAudioSettings({
     const syncFilter = () => {
       filter.setAttribute('aria-pressed', String(enabled));
       filter.textContent = `${copy.filter}: ${copy[enabled ? 'on' : 'off']}`;
-      profiles.hidden = !enabled;
+      profiles.disabled = !enabled;
     };
     syncFilter();
     filter.addEventListener('click', () => {
@@ -163,7 +163,7 @@ export function createAudioSettings({
         description.textContent += ` ${copy.lowPass}: ${(parameters.mixerLowPassHz / HZ_PER_KHZ).toLocaleString(language)} kHz.`;
       radio.setAttribute('aria-describedby', description.id);
       radio.addEventListener('change', () => {
-        if (!radio.checked) return;
+        if (!enabled || !radio.checked) return;
         profile = id;
         chart.update(profile, enabled);
         onChange({ enabled, profile });

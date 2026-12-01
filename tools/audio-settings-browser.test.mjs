@@ -23,6 +23,14 @@ test(
       const paths = [...chart.querySelectorAll('path')].filter(p => getComputedStyle(p).display !== 'none');
       return {profile:chart.dataset.profile, enabled:chart.dataset.enabled,
         shown:chart.checkVisibility(), profilesShown:document.querySelector('.audio-profile-list').checkVisibility(),
+        profilesDisabled:document.querySelector('.audio-profile-list').disabled,
+        allRadiosDisabled:[...document.querySelectorAll('.audio-profile-list input')].every(input=>input.matches(':disabled')),
+        checked:document.querySelector('.audio-profile-list input:checked').value,
+        chartDisabled:chart.getAttribute('aria-disabled'),
+        chartOpacity:getComputedStyle(chart).opacity,
+        profileOpacity:getComputedStyle(document.querySelector('.audio-profile-list')).opacity,
+        chartFilter:getComputedStyle(chart).filter,
+        profileFilter:getComputedStyle(document.querySelector('.audio-profile-list')).filter,
         descriptions:[...document.querySelectorAll('.audio-profile-list .overlay-card p')].filter(p=>p.checkVisibility()).length,
         borderless:[...document.querySelectorAll('.audio-profile-list .overlay-card')].every(p=>getComputedStyle(p).borderTopWidth==='0px'),
         labelOutline:getComputedStyle(document.querySelector('.audio-profile-list input:checked').parentElement).outlineStyle,
@@ -42,6 +50,27 @@ test(
       assert.equal(initial.readoutShown, false);
       assert.equal(initial.shown, true);
       assert.equal(initial.profilesShown, true);
+      assert.equal(initial.profilesDisabled, false);
+      assert.equal(initial.chartOpacity, '1');
+      assert.equal(initial.profileOpacity, '1');
+      await evalJs(`(() => {
+        const volume=document.querySelector('#tribute-volume');
+        volume.value='35'; volume.dispatchEvent(new Event('input'));
+        document.querySelector('#soundtrack').click();
+      })()`);
+      const volumeState = () =>
+        evalJs(`(() => {
+        const volume=document.querySelector('#tribute-volume'), group=document.querySelector('#tribute-volume-controls');
+        return {disabled:volume.matches(':disabled'),visible:group.checkVisibility(),value:volume.value,
+          opacity:getComputedStyle(group).opacity,filter:getComputedStyle(group).filter};
+      })()`);
+      assert.deepEqual(await volumeState(), {
+        disabled: true,
+        visible: true,
+        value: '35',
+        opacity: '0.4',
+        filter: 'grayscale(1)',
+      });
       for (const id of Object.keys(AUDIO_PROFILES).slice(1)) {
         await evalJs(`document.querySelector('input[value="${id}"]').click()`);
         const chart = await inspect();
@@ -59,8 +88,18 @@ test(
       await evalJs(`document.querySelector('#analog-audio').click()`);
       const bypass = await inspect();
       assert.equal(bypass.enabled, 'false');
-      assert.equal(bypass.shown, false);
-      assert.equal(bypass.profilesShown, false);
+      assert.equal(bypass.shown, true);
+      assert.equal(bypass.profilesShown, true);
+      assert.equal(bypass.profilesDisabled, true);
+      assert.equal(bypass.allRadiosDisabled, true);
+      assert.equal(bypass.chartDisabled, 'true');
+      assert.equal(bypass.chartOpacity, '0.4');
+      assert.equal(bypass.profileOpacity, bypass.chartOpacity);
+      assert.equal(bypass.chartFilter, 'grayscale(1)');
+      assert.equal(bypass.profileFilter, bypass.chartFilter);
+      await evalJs(`document.querySelector('input[value="${DEFAULT_AUDIO_PROFILE}"]').click()`);
+      assert.equal((await inspect()).profile, bypass.profile);
+      assert.equal((await inspect()).checked, bypass.profile);
       assert.equal(bypass.baseline, initial.baseline);
       await evalJs(
         `document.querySelector('#audio-settings-close').click(); document.querySelector('#menu-toggle').click(); document.querySelector('#language').click();
@@ -73,13 +112,33 @@ test(
       );
       const german = await inspect();
       assert.equal(german.title, 'Frequenzkurve');
-      assert.equal(german.shown, false);
-      assert.equal(german.profilesShown, false);
+      assert.equal(german.shown, true);
+      assert.equal(german.profilesShown, true);
+      assert.equal(german.profilesDisabled, true);
       assert.equal(german.profile, bypass.profile);
+      assert.deepEqual(await volumeState(), {
+        disabled: true,
+        visible: true,
+        value: '35',
+        opacity: '0.4',
+        filter: 'grayscale(1)',
+      });
+      await evalJs(`document.querySelector('#soundtrack').click()`);
+      assert.deepEqual(await volumeState(), {
+        disabled: false,
+        visible: true,
+        value: '35',
+        opacity: '1',
+        filter: 'none',
+      });
       await evalJs(`document.querySelector('#analog-audio').click()`);
       const restored = await inspect();
       assert.equal(restored.shown, true);
       assert.equal(restored.profilesShown, true);
+      assert.equal(restored.profilesDisabled, false);
+      assert.equal(restored.chartDisabled, 'false');
+      assert.equal(restored.chartOpacity, '1');
+      assert.equal(restored.profileOpacity, '1');
       assert.equal(restored.profile, bypass.profile);
       for (const [width, height] of [
         [1280, 720],

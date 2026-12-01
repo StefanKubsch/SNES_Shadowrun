@@ -35,7 +35,10 @@ test(
   async () => {
     await withStartPage({ exe: edge, commandTimeout: 40000 }, async ({ cdp, evalJs, logDir }) => {
       assert.equal(await evalJs("document.querySelector('#credits') === null"), true);
-      const click = (selector) => evalJs(`document.querySelector('${selector}').click()`);
+      const click = (selector) =>
+        evalJs(`(() => {
+        const target=document.querySelector('${selector}'); target.focus(); target.click();
+      })()`);
       const press = async (code, key = code) => {
         await cdp.call('Input.dispatchKeyEvent', { type: 'keyDown', code, key });
         await cdp.call('Input.dispatchKeyEvent', { type: 'keyUp', code, key });
@@ -61,7 +64,9 @@ test(
         const type=['fontFamily','fontSize','fontWeight','lineHeight'];
         const card=d.querySelector('.overlay-card');
         return {
-          frame:style(d,[...type,'width','maxHeight','border','borderRadius','backgroundColor','boxShadow']),
+          frame:style(d,[...type,'maxHeight','border','borderRadius','backgroundColor','boxShadow']),
+          width:parseFloat(getComputedStyle(d).width),
+          expectedWidth:Math.min('${name}'==='audio'?1040:880,innerWidth-24),
           header:style(d.querySelector('.overlay-header'),['padding','gap','borderBottom']),
           title:style(d.querySelector('.overlay-header h2'),[...type,'color']),
           close:style(d.querySelector('.overlay-header button'),[...type,'padding','border','color']),
@@ -71,8 +76,15 @@ test(
         };
       })()`);
       const assertAppearance = (actual, expected, label) => {
-        const { card, ...common } = actual;
-        const { card: referenceCard, ...reference } = expected;
+        const { card, width, expectedWidth, ...common } = actual;
+        const {
+          card: referenceCard,
+          width: referenceWidth,
+          expectedWidth: referenceExpectedWidth,
+          ...reference
+        } = expected;
+        assert.equal(width, expectedWidth, `${label} width`);
+        assert.equal(referenceWidth, referenceExpectedWidth, `${label} reference width`);
         assert.deepEqual(common, reference, label);
         if (card) assert.deepEqual(card, referenceCard, `${label} cards`);
       };
@@ -157,15 +169,19 @@ test(
       ]`),
         ['menu', 'saves-settings', 'game-settings', 'game-settings', 'game-settings'],
       );
-      await click('#analog-audio');
       await evalJs(`document.querySelector('input[name="audio-profile"]').focus()`);
       await press('ArrowDown');
       assert.equal(await evalJs(checked), 'pal_1chip_reference_150n_100k');
       const profile = 'pal_1chip_optional_lp12k';
       await click(`input[value="${profile}"]`);
-      await click('#soundtrack');
+      await click('#analog-audio');
       await evalJs(
         `(()=>{const slider=document.querySelector('#tribute-volume');slider.value=35;slider.dispatchEvent(new Event('input'));})()`,
+      );
+      await click('#soundtrack');
+      assert.equal(
+        await evalJs("document.querySelector('#tribute-volume').matches(':disabled')"),
+        true,
       );
       assert.deepEqual(
         await evalJs(`[
@@ -307,6 +323,10 @@ test(
         'false',
       );
       assert.equal(await evalJs("document.querySelector('#tribute-volume').value"), '35');
+      assert.equal(
+        await evalJs("document.querySelector('#tribute-volume').matches(':disabled')"),
+        true,
+      );
       await click('#start');
       await evalJs(
         waitFor(
@@ -345,8 +365,8 @@ test(
           await click('#reset-bindings');
         }
         if (name === 'audio') {
-          await click(`input[value="${DEFAULT_AUDIO_PROFILE}"]`);
           await click('#analog-audio');
+          await click(`input[value="${DEFAULT_AUDIO_PROFILE}"]`);
         }
         await click(`#${dialogId(name)}-close`);
         await evalJs(waitFor(`data.nmi!==${JSON.stringify(before)}&&data.paused==='false'`));

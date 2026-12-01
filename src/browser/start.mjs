@@ -246,12 +246,14 @@ const SOUNDTRACK_KEY = 'shadowrun.soundtrack.1',
   TRIBUTE_VOLUME_KEY = 'shadowrun.soundtrack.volume.1',
   soundtrackButton = document.querySelector('#soundtrack'),
   tributeVolumeSlider = document.querySelector('#tribute-volume'),
+  tributeVolumeControls = document.querySelector('#tribute-volume-controls'),
   tributeVolumeValue = document.querySelector('#tribute-volume-value'),
   soundtrackStatus = document.querySelector('#soundtrack-status');
 let tributeEnabled = readStored(SOUNDTRACK_KEY) !== 'original';
 const tributeCache = new TributeCache();
 let musicVolume = tributeVolume(readStored(TRIBUTE_VOLUME_KEY));
 function showSoundtrack() {
+  tributeVolumeControls.disabled = !tributeEnabled;
   soundtrackButton.setAttribute('aria-pressed', String(tributeEnabled));
   soundtrackButton.textContent = t('soundtrack', {
     name: t(tributeEnabled ? 'tribute' : 'original'),
@@ -281,7 +283,6 @@ soundtrackButton.addEventListener('click', () => {
   else tributeCache.cancel();
   audio?.tribute?.setEnabled(tributeEnabled);
   showSoundtrack();
-  soundtrackButton.blur();
 });
 showSoundtrack();
 function showTributeVolume() {
@@ -289,6 +290,7 @@ function showTributeVolume() {
   tributeVolumeValue.value = tributeVolumeSlider.value + '%';
 }
 tributeVolumeSlider.addEventListener('input', () => {
+  if (!tributeEnabled) return;
   musicVolume = Number(tributeVolumeSlider.value) / PERCENT;
   writeStored(TRIBUTE_VOLUME_KEY, String(musicVolume));
   audio?.tribute?.setVolume(musicVolume);

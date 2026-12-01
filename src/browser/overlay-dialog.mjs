@@ -53,7 +53,7 @@ export function createOverlayDialog({
     const german = code === 'de';
     dialog.lang = german ? 'de' : 'en';
     opener.textContent = titles[dialog.lang];
-    title.textContent = `SHADOWRUN // ${opener.textContent}`;
+    title.textContent = opener.textContent;
     close.textContent = german ? 'Schließen' : 'Close';
   }
   setLanguage('en');

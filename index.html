@@ -506,11 +506,13 @@
     <h3 data-menu-text="soundtrackSettings">Soundtrack</h3>
     <p data-menu-text="soundtrackHelp"></p>
     <button id="soundtrack" type="button" aria-pressed="true">Soundtrack: Tribute</button>
-    <label for="tribute-volume"
-      ><span data-menu-text="volume">Tribute volume:</span>
-      <output id="tribute-volume-value" for="tribute-volume">25%</output></label
-    >
-    <input id="tribute-volume" type="range" min="0" max="100" step="1" value="25" />
+    <fieldset id="tribute-volume-controls" aria-labelledby="tribute-volume-label">
+      <label id="tribute-volume-label" for="tribute-volume"
+        ><span data-menu-text="volume">Tribute volume:</span>
+        <output id="tribute-volume-value" for="tribute-volume">25%</output></label
+      >
+      <input id="tribute-volume" type="range" min="0" max="100" step="1" value="25" />
+    </fieldset>
     <span id="soundtrack-status" role="status"></span>
   </section>
   <div id="video-controls" hidden>

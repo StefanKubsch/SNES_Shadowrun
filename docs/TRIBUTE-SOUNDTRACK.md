@@ -7,6 +7,9 @@ volume has its own 0-100% slider, starts at 25%, and is saved separately in
 `shadowrun.soundtrack.volume.1`. This lowers the mastered album relative to
 the unchanged native SFX and can be adjusted live. Soundtrack choice and volume
 share the modal Audio overlay with the analog filter and explained audio profiles.
+When Original is selected, the Tribute volume label and slider remain visible
+but are disabled, dimmed and desaturated like the inactive audio and CRT filter
+settings. Switching back to Tribute restores interaction and preserves the volume.
 Changes apply when returning to the game; the overlay suspends playback and
 preserves an existing P pause. The user
 confirmed on 2026-11-07 that Julian Daniels officially permitted using his
