@@ -8,6 +8,12 @@ import {
 } from '../src/state/scratch-slots.mjs';
 import { objectWork } from '../src/state/object-work.mjs';
 import { workspaceWord } from '../src/state/workspace-words.mjs';
+import {
+  UNPACKING_FIELDS,
+  detachUnpackingWork,
+  unpackingWork,
+} from '../src/state/unpacking-work.mjs';
+import { unpackingState } from '../src/state/unpacking.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import { OBJECT_WORK_FIELDS, detachObjectWork } from '../src/state/object-work.mjs';
 import { FRONTEND_FIELDS } from '../src/state/frontend.mjs';
@@ -119,4 +125,32 @@ test('workspace words resolve their owner and keep the byte path elsewhere', () 
   assert.equal(objectWork(wram).uploadIndex[0], 0xbc);
   assert.equal(wram[0x80], 0);
   assert.equal(wram[0x81], 0);
+});
+
+test('unpacking work imports once, owns disjoint words and serves the published results', () => {
+  storageContract(UNPACKING_FIELDS, detachUnpackingWork, [
+    FRONTEND_FIELDS,
+    MATRIX_FIELDS,
+    SCENE_ROOM_FIELDS,
+    COMBAT_FIELDS,
+    SPRITE_FIELDS,
+    OBJECT_WORK_FIELDS,
+    SCRATCH_SLOT_FIELDS,
+  ]);
+  const game = new LiveGame(new Uint8Array(ROM_SIZE)),
+    mem = game.memory,
+    state = unpackingState(mem.wram);
+  state.publish(
+    { limit: 1, cursor: 2, bitStream: 3, literal: 4, count: 5, lastRun: 6, bitsLeft: 7, bits: 8 },
+    9,
+    10,
+    11,
+  );
+  assert.deepEqual(
+    Object.keys(UNPACKING_FIELDS).map((name) => unpackingWork(mem.wram)[name][0]),
+    [1, 9, 2, 10, 11, 3, 4, 5, 6, 0, 7, 8],
+  );
+  assert.equal(mem.read16(WRAM + 0xe1), 10);
+  assert.equal(mem.read8(WRAM + 0xe4), 0);
+  assert.equal(mem.wram[0xe1], 0);
 });

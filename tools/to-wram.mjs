@@ -8,6 +8,7 @@ import { CAMERA_MAP_FIELDS, cameraMaps } from '../src/state/camera-maps.mjs';
 import { COLLISION_FIELDS, collisionTable } from '../src/state/collision.mjs';
 import { SPRITE_FIELDS, spriteTable } from '../src/state/sprites.mjs';
 import { SCRATCH_SLOT_FIELDS, scratchSlots } from '../src/state/scratch-slots.mjs';
+import { UNPACKING_FIELDS, unpackingWork } from '../src/state/unpacking-work.mjs';
 // A diagnostic projection, never imported by the product. The unconverted state
 // retains its bytes; the live object fields supply their original little-endian
 // positions, including matrix, intro and OAM aliases. Projection does not mutate
@@ -60,6 +61,7 @@ export function toWram(memory, into = new Uint8Array(memory.wram.length)) {
     [SPRITE_FIELDS, spriteTable],
     [OBJECT_WORK_FIELDS, objectWork],
     [SCRATCH_SLOT_FIELDS, scratchSlots],
+    [UNPACKING_FIELDS, unpackingWork],
   ]) {
     const table = get(wram);
     if (table)
@@ -83,12 +85,16 @@ export function restoreWram(memory, bytes) {
   const matrixStateFields = matrixState(wram);
   const frontendStateFields = frontendState(wram);
   const sprites = spriteTable(wram);
-  const slots = scratchSlots(wram);
+  const owned = [
+    [SCRATCH_SLOT_FIELDS, scratchSlots(wram)],
+    [UNPACKING_FIELDS, unpackingWork(wram)],
+  ];
   wram.set(bytes);
-  if (slots)
-    for (const [name, { base, count, stride }] of Object.entries(SCRATCH_SLOT_FIELDS))
-      for (let i = 0; i < count; i++)
-        slots[name][i] = bytes[base + i * stride] | (bytes[base + i * stride + 1] << BYTE_BITS);
+  for (const [schema, table] of owned)
+    if (table)
+      for (const [name, { base, count, stride }] of Object.entries(schema))
+        for (let i = 0; i < count; i++)
+          table[name][i] = bytes[base + i * stride] | (bytes[base + i * stride + 1] << BYTE_BITS);
   const work = objectWork(wram);
   if (work)
     for (const [name, { base, bytes: width }] of Object.entries(OBJECT_WORK_FIELDS))

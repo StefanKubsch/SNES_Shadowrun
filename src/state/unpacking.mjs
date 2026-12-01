@@ -1,20 +1,9 @@
-// Shared unpacking results are published after successful decoding. Encoded stream
-// pointers and output buffers remain compatibility fields until content migration.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
-const FIELDS = {
-  limit: 0xdb,
-  start: 0xdd,
-  cursor: 0xdf,
-  source: 0xe1,
-  sourceBankWord: 0xe3,
-  bitStream: 0xe5,
-  literal: 0xe7,
-  count: 0xe9,
-  lastRun: 0xeb,
-  literalWords: 0xed,
-  bitsLeft: 0xef,
-  bits: 0xf1,
-};
+// Shared unpacking results are published after successful decoding into their owner
+// (unpacking-work.mjs). The encoded stream pointers they hold and the output buffers
+// remain compatibility content until the data phase.
+import { workspaceMemory } from './workspace.mjs';
+import { UNPACKING_FIELDS, unpackingWork } from './unpacking-work.mjs';
+import { stateField } from './named-fields.mjs';
 const states = new WeakMap();
 export function unpackingState(wram) {
   let state = states.get(wram);
@@ -37,7 +26,12 @@ export function unpackingState(wram) {
         state.bits = result.bits;
       },
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)])),
+    Object.fromEntries(
+      Object.keys(UNPACKING_FIELDS).map((name) => [
+        name,
+        stateField(raw, UNPACKING_FIELDS, unpackingWork, name),
+      ]),
+    ),
   );
   states.set(wram, state);
   return state;

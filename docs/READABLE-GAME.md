@@ -1476,3 +1476,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   confirmation, status display and Matrix text build their named fields with it.
   Tests cover disjoint runs, owner resolution and a word straddling a slot and the
   upload index. Golden references are unchanged.
+
+- 2026-12-01, phase 3 step 142 (unpacking work owner): the unpacker's published work
+  words (DB to F2) have their own owner, src/state/unpacking-work.mjs, detached by the
+  live game, routed by the byte boundary and projected by tools/to-wram.mjs; the
+  unpacking service names its fields on it. src/state/work-owner.mjs now builds such
+  independent owners (import, byte routing) from a schema; the scratch slot owner uses
+  it as well. The encoded stream pointers the words hold remain data-phase content.
+  Tests cover the storage contract and the published results in the live layout.
+  Golden references are unchanged.
