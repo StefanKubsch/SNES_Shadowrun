@@ -117,8 +117,6 @@ Read-only header checks and cold headless-Edge loads of the deployed Worker
   content-hashed URLs, including for the worker's module graph, and remains
   open. The optional tribute soundtrack preloads 58 MB after the required
   data, unless the original soundtrack is selected.
-- The Worker answered without Cloudflare Access, contrary to the privacy
-  requirement above. Enabling Access is a dashboard setting for the owner.
 
 ## Repeating measurements
 
