@@ -41,6 +41,10 @@ const VAMPIRE_OBJECT = 0x0188,
 // the spell pointer while the original's player control pauses (after a shot).
 // Recordings without the key keep the original handling; stored browser settings
 // without it get the default.
+// skipIntro (quality of life, docs/INTRO-SKIP.md, 2026-12-01): the cold start runs the
+// boot screens' settings and sound driver work without showing the two copyright
+// screens, and the first title cycle opens the start menu without the prologue and
+// title. Recordings and stored settings without the key keep the original start.
 // aimReleaseFix (part of the bug fixes, docs/BUGFIXES.md, 2026-11-17): ending an aim
 // in the frame of a turn returns the leader to the idle action. It has no switch of
 // its own and applies only with bugfixes; recordings without the key keep the
@@ -52,6 +56,7 @@ export const DEFAULT_GAMEPLAY = Object.freeze({
   fourSaveSlots: false,
   instantText: true,
   fluidControls: true,
+  skipIntro: false,
   aimReleaseFix: true,
 });
 export const ORIGINAL_GAMEPLAY = Object.freeze({
@@ -61,6 +66,7 @@ export const ORIGINAL_GAMEPLAY = Object.freeze({
   fourSaveSlots: false,
   instantText: false,
   fluidControls: false,
+  skipIntro: false,
   aimReleaseFix: false,
 });
 
@@ -73,6 +79,7 @@ export function gameplaySettings(value = DEFAULT_GAMEPLAY) {
     !['boolean', 'undefined'].includes(typeof value.fourSaveSlots) ||
     !['boolean', 'undefined'].includes(typeof value.instantText) ||
     !['boolean', 'undefined'].includes(typeof value.fluidControls) ||
+    !['boolean', 'undefined'].includes(typeof value.skipIntro) ||
     !['boolean', 'undefined'].includes(typeof value.aimReleaseFix)
   )
     throw new VmFault('gameplay_settings_required');
@@ -83,6 +90,7 @@ export function gameplaySettings(value = DEFAULT_GAMEPLAY) {
     fourSaveSlots: value.fourSaveSlots === true,
     instantText: value.instantText === true,
     fluidControls: value.fluidControls === true,
+    skipIntro: value.skipIntro === true,
     aimReleaseFix: value.aimReleaseFix === true,
   });
 }
@@ -103,6 +111,7 @@ export function storedGameplay(text) {
 
 export const fixesEnabled = (a) => a.vm?.gameplay?.bugfixes === true;
 export const fourSaveSlots = (a) => a.vm?.gameplay?.fourSaveSlots === true;
+export const introSkipped = (a) => a.vm?.gameplay?.skipIntro === true;
 export const aimReleaseFixed = (a) => fixesEnabled(a) && a.vm?.gameplay?.aimReleaseFix === true;
 
 // 2DE6 is the last WORD index, including Jake. Four WORDs fit in each

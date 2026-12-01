@@ -33,7 +33,7 @@ test(
         ]);
         if (!enabled)
           await evalJs(
-            "document.querySelector('#bugfixes').click();document.querySelector('#prevent-exploits').click()",
+            "document.querySelector('#bugfixes').click();document.querySelector('#prevent-exploits').click();document.querySelector('#skip-intro').click()",
           );
         // A missing preference is itself the persisted default-on behaviour.
         await evalJs('globalThis.beforeGameplayReload = true');
@@ -48,6 +48,10 @@ test(
         );
         assert.equal(
           await evalJs("document.querySelector('#prevent-exploits').getAttribute('aria-pressed')"),
+          String(!enabled),
+        );
+        assert.equal(
+          await evalJs("document.querySelector('#skip-intro').getAttribute('aria-pressed')"),
           String(!enabled),
         );
         // Observe actual Worker messages; start and recording still use production code.
@@ -66,9 +70,9 @@ test(
         else if(Date.now()>end)reject(Error('Worker did not start'));else setTimeout(check,25);
       };check();})`);
         const locked = await evalJs(
-          "['#bugfixes','#prevent-exploits','#four-save-slots','#instant-text','#fluid-controls'].map(id=>document.querySelector(id).disabled)",
+          "['#bugfixes','#prevent-exploits','#four-save-slots','#instant-text','#fluid-controls','#skip-intro'].map(id=>document.querySelector(id).disabled)",
         );
-        assert.deepEqual(locked, [true, true, true, true, true]);
+        assert.deepEqual(locked, [true, true, true, true, true, true]);
         await evalJs("document.querySelector('#recording-export').click()");
         const recorded =
           await evalJs(`new Promise((resolve,reject)=>{const end=Date.now()+15000;const check=()=>{
@@ -82,6 +86,7 @@ test(
           fourSaveSlots: false,
           instantText: true,
           fluidControls: true,
+          skipIntro: !enabled,
           aimReleaseFix: true,
         });
         // A fault stops the session, but the worker's recording up to it stays exportable.

@@ -36,6 +36,9 @@ export const MENU_COPY = {
     fluidControls: 'Fluid controls',
     fluidControlsHelp:
       'The mouse keeps moving the crosshair and the spell pointer while Jake recovers from a shot, instead of the original pause.',
+    skipIntro: 'Skip intro',
+    skipIntroHelp:
+      'Start Game leads straight to the main menu, without the two copyright screens, the prologue and the title.',
     fullscreen: 'Fullscreen',
     exitFullscreen: 'Exit fullscreen',
     debugRoom: 'Debug room',
@@ -144,6 +147,9 @@ export const MENU_COPY = {
     fluidControls: 'Flüssige Steuerung',
     fluidControlsHelp:
       'Die Maus bewegt Fadenkreuz und Zauberzeiger weiter, während Jake sich von einem Schuss erholt, statt wie im Original kurz zu stocken.',
+    skipIntro: 'Intro überspringen',
+    skipIntroHelp:
+      'Start Game führt direkt ins Hauptmenü, ohne die beiden Copyright-Bildschirme, den Prolog und den Titel.',
     fullscreen: 'Vollbild',
     exitFullscreen: 'Vollbild verlassen',
     debugRoom: 'Debugraum',

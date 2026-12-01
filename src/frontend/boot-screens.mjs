@@ -27,6 +27,7 @@ import { restoreDefaultSettings, sendOutputMode, settingsValid } from './setting
 import { SETTINGS_CONTROL_TYPE_A, SETTINGS_STEREO_ON } from '../data/wram.mjs';
 import { readSaveSettings, writeSaveSettings } from '../storage/srm.mjs';
 import { bootState } from '../state/boot.mjs';
+import { introSkipped } from '../game/bugfixes.mjs';
 
 // The two screens: their scene lists and the frames they are held.
 const LOGO_LIST = 0x8a8000,
@@ -57,14 +58,19 @@ export function* bootScreensInPlace(h, events) {
       };
       yield* fadeIn(m.video, wait);
     };
+  // The skipIntro option (src/game/bugfixes.mjs) keeps the screens' state work (sound
+  // driver, settings, output mode) and leaves out their pictures, holds and fades.
+  const shown = !introSkipped(h.a);
   yield () => {
     m = sceneRuntime(h);
     bootState(m.wram).clearedWord = 0;
   };
-  yield* showScreen(LOGO_LIST);
+  if (shown) yield* showScreen(LOGO_LIST);
   yield () => startSoundDriver(m);
-  yield* hold(LOGO_FRAMES);
-  yield* fadeOut(m.video, wait);
+  if (shown) {
+    yield* hold(LOGO_FRAMES);
+    yield* fadeOut(m.video, wait);
+  }
   yield () => {
     disableNmi(m.wram, m.port);
     // The settings word keeps its known bits; an invalid checksum restores the
@@ -77,10 +83,12 @@ export function* bootScreensInPlace(h, events) {
     });
     if (!settingsValid(mem)) restoreDefaultSettings(mem);
   };
-  yield* showScreen(SECOND_SCREEN_LIST);
-  yield* hold(SECOND_SCREEN_FRAMES);
-  yield* fadeOut(m.video, wait);
-  yield () => disableNmi(m.wram, m.port);
+  if (shown) {
+    yield* showScreen(SECOND_SCREEN_LIST);
+    yield* hold(SECOND_SCREEN_FRAMES);
+    yield* fadeOut(m.video, wait);
+    yield () => disableNmi(m.wram, m.port);
+  }
   yield () => {
     sendOutputMode(m);
   };

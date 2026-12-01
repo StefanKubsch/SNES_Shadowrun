@@ -322,7 +322,8 @@ const GAMEPLAY_KEY = 'shadowrun.gameplay.1',
   exploitButton = document.querySelector('#prevent-exploits'),
   slotsButton = document.querySelector('#four-save-slots'),
   instantTextButton = document.querySelector('#instant-text'),
-  fluidControlsButton = document.querySelector('#fluid-controls');
+  fluidControlsButton = document.querySelector('#fluid-controls'),
+  skipIntroButton = document.querySelector('#skip-intro');
 let gameplay = storedGameplay(readStored(GAMEPLAY_KEY));
 function showGameplay(locked = false) {
   for (const [button, key, label] of [
@@ -331,6 +332,7 @@ function showGameplay(locked = false) {
     [slotsButton, 'fourSaveSlots', t('fourSaveSlots')],
     [instantTextButton, 'instantText', t('instantText')],
     [fluidControlsButton, 'fluidControls', t('fluidControls')],
+    [skipIntroButton, 'skipIntro', t('skipIntro')],
   ]) {
     button.disabled = locked;
     button.setAttribute('aria-pressed', String(gameplay[key]));
@@ -343,6 +345,7 @@ for (const [button, key] of [
   [slotsButton, 'fourSaveSlots'],
   [instantTextButton, 'instantText'],
   [fluidControlsButton, 'fluidControls'],
+  [skipIntroButton, 'skipIntro'],
 ])
   button.addEventListener('click', () => {
     gameplay = { ...gameplay, [key]: !gameplay[key] };

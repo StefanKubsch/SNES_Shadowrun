@@ -29,6 +29,7 @@ import { mainStartupSequence } from '../system/main-startup.mjs';
 import { gameOwnerSequence, GAME_OWNER_RESUME } from '../frontend/game-owner.mjs';
 import { gameStartSequence } from '../game/game-start.mjs';
 import { update, endOfFrame } from '../game/frame-loop.mjs';
+import { introSkipped } from '../game/bugfixes.mjs';
 import { CODE_BANK, CODE_BANK_BASE } from '../constants/memory-map.mjs';
 
 // The reset entry 00:E382 (the first interval's target).
@@ -134,7 +135,9 @@ export class GameLoop {
       a.dataBank = CODE_BANK;
     };
     yield* mainStartupSequence(this.services, events);
-    let showTitle = true;
+    // The skipIntro option opens the first start menu as after a game: title song,
+    // no prologue and no title (src/game/bugfixes.mjs).
+    let showTitle = !introSkipped(a);
     for (;;) {
       const h = this.services,
         choice = yield* gameOwnerSequence(h, events, showTitle);

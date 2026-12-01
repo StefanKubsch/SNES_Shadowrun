@@ -91,7 +91,8 @@ the analog filter switch and five explained audio profiles. **Options → Graphi
 contrast. **Controls**, **Game**, **Cheats**, **Save/load game** and **Recording**
 also open overlays; there are no expandable sections in the main menu. Game
 groups bug fixes, vampire farming prevention, instant menus and dialogs
-([INSTANT-TEXT.md](INSTANT-TEXT.md)) and object highlighting. Four save
+([INSTANT-TEXT.md](INSTANT-TEXT.md)), fluid controls, intro skipping
+([INTRO-SKIP.md](INTRO-SKIP.md)) and object highlighting. Four save
 slots belongs to Save/load game. Fullscreen remains a direct main-menu action.
 The order is language, handbook, graphics, audio, controls, game, cheats,
 save/load, recording, fullscreen.
