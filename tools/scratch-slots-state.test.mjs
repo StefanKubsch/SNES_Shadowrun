@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SCRATCH_SLOT_FIELDS,
+  detachScratchSlots,
+  scratchSlots,
+  scratchSlot,
+} from '../src/state/scratch-slots.mjs';
+import { OBJECT_WORK_FIELDS, detachObjectWork } from '../src/state/object-work.mjs';
+import { FRONTEND_FIELDS } from '../src/state/frontend.mjs';
+import { MATRIX_FIELDS } from '../src/state/matrix.mjs';
+import { SCENE_ROOM_FIELDS } from '../src/state/scene-room.mjs';
+import { COMBAT_FIELDS } from '../src/state/combat.mjs';
+import { SPRITE_FIELDS } from '../src/state/sprites.mjs';
+import { LiveGame } from '../src/video/live-game.mjs';
+import { ROM_SIZE } from '../src/vm/memory.mjs';
+import { velocityState } from '../src/state/velocity.mjs';
+import { shootingState } from '../src/state/shooting.mjs';
+import { hitState } from '../src/state/hits.mjs';
+import { textDrawingState } from '../src/state/text-drawing.mjs';
+import { textDecodingState } from '../src/state/text-decoding.mjs';
+import { windowDrawingState } from '../src/state/window-drawing.mjs';
+import { windowScreenState } from '../src/state/window-screen.mjs';
+import { storageContract, blankMemory, WRAM } from './state-storage-contract.mjs';
+
+test('scratch slots import once, own disjoint words and round-trip diagnostic snapshots', () => {
+  storageContract(SCRATCH_SLOT_FIELDS, detachScratchSlots, [
+    FRONTEND_FIELDS,
+    MATRIX_FIELDS,
+    SCENE_ROOM_FIELDS,
+    COMBAT_FIELDS,
+    SPRITE_FIELDS,
+    OBJECT_WORK_FIELDS,
+  ]);
+  assert.throws(() => scratchSlot(0xaf), { reason: 'scratch_slot_required' });
+  assert.throws(() => scratchSlot(0xdb), { reason: 'scratch_slot_required' });
+});
+
+test('the live constructor installs the slot owner before services run', () => {
+  const game = new LiveGame(new Uint8Array(ROM_SIZE)),
+    mem = game.memory;
+  velocityState(mem.wram).pointX = 0x1234;
+  assert.equal(scratchSlots(mem.wram).slots[scratchSlot(0xb4)], 0x1234);
+  assert.equal(mem.read16(WRAM + 0xb4), 0x1234);
+  assert.equal(mem.wram[0xb4], 0);
+});
+
+for (const detached of [false, true])
+  test(`services share slot words and keep byte aliases across slot edges (${detached})`, () => {
+    const mem = blankMemory(),
+      { wram } = mem;
+    if (detached) {
+      detachObjectWork(wram);
+      detachScratchSlots(wram);
+    }
+    const velocity = velocityState(wram),
+      shooting = shootingState(mem),
+      hits = hitState(mem),
+      drawing = textDrawingState(wram),
+      decoding = textDecodingState(wram),
+      windows = windowDrawingState(wram),
+      screen = windowScreenState(wram);
+    velocity.pointX = 0x4321;
+    assert.equal(hits.result, 0x4321);
+    assert.equal(drawing.glyphBits, 0x4321);
+    assert.equal(drawing.glyphHighByte, 0x43);
+    velocity.pointHeight = 0x2468;
+    assert.equal(shooting.offsetX, 0x2468);
+    assert.equal(decoding.width, 0x2468);
+    windows.tile = 0x1357;
+    assert.equal(decoding.characterPair, 0x1357);
+    screen.styleArgument = 0x0abc;
+    assert.equal(mem.read16(WRAM + 0xd8), 0x0abc);
+    // The record bank word (AD/AE) straddles the unarmed bonus slot.
+    shooting.unarmedBonus = 0x9988;
+    shooting.record = 0x7766;
+    assert.equal(shooting.recordBank, 0x8800);
+    shooting.recordBank = 0x1122;
+    assert.equal(shooting.unarmedBonus, 0x9911);
+    assert.equal(velocity.signHeight, 0x9911);
+    // A word read across a slot's third byte joins the raw byte and the owned byte.
+    mem.write8(WRAM + 0xb0, 0x55);
+    velocity.halfDivisor = 0xaa66;
+    assert.equal(mem.read16(WRAM + 0xb0), 0x6655);
+    assert.equal(wram[0xb1], detached ? 0 : 0x66);
+    // Object work words keep serving the velocity and shot arguments.
+    velocity.objectArgument = 0x0102;
+    assert.equal(shooting.actorArgument, 0x0102);
+    assert.equal(hits.argument, 0x0102);
+    velocity.distanceX = 0x0304;
+    assert.equal(shooting.kind, 0x0304);
+  });

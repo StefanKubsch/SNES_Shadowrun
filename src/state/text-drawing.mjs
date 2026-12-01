@@ -4,12 +4,16 @@ import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
+import { scratchSlotFields } from './scratch-slots.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 const DRAWING_SCRATCH = {
   initialMask: 0xa2,
   wordState: 0xa5,
   linePixels: 0xa8,
   pendingBytes: 0xab,
+  windowArgument: 0,
+};
+const SLOT_SCRATCH = {
   style: 0xae,
   glyphRow: 0xb1,
   glyphBits: 0xb4,
@@ -18,7 +22,6 @@ const DRAWING_SCRATCH = {
   lineWidth: 0xbd,
   linePosition: 0xc0,
   characterIndex: 0xd2,
-  windowArgument: 0,
 };
 const BYTE_SCRATCH = {
   wordStateByte: 0xa5,
@@ -36,6 +39,7 @@ export function textDrawingState(wram) {
     descriptors = {};
   for (const [name, at] of Object.entries(DRAWING_SCRATCH))
     descriptors[name] = scratchWord(mem, at);
+  Object.assign(descriptors, scratchSlotFields(mem, SLOT_SCRATCH));
   for (const [name, at] of Object.entries(BYTE_SCRATCH)) descriptors[name] = scratchByte(wram, at);
   for (const [name, field] of Object.entries({
     readbackRequest: 'bufferReadback',

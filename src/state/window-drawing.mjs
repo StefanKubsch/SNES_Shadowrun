@@ -1,9 +1,10 @@
 // Window-list drawing workspace, including live aliases of map writes to scratch.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { scratchSlotFields } from './scratch-slots.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
-const DRAWING_SCRATCH = {
+const DRAWING_SLOTS = {
   mapRow: 0xc3,
   columns: 0xc6,
   attributes: 0xc9,
@@ -16,8 +17,7 @@ export function windowDrawingState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const mem = workspaceMemory(wram),
-    fields = {};
-  for (const [name, at] of Object.entries(DRAWING_SCRATCH)) fields[name] = scratchWord(mem, at);
+    fields = scratchSlotFields(mem, DRAWING_SLOTS);
   state = Object.defineProperties(
     {
       manager: windowManagerState(mem),

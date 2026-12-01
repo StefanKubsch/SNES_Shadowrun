@@ -3,26 +3,33 @@
 import { hitState } from './hits.mjs';
 import { gloveState } from './glove.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
-const SHOT_FIELDS = {
-  actorArgument: 0,
-  targetArgument: 2,
-  bonusArgument: 4,
-  kindArgument: 6,
-  damageArgument: 8,
-  penaltyArgument: 0x0a,
-  closeBonus: 0xab,
+import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { stateField } from './named-fields.mjs';
+import { scratchSlotFields } from './scratch-slots.mjs';
+// Caller arguments and parameters on the object work words; closeBonus and record
+// name the same word. The record bank word straddles into the unarmed bonus slot.
+const WORK_FIELDS = {
+  actorArgument: 'kind',
+  targetArgument: 'x',
+  bonusArgument: 'y',
+  kindArgument: 'height',
+  damageArgument: 'script',
+  penaltyArgument: 'directionsBank',
+  closeBonus: 'negativeY',
+  kind: 'blastCentre',
+  damage: 'blastDamage',
+  penalty: 'negativeX',
+  record: 'negativeY',
+};
+const SLOT_FIELDS = {
   unarmedBonus: 0xae,
   rangedBonus: 0xb1,
-  kind: 0xa2,
-  damage: 0xa5,
-  penalty: 0xa8,
-  record: 0xab,
-  recordBank: 0xad,
   minusX: 0xc0,
   minusY: 0xc3,
   offsetX: 0xba,
   offsetY: 0xbd,
 };
+const RECORD_BANK = 0xad;
 const states = new WeakMap();
 export function shootingState(mem) {
   let state = states.get(mem);
@@ -30,9 +37,16 @@ export function shootingState(mem) {
   const raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
     { hit: hitState(mem), glove: gloveState(mem) },
-    Object.fromEntries(
-      Object.entries(SHOT_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
-    ),
+    {
+      ...Object.fromEntries(
+        Object.entries(WORK_FIELDS).map(([name, field]) => [
+          name,
+          stateField(raw, OBJECT_WORK_FIELDS, objectWork, field),
+        ]),
+      ),
+      ...scratchSlotFields(raw, SLOT_FIELDS),
+      recordBank: scratchWord(raw, RECORD_BANK),
+    },
   );
   states.set(mem, state);
   return state;

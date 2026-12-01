@@ -1,15 +1,22 @@
 // Native movement/jump arguments and the velocity calculation's shared workspace.
 // The room point cursor remains live until the caller captures its address.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+// Arguments and distances share the object work words; the signs, divisor and
+// target point use the shared scratch slots.
+import { workspaceMemory } from './workspace.mjs';
 import { roomTransitionState } from './room-transition.mjs';
-const FIELDS = {
-  objectArgument: 0,
-  targetArgument: 2,
-  halving: 4,
-  distanceX: 0xa2,
-  distanceY: 0xa5,
-  signX: 0xa8,
-  signY: 0xab,
+import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { stateField } from './named-fields.mjs';
+import { scratchSlotFields } from './scratch-slots.mjs';
+const WORK_FIELDS = {
+  objectArgument: 'kind',
+  targetArgument: 'x',
+  halving: 'y',
+  distanceX: 'blastCentre',
+  distanceY: 'blastDamage',
+  signX: 'negativeX',
+  signY: 'negativeY',
+};
+const SLOT_FIELDS = {
   signHeight: 0xae,
   halfDivisor: 0xb1,
   pointX: 0xb4,
@@ -23,7 +30,15 @@ export function velocityState(wram) {
   const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     { pointList: roomTransitionState(wram).points },
-    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)])),
+    {
+      ...Object.fromEntries(
+        Object.entries(WORK_FIELDS).map(([name, field]) => [
+          name,
+          stateField(raw, OBJECT_WORK_FIELDS, objectWork, field),
+        ]),
+      ),
+      ...scratchSlotFields(raw, SLOT_FIELDS),
+    },
   );
   states.set(wram, state);
   return state;

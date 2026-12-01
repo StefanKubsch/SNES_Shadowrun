@@ -3,7 +3,8 @@
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
 import { windowManagerState, windowState } from './windows.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 const STYLE_ARGUMENT = 0xd8;
 const states = new WeakMap();
 export function windowScreenState(wram) {
@@ -22,7 +23,7 @@ export function windowScreenState(wram) {
     {
       source: stateField(raw, WINDOW_TEXT_FIELDS, windowsText, 'mapSource'),
       sourceBank: stateField(raw, WINDOW_TEXT_FIELDS, windowsText, 'mapSourceBank'),
-      styleArgument: scratchWord(raw, STYLE_ARGUMENT),
+      styleArgument: scratchSlotField(raw, STYLE_ARGUMENT),
     },
   );
   states.set(wram, state);

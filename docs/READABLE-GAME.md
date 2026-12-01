@@ -1455,3 +1455,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the Matrix overlay; the owner change is not yet a separate store. Tests pin cached
   owner identity, shared indices, guard boundaries and per-access bank resolution with
   24-bit wrap. Golden references are unchanged; all eight groups remain open.
+
+- 2026-12-01, phase 3 step 140 (shared scratch slots): the direct page's three-byte
+  scratch slots AE to D8 have one independent owner, src/state/scratch-slots.mjs,
+  detached by the live game, routed by the byte boundary and projected by
+  tools/to-wram.mjs. Velocity, shooting, hits, text drawing, text decoding, window
+  drawing and window screen name their slot uses on it; velocity and shooting name
+  their arguments and parameters on the object work words. Third bytes, odd byte views
+  and the shot record bank word that straddles a slot edge keep the byte path. Tests
+  cover the storage contract, live installation, cross-service sharing and straddling
+  aliases with and without detachment. Golden references are unchanged.
