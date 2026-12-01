@@ -78,6 +78,22 @@ controls are omitted. It renders within 75 percent of the browser viewport. This
 The server and static build already include browser modules, so no resource
 folder or additional serving permission is needed.
 
+Performance review, 2026-12-01: WebGL now uploads the model once per geometry
+build into static buffers in model coordinates. The vertex shaders repeat
+`placeVertex` and the framing of `updateView`: per-group case-height scale and
+offsets, camera turn, perspective and framing. Edge vertices carry both
+endpoints, so ribbons widen in screen space after projection. LED and label
+flash colours come from uniform slots. A frame now sets uniforms and issues 13
+draws without uploading vertex data. Before, it uploaded about 1.35 MB for 5,232
+triangles, 3,928 ribbons and 11 decals. Measured in headless Edge at
+1920 by 1080, median JavaScript time per frame fell from 0.74 ms to 0.05 ms
+and the maximum from 3.4 ms to 0.15 ms. Reduced-motion stills before and after
+differ by at most 2 of 255 per channel. The software fallback keeps its CPU
+projection. The cartridge label is a separate 56 KB WebP
+(`loading-label.webp`) that `index.html` preloads. It was previously 75 KB of
+base64 inside the module, which shrank from 126 KB to 56 KB. Motion starts once
+the label has loaded, after 1.5 s at most, so it cannot appear mid-turn.
+
 User direction, 2026-12-01: a "LOADING GAME DATA" caption sits in a strip
 below the console ([loading-caption.mjs](../src/browser/loading-caption.mjs)).
 It uses a small stroke font drawn with the wireframe's halo, body and core

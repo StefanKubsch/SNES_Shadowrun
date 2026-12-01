@@ -14,7 +14,7 @@ const TRIBUTE_PATHS = new Set(
     (track) => '/assets/tribute/' + track.file,
   ),
 );
-// Files the game page may load: the page, overlay styles, its two images, modules and data
+// Files the game page may load: the page, overlay styles, its images, modules and data
 // package (docs/ROM-FREE.md, no ROM; samples as WAV in vm-samples/). tools/build-web.mjs
 // copies exactly these files for a static host.
 export const isServedPath = (path) =>
@@ -24,6 +24,7 @@ export const isServedPath = (path) =>
     path === '/src/browser/overlays.css' ||
     path === '/src/browser/pvm-20m2e-bezel.png' ||
     path === '/src/browser/shadowrun-logo.png' ||
+    path === '/src/browser/loading-label.webp' ||
     TRIBUTE_PATHS.has(path) ||
     /^\/src\/[a-z0-9/-]+\.mjs$/i.test(path) ||
     /^\/assets\/(vm-[a-z0-9-]+\.(json|bin|bmp)|scripts\.json|vm-samples\/[0-9A-F]{6}\.wav)$/.test(
@@ -54,6 +55,7 @@ export function browserServer(root = process.cwd()) {
             '.bin': 'application/octet-stream',
             '.bmp': 'image/bmp',
             '.png': 'image/png',
+            '.webp': 'image/webp',
             '.wav': 'audio/wav',
             '.ogg': 'audio/ogg',
           }[extname(path === '/' ? '.html' : path)] ?? 'text/html; charset=utf-8',
