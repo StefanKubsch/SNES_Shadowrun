@@ -86,6 +86,14 @@ or drag into the button does not activate it. Startup clicks never set the
 game's mouse buttons. The menu and cross-origin-isolation warning remain
 ordinary browser UI outside the tube.
 
+User direction, 2026-12-01: the burger menu, all overlays and the raster Start
+Game button share one palette taken from the loading animation's wireframe
+console (phosphor green lines on green-black surfaces). `index.html` defines it
+as `--ui-*` custom properties; `overlays.css` and `start-screen.mjs` read them.
+Hovered controls light up with a soft green glow. Overlay paragraphs use the
+same text colour as tables and cards; only search results and binding
+explanations stay muted. Error and occupied-slot red remains unchanged.
+
 Loading and rendering measurements, request scheduling and asynchronous CRT
 preparation are documented in [STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md).
 

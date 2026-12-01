@@ -26,6 +26,8 @@ const MESSAGE_WIDTH = 224,
   MESSAGE_TOP_START = 187,
   MESSAGE_BOX_MARGIN = 8,
   MESSAGE_BOX_TOP = 7;
+// Glow radius of the lit start button in game pixels (artwork value).
+const BUTTON_GLOW_BLUR = 6;
 // RGBA byte offset of the alpha channel.
 const ALPHA = 3;
 export function createStartScreen({ canvas, crt, source, logo, title, start, status }) {
@@ -33,6 +35,20 @@ export function createStartScreen({ canvas, crt, source, logo, title, start, sta
   raster.width = SCREEN_WIDTH;
   raster.height = SCREEN_HEIGHT;
   const context = raster.getContext('2d', { willReadFrequently: true });
+  // The start button shares the interface palette that index.html takes from
+  // the loading animation; the fallbacks repeat those values.
+  const style = getComputedStyle(document.documentElement),
+    ui = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+  const PALETTE = {
+    phosphor: ui('--ui-phosphor', '#14e800'),
+    bright: ui('--ui-phosphor-bright', '#24ff04'),
+    line: ui('--ui-line-dim', '#09a801'),
+    faint: ui('--ui-line-faint', '#055901'),
+    card: ui('--ui-card', '#08150c'),
+    active: ui('--ui-active', '#0c3a07'),
+    muted: ui('--ui-text-muted', '#8fb887'),
+    glow: ui('--ui-glow', 'rgb(20 232 0 / 45%)'),
+  };
   let running = false,
     hovered = false,
     pressed = false,
@@ -90,14 +106,29 @@ export function createStartScreen({ canvas, crt, source, logo, title, start, sta
       context.fillStyle = '#d8cda5';
       context.fillText('Enhanced', CENTRE_X, SUBTITLE_Y);
       if (!start.hidden) {
-        const b = START_BUTTON;
-        context.fillStyle = hovered && !start.disabled ? '#234031' : '#0a1812';
+        const b = START_BUTTON,
+          lit = hovered && !start.disabled;
+        context.fillStyle = lit ? PALETTE.active : PALETTE.card;
         context.fillRect(b.x, b.y, b.width, b.height);
-        context.strokeStyle = start.disabled ? '#52615a' : '#a0e2ba';
+        // A lit button glows like the console's wireframe lines.
+        if (lit) {
+          context.shadowColor = PALETTE.glow;
+          context.shadowBlur = BUTTON_GLOW_BLUR;
+        }
+        context.strokeStyle = start.disabled
+          ? PALETTE.faint
+          : lit
+            ? PALETTE.phosphor
+            : PALETTE.line;
         context.lineWidth = document.activeElement === start ? 2 : 1;
         context.strokeRect(b.x + STROKE_ALIGN, b.y + STROKE_ALIGN, b.width - 1, b.height - 1);
+        context.shadowBlur = 0;
         context.font = '10px monospace';
-        context.fillStyle = start.disabled ? '#81928a' : '#b7f8d0';
+        context.fillStyle = start.disabled
+          ? PALETTE.muted
+          : lit
+            ? PALETTE.bright
+            : PALETTE.phosphor;
         context.fillText(start.textContent, CENTRE_X, b.y + b.height / 2 + (pressed ? 1 : 0));
       }
     }

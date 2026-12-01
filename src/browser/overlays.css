@@ -20,11 +20,13 @@
   font-size: var(--overlay-text-size);
   font-weight: 400;
   line-height: 1.4;
-  color: #e1ece5;
-  background: #0d1318;
-  border: 1px solid #426453;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-dim);
   border-radius: 8px;
-  box-shadow: 0 16px 80px #0009;
+  box-shadow:
+    0 0 28px var(--ui-glow-soft),
+    0 16px 80px #0009;
   text-align: left;
 }
 .overlay-dialog[open] {
@@ -41,14 +43,14 @@
   justify-content: space-between;
   gap: var(--overlay-gap);
   padding: 9px var(--overlay-inset);
-  border-bottom: 1px solid #24332d;
+  border-bottom: 1px solid var(--ui-line-faint);
 }
 .overlay-dialog h2,
 .overlay-dialog h3,
 .overlay-dialog legend {
   margin: 0;
   font-weight: 700;
-  color: #a0e2ba;
+  color: var(--ui-phosphor);
 }
 .overlay-dialog h2 {
   font-size: var(--overlay-title-size);
@@ -73,15 +75,17 @@
   margin: 4px 0;
   font-size: var(--overlay-copy-size);
   line-height: inherit;
+  /* One text colour in every overlay; the page-level muted paragraph colour does not apply. */
+  color: var(--ui-text);
 }
 .overlay-dialog :focus-visible {
-  outline: 2px solid #a0e2ba;
+  outline: 2px solid var(--ui-phosphor);
   outline-offset: 2px;
 }
 .overlay-dialog [aria-pressed='true'] {
-  background: #234534;
-  border-color: #a0e2ba;
-  color: #fff;
+  background: var(--ui-active);
+  border-color: var(--ui-phosphor);
+  color: var(--ui-phosphor-bright);
 }
 .overlay-body {
   min-width: 0;
@@ -94,21 +98,21 @@
   min-width: 0;
   margin: 0;
   padding: 9px 10px;
-  background: #121e21;
-  border: 1px solid #243b32;
+  background: var(--ui-card);
+  border: 1px solid var(--ui-line-faint);
   border-radius: 6px;
 }
 .about-content {
   text-align: center;
 }
 .about-content a {
-  color: #a0e2ba;
+  color: var(--ui-phosphor);
   overflow-wrap: anywhere;
 }
 .about-content hr {
   margin: 14px 0;
   border: 0;
-  border-top: 1px solid #243b32;
+  border-top: 1px solid var(--ui-line-faint);
 }
 .settings-content,
 .audio-profile-list {
@@ -151,7 +155,7 @@
   height: auto;
   opacity: 1;
   flex-shrink: 0;
-  accent-color: #a0e2ba;
+  accent-color: var(--ui-phosphor);
 }
 .overlay-dialog input[type='range'] {
   box-sizing: border-box;
@@ -159,7 +163,7 @@
   width: 100%;
   height: auto;
   opacity: 1;
-  accent-color: #a0e2ba;
+  accent-color: var(--ui-phosphor);
 }
 .overlay-dialog input[type='search'] {
   box-sizing: border-box;
@@ -172,13 +176,13 @@
   opacity: 1;
   font: inherit;
   color: inherit;
-  background: #080d10;
-  border: 1px solid #426453;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line-dim);
   border-radius: 4px;
 }
 .audio-profile-list .overlay-card:has(input:checked) {
-  background: #234534;
-  border-color: #a0e2ba;
+  background: var(--ui-active);
+  border-color: var(--ui-phosphor);
 }
 #soundtrack-status {
   display: block;
@@ -196,7 +200,7 @@
   min-height: 28px;
   gap: var(--overlay-gap);
   padding: 4px 0;
-  border-bottom: 1px solid #24332d;
+  border-bottom: 1px solid var(--ui-line-faint);
 }
 #controls #bindings small {
   margin-top: 2px;
@@ -248,8 +252,8 @@
 .manual-welcome {
   padding: 0;
 }
-.manual-results {
-  color: #a8bcb1;
+.overlay-dialog .manual-results {
+  color: var(--ui-text-muted);
 }
 .manual-results:empty {
   display: none;
@@ -264,7 +268,7 @@
 .overlay-dialog td {
   text-align: left;
   padding: 6px;
-  border-bottom: 1px solid #2c4037;
+  border-bottom: 1px solid var(--ui-line-faint);
 }
 @media (max-width: 600px) {
   .overlay-dialog {
@@ -308,7 +312,7 @@
 }
 #bindings small {
   margin-top: 4px;
-  color: #a0b6aa;
+  color: var(--ui-text-muted);
 }
 /* Slot occupancy dot (start.mjs showSlots): red used, green free. */
 #save-slot-list {
@@ -337,8 +341,8 @@
   place-items: center;
   aspect-ratio: 4 / 3;
   margin: 0;
-  background: #080e11;
-  border: 1px solid #243b32;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line-faint);
   overflow: hidden;
 }
 .save-preview img {
@@ -348,7 +352,7 @@
 }
 .save-preview span {
   padding: 3px;
-  color: #a0b6aa;
+  color: var(--ui-text-muted);
   font-size: var(--overlay-copy-size);
   text-align: center;
 }
@@ -392,7 +396,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #3fcf6a;
+  background: var(--ui-phosphor);
 }
 #save-slot-list button[data-occupied='true']::after {
   background: #e0443a;
@@ -407,13 +411,13 @@
   border-radius: 6px;
 }
 #save-status[data-tone='imported'] {
-  color: #e3ffec;
-  background: #17432a;
-  border: 1px solid #3fcf6a;
+  color: var(--ui-text);
+  background: var(--ui-active);
+  border: 1px solid var(--ui-phosphor);
 }
 #save-status[data-tone='imported']::before {
   content: '✔ ';
-  color: #3fcf6a;
+  color: var(--ui-phosphor);
 }
 #save-status[data-tone='error'] {
   color: #ffe6e3;
@@ -457,7 +461,7 @@
   height: auto;
   opacity: 1;
   grid-column: 1 / -1;
-  accent-color: #a0e2ba;
+  accent-color: var(--ui-phosphor);
 }
 #crt-settings fieldset:disabled {
   opacity: 0.5;

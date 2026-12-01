@@ -5,11 +5,27 @@
   <title>Shadowrun Enhanced</title>
   <link rel="modulepreload" href="./src/browser/loading-animation.mjs" fetchpriority="high" />
   <style>
+    /* One interface palette taken from the loading animation's wireframe console
+     (src/browser/loading-animation.mjs, palette C and its print colour): phosphor
+     green lines on green-black surfaces. Menu, overlays and the canvas start button
+     (src/browser/start-screen.mjs) read these variables. */
     :root {
+      --ui-phosphor: #14e800;
+      --ui-phosphor-bright: #24ff04;
+      --ui-line-dim: #09a801;
+      --ui-line-faint: #055901;
+      --ui-surface: #06100a;
+      --ui-card: #08150c;
+      --ui-sunken: #020503;
+      --ui-active: #0c3a07;
+      --ui-text: #d8f5d0;
+      --ui-text-muted: #8fb887;
+      --ui-glow: rgb(20 232 0 / 45%);
+      --ui-glow-soft: rgb(20 232 0 / 14%);
       color-scheme: dark;
       font-family: system-ui, sans-serif;
       background: black;
-      color: #e7eeeb;
+      color: var(--ui-text);
     }
     body {
       margin: 0;
@@ -27,7 +43,7 @@
       margin: 0;
     }
     p {
-      color: #9fafa8;
+      color: var(--ui-text-muted);
       line-height: 1.6;
     }
     canvas {
@@ -36,17 +52,25 @@
       height: auto;
       margin: 24px 0;
       background: black;
-      border: 1px solid #24332d;
+      border: 1px solid var(--ui-line-faint);
     }
     label,
     button {
       display: inline-block;
       padding: 12px 20px;
-      border: 1px solid #6fbb91;
+      border: 1px solid var(--ui-line-dim);
       cursor: pointer;
-      color: #a0e2ba;
+      color: var(--ui-phosphor);
       background: transparent;
       font: inherit;
+    }
+    /* Hover lights the control like a powered wireframe line. */
+    button:hover:not(:disabled, [aria-disabled='true']),
+    label:has(> input[type='file']):hover {
+      color: var(--ui-phosphor-bright);
+      border-color: var(--ui-phosphor);
+      background-color: var(--ui-active);
+      box-shadow: 0 0 8px var(--ui-glow);
     }
     [hidden] {
       display: none !important;
@@ -60,7 +84,7 @@
       cursor: not-allowed;
     }
     label:focus-within {
-      outline: 2px solid #b7f8d0;
+      outline: 2px solid var(--ui-phosphor-bright);
       outline-offset: 4px;
     }
     input {
@@ -165,8 +189,9 @@
       padding: 12px 14px;
       font-size: 13px;
       line-height: 1.35;
-      background: #0d1318;
-      border-left: 1px solid #24332d;
+      background: var(--ui-surface);
+      border-left: 1px solid var(--ui-line-dim);
+      box-shadow: 0 0 24px var(--ui-glow-soft);
       z-index: 12;
     }
     #menu-close {
