@@ -49,3 +49,48 @@ export function readBankDrawBytes(mem, services, offset) {
   return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 }
 export const drawIndexField = (wram) => objectListWordField(wram, OBJECT_LIST_FIELDS.lastDraw);
+
+// Entries are addressed by their byte offset (twice the entry number), as every
+// caller computes it. Checked readers stop before a word leaves the low-RAM mirror;
+// unchecked readers keep the original access past it.
+const LOW_MIRROR_END = 0x2000;
+export const drawEntryInLowMirror = (offset, shift = 0) =>
+  OBJECT_LIST_FIELDS.draw + shift + offset + 1 < LOW_MIRROR_END;
+export const tileEntryInLowMirror = (base, index) => base + index + 1 < LOW_MIRROR_END;
+
+// The shared object draw order. Workspace methods read and write the word through
+// the state buffer (the original's bank-0 direct page and absolute accesses);
+// bank methods address the caller's actual data bank anew at each access (long
+// and data-bank accesses), so a damaged index reaches whatever that bank maps there.
+const drawLists = new WeakMap();
+export function objectDrawList(wram) {
+  let list = drawLists.get(wram);
+  if (list) return list;
+  const raw = workspaceMemory(wram),
+    at = (offset, shift = 0) => OBJECT_LIST_FIELDS.draw + shift + offset;
+  list = Object.defineProperties(
+    {
+      read: (offset, shift = 0) => raw.read16Bank0(at(offset, shift)),
+      write: (offset, value) => raw.write16Bank0(at(offset), value),
+      readBank: (mem, services, offset) =>
+        readBankListWord(mem, services, OBJECT_LIST_FIELDS.draw, offset),
+      // Two byte reads: the high byte's address carries into the next bank.
+      readBankBytes: (mem, services, offset) => readBankDrawBytes(mem, services, offset),
+      writeBank: (mem, services, offset, value) =>
+        writeBankListWord(mem, services, OBJECT_LIST_FIELDS.draw, offset, value),
+    },
+    { lastIndex: drawIndexField(wram) },
+  );
+  drawLists.set(wram, list);
+  return list;
+}
+
+// The graphics-slot chains: each object's chain and the free list share one
+// next-slot table; the free count and head follow the object work arguments.
+// Bank methods resolve the caller's data bank at each access like the draw list.
+export const objectTileChain = Object.freeze({
+  readBank: (mem, services, offset) =>
+    readBankListWord(mem, services, OBJECT_LIST_FIELDS.nextTile, offset),
+  writeBank: (mem, services, offset, value) =>
+    writeBankListWord(mem, services, OBJECT_LIST_FIELDS.nextTile, offset, value),
+});

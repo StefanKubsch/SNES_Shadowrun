@@ -1,7 +1,13 @@
 // Draw-list sorting and sprite-pass state. The write offset and hide-jump metadata
 // stay compatibility values while per-object sprite/occlusion consumers migrate.
 import * as W from '../data/wram.mjs';
-import { OBJECT_LIST_FIELDS, drawIndexField, objectListWordField } from './object-lists.mjs';
+import {
+  OBJECT_LIST_FIELDS,
+  objectDrawList,
+  drawEntryInLowMirror,
+  drawIndexField,
+  objectListWordField,
+} from './object-lists.mjs';
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
@@ -17,13 +23,13 @@ const PASS_FIELDS = {
 };
 const HIDE_SEQUENCE = 0xb933,
   STORE_BYTES = 3,
-  HIDDEN_Y = 0xf0,
-  LOW_MIRROR_END = 0x2000;
+  HIDDEN_Y = 0xf0;
 const states = new WeakMap();
 export function spritePassState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const raw = workspaceMemory(wram),
+    drawList = objectDrawList(wram),
     ys = new Map(),
     fields = (layout) =>
       Object.fromEntries(Object.entries(layout).map(([name, at]) => [name, scratchWord(raw, at)]));
@@ -39,12 +45,14 @@ export function spritePassState(wram) {
     {
       sort: Object.defineProperties({}, fields(SORT_FIELDS)),
       readObject(offset, shift = 0) {
-        const base = OBJECT_LIST_FIELDS.draw + shift;
-        if (base + offset + 1 >= LOW_MIRROR_END)
-          taskStop('object_slot_required', { base, index: offset });
-        return raw.read16Bank0(base + offset);
+        if (!drawEntryInLowMirror(offset, shift))
+          taskStop('object_slot_required', {
+            base: OBJECT_LIST_FIELDS.draw + shift,
+            index: offset,
+          });
+        return drawList.read(offset, shift);
       },
-      writeObject: (offset, value) => raw.write16Bank0(OBJECT_LIST_FIELDS.draw + offset, value),
+      writeObject: (offset, value) => drawList.write(offset, value),
       writeY: (index, value) => y(index).set(value),
       readY: (index) => y(index).get(),
       resetSizes() {

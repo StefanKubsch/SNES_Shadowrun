@@ -15,7 +15,13 @@ import { titleState } from '../src/state/title.mjs';
 import { cutsceneState } from '../src/state/cutscene.mjs';
 import { frameJobsState } from '../src/state/frame-jobs.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
-import { objectListWordField } from '../src/state/object-lists.mjs';
+import {
+  drawEntryInLowMirror,
+  objectDrawList,
+  objectListWordField,
+  objectTileChain,
+  tileEntryInLowMirror,
+} from '../src/state/object-lists.mjs';
 
 test('cached draw and upload views share late-detached owners and retain odd word aliases', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
@@ -159,3 +165,40 @@ for (const detached of [false, true])
       index: tile + 1,
     });
   });
+
+test('the draw list owner is shared by every consumer and keeps both access paths', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+  detachMatrix(mem.wram);
+  const list = objectDrawList(mem.wram);
+  assert.equal(objectDrawList(mem.wram), list);
+  list.lastIndex = 6;
+  assert.equal(spritePassState(mem.wram).lastIndex, 6);
+  assert.equal(gloveState(mem).drawIndex, 6);
+  list.write(4, 0x1357);
+  assert.equal(spritePassState(mem.wram).readObject(4), 0x1357);
+  assert.equal(list.read(2, 2), 0x1357);
+  const last = 0x2000 - W.DRAW_LIST - 2;
+  assert.equal(drawEntryInLowMirror(last), true);
+  assert.equal(drawEntryInLowMirror(last + 1), false);
+  assert.equal(drawEntryInLowMirror(last, 1), false);
+  assert.equal(tileEntryInLowMirror(W.VRAM_SLOT_NEXT, 0x2000 - W.VRAM_SLOT_NEXT - 2), true);
+  assert.equal(tileEntryInLowMirror(W.VRAM_SLOT_NEXT, 0x2000 - W.VRAM_SLOT_NEXT - 1), false);
+  // Bank methods address the caller's data bank at each access and wrap in 24 bits.
+  const calls = [],
+    services = { dataBank: 0x80 },
+    bus = {
+      read16: (at) => (calls.push(['read', at]), 0x2468),
+      write16: (at, value) => calls.push(['write', at, value]),
+    };
+  assert.equal(list.readBank(bus, services, 2), 0x2468);
+  services.dataBank = 0xff;
+  list.writeBank(bus, services, 0x10000 - W.DRAW_LIST, 0x55);
+  assert.equal(objectTileChain.readBank(bus, services, 4), 0x2468);
+  objectTileChain.writeBank(bus, services, 6, 0x66);
+  assert.deepEqual(calls, [
+    ['read', 0x800000 + W.DRAW_LIST + 2],
+    ['write', 0, 0x55],
+    ['read', 0xff0000 + W.VRAM_SLOT_NEXT + 4],
+    ['write', 0xff0000 + W.VRAM_SLOT_NEXT + 6, 0x66],
+  ]);
+});

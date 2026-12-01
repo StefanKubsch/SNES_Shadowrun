@@ -1,5 +1,6 @@
 // Shared glove movement, targeting and name-window state over the existing owners.
-// Search scratch and draw-list access remain explicit compatibility bridges.
+// Search scratch remains an explicit compatibility bridge; the draw list has its owner
+// in object-lists.mjs.
 import { ACTION_OVERRIDE_ROW } from './action-menu.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { noticeState } from './notices.mjs';
@@ -9,7 +10,7 @@ import { cameraState } from './camera.mjs';
 import { windowManagerState } from './windows.mjs';
 import { textDecodingState } from './text-decoding.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
+import { objectDrawList, drawEntryInLowMirror, drawIndexField } from './object-lists.mjs';
 const SEARCH_SCRATCH = {
   screenX: 0x0e,
   screenY: 0x11,
@@ -19,7 +20,6 @@ const SEARCH_SCRATCH = {
 };
 const INTERACTION_SCRATCH = { result: 0, actionScratch: 0x6b };
 const PLACE_SCRATCH = { pixelX: 0xa8, halfPixelX: 0xa2, pixelY: 0xa5 };
-const LOW_MIRROR_END = 0x2000;
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
@@ -48,9 +48,8 @@ export function gloveState(mem) {
         ),
       ),
       drawObject(offset) {
-        if (OBJECT_LIST_FIELDS.draw + offset + 1 >= LOW_MIRROR_END)
-          taskStop('draw_list_required', { index: offset });
-        return raw.read16Bank0(OBJECT_LIST_FIELDS.draw + offset);
+        if (!drawEntryInLowMirror(offset)) taskStop('draw_list_required', { index: offset });
+        return objectDrawList(mem.wram).read(offset);
       },
     },
     {
@@ -85,7 +84,7 @@ export function gloveState(mem) {
       scriptChoice: field('scriptGloveChoice'),
       held: stateField(mem, FRONTEND_FIELDS, frontendState, 'padHeld'),
       pressed: stateField(mem, FRONTEND_FIELDS, frontendState, 'padPressed'),
-      drawIndex: scratchWord(raw, OBJECT_LIST_FIELDS.lastDraw),
+      drawIndex: drawIndexField(mem.wram),
       targetTag: field('gloveTarget'),
       targetObject: field('gloveObject'),
       nameWindow: stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'gloveNameWindow'),

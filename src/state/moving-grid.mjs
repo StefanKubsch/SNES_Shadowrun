@@ -1,7 +1,7 @@
 // Moving collision grid and motion-pass workspace. This caller wraps each byte
 // through the state buffer; its owner stores deliberately differ from long bus writes.
 import * as W from '../data/wram.mjs';
-import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
+import { OBJECT_LIST_FIELDS, objectDrawList, drawEntryInLowMirror } from './object-lists.mjs';
 import { readStateByte, writeStateByte } from './objects.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -14,7 +14,6 @@ export const MOVING_GRID_LAYOUT = Object.freeze({
 export const MOTION_FLAGS = Object.freeze({ halted: W.OBJECT_HALTED, inGrid: W.OBJECT_IN_GRID });
 const MEMORY_BYTES = 0x20000,
   MEMORY_BASE = 0x7e0000,
-  LOW_MIRROR_END = 0x2000,
   OWNER_SHIFT = 2;
 const MOTION_FIELDS = {
   x: 0x1a,
@@ -65,9 +64,9 @@ export function movingGridState(wram) {
   state = Object.defineProperties(
     {
       readObject(offset, checked = false) {
-        if (checked && OBJECT_LIST_FIELDS.draw + offset + 1 >= LOW_MIRROR_END)
+        if (checked && !drawEntryInLowMirror(offset))
           taskStop('object_slot_required', { base: OBJECT_LIST_FIELDS.draw, index: offset });
-        return read(OBJECT_LIST_FIELDS.draw + offset);
+        return objectDrawList(wram).read(offset);
       },
       readHead: (offset) => read(W.COLLISION_CELL_HEADS + offset),
       writeHead: (offset, value) => write(W.COLLISION_CELL_HEADS + offset, value),

@@ -4,7 +4,7 @@ import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
 import { stateField } from './named-fields.mjs';
 import * as W from '../data/wram.mjs';
 import { workspaceMemory } from './workspace.mjs';
-import { OBJECT_LIST_FIELDS, writeBankListWord, drawIndexField } from './object-lists.mjs';
+import { objectDrawList, drawIndexField } from './object-lists.mjs';
 import { setBankObjectWord } from './objects.mjs';
 export const LAST_CREATION_SLOT = W.OBJECT_LAST_SLOT;
 export const CREATION_CLOCK_START = W.ANIMATION_CLOCK_START;
@@ -23,7 +23,7 @@ export function objectCreationState(wram) {
       },
       writeDrawObject(mem, services, offset, slot) {
         // Creation publishes the supplied value without normalizing it first.
-        writeBankListWord(mem, services, OBJECT_LIST_FIELDS.draw, offset, slot);
+        objectDrawList(wram).writeBank(mem, services, offset, slot);
       },
     },
     {

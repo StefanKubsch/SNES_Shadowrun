@@ -3,6 +3,8 @@
 import { WORD_MASK } from '../constants/bits.mjs';
 import {
   OBJECT_LIST_FIELDS as LIST,
+  objectDrawList,
+  objectTileChain,
   readBankListWord,
   writeBankListWord,
 } from './object-lists.mjs';
@@ -23,6 +25,7 @@ export function objectLifecycleState(mem, a) {
   let state = accessors.get(a);
   if (state) return state;
   const raw = workspaceMemory(mem.wram),
+    drawList = objectDrawList(mem.wram),
     read = (offset) => readBankListWord(a.mem, a, offset),
     write = (offset, value) => writeBankListWord(a.mem, a, offset, 0, value & WORD_MASK),
     bankField = (offset) => ({
@@ -42,10 +45,10 @@ export function objectLifecycleState(mem, a) {
           return state.objectArgument;
         },
       },
-      readNext: (offset) => read(LIST.nextTile + offset),
-      writeNext: (offset, value) => write(LIST.nextTile + offset, value),
-      readDraw: (offset) => read(LIST.draw + offset),
-      writeDraw: (offset, value) => write(LIST.draw + offset, value),
+      readNext: (offset) => objectTileChain.readBank(a.mem, a, offset),
+      writeNext: (offset, value) => objectTileChain.writeBank(a.mem, a, offset, value & WORD_MASK),
+      readDraw: (offset) => drawList.readBank(a.mem, a, offset),
+      writeDraw: (offset, value) => drawList.writeBank(a.mem, a, offset, value & WORD_MASK),
     },
     {
       objectArgument: argument('kind'),

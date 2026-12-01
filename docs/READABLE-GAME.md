@@ -1444,3 +1444,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   stale bytes, memory reselection and partial graphics resets in source order.
   Creation inputs, task argument copying, list aliases and encoded content remain
   boundaries. All eight phase 3 groups stay open; golden references are unchanged.
+
+- 2026-12-01, phase 3 step 139 (draw list owner): the shared object draw order has one
+  named owner, `objectDrawList` in src/state/object-lists.mjs, with the last index,
+  workspace reads/writes and caller-bank reads/writes (including the two-byte read
+  whose high byte carries into the next bank). Creation, animation, lifecycle, glove,
+  motion grid and sprite pass no longer compute list addresses themselves; the
+  graphics-slot chain's bank accesses use `objectTileChain`. Low-mirror guards are
+  shared predicates, while each consumer keeps its own stop reason. The storage stays
+  the Matrix overlay; the owner change is not yet a separate store. Tests pin cached
+  owner identity, shared indices, guard boundaries and per-access bank resolution with
+  24-bit wrap. Golden references are unchanged; all eight groups remain open.

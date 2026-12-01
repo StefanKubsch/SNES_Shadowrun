@@ -7,9 +7,10 @@ import { stateField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import {
   OBJECT_LIST_FIELDS,
-  readBankDrawBytes,
+  objectDrawList,
   drawIndexField,
   objectListWordField,
+  tileEntryInLowMirror,
 } from './object-lists.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 const ANIMATION_FIELDS = [
@@ -22,8 +23,7 @@ const ANIMATION_FIELDS = [
   'freeHead',
   'reloadTiles',
 ];
-const POINTERS = ['pointer', 'picture', 'stream', 'reloadPicture'],
-  LOW_MIRROR_END = 0x2000;
+const POINTERS = ['pointer', 'picture', 'stream', 'reloadPicture'];
 const JOB_FIELDS = {
   source: W.VRAM_UPLOAD_SOURCES,
   bank: W.VRAM_UPLOAD_BANKS,
@@ -36,7 +36,7 @@ export function animationState(wram) {
   const raw = workspaceMemory(wram),
     jobs = new Map();
   const guarded = (base, index) => {
-    if (base + index + 1 >= LOW_MIRROR_END)
+    if (!tileEntryInLowMirror(base, index))
       taskStop('object_slot_required', { field: base, index });
     return base + index;
   };
@@ -60,7 +60,7 @@ export function animationState(wram) {
   state = Object.defineProperties(
     {
       readDrawObject(mem, services, index) {
-        return readBankDrawBytes(mem, services, index);
+        return objectDrawList(wram).readBankBytes(mem, services, index);
       },
       ...Object.fromEntries(POINTERS.map((name) => [name, pointer(name)])),
       readNext: (index) =>
