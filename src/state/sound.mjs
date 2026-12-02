@@ -1,17 +1,19 @@
 // Sound caller arguments, stereo camera reference and shared playback caches.
-// Effects and song panning share the second argument with distinct meanings.
+// Effects and song panning share the second argument with distinct meanings. The
+// transport fields (music, cached set and voices, token, mode and pair) are the audio
+// work owner (src/state/audio-work.mjs).
 import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import { cameraState } from './camera.mjs';
-import { cutsceneState } from './cutscene.mjs';
+import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
+import { stateField } from './named-fields.mjs';
 const FIELDS = { object: 0, effect: 2, songLevel: 2, level: 4, voices: 6 };
 const states = new WeakMap();
 export function soundState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    playback = cutsceneState(wram);
+  const raw = workspaceMemory(wram);
   const directory = Object.defineProperties(
     {},
     {
@@ -35,26 +37,15 @@ export function soundState(wram) {
       },
     },
     {
-      commandToken: scratchByte(wram, W.APU_COMMAND_TOKEN),
-      pairPending: scratchByte(wram, W.APU_PAIR_PENDING),
-      pairFirstByte: scratchByte(wram, W.APU_PAIR_FIRST_BYTE),
-      modeByte: scratchByte(wram, W.MUSIC_MODE_BYTE),
-      music: scratchWord(raw, W.MUSIC),
+      ...Object.fromEntries(
+        Object.keys(AUDIO_WORK_FIELDS).map((name) => [
+          name,
+          stateField(raw, AUDIO_WORK_FIELDS, audioWork, name),
+        ]),
+      ),
       ...Object.fromEntries(
         Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
       ),
-      loadedSet: {
-        get: () => playback.loadedSoundSet,
-        set(value) {
-          playback.loadedSoundSet = value;
-        },
-      },
-      voiceMask: {
-        get: () => playback.soundVoices,
-        set(value) {
-          playback.soundVoices = value;
-        },
-      },
     },
   );
   states.set(wram, state);

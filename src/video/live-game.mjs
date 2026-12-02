@@ -1,6 +1,7 @@
 import { detachObjectWork } from '../state/object-work.mjs';
 import { detachScratchSlots } from '../state/scratch-slots.mjs';
 import { detachUnpackingWork } from '../state/unpacking-work.mjs';
+import { detachAudioWork } from '../state/audio-work.mjs';
 import { detachFrontend } from '../state/frontend.mjs';
 import { detachMatrix } from '../state/matrix.mjs';
 import { detachSceneRoom } from '../state/scene-room.mjs';
@@ -102,6 +103,7 @@ export class LiveGame {
       detachObjectWork,
       detachScratchSlots,
       detachUnpackingWork,
+      detachAudioWork,
     ])
       detach(this.memory.wram);
     this.memory.textEdits = cartridge.textEdits ?? null;

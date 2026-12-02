@@ -5,6 +5,7 @@ import { DialogTestMemory, prng } from './task-native-dialog-harness.mjs';
 import { dialogAccess } from './register-forms/native-dialog-support.mjs';
 import { TaskAccessor } from './register-forms/task-accessor.mjs';
 import { PictureVideo } from '../src/video/picture-video.mjs';
+import { soundState } from '../src/state/sound.mjs';
 import { setLiveChannels } from './picture-fixture.mjs';
 import {
   DMAP0,
@@ -25,7 +26,6 @@ const STACK = 0x1c9,
     [0x1c7c, 0x1cbc],
   ],
   APU_PORT_0 = 0x2140,
-  APU_COMMAND_TOKEN = 0x1ce4,
   // Bank 81 for the data bank and the long caller frame.
   LONG_CALLER_BANK = 0x81,
   BYTE_VALUES = 0x100,
@@ -119,7 +119,7 @@ export function createSide(s, routines, prepare = () => {}) {
     bus: picture,
     read(address, width) {
       const at = address & (WORD_VALUES - 1);
-      if (at === APU_PORT_0) return mem.wram[APU_COMMAND_TOKEN];
+      if (at === APU_PORT_0) return soundState(mem.wram).commandToken;
       const low = pictureRead(at);
       if (low !== null) return width === 1 ? low : low | (pictureRead(at + 1) << BYTE_BITS);
       return (

@@ -1779,3 +1779,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   list, the pan and scroll lists and the menu font from the same view. The
   title's other reads are work buffers in bank 7E. Steps 171 to 178 isolate
   content and presentation reads; all eight phase 3 groups remain open.
+
+- 2026-12-02, phase 3 step 179 (audio transport owner): an instrumented replay of
+  all ten golden scenarios found that live play reaches only 24 bytes of the old
+  workspace image without an owner (7E:00F3 to 00FE, 0D14 to 0D15 and 1CDE to
+  1CE7). The audio transport words and bytes 1CDE to 1CE7 (music, cached sound set
+  and voice mask, command token, mode byte and byte pair) now belong to
+  src/state/audio-work.mjs: detached by the live game, routed at the byte
+  boundary, resolved by workspace words and projected by tools/to-wram.mjs. Sound,
+  cutscene, intro and room views share it. The credits test and the lift harness
+  read the music and token through the named sound state instead of raw WRAM.

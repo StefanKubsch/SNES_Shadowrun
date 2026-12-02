@@ -4,6 +4,7 @@
 import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
 import { SCRATCH_SLOT_FIELDS, scratchSlots } from './scratch-slots.mjs';
 import { UNPACKING_FIELDS, unpackingWork } from './unpacking-work.mjs';
+import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
@@ -30,6 +31,7 @@ for (const [schema, owner] of [
   [OBJECT_WORK_FIELDS, objectWork],
   [SCRATCH_SLOT_FIELDS, scratchSlots],
   [UNPACKING_FIELDS, unpackingWork],
+  [AUDIO_WORK_FIELDS, audioWork],
   [FRONTEND_FIELDS, frontendState],
   [MATRIX_FIELDS, matrixState],
   [SCENE_ROOM_FIELDS, sceneRoomState],

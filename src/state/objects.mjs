@@ -10,6 +10,7 @@ import { COLLISION_FIELDS, collisionByte, setCollisionByte } from './collision.m
 import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
 import { SCRATCH_SLOT_FIELDS, scratchSlotByte, setScratchSlotByte } from './scratch-slots.mjs';
 import { UNPACKING_FIELDS, unpackingWorkByte, setUnpackingWorkByte } from './unpacking-work.mjs';
+import { AUDIO_WORK_FIELDS, audioWorkByte, setAudioWorkByte } from './audio-work.mjs';
 // The object table: one entry per object slot, each field a named array
 // (docs/STATE-MODEL-REBUILD.md, phase 2). Game code reads and writes objects through
 // these fields instead of WRAM addresses.
@@ -261,6 +262,7 @@ for (const [schema, read, write] of [
   [OBJECT_WORK_FIELDS, objectWorkByte, setObjectWorkByte],
   [SCRATCH_SLOT_FIELDS, scratchSlotByte, setScratchSlotByte],
   [UNPACKING_FIELDS, unpackingWorkByte, setUnpackingWorkByte],
+  [AUDIO_WORK_FIELDS, audioWorkByte, setAudioWorkByte],
 ])
   for (const { base, count, bytes = 2, stride = bytes } of Object.values(schema))
     for (let index = 0; index < count; index++)
