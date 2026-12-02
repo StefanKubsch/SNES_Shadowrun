@@ -42,9 +42,8 @@ test(`trail records movement, stops during hits and resets only original fields`
   recordFormationStep(mem);
   assert.equal(trail.head, 62);
   assert.equal(trail.step(62).x, 101);
-  // An overrun still aliases the adjacent column through the legacy bridge.
-  trail.step(64).x = 789;
-  assert.equal(trail.step(0).y, 789);
+  // Steps wrap within the trail; a step past it stops the task.
+  assert.throws(() => trail.step(64), { reason: 'state_index_open' });
   resetFormationTrail(mem);
   assert.equal(trail.head, 0);
   assert.equal(trail.step(0).x, 0);

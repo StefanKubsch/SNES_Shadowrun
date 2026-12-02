@@ -1,20 +1,37 @@
 import { audioWork } from './audio-work.mjs';
 import { soundState } from './sound.mjs';
 // Fight lifecycle and list state over the shared combat/scene owners. List offsets
-// retain their caller bridge; overflow entries preserve the original low-bank alias.
+// are byte offsets. The original appends without a capacity check: entries past the
+// twelve list words continue on the fight, option and scene words laid out after it.
 import * as W from '../data/wram.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { sceneRoomState } from './scene-room.mjs';
-import { frontendState } from './frontend.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
+import { ownedField } from './named-fields.mjs';
+import { continuedWord } from './continued-fields.mjs';
 import { windowManagerState } from './windows.mjs';
 import { noticeState } from './notices.mjs';
-import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
 export const FIGHT_MUSIC_MODE = W.MUSIC_FIGHT;
 export const TARGET_FLAGS = Object.freeze({
   onScreen: W.OBJECT_ON_SCREEN,
   excluded: W.OBJECT_NO_TARGET,
 });
+const combat = (name) => [combatState, COMBAT_FIELDS, name],
+  scene = (name) => [sceneRoomState, SCENE_ROOM_FIELDS, name];
+const FIGHT_LIST_SEGMENTS = [
+  combat('fightObjects'),
+  combat('fightMusic'),
+  combat('fightKarma'),
+  combat('firstRemoval'),
+  combat('fightUnread'),
+  combat('spellTarget'),
+  combat('harmlessHits'),
+  [frontendState, FRONTEND_FIELDS, 'options'],
+  scene('reload'),
+  scene('exit'),
+  scene('colourRequest'),
+  scene('colourPhase'),
+];
 const states = new WeakMap();
 export function fightState(mem) {
   let state = states.get(mem);
@@ -42,14 +59,7 @@ export function fightState(mem) {
   const entry = (offset) => {
     let field = entries.get(offset);
     if (!field) {
-      field = stateField(
-        mem,
-        COMBAT_FIELDS,
-        combatState,
-        'fightObjects',
-        offset / 2,
-        CODE_BANK_BASE,
-      );
+      field = continuedWord(mem.wram, FIGHT_LIST_SEGMENTS, offset);
       entries.set(offset, field);
     }
     return field;

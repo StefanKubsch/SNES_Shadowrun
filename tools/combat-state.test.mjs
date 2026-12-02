@@ -110,16 +110,19 @@ test('fixtures and the live loop keep combat storage resident', () => {
   assert.equal(game.memory.wram[W.PLAYER_HIT_FRAMES], 0);
 });
 
-test(`fight entry overflow keeps the low-bank carry alias`, () => {
+test(`fight entries past the list continue on the following fight words`, () => {
   const mem = blankMemory(),
     fight = fightState(mem);
   detachCombat(mem.wram);
-  fight.lastIndex = 0x1234;
   fight.writeObject(0, 0x5678);
-  assert.equal(fight.readObject(0xffff), 0x7812);
-  fight.writeObject(0xffff, 0xabcd);
-  assert.equal(fight.lastIndex, 0xcd34);
-  assert.equal(fight.readObject(0), 0x56ab);
+  assert.equal(fight.readObject(0), 0x5678);
+  // The thirteenth entry lies on the music before the fight, the fourteenth on the
+  // fight's karma.
+  fight.writeObject(24, 0x1234);
+  assert.equal(fight.musicBefore, 0x1234);
+  fight.karmaAtStart = 0xabcd;
+  assert.equal(fight.readObject(26), 0xabcd);
+  assert.throws(() => fight.readObject(0xffff), { reason: 'continued_field_open' });
 });
 
 test(`hit record byte/word stores retain holder and long-bank aliases`, () => {

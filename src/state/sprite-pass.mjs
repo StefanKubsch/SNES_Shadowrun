@@ -10,7 +10,7 @@ import {
 } from './object-lists.mjs';
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
 import { sceneRoomState } from './scene-room.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { OAM_HIGH_ALL_LARGE } from '../constants/ppu.mjs';
@@ -39,7 +39,7 @@ export function spritePassState(wram) {
   const y = (index) => {
     let value = ys.get(index);
     if (!value) {
-      value = stateField(raw, SPRITE_FIELDS, spriteTable, 'y', index);
+      value = indexedField(wram, SPRITE_FIELDS, spriteTable, 'y', index);
       ys.set(index, value);
     }
     return value;

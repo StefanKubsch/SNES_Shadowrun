@@ -1967,3 +1967,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   writes flag rows 8 to 10 onto the party slots after the eight flag words, as the
   original does. Fixtures with odd handles, wrapped row numbers or list offsets
   past the end now expect the stop.
+
+- 2026-12-02, phase 3 step 207 (fight list, trail and fixed rows): the fight list
+  appends without a capacity check in the original, so entries past its twelve
+  words continue by name on the fight music, karma, removal, unread, spell target
+  and harmless hit words, the options and four scene words after it (beyond them
+  the task stops). Trail steps, sprite Y rows and the hide pass index their owners
+  and stop outside them; Jake's record fields and service scratch slots, whose
+  indexes are fixed by construction, use ownedField. Remaining stateField
+  callers: actor records (negative task tokens address other records), collision
+  query and static grid (strided boxes and unaligned offsets) and palettes (object
+  palette slots allocated at run time).

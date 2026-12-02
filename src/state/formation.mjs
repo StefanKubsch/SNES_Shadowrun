@@ -1,8 +1,8 @@
 // The party's trail: ordinary step indices and named position records over the
-// existing independent owner. Legacy word wrapping stays in this temporary bridge.
+// existing independent owner. Steps wrap within the trail; another step stops the task.
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { sceneRoomState } from './scene-room.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { OBJECT_FIELDS, isObjectSlot, objectWordIn, readStateWord } from './objects.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -13,7 +13,8 @@ const states = new WeakMap();
 export function formationState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const field = (name, index = 0) => stateField(mem, COMBAT_FIELDS, combatState, name, index),
+  const field = (name, index = 0) =>
+      indexedField(mem.wram, COMBAT_FIELDS, combatState, name, index),
     index = field('formationIndex'),
     unmoved = field('formationUnmoved'),
     records = new Map(),

@@ -1,8 +1,8 @@
 // Jake's mutable attributes, skills, spells and cyberware flags. These fields share
 // the saved scene owner's independent arrays with scripts and the save serializer.
 // The unidentified attribute stays preserved and is never initialized by New Game.
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { ownedField } from './named-fields.mjs';
 
 export const SKILL_NAMES = Object.freeze([
   'firearms',
@@ -24,7 +24,7 @@ const states = new WeakMap();
 export function jakeState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const field = (name, index) => stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
+  const field = (name, index) => ownedField(mem.wram, sceneRoomState, name, index),
     attributes = ['body', 'magic', 'strength', 'unidentifiedAttribute', 'charisma', 'maxHealth'],
     descriptors = {};
   for (const [index, name] of attributes.entries())

@@ -6,7 +6,7 @@
 // stay there, so the slots form runs. Remaining gaps and third bytes belong here
 // as well. Odd and split words use the byte boundary, preserving every alias.
 import { taskStop } from '../system/task-stop.mjs';
-import { stateField } from './named-fields.mjs';
+import { ownedField } from './named-fields.mjs';
 import { workOwner } from './work-owner.mjs';
 
 const SLOT_BYTES = 3;
@@ -53,7 +53,7 @@ export const scratchSlots = owner.table,
 // read16/write16 for fixtures that have not detached the owner).
 export function scratchSlotField(mem, at) {
   const { name, index } = scratchSlot(at);
-  return stateField(mem, SCRATCH_SLOT_FIELDS, scratchSlots, name, index);
+  return ownedField(mem.wram, scratchSlots, name, index);
 }
 // Name a service's slot uses: { name: address } to property descriptors.
 export const scratchSlotFields = (mem, layout) =>
