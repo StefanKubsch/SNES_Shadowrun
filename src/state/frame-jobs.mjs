@@ -2,7 +2,8 @@
 // Each list byte is guarded in source order; request acknowledgement stays with
 // its caller, after output. Presentation buffers and encoded pointers remain bridges.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { readStateByte } from './objects.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -81,10 +82,10 @@ export function frameJobsState(wram) {
       jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
       uploadIndex: stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'uploadIndex'),
       ...Object.fromEntries(
-        Object.entries(WORDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       ...Object.fromEntries(
-        Object.entries(BYTES).map(([name, at]) => [name, scratchByte(wram, at)]),
+        Object.entries(BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),
       ),
     },
   );

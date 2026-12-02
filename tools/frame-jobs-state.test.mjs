@@ -8,6 +8,9 @@ import { detachCombat } from '../src/state/combat.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
+import { detachMatrix } from '../src/state/matrix.mjs';
 import {
   uploadPortraitGraphics,
   uploadGlove,
@@ -27,6 +30,9 @@ for (const detached of [false, true]) {
         detachSceneRoom,
         detachWindowsText,
         detachCameraMaps,
+        detachObjectWork,
+        detachScratchSlots,
+        detachMatrix,
       ])
         detach(wram);
     return { wram, state: frameJobsState(wram), raw: workspaceMemory(wram) };

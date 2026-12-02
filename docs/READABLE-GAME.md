@@ -131,6 +131,12 @@ presentation bus reads remain outside its automatic classification. Its helper
 
 ## Progress
 
+- 2026-12-02, phase 3 step 155 (frame request owners): frame transfer flags,
+  counts, pointers and byte fields resolve directly to their existing shared owners.
+  Frame tests also detach Matrix and low work storage, covering reverse queues,
+  callback changes, failed output and acknowledgement order. Encoded lists retain
+  per-byte guards; picture and text buffers remain phase 5 presentation contracts.
+
 - 2026-11-27: plan and decisions recorded.
 - 2026-11-27, phase 0: the 92 frozen vector tests (14,400 lines) and tools/lift-vectors/
   (1.2 MB) are gone, with 40 register-form modules that only they used; the harness keeps
