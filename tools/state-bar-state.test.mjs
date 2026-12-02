@@ -18,14 +18,13 @@ function fixture(maximum, current) {
   detachCombat(mem.wram);
   detachWindowsText(mem.wram);
   const state = stateBarState(mem.wram),
-    read = mem.read8.bind(mem),
     dividends = [],
     reads = [];
-  mem.read8 = (at) => (at === 0x8db8d2 ? 0 : at === 0x8db8d3 ? 0x50 : read(at));
   state.dialogWindow = 1;
   partyState(mem).lastMember = 0;
   jakeState(mem).maxHealth = maximum;
-  mem.write8(0x7e5002, current);
+  // The content word names actor record 33DC; the value is its count byte.
+  mem.write8(0x7e33de, current);
   let dividend = 0,
     quotient = 0,
     remainder = 0;

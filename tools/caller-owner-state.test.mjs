@@ -41,7 +41,9 @@ test(`menu, combat and text callers retain shared words and byte publications`, 
   assert.equal(saved.holder, 0x3456);
   decimal.lastDigit = 0x78;
   assert.equal(main.value, 0x3478);
-  assert.equal(bar.readValue(0), 0x78);
+  // The state bar value is the count byte of an actor record (byte 2 of the record).
+  mem.write8(0x7e33de, 0x78);
+  assert.equal(bar.readValue(0x33dc), 0x78);
   combat.memberDistance = 0x1357;
   assert.equal(decimal.remainderLow, 0x1357);
   assert.equal(bar.maximumSegments, 0x1357);

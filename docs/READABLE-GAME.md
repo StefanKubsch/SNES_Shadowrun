@@ -2033,3 +2033,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   entry and the low byte of the first entry (x after velocityZ, y after x, height
   after y, direction after pictureChange). Any other non-slot leader stops the
   task. Formation imports no raw state helper any more.
+
+- 2026-12-02, phase 3 step 214 (interface values by record): the status bar's
+  shown value and a party row's health are both the count byte of an actor record.
+  The status bar's content word (8D:B8D2, 33DC) is the record's offset from
+  7E:0002; the party row takes its object's record. Both read
+  actorRecordState(...).count instead of a raw byte at record + 2, so a value
+  outside the actor records stops the task. The text decoder's source bank byte
+  uses workspaceByte. Fixtures that placed the status value at 7E:5002 use the
+  original record.
