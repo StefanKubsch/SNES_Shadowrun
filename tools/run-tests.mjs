@@ -6,6 +6,7 @@ import { readdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { testBatches } from './verify-release.mjs';
+import { TEST_WATCHDOG_ARGS } from './test-watchdog.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const paths = (await readdir(resolve(root, 'tools')))
@@ -17,7 +18,7 @@ for (const batch of await testBatches(root, paths)) {
   console.log(`${batch.name}: ${batch.paths.length} files, ${batch.concurrency} at once`);
   const result = spawnSync(
     process.execPath,
-    ['--test', `--test-concurrency=${batch.concurrency}`, ...batch.paths],
+    [...TEST_WATCHDOG_ARGS, '--test', `--test-concurrency=${batch.concurrency}`, ...batch.paths],
     // Mesen runs replay from the recording cache, as in verify:release; a
     // recording depends only on Mesen, the ROM and the script, not on src/.
     // SNES_MESEN_CACHE=0 starts Mesen for every run.

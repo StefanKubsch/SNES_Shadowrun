@@ -31,6 +31,7 @@ import { cleanTemp, describeClean } from './clean-temp.mjs';
 import { pruneTempDirs, removeDirQuietly } from './temp-dir.mjs';
 import { testBatches } from './verify-release.mjs';
 import { checkProjectStatus } from './check-project-status.mjs';
+import { TEST_WATCHDOG_ARGS } from './test-watchdog.mjs';
 
 // Whole test files of the slow tier, with the reason.
 export const SLOW_FILES = new Map([
@@ -169,6 +170,7 @@ async function runBatch(root, batch, args, logPath, env) {
   const child = spawn(
     process.execPath,
     [
+      ...TEST_WATCHDOG_ARGS,
       '--test',
       '--test-reporter=tap',
       `--test-concurrency=${batch.concurrency}`,

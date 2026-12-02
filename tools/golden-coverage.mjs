@@ -12,6 +12,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TEST_WATCHDOG_ARGS } from './test-watchdog.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)),
   listModules = process.argv.includes('--modules'),
@@ -30,7 +31,7 @@ const coverage = mkdtempSync(join(tmpdir(), 'golden-coverage-'));
 try {
   const run = spawnSync(
     process.execPath,
-    ['--test', `--test-concurrency=${CONCURRENCY}`, ...tests],
+    [...TEST_WATCHDOG_ARGS, '--test', `--test-concurrency=${CONCURRENCY}`, ...tests],
     { cwd: root, env: { ...process.env, NODE_V8_COVERAGE: coverage }, encoding: 'utf8' },
   );
   if (run.status !== 0) {

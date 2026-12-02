@@ -110,6 +110,14 @@ files (about 18 to 21 minutes) per block; the block selection for
 
 The tool prints the selection with its reasons, then counts and duration. A
 passing run removes its log folder; a failing run names it for excerpts.
+
+Every test runner (test:block, npm test, verify:release, golden coverage)
+preloads [test-watchdog.mjs](../tools/test-watchdog.mjs). node's per-test timeout
+cannot interrupt a synchronous endless loop, so a worker thread ends a test
+process whose main thread is blocked for `SNES_TEST_STALL_SECONDS` (default 300,
+0 turns it off) and prints the file; the run reports that file as failed instead
+of hanging. Direct `node --test` runs get it with `node --import
+./tools/test-watchdog.mjs --test ...`.
 New native or proof-inventory roots require the dialog inventory in the
 selection (`--with tools/dialog-inventory.test.mjs`), including an explicitly
 empty call list for a root that makes no calls. Each existing body retains its individual ROM and behavior

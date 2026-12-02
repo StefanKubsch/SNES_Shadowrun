@@ -9,6 +9,7 @@ import { createReleaseCache } from './release-cache.mjs';
 import { checkProjectStatus } from './check-project-status.mjs';
 import { removeDirQuietly } from './temp-dir.mjs';
 import { cleanTemp, describeClean } from './clean-temp.mjs';
+import { TEST_WATCHDOG_ARGS } from './test-watchdog.mjs';
 const exec = promisify(execFile);
 // Test files running at once, each possibly with its own Edge or Mesen.
 // User decision 2026-11-01: at most 8 (node's default is all threads but
@@ -274,10 +275,7 @@ export async function verifyRelease(root, { full = false } = {}) {
         throw Error('AC source artifact drift: ' + acPaths[n]);
     console.log('AC: both source artifacts unchanged.');
     step = 'syntax';
-    const files = [
-      ...(await modules(root, 'src')),
-      ...(await modules(root, 'tools')),
-    ];
+    const files = [...(await modules(root, 'src')), ...(await modules(root, 'tools'))];
     const syntaxStarted = Date.now(),
       syntax = await verifyModuleSyntax({ root, files, logDir });
     summary.steps.push({ name: step, milliseconds: Date.now() - syntaxStarted });
@@ -301,6 +299,7 @@ export async function verifyRelease(root, { full = false } = {}) {
         const output = await runLogged(
           process.execPath,
           [
+            ...TEST_WATCHDOG_ARGS,
             '--test',
             '--test-reporter=tap',
             `--test-concurrency=${batch.concurrency}`,
