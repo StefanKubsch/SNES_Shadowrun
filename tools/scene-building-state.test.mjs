@@ -23,9 +23,6 @@ test(`shape state retains cross-bank reads and low-word cursor wrap`, () => {
   assert.equal(state.record.bank, 0x7e);
   assert.equal(state.count, 0);
   assert.equal(state.shape.cells, 0xffff);
-  // Width and cells share the older layer workspace; unaligned grid words still
-  // use the same byte owners rather than a rounded array index.
-  state.writeGrid(1, 0xabcd);
-  assert.equal(state.readGrid(0), 0xcd07);
-  assert.equal(state.readGrid(2), 0xab);
+  // Shape positions are word aligned; an unaligned grid offset stops the task.
+  assert.throws(() => state.writeGrid(1, 0xabcd), { reason: 'scene_buffer_offset_open' });
 });

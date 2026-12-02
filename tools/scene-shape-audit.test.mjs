@@ -83,6 +83,17 @@ function referenceShape(shape) {
   return result;
 }
 
+const stopReason = (run) => {
+  try {
+    run();
+  } catch (error) {
+    return error.taskBoundary ? error.reason : error;
+  }
+  return null;
+};
+// Boundary 5 is the escaping upper corner (docs/SCENE-SHAPE-EDITING.md): the ROM
+// stores past the grid, the game stops the task there.
+const ESCAPING = 5;
 const boundaries = [
   { kind: 'line', row: 8, column: 1, step: 126, value: 1, length: 0 },
   { kind: 'line', row: 31, column: 126, step: 130, value: 1, length: 1 },
@@ -95,14 +106,14 @@ const boundaries = [
 
 test('native shape write sequences match ROM instructions for every original shape and synthetic boundaries', () => {
   assert.equal(originalShapes.length, 209);
-  for (const shape of [...originalShapes, ...boundaries]) {
+  for (const shape of [...originalShapes, ...boundaries.filter((_, n) => n !== ESCAPING)]) {
     const observed = traceSceneShape(shape);
     assert.deepEqual(observed.writes, referenceShape(shape), JSON.stringify(shape));
     assert.equal(observed.consumed_bytes, shape.kind === 'line' ? 4 : 5);
   }
 });
 
-test('zero counters draw cells, low position bits are masked, borders add word values and an upper border can escape', () => {
+test('zero counters draw cells, low position bits are masked, borders add word values and an escaping upper border stops', () => {
   assert.deepEqual(traceSceneShape(boundaries[0]).writes, [{ offset: 1024, value: 1, width: 2 }]);
   assert.deepEqual(traceSceneShape(boundaries[1]).writes, [{ offset: 4094, value: 1, width: 2 }]);
   assert.equal(traceSceneShape(boundaries[3]).writes.length, 1);
@@ -112,7 +123,11 @@ test('zero counters draw cells, low position bits are masked, borders add word v
     [...new Set(bordered.map((w) => w.value))].sort((a, b) => a - b),
     [10, 11, 12, 13, 14, 15, 16, 17, 18],
   );
-  assert.deepEqual(traceSceneShape(boundaries[5]).writes, [{ offset: 4096, value: 17, width: 2 }]);
+  assert.deepEqual(referenceShape(boundaries[ESCAPING]), [{ offset: 4096, value: 17, width: 2 }]);
+  assert.equal(
+    stopReason(() => traceSceneShape(boundaries[ESCAPING])),
+    'scene_buffer_offset_open',
+  );
   assert.equal(Math.max(...traceSceneShape(boundaries[6]).writes.map((w) => w.value)), 263);
 });
 

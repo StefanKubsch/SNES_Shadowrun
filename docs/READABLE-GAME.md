@@ -1938,3 +1938,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   directly and stop the task outside them; the one reachable alias, the back link
   of an empty hash chain (FFFF), writes its two bytes into the named wall tiles it
   reaches in the original (7F:C6A7).
+
+- 2026-12-02, phase 3 step 204 (scene buffers without fallback): the scene builder
+  reads and writes the shape grid, both layers and the wall map, heights and tiles
+  as owner word buffers by byte offset. The scene shape and stream audits find no
+  store outside these buffers in the 165 original scenes; an offset outside (the
+  escaping upper border corner of a synthetic shape, unaligned or past-the-end
+  fixture writes) now stops the task instead of reaching the next table.

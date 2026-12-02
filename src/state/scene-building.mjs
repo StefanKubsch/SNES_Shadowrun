@@ -1,9 +1,12 @@
 // Named scene-construction state over existing independent owners. Encoded cursors
-// and byte-offset aliases remain compatibility bridges until the content migration.
+// remain compatibility bridges until the content migration. Buffer offsets stay byte
+// offsets; an offset outside its buffer stops the task (the scene audits find none in
+// the original scenes).
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { fillStateBytes } from './objects.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { ownedField } from './named-fields.mjs';
+import { taskStop } from '../system/task-stop.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -59,6 +62,23 @@ const CONTENT_CURSORS = { blocks: 0x11, attributes: 0x14, objects: 0x77 };
 const SHAPE_FIELDS = { value: 0x23, cells: 0x26, rows: 0x29, width: 0x2c };
 const BUILD_FIELDS = { count: 0x17, scratch: 0x6b },
   RECORD_CURSOR = 0x0e;
+const BYTES_PER_WORD = 2;
+// A word buffer of an owner, addressed by byte offset.
+function wordBuffer(wram, schema, owner, name) {
+  const { count } = schema[name],
+    index = (offset) => {
+      const at = offset / BYTES_PER_WORD;
+      if (!Number.isInteger(at) || at < 0 || at >= count)
+        taskStop('scene_buffer_offset_open', { name, offset });
+      return at;
+    };
+  return {
+    read: (offset) => owner(wram)[name][index(offset)],
+    write(offset, value) {
+      owner(wram)[name][index(offset)] = value;
+    },
+  };
+}
 const states = new WeakMap();
 export function sceneBuildingState(wram) {
   let state = states.get(wram);
@@ -68,15 +88,8 @@ export function sceneBuildingState(wram) {
       Object.fromEntries(
         Object.entries(layout).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
-    cells = new Map();
-  const cell = (offset) => {
-    let access = cells.get(offset);
-    if (!access) {
-      access = stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'shapeGrid', offset / 2);
-      cells.set(offset, access);
-    }
-    return access;
-  };
+    buffer = (schema, owner, name) => wordBuffer(wram, schema, owner, name),
+    grid = buffer(SCENE_ROOM_FIELDS, sceneRoomState, 'shapeGrid');
   const record = Object.defineProperties(
     {},
     { offset: workspaceWord(raw, RECORD_CURSOR), bank: scratchByte(wram, RECORD_CURSOR + 2) },
@@ -97,21 +110,6 @@ export function sceneBuildingState(wram) {
       get: () => value.offset | (value.bank << WORD_BITS),
     });
     return value;
-  };
-  const buffer = (schema, owner, name) => {
-    const entries = new Map(),
-      access = (offset) => {
-        let field = entries.get(offset);
-        if (!field) {
-          field = stateField(raw, schema, owner, name, offset / 2);
-          entries.set(offset, field);
-        }
-        return field;
-      };
-    return {
-      read: (offset) => access(offset).get(),
-      write: (offset, value) => access(offset).set(value),
-    };
   };
   const blocks = cursor(CONTENT_CURSORS.blocks),
     attributes = cursor(CONTENT_CURSORS.attributes),
@@ -160,8 +158,8 @@ export function sceneBuildingState(wram) {
         fillStateBytes(wram, WORD_MASK, start, start + SCENE_GEOMETRY.wallMapBytes);
       },
       shape: Object.defineProperties({}, fields(SHAPE_FIELDS)),
-      readGrid: (offset) => cell(offset).get(),
-      writeGrid: (offset, value) => cell(offset).set(value),
+      readGrid: grid.read,
+      writeGrid: grid.write,
     },
     {
       ...fields(BUILD_FIELDS),

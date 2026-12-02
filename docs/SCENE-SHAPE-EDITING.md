@@ -56,8 +56,10 @@ Most stores test the current offset against `0FFF`. The first upper corner
 only tests the lower bound of one row. A synthetic bordered rectangle at
 row 33, column 0, width 0 and height 0 writes at grid offset `1000`, which
 aliases the decoded scene's backdrop word. This is a demonstrated invalid
-candidate, not an original scene defect. Row/column byte ranges are therefore
-insufficient admission rules, even for a rectangle whose other edges clip.
+candidate, not an original scene defect; the game stops the task at that store
+(scene_buffer_offset_open) instead of reproducing the alias. Row/column byte ranges
+are therefore insufficient admission rules, even for a rectangle whose other edges
+clip.
 
 ## Block and palette ownership
 

@@ -7,7 +7,7 @@ import { tileStacksState } from '../src/state/tile-stacks.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 
-test(`scene layer state preserves pointer widths and buffer boundaries`, () => {
+test(`scene layer state preserves pointer widths and stops at buffer boundaries`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachSceneRoom(mem.wram);
   detachCameraMaps(mem.wram);
@@ -23,10 +23,15 @@ test(`scene layer state preserves pointer widths and buffer boundaries`, () => {
   assert.equal(state.count, 0xab);
   state.graphic.bank = 0x8d;
   assert.equal(state.count, 0xab);
-  state.low.write(SCENE_GEOMETRY.layerBytes, 0x1234);
-  assert.equal(tiles.entry(0).first, 0x1234);
-  state.walls.map.write(SCENE_GEOMETRY.wallMapBytes, 0xabcd);
-  assert.equal(state.walls.heights.read(0), 0xabcd);
+  // Offsets past a buffer stop the task instead of reaching the next table.
+  assert.throws(() => state.low.write(SCENE_GEOMETRY.layerBytes, 0x1234), {
+    reason: 'scene_buffer_offset_open',
+  });
+  assert.throws(() => state.walls.map.write(SCENE_GEOMETRY.wallMapBytes, 0xabcd), {
+    reason: 'scene_buffer_offset_open',
+  });
+  tiles.entry(0).first = 0x1234;
+  state.walls.heights.write(0, 0xabcd);
   state.selectLayer('low');
   const savedLayer = state.layer(state.draw.layerBase);
   state.selectLayer('high');
