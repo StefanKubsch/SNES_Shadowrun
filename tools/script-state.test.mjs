@@ -32,35 +32,33 @@ const WORD_VALUE = 0xa537,
   BYTE_VALUE = 0x37,
   HIGH_BYTE = 0xa5;
 
-for (const detached of [false, true]) {
-  test(`script fields share native storage and preserve widths (${detached ? 'live' : 'fixture'})`, () => {
-    const mem = memory(),
-      state = scriptState(mem);
-    if (detached) detach(mem);
-    // The native side writes each original operand; the named field sees it. Writes
-    // back through every field are checked by the original operand and access width.
-    for (const [path, , , , bytes] of SCRIPT_FIELDS) {
-      // Find the operand independently by scanning the fixed legacy state constants.
-      const address = Object.values(W).find((address) => {
-        if (!Number.isInteger(address)) return false;
-        try {
-          return scriptStateField(address, bytes) === `state.${path}`;
-        } catch {
-          return false;
-        }
-      });
-      assert.notEqual(address, undefined, path);
-      const [parent, name] = parentOf(state, path),
-        at = W.WRAM + address;
-      mem.write16(at, WORD_VALUE);
-      assert.equal(parent[name], bytes === 1 ? BYTE_VALUE : WORD_VALUE, path);
-      parent[name] = -1;
-      assert.equal(mem.read16(at), bytes === 1 ? (HIGH_BYTE << 8) | 0xff : 0xffff, path);
-      parent[name] = 0x10000;
-      assert.equal(mem.read16(at), bytes === 1 ? HIGH_BYTE << 8 : 0, path);
-    }
-  });
-}
+test(`script fields share native storage and preserve widths`, () => {
+  const mem = memory(),
+    state = scriptState(mem);
+  detach(mem);
+  // The native side writes each original operand; the named field sees it. Writes
+  // back through every field are checked by the original operand and access width.
+  for (const [path, , , , bytes] of SCRIPT_FIELDS) {
+    // Find the operand independently by scanning the fixed legacy state constants.
+    const address = Object.values(W).find((address) => {
+      if (!Number.isInteger(address)) return false;
+      try {
+        return scriptStateField(address, bytes) === `state.${path}`;
+      } catch {
+        return false;
+      }
+    });
+    assert.notEqual(address, undefined, path);
+    const [parent, name] = parentOf(state, path),
+      at = W.WRAM + address;
+    mem.write16(at, WORD_VALUE);
+    assert.equal(parent[name], bytes === 1 ? BYTE_VALUE : WORD_VALUE, path);
+    parent[name] = -1;
+    assert.equal(mem.read16(at), bytes === 1 ? (HIGH_BYTE << 8) | 0xff : 0xffff, path);
+    parent[name] = 0x10000;
+    assert.equal(mem.read16(at), bytes === 1 ? HIGH_BYTE << 8 : 0, path);
+  }
+});
 
 test('script state survives late detachment and remains private to its game', () => {
   const mem = memory(),

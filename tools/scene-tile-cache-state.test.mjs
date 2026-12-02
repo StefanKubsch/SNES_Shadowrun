@@ -11,43 +11,40 @@ import { detachCollisionStorage } from '../src/state/collision.mjs';
 import { uploadSceneTilesSequence } from '../src/game/scene-tiles.mjs';
 import * as W from '../src/data/wram.mjs';
 
-for (const detached of [false, true])
-  test(`scene tile cache preserves adjacent terminator and cyclic-list boundary (${detached})`, () => {
-    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) {
-      detachObjectWork(mem.wram);
-      detachScratchSlots(mem.wram);
-      detachSceneRoom(mem.wram);
-      detachCameraMaps(mem.wram);
-      detachCollisionStorage(mem.wram);
-    }
-    const cache = sceneTileCacheState(mem.wram),
-      writes = [],
-      video = {
-        setVramIncrement() {},
-        setVramAddress() {},
-        writeVramWords: (value) => writes.push(value),
-        writeVramBytes: (...value) => writes.push(value),
-      },
-      sequence = uploadSceneTilesSequence({ a: { mem, video } });
-    sequence.next().value();
-    assert.equal(cache.entry(TILE_CACHE_LAYOUT.lastOffset).next, 0xffff);
-    cache.entry(-2).key = 0x1234;
-    assert.equal(cache.entry(TILE_CACHE_LAYOUT.lastOffset).next, 0x1234);
-    cache.dataOffset = 0xffff;
-    assert.equal(cache.output, (W.TILE_CACHE_DATA - 1) & 0xffff);
-    cache.quarter = 32;
-    assert.equal(mem.read16(W.WRAM + W.TILE_QUARTER_OFFSET), 32);
-    cache.writeComposed(0, 0xabcd, 2);
-    cache.writeComposed(1, 0x12, 1);
-    assert.equal(cache.readComposed(0, 2), 0x12cd);
-    // A data read crosses into the next bank without the output pointer's wrap.
-    mem.write16(W.WRAM + W.TILE_CACHE_DATA + 0xffff, 0x5678);
-    assert.equal(cache.readData(0xffff, 2), 0x5678);
-    cache.entry(0).next = 0;
-    assert.throws(() => sequence.next().value(), {
-      taskBoundary: true,
-      reason: 'tile_cache_end_required',
-    });
-    assert.equal(writes.length, 0);
+test(`scene tile cache preserves adjacent terminator and cyclic-list boundary`, () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+  detachObjectWork(mem.wram);
+  detachScratchSlots(mem.wram);
+  detachSceneRoom(mem.wram);
+  detachCameraMaps(mem.wram);
+  detachCollisionStorage(mem.wram);
+  const cache = sceneTileCacheState(mem.wram),
+    writes = [],
+    video = {
+      setVramIncrement() {},
+      setVramAddress() {},
+      writeVramWords: (value) => writes.push(value),
+      writeVramBytes: (...value) => writes.push(value),
+    },
+    sequence = uploadSceneTilesSequence({ a: { mem, video } });
+  sequence.next().value();
+  assert.equal(cache.entry(TILE_CACHE_LAYOUT.lastOffset).next, 0xffff);
+  cache.entry(-2).key = 0x1234;
+  assert.equal(cache.entry(TILE_CACHE_LAYOUT.lastOffset).next, 0x1234);
+  cache.dataOffset = 0xffff;
+  assert.equal(cache.output, (W.TILE_CACHE_DATA - 1) & 0xffff);
+  cache.quarter = 32;
+  assert.equal(mem.read16(W.WRAM + W.TILE_QUARTER_OFFSET), 32);
+  cache.writeComposed(0, 0xabcd, 2);
+  cache.writeComposed(1, 0x12, 1);
+  assert.equal(cache.readComposed(0, 2), 0x12cd);
+  // A data read crosses into the next bank without the output pointer's wrap.
+  mem.write16(W.WRAM + W.TILE_CACHE_DATA + 0xffff, 0x5678);
+  assert.equal(cache.readData(0xffff, 2), 0x5678);
+  cache.entry(0).next = 0;
+  assert.throws(() => sequence.next().value(), {
+    taskBoundary: true,
+    reason: 'tile_cache_end_required',
   });
+  assert.equal(writes.length, 0);
+});

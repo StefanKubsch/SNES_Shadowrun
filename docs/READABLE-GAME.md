@@ -1880,3 +1880,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   record bridge used object detachment as its live game signal; it now always
   reads named runner spells and computes the skills pointer from the record
   address. Two fixtures that wrote raw record or object bytes use the named state.
+
+- 2026-12-02, phase 3 step 196 (one fixture variant): with every owner resident,
+  the raw and detached variants of 97 test files ran the same code. A codemod
+  removed the `for (const detached of [false, true])` loops and kept the detached
+  branch; four fixture helpers lost their detached parameter. 292 tests remain
+  where twice as many ran before.

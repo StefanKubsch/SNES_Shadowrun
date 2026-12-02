@@ -20,64 +20,61 @@ import { actorPlacementContent } from '../src/content/actors.mjs';
 import { additionRunnerIndex } from '../src/content/room-actors.mjs';
 import * as W from '../src/data/wram.mjs';
 
-for (const detached of [false, true])
-  for (const mode of ['unchanged', 'reselected', 'full'])
-    test(`scene addition preserves captured slot and live player result (${detached}, ${mode})`, () => {
-      const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-      if (detached) {
-        detachScratchSlots(mem.wram);
-        detachCombat(mem.wram);
-        detachSceneRoom(mem.wram);
-        detachObjectStorage(mem.wram);
-        detachObjectWork(mem.wram);
-      }
-      const state = sceneAdditionState(mem.wram),
-        party = partyState(mem),
-        creation = objectCreationState(mem.wram);
-      let appends = 0;
-      const a = {
-        mem,
-        dataBank: 0x80,
-        tasks: {
-          append() {
-            appends++;
-            if (mode === 'reselected') {
-              setObjectWord(mem, 'selection', W.OBJECT_LAST_SLOT, 0);
-              setObjectWord(mem, 'direction', W.OBJECT_LAST_SLOT, 1);
-              setObjectWord(mem, 'frameCount', W.OBJECT_LAST_SLOT, 0);
-            }
-            return 0;
-          },
+for (const mode of ['unchanged', 'reselected', 'full'])
+  test(`scene addition preserves captured slot and live player result (${mode})`, () => {
+    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+    detachScratchSlots(mem.wram);
+    detachCombat(mem.wram);
+    detachSceneRoom(mem.wram);
+    detachObjectStorage(mem.wram);
+    detachObjectWork(mem.wram);
+    const state = sceneAdditionState(mem.wram),
+      party = partyState(mem),
+      creation = objectCreationState(mem.wram);
+    let appends = 0;
+    const a = {
+      mem,
+      dataBank: 0x80,
+      tasks: {
+        append() {
+          appends++;
+          if (mode === 'reselected') {
+            setObjectWord(mem, 'selection', W.OBJECT_LAST_SLOT, 0);
+            setObjectWord(mem, 'direction', W.OBJECT_LAST_SLOT, 1);
+            setObjectWord(mem, 'frameCount', W.OBJECT_LAST_SLOT, 0);
+          }
+          return 0;
         },
-      };
-      party.lastMember = -1;
-      jakeState(mem).skills.leadership = 3;
-      runnerState(mem, 0).armour.rating = 7;
-      state.kindArgument = mode === 'full' ? 6 : 11;
-      state.directionArgument = 0;
-      const number = mem.read16(0x800000 + RUNNER_OBJECT_NUMBERS);
-      state.number = number;
-      state.position = 16;
-      creation.drawIndex = 0xfffe;
-      if (mode !== 'full') setObjectWord(mem, 'kind', W.OBJECT_LAST_SLOT, 0xffff);
-      addSceneObject(mem, a);
-      assert.equal(party.lastMember, 0);
-      assert.equal(party.member(0).position, 22);
-      const slot = mode === 'full' ? 6 : W.OBJECT_LAST_SLOT,
-        player = mode === 'reselected' ? objectActionState(mem.wram).entry : slot;
-      assert.equal(appends, mode === 'full' ? 0 : 1);
-      assert.equal(party.member(0).slot, slot);
-      assert.equal(objectWord(mem, 'number', slot), number);
-      assert.equal(mem.read16(W.WRAM + W.PLAYER_OBJECT), player);
-      assert.equal(objectWord(mem, 'armour', slot), 7);
-      if (mode === 'reselected') assert.notEqual(player, slot);
-      if (mode === 'full') assert.equal(creation.drawIndex, 0xfffe);
-      // The player publication retains the caller's bank.
-      a.dataBank = 0x7f;
-      state.setPlayer(a, 0x1234);
-      assert.equal(mem.read16(0x7f0000 + W.PLAYER_OBJECT), 0x1234);
-      assert.equal(mem.read16(W.WRAM + W.PLAYER_OBJECT), player);
-    });
+      },
+    };
+    party.lastMember = -1;
+    jakeState(mem).skills.leadership = 3;
+    runnerState(mem, 0).armour.rating = 7;
+    state.kindArgument = mode === 'full' ? 6 : 11;
+    state.directionArgument = 0;
+    const number = mem.read16(0x800000 + RUNNER_OBJECT_NUMBERS);
+    state.number = number;
+    state.position = 16;
+    creation.drawIndex = 0xfffe;
+    if (mode !== 'full') setObjectWord(mem, 'kind', W.OBJECT_LAST_SLOT, 0xffff);
+    addSceneObject(mem, a);
+    assert.equal(party.lastMember, 0);
+    assert.equal(party.member(0).position, 22);
+    const slot = mode === 'full' ? 6 : W.OBJECT_LAST_SLOT,
+      player = mode === 'reselected' ? objectActionState(mem.wram).entry : slot;
+    assert.equal(appends, mode === 'full' ? 0 : 1);
+    assert.equal(party.member(0).slot, slot);
+    assert.equal(objectWord(mem, 'number', slot), number);
+    assert.equal(mem.read16(W.WRAM + W.PLAYER_OBJECT), player);
+    assert.equal(objectWord(mem, 'armour', slot), 7);
+    if (mode === 'reselected') assert.notEqual(player, slot);
+    if (mode === 'full') assert.equal(creation.drawIndex, 0xfffe);
+    // The player publication retains the caller's bank.
+    a.dataBank = 0x7f;
+    state.setPlayer(a, 0x1234);
+    assert.equal(mem.read16(0x7f0000 + W.PLAYER_OBJECT), 0x1234);
+    assert.equal(mem.read16(W.WRAM + W.PLAYER_OBJECT), player);
+  });
 
 test('scene addition reads actor content lazily and searches runners through the data bank', () => {
   const reads = [],

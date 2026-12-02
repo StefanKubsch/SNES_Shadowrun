@@ -53,33 +53,29 @@ test('the save schema covers every file byte exactly once and agrees with its st
   assert.ok(occupied.every((value) => value === 1));
 });
 
-for (const detached of [false, true]) {
-  test(`the Mesen save round-trips byte for byte (${detached ? 'live arrays' : 'raw fixture'})`, () => {
-    const mem = memory();
-    if (detached) {
-      detachSceneRoom(mem.wram);
-      detachCombat(mem.wram);
-    }
-    const state = savedGameState(mem),
-      before = toWram(mem),
-      original = APARTMENT.subarray(0, SAVED_BYTES);
-    readSaveSlot(APARTMENT, 0, state);
-    const projected = toWram(mem);
-    assert.deepEqual(
-      projected.subarray(SAVE_STATE_START, SAVE_STATE_START + SAVED_BYTES),
-      new Uint8Array(original),
-    );
-    assert.deepEqual(projected.subarray(0, SAVE_STATE_START), before.subarray(0, SAVE_STATE_START));
-    assert.deepEqual(
-      projected.subarray(SAVE_STATE_START + SAVED_BYTES),
-      before.subarray(SAVE_STATE_START + SAVED_BYTES),
-    );
-    assert.deepEqual(serializeGame(state), new Uint8Array(original));
-    assert.equal(inspectSaveSlot(APARTMENT, 0).room, 345);
-    assert.equal(inspectSaveSlot(APARTMENT, 0).valid, true);
-    if (detached) assert.deepEqual(mem.wram, before, 'raw bytes are not refreshed');
-  });
-}
+test(`the Mesen save round-trips byte for byte`, () => {
+  const mem = memory();
+  detachSceneRoom(mem.wram);
+  detachCombat(mem.wram);
+  const state = savedGameState(mem),
+    before = toWram(mem),
+    original = APARTMENT.subarray(0, SAVED_BYTES);
+  readSaveSlot(APARTMENT, 0, state);
+  const projected = toWram(mem);
+  assert.deepEqual(
+    projected.subarray(SAVE_STATE_START, SAVE_STATE_START + SAVED_BYTES),
+    new Uint8Array(original),
+  );
+  assert.deepEqual(projected.subarray(0, SAVE_STATE_START), before.subarray(0, SAVE_STATE_START));
+  assert.deepEqual(
+    projected.subarray(SAVE_STATE_START + SAVED_BYTES),
+    before.subarray(SAVE_STATE_START + SAVED_BYTES),
+  );
+  assert.deepEqual(serializeGame(state), new Uint8Array(original));
+  assert.equal(inspectSaveSlot(APARTMENT, 0).room, 345);
+  assert.equal(inspectSaveSlot(APARTMENT, 0).valid, true);
+  assert.deepEqual(mem.wram, before, 'raw bytes are not refreshed');
+});
 
 test('all four slots preserve other slots, padding and global options', () => {
   const mem = memory();

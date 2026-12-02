@@ -22,129 +22,124 @@ import { runnerStrength, restoreRunners } from '../src/game/runner-state.mjs';
 import { runnerContent } from '../src/content/runners.mjs';
 import { jakeState } from '../src/state/jake.mjs';
 
-for (const detached of [false, true]) {
-  const memory = () => {
-    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) {
-      detachSceneRoom(mem.wram);
-      detachCombat(mem.wram);
-      detachObjectStorage(mem.wram);
-    }
-    return mem;
-  };
-  test(`runner restoration retains reverse order and shared count records (${detached})`, () => {
-    const mem = memory(),
-      rows = runnerContent(mem),
-      jake = jakeState(mem);
-    jake.magic = 7;
-    jake.maxHealth = 33;
-    const records = new Map(
-      rows.map((row, index) => [0x8db020 + row.object, index < 2 ? 0xffff : 0]),
-    );
-    const read = mem.read8.bind(mem),
-      visits = [];
-    mem.read8 = (at) => {
-      if (records.has(at)) {
-        visits.push(at);
-        return records.get(at) & 255;
-      }
-      if (records.has(at - 1)) return records.get(at - 1) >>> 8;
-      return read(at);
-    };
-    const result = restoreRunners(mem);
-    assert.deepEqual(visits, [...records.keys()].reverse());
-    assert.equal(mem.read8(0x7f0001), 33);
-    assert.equal(runnerState(mem, 0).magicPoints, 70);
-    assert.equal(runnerState(mem, 1).magicPoints, rows[1].stats.magic * 10);
-    assert.equal(result.doubleMagic, 14);
-    assert.equal(result.record, 0x7e3c00);
-  });
-  test(`actor record guards retain captured IDs, zero reads and unmasked count stores (${detached})`, () => {
-    const mem = memory(),
-      read = mem.read8.bind(mem);
-    let record = 0;
-    mem.read8 = (at) =>
-      at === 0x8db020 ? record & 0xff : at === 0x8db021 ? record >>> 8 : read(at);
-    mem.write8(0x7e0001, 0x12);
-    mem.write8(0x7e0002, 0x34);
-    assert.equal(actorStateFlags(mem, 0), 0x12);
-    assert.equal(actorStateCount(mem, 0), 0x34);
-    setActorStateFlags(mem, 0, 0, () => assert.fail('zero record must skip the guard'));
-    assert.equal(actorStateFlags(mem, 0), 0x12);
-    record = 0xffff;
-    setActorStateFlags(mem, 0, 0x123, (id) => {
-      assert.equal(id, 0xffff);
-      record = 0x200;
-      return false;
-    });
-    assert.equal(mem.read8(0x7f0000), 0x23);
-    record = 0xffff;
-    setObjectWord(mem, 'number', 0, 0);
-    mem.write8(0x7f0001, 1);
-    const writes = [],
-      write = mem.write8.bind(mem);
-    mem.write8 = (at, value) => {
-      writes.push([at, value]);
-      write(at, value);
-    };
-    assert.equal(
-      countDownObjectState(mem, 0, (id, count) => {
-        assert.equal(id, 0xffff);
-        assert.equal(count, 0);
-        record = 0x200;
-        return 0x100;
-      }),
-      0,
-    );
-    assert.deepEqual(writes, [[0x7f0001, 0x100]]);
-    assert.equal(mem.read8(0x7f0001), 0);
-    record = 0xffff;
-    mem.write8(0x7f0001, 255);
-    raiseActorStateCount(mem, 0, 3);
-    assert.equal(mem.read8(0x7f0001), 2);
-  });
-
-  test(`unequip keeps word writes and late object-number reads; Strength keeps bank high byte (${detached})`, () => {
-    const mem = memory(),
-      runner = runnerState(mem, 2);
-    runner.armour.object = 0x5555;
-    setObjectWord(mem, 'number', 0, 0x1234);
-    setObjectWord(mem, 'record', 0, 0xffff);
-    const writes = [],
-      write = mem.write16.bind(mem);
-    mem.write16 = (at, value) => {
-      writes.push([at, value]);
-      write(at, value);
-      if (at === 0x7f0002) setObjectWord(mem, 'number', 0, 0x5555);
-    };
-    setItemProperty(mem, 0, 0x5678, true);
-    assert.deepEqual(writes[0], [0x7f0002, 0x5678]);
-    assert.deepEqual({ ...runner.armour }, defaultEquipment(mem, 2).armour);
-    const state = runnerLifecycleState(mem.wram);
-    mem.write8(0xa5, 0x7b);
-    state.objectArgument = 0;
-    setObjectWord(mem, 'number', 0, runnerContent(mem)[1].object);
-    runnerStrength(mem);
-    assert.equal(state.objectArgument, runnerState(mem, 1).stats.strength);
-    assert.equal(mem.read8(0xa5), 0x7b);
-    assert.equal(state.recordOffset, 2);
-  });
-  test(`actor property predicates reread the reference after the nonzero guard (${detached})`, () => {
-    const mem = memory(),
-      read = mem.read8.bind(mem),
-      visits = [];
-    let queries = 0;
-    mem.write16(0x7e2e08, 0xbeef);
-    mem.read8 = (at) => {
+const memory = () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+  detachSceneRoom(mem.wram);
+  detachCombat(mem.wram);
+  detachObjectStorage(mem.wram);
+  return mem;
+};
+test(`runner restoration retains reverse order and shared count records`, () => {
+  const mem = memory(),
+    rows = runnerContent(mem),
+    jake = jakeState(mem);
+  jake.magic = 7;
+  jake.maxHealth = 33;
+  const records = new Map(
+    rows.map((row, index) => [0x8db020 + row.object, index < 2 ? 0xffff : 0]),
+  );
+  const read = mem.read8.bind(mem),
+    visits = [];
+  mem.read8 = (at) => {
+    if (records.has(at)) {
       visits.push(at);
-      if (at === 0x8db020) return ++queries === 1 ? 0 : 5;
-      if (at === 0x8db021) return 0x2e;
-      return read(at);
-    };
-    assert.equal(isActorStateProperty(mem, 0, 0xbeef), 0xffff);
-    assert.deepEqual(visits, [0x8db020, 0x8db021, 0x8db020, 0x8db021, 0x7e2e08, 0x7e2e09]);
+      return records.get(at) & 255;
+    }
+    if (records.has(at - 1)) return records.get(at - 1) >>> 8;
+    return read(at);
+  };
+  const result = restoreRunners(mem);
+  assert.deepEqual(visits, [...records.keys()].reverse());
+  assert.equal(mem.read8(0x7f0001), 33);
+  assert.equal(runnerState(mem, 0).magicPoints, 70);
+  assert.equal(runnerState(mem, 1).magicPoints, rows[1].stats.magic * 10);
+  assert.equal(result.doubleMagic, 14);
+  assert.equal(result.record, 0x7e3c00);
+});
+test(`actor record guards retain captured IDs, zero reads and unmasked count stores`, () => {
+  const mem = memory(),
+    read = mem.read8.bind(mem);
+  let record = 0;
+  mem.read8 = (at) => (at === 0x8db020 ? record & 0xff : at === 0x8db021 ? record >>> 8 : read(at));
+  mem.write8(0x7e0001, 0x12);
+  mem.write8(0x7e0002, 0x34);
+  assert.equal(actorStateFlags(mem, 0), 0x12);
+  assert.equal(actorStateCount(mem, 0), 0x34);
+  setActorStateFlags(mem, 0, 0, () => assert.fail('zero record must skip the guard'));
+  assert.equal(actorStateFlags(mem, 0), 0x12);
+  record = 0xffff;
+  setActorStateFlags(mem, 0, 0x123, (id) => {
+    assert.equal(id, 0xffff);
+    record = 0x200;
+    return false;
   });
-}
+  assert.equal(mem.read8(0x7f0000), 0x23);
+  record = 0xffff;
+  setObjectWord(mem, 'number', 0, 0);
+  mem.write8(0x7f0001, 1);
+  const writes = [],
+    write = mem.write8.bind(mem);
+  mem.write8 = (at, value) => {
+    writes.push([at, value]);
+    write(at, value);
+  };
+  assert.equal(
+    countDownObjectState(mem, 0, (id, count) => {
+      assert.equal(id, 0xffff);
+      assert.equal(count, 0);
+      record = 0x200;
+      return 0x100;
+    }),
+    0,
+  );
+  assert.deepEqual(writes, [[0x7f0001, 0x100]]);
+  assert.equal(mem.read8(0x7f0001), 0);
+  record = 0xffff;
+  mem.write8(0x7f0001, 255);
+  raiseActorStateCount(mem, 0, 3);
+  assert.equal(mem.read8(0x7f0001), 2);
+});
+
+test(`unequip keeps word writes and late object-number reads; Strength keeps bank high byte`, () => {
+  const mem = memory(),
+    runner = runnerState(mem, 2);
+  runner.armour.object = 0x5555;
+  setObjectWord(mem, 'number', 0, 0x1234);
+  setObjectWord(mem, 'record', 0, 0xffff);
+  const writes = [],
+    write = mem.write16.bind(mem);
+  mem.write16 = (at, value) => {
+    writes.push([at, value]);
+    write(at, value);
+    if (at === 0x7f0002) setObjectWord(mem, 'number', 0, 0x5555);
+  };
+  setItemProperty(mem, 0, 0x5678, true);
+  assert.deepEqual(writes[0], [0x7f0002, 0x5678]);
+  assert.deepEqual({ ...runner.armour }, defaultEquipment(mem, 2).armour);
+  const state = runnerLifecycleState(mem.wram);
+  mem.write8(0xa5, 0x7b);
+  state.objectArgument = 0;
+  setObjectWord(mem, 'number', 0, runnerContent(mem)[1].object);
+  runnerStrength(mem);
+  assert.equal(state.objectArgument, runnerState(mem, 1).stats.strength);
+  assert.equal(mem.read8(0xa5), 0x7b);
+  assert.equal(state.recordOffset, 2);
+});
+test(`actor property predicates reread the reference after the nonzero guard`, () => {
+  const mem = memory(),
+    read = mem.read8.bind(mem),
+    visits = [];
+  let queries = 0;
+  mem.write16(0x7e2e08, 0xbeef);
+  mem.read8 = (at) => {
+    visits.push(at);
+    if (at === 0x8db020) return ++queries === 1 ? 0 : 5;
+    if (at === 0x8db021) return 0x2e;
+    return read(at);
+  };
+  assert.equal(isActorStateProperty(mem, 0, 0xbeef), 0xffff);
+  assert.deepEqual(visits, [0x8db020, 0x8db021, 0x8db020, 0x8db021, 0x7e2e08, 0x7e2e09]);
+});
 
 test('actor record queries use only two live bytes, including full address carry', () => {
   const visits = [],

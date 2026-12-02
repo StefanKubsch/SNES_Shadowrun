@@ -110,30 +110,28 @@ test('fixtures and the live loop keep combat storage resident', () => {
   assert.equal(game.memory.wram[W.PLAYER_HIT_FRAMES], 0);
 });
 
-for (const detached of [false, true])
-  test(`fight entry overflow keeps the low-bank carry alias (${detached ? 'live' : 'fixture'})`, () => {
-    const mem = blankMemory(),
-      fight = fightState(mem);
-    if (detached) detachCombat(mem.wram);
-    fight.lastIndex = 0x1234;
-    fight.writeObject(0, 0x5678);
-    assert.equal(fight.readObject(0xffff), 0x7812);
-    fight.writeObject(0xffff, 0xabcd);
-    assert.equal(fight.lastIndex, 0xcd34);
-    assert.equal(fight.readObject(0), 0x56ab);
-  });
+test(`fight entry overflow keeps the low-bank carry alias`, () => {
+  const mem = blankMemory(),
+    fight = fightState(mem);
+  detachCombat(mem.wram);
+  fight.lastIndex = 0x1234;
+  fight.writeObject(0, 0x5678);
+  assert.equal(fight.readObject(0xffff), 0x7812);
+  fight.writeObject(0xffff, 0xabcd);
+  assert.equal(fight.lastIndex, 0xcd34);
+  assert.equal(fight.readObject(0), 0x56ab);
+});
 
-for (const detached of [false, true])
-  test(`hit record byte/word stores retain holder and long-bank aliases (${detached ? 'live' : 'fixture'})`, () => {
-    const mem = blankMemory();
-    if (detached) detachSceneRoom(mem.wram);
-    const record = actorRecordState(mem, SCENE_ROOM_FIELDS.actorRecords.base);
-    record.holder = 0x3456;
-    record.countWord = 0x9a12;
-    assert.equal(record.count, 0x12);
-    assert.equal(record.holder, 0x349a);
-    record.count = 7;
-    assert.equal(record.countWord, 0x9a07);
-    actorRecordState(mem, 0xffff).countWord = 0xabcd;
-    assert.equal(mem.read16(0x7f0001), 0xabcd);
-  });
+test(`hit record byte/word stores retain holder and long-bank aliases`, () => {
+  const mem = blankMemory();
+  detachSceneRoom(mem.wram);
+  const record = actorRecordState(mem, SCENE_ROOM_FIELDS.actorRecords.base);
+  record.holder = 0x3456;
+  record.countWord = 0x9a12;
+  assert.equal(record.count, 0x12);
+  assert.equal(record.holder, 0x349a);
+  record.count = 7;
+  assert.equal(record.countWord, 0x9a07);
+  actorRecordState(mem, 0xffff).countWord = 0xabcd;
+  assert.equal(mem.read16(0x7f0001), 0xabcd);
+});

@@ -11,117 +11,100 @@ import { enterMatrix } from '../src/game/matrix-enter.mjs';
 import * as W from '../src/data/wram.mjs';
 import * as R from '../src/data/runners.mjs';
 
-for (const detached of [false, true]) {
-  const fixture = () => {
-    const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) {
-      detachMatrix(mem.wram);
-      detachSceneRoom(mem.wram);
-      detachObjectStorage(mem.wram);
-    }
-    const a = { mem, dataBank: 0x80 },
-      party = partyState(mem);
-    for (let i = 0; i <= R.RUNNER_LAST_INDEX / 2; i++) party.member(i).number = 0x7777;
-    [0xab12, 0x3456, 0xcd34, 0xef56, 0x1234].forEach((v, i) => mem.write16Bank0(i * 2, v));
-    mem.write8(0xa5, 0x99);
-    mem.write16(W.WRAM + W.DECKER_RECORD, 0x5555);
-    mem.write8(W.WRAM + W.DECKER_HEALTH, 0x66);
-    const readWord = mem.read16.bind(mem),
-      readByte = mem.read8.bind(mem);
-    mem.read16 = (at) => {
-      if (
-        at >= 0x800000 + R.RUNNER_OBJECT_NUMBERS &&
-        at <= 0x800000 + R.RUNNER_OBJECT_NUMBERS + R.RUNNER_LAST_INDEX
-      )
-        return at === 0x800000 + R.RUNNER_OBJECT_NUMBERS ? 0x1234 : 0x7777;
-      if (at === 0x800000 + R.RUNNER_RECORD_POINTERS) return 0x9000;
-      return readWord(at);
-    };
-    mem.read8 = (at) =>
-      at === 0x800000 + R.RUNNER_RECORD_BANKS
-        ? 0x7f
-        : at === 0x7f9000 + R.RECORD_COMPUTER
-          ? 0x42
-          : readByte(at);
-    return { mem, a, party, state: matrixEntryState(mem, a) };
+const fixture = () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+  detachMatrix(mem.wram);
+  detachSceneRoom(mem.wram);
+  detachObjectStorage(mem.wram);
+  const a = { mem, dataBank: 0x80 },
+    party = partyState(mem);
+  for (let i = 0; i <= R.RUNNER_LAST_INDEX / 2; i++) party.member(i).number = 0x7777;
+  [0xab12, 0x3456, 0xcd34, 0xef56, 0x1234].forEach((v, i) => mem.write16Bank0(i * 2, v));
+  mem.write8(0xa5, 0x99);
+  mem.write16(W.WRAM + W.DECKER_RECORD, 0x5555);
+  mem.write8(W.WRAM + W.DECKER_HEALTH, 0x66);
+  const readWord = mem.read16.bind(mem),
+    readByte = mem.read8.bind(mem);
+  mem.read16 = (at) => {
+    if (
+      at >= 0x800000 + R.RUNNER_OBJECT_NUMBERS &&
+      at <= 0x800000 + R.RUNNER_OBJECT_NUMBERS + R.RUNNER_LAST_INDEX
+    )
+      return at === 0x800000 + R.RUNNER_OBJECT_NUMBERS ? 0x1234 : 0x7777;
+    if (at === 0x800000 + R.RUNNER_RECORD_POINTERS) return 0x9000;
+    return readWord(at);
   };
-  test(
-    'matrix entry retains byte copies and captured runner versus live party arguments (' +
-      detached +
-      ')',
-    () => {
-      const { mem, a, party } = fixture();
-      party.member(0).number = 0x5678;
+  mem.read8 = (at) =>
+    at === 0x800000 + R.RUNNER_RECORD_BANKS
+      ? 0x7f
+      : at === 0x7f9000 + R.RECORD_COMPUTER
+        ? 0x42
+        : readByte(at);
+  return { mem, a, party, state: matrixEntryState(mem, a) };
+};
+test('matrix entry retains byte copies and captured runner versus live party arguments', () => {
+  const { mem, a, party } = fixture();
+  party.member(0).number = 0x5678;
+  party.member(0).slot = 0;
+  setObjectWord(mem, 'record', 0, 0xffff);
+  mem.write8(W.WRAM + W.RECORD_COUNT + 0xffff, 0x71);
+  const read = mem.read8;
+  mem.read8 = (at) => {
+    if (at === 0x7f9000 + R.RECORD_COMPUTER) mem.write16Bank0(8, 0x5678);
+    return read(at);
+  };
+  enterMatrix(mem, a);
+  assert.equal(mem.read16(W.WRAM + W.SCENE_REQUEST), W.SCENE_REQUEST_MATRIX);
+  assert.equal(mem.read16(W.WRAM + W.ROOM), 0x3456);
+  assert.equal(mem.read8(W.WRAM + W.DECKER_MEMORY), 0x40);
+  assert.equal(mem.read8(W.WRAM + W.MATRIX_MESSAGES), 0x56);
+  assert.equal(mem.read8(W.WRAM + W.MATRIX_SYSTEM), 0x12);
+  assert.equal(mem.read8(W.WRAM + W.MATRIX_EXTRA_NODES), 0x34);
+  assert.equal(mem.read8(W.WRAM + W.DECKER_COMPUTER_SKILL), 0x42);
+  assert.equal(mem.read8(W.WRAM + W.DECKER_HEALTH), 0x71);
+  assert.equal(mem.read16(W.WRAM + W.DECKER_RECORD), 0xffff);
+  assert.equal(mem.read8(0xa5), 0x99);
+});
+test('matrix entry misses and zero records retain existing decker health', () => {
+  for (const miss of ['runner', 'party', 'record']) {
+    const { mem, a, party } = fixture();
+    if (miss === 'runner') mem.write16Bank0(8, 0x9999);
+    if (miss === 'record') {
+      party.member(0).number = 0x1234;
       party.member(0).slot = 0;
-      setObjectWord(mem, 'record', 0, 0xffff);
-      mem.write8(W.WRAM + W.RECORD_COUNT + 0xffff, 0x71);
-      const read = mem.read8;
-      mem.read8 = (at) => {
-        if (at === 0x7f9000 + R.RECORD_COMPUTER) mem.write16Bank0(8, 0x5678);
-        return read(at);
-      };
-      enterMatrix(mem, a);
-      assert.equal(mem.read16(W.WRAM + W.SCENE_REQUEST), W.SCENE_REQUEST_MATRIX);
-      assert.equal(mem.read16(W.WRAM + W.ROOM), 0x3456);
-      assert.equal(mem.read8(W.WRAM + W.DECKER_MEMORY), 0x40);
-      assert.equal(mem.read8(W.WRAM + W.MATRIX_MESSAGES), 0x56);
-      assert.equal(mem.read8(W.WRAM + W.MATRIX_SYSTEM), 0x12);
-      assert.equal(mem.read8(W.WRAM + W.MATRIX_EXTRA_NODES), 0x34);
-      assert.equal(mem.read8(W.WRAM + W.DECKER_COMPUTER_SKILL), 0x42);
-      assert.equal(mem.read8(W.WRAM + W.DECKER_HEALTH), 0x71);
-      assert.equal(mem.read16(W.WRAM + W.DECKER_RECORD), 0xffff);
-      assert.equal(mem.read8(0xa5), 0x99);
-    },
-  );
-  test(
-    'matrix entry misses and zero records retain existing decker health (' + detached + ')',
-    () => {
-      for (const miss of ['runner', 'party', 'record']) {
-        const { mem, a, party } = fixture();
-        if (miss === 'runner') mem.write16Bank0(8, 0x9999);
-        if (miss === 'record') {
-          party.member(0).number = 0x1234;
-          party.member(0).slot = 0;
-          setObjectWord(mem, 'record', 0, 0);
-        }
-        enterMatrix(mem, a);
-        assert.equal(mem.read8(W.WRAM + W.DECKER_HEALTH), 0x66);
-        assert.equal(mem.read16(W.WRAM + W.DECKER_RECORD), 0x5555);
-        assert.equal(mem.read16(W.WRAM + W.ROOM), 0x3456);
-        if (miss !== 'runner') assert.equal(mem.read8(W.WRAM + W.DECKER_COMPUTER_SKILL), 0x42);
-      }
-    },
-  );
-  test(
-    'matrix entry publishes earlier writes before argument failure and keeps separate memory paths (' +
-      detached +
-      ')',
-    () => {
-      const { mem, a, state } = fixture(),
-        writes = [];
-      const other = {
-        write16: (...args) => writes.push(['word', ...args]),
-        write8: (...args) => writes.push(['byte', ...args]),
-      };
-      const separate = { mem: other, dataBank: 0x81 };
-      const view = matrixEntryState(mem, separate);
-      view.requestMatrix();
-      separate.dataBank = 0x82;
-      view.memory = 0x1234;
-      assert.deepEqual(writes, [
-        ['word', 0x810000 + W.SCENE_REQUEST, W.SCENE_REQUEST_MATRIX],
-        ['byte', 0x820000 + W.DECKER_MEMORY, 0x34],
-      ]);
-      assert.equal(matrixEntryState(mem, a), state);
-      const read = mem.read8;
-      mem.read8 = (at) => {
-        if (at === 6) throw new Error('argument');
-        return read(at);
-      };
-      assert.throws(() => enterMatrix(mem, a), /argument/);
-      assert.equal(mem.read16(W.WRAM + W.ROOM), 0x3456);
-      assert.equal(mem.read8(W.WRAM + W.DECKER_MEMORY), 0x40);
-      assert.equal(mem.read16(W.WRAM + W.DECKER_RECORD), 0x5555);
-    },
-  );
-}
+      setObjectWord(mem, 'record', 0, 0);
+    }
+    enterMatrix(mem, a);
+    assert.equal(mem.read8(W.WRAM + W.DECKER_HEALTH), 0x66);
+    assert.equal(mem.read16(W.WRAM + W.DECKER_RECORD), 0x5555);
+    assert.equal(mem.read16(W.WRAM + W.ROOM), 0x3456);
+    if (miss !== 'runner') assert.equal(mem.read8(W.WRAM + W.DECKER_COMPUTER_SKILL), 0x42);
+  }
+});
+test('matrix entry publishes earlier writes before argument failure and keeps separate memory paths', () => {
+  const { mem, a, state } = fixture(),
+    writes = [];
+  const other = {
+    write16: (...args) => writes.push(['word', ...args]),
+    write8: (...args) => writes.push(['byte', ...args]),
+  };
+  const separate = { mem: other, dataBank: 0x81 };
+  const view = matrixEntryState(mem, separate);
+  view.requestMatrix();
+  separate.dataBank = 0x82;
+  view.memory = 0x1234;
+  assert.deepEqual(writes, [
+    ['word', 0x810000 + W.SCENE_REQUEST, W.SCENE_REQUEST_MATRIX],
+    ['byte', 0x820000 + W.DECKER_MEMORY, 0x34],
+  ]);
+  assert.equal(matrixEntryState(mem, a), state);
+  const read = mem.read8;
+  mem.read8 = (at) => {
+    if (at === 6) throw new Error('argument');
+    return read(at);
+  };
+  assert.throws(() => enterMatrix(mem, a), /argument/);
+  assert.equal(mem.read16(W.WRAM + W.ROOM), 0x3456);
+  assert.equal(mem.read8(W.WRAM + W.DECKER_MEMORY), 0x40);
+  assert.equal(mem.read16(W.WRAM + W.DECKER_RECORD), 0x5555);
+});

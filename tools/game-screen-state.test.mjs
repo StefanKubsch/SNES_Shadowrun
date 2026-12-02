@@ -19,150 +19,144 @@ import { roomTransitionState } from '../src/state/room-transition.mjs';
 import { paletteState } from '../src/state/palettes.mjs';
 import { sceneRuntime } from '../src/system/scene-runtime.mjs';
 import { setUpGameScreen, resetObjectSlots } from '../src/game/game-screen.mjs';
-for (const detached of [false, true]) {
-  const fixture = () => {
-    const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
-    if (detached)
-      for (const detach of [
-        detachObjectStorage,
-        detachFrontend,
-        detachCombat,
-        detachSceneRoom,
-        detachCameraMaps,
-        detachWindowsText,
-      ])
-        detach(side.mem.wram);
-    return side;
-  };
-  test('object slot reset preserves transfer-before-free-list order (' + detached + ')', () => {
-    const { mem } = fixture(),
-      wram = mem.wram,
-      state = animationState(wram);
-    state.jobs = 7;
-    state.drawIndex = 8;
-    state.uploadIndex = 10;
-    state.freeCount = 11;
-    objectTable(wram).kind.fill(3);
-    paletteState(wram).uploadBytes = 4;
-    let transferred = false;
-    const video = {
-      setUpDma() {},
-      transfer() {
-        transferred = true;
-        assert.equal(state.jobs, 0);
-        assert.equal(paletteState(wram).uploadBytes, 0);
-        assert.ok(objectTable(wram).kind.every((kind) => kind === 0xffff));
-        assert.deepEqual([state.drawIndex, state.uploadIndex, state.freeCount], [8, 10, 11]);
-      },
-    };
-    resetObjectSlots(wram, { video });
-    assert.equal(transferred, true);
-    assert.deepEqual(
-      [state.drawIndex, state.uploadIndex, state.freeCount, state.freeHead],
-      [0xfffe, 0xfffe, 64, 2],
-    );
-    for (let offset = 0; offset <= 0xee; offset += 2) {
-      const next = offset + 2;
-      assert.equal(state.readNext(offset), next + (next & 0x10));
-    }
-  });
-  test(
-    'game screen setup preserves task, scene, sound and layer reset order (' + detached + ')',
-    () => {
-      const side = fixture(),
-        { mem } = side,
-        wram = mem.wram,
-        runtime = sceneRuntime(side.h),
-        display = gameFrameState(wram),
-        jobs = frameJobsState(wram),
-        glove = gloveState(mem),
-        camera = cameraState(wram),
-        sound = cutsceneState(wram),
-        room = roomTransitionState(wram);
-      display.brightness = 0xab0f;
-      display.fade = 2;
-      display.fadeFrames = 0x1234;
-      display.padHeld = 0x4321;
-      display.mainLayers = 0xffff;
-      glove.speedX = 3;
-      glove.speedY = 4;
-      glove.kind = 2;
-      glove.targetTag = 3;
-      glove.memberMenuActive = 7;
-      camera.player = 2;
-      camera.x = 10;
-      camera.y = 20;
-      camera.speedX = 1;
-      camera.speedY = 2;
-      jobs.mapHeld = 1;
-      jobs.portraitRequest = 0x800;
-      room.request = 3;
-      sound.music = 5;
-      sound.loadedSoundSet = 6;
-      sound.soundVoices = 7;
-      const windows = windowScreenState(wram),
-        notices = noticeState(mem);
-      windows.slots.forEach((slot) => {
-        slot.active = 7;
-      });
-      notices.effectFrames = 9;
-      let reset = false,
-        enabled = false;
-      const originalWrite = runtime.port.write;
-      runtime.port.write = (address, value, width, site) => {
-        if (site === 0x809671) {
-          enabled = true;
-          assert.equal(reset, true);
-          assert.equal(room.request, 0xffff);
-          assert.equal(glove.memberMenuActive, 0);
-          assert.deepEqual([sound.music, sound.loadedSoundSet, sound.soundVoices], [0xffff, 0, 0]);
-          // The final game layers are added after enabling the callback. Keep their high byte.
-          display.mainLayers = 0xab04;
-        }
-        originalWrite(address, value, width, site);
-      };
-      setUpGameScreen(runtime, {
-        reset() {
-          reset = true;
-          assert.ok(windows.slots.every((slot) => slot.active === 0));
-          assert.deepEqual(
-            [
-              windows.manager.firstIndex,
-              windows.manager.lastIndex,
-              windows.manager.nextTile,
-              windows.manager.loadedStyle,
-              notices.effectFrames,
-            ],
-            [0, 0xfffe, 0x2027, 0, 0],
-          );
-          assert.equal(room.request, 3);
-          assert.equal(glove.memberMenuActive, 7);
-          assert.deepEqual([sound.music, sound.loadedSoundSet, sound.soundVoices], [5, 6, 7]);
-          assert.deepEqual(
-            [
-              glove.x,
-              glove.y,
-              glove.speedX,
-              glove.speedY,
-              glove.kind,
-              glove.limitKind,
-              glove.targetTag,
-            ],
-            [0x8000, 0x8000, 0, 0, 0, 0, 0xffff],
-          );
-          assert.deepEqual(
-            [camera.player, camera.x, camera.y, camera.speedX, camera.speedY],
-            [0xffff, 0, 0, 0, 0],
-          );
-          assert.equal(jobs.mapHeld, 0);
-          assert.equal(jobs.portraitRequest, 0xffff);
-        },
-      });
-      assert.equal(enabled, true);
-      assert.deepEqual(
-        [display.brightness, display.fade, display.fadeFrames, display.padHeld, display.mainLayers],
-        [0x80, 0, 0x1234, 0x4321, 0xab17],
-      );
+const fixture = () => {
+  const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
+  for (const detach of [
+    detachObjectStorage,
+    detachFrontend,
+    detachCombat,
+    detachSceneRoom,
+    detachCameraMaps,
+    detachWindowsText,
+  ])
+    detach(side.mem.wram);
+  return side;
+};
+test('object slot reset preserves transfer-before-free-list order', () => {
+  const { mem } = fixture(),
+    wram = mem.wram,
+    state = animationState(wram);
+  state.jobs = 7;
+  state.drawIndex = 8;
+  state.uploadIndex = 10;
+  state.freeCount = 11;
+  objectTable(wram).kind.fill(3);
+  paletteState(wram).uploadBytes = 4;
+  let transferred = false;
+  const video = {
+    setUpDma() {},
+    transfer() {
+      transferred = true;
+      assert.equal(state.jobs, 0);
+      assert.equal(paletteState(wram).uploadBytes, 0);
+      assert.ok(objectTable(wram).kind.every((kind) => kind === 0xffff));
+      assert.deepEqual([state.drawIndex, state.uploadIndex, state.freeCount], [8, 10, 11]);
     },
+  };
+  resetObjectSlots(wram, { video });
+  assert.equal(transferred, true);
+  assert.deepEqual(
+    [state.drawIndex, state.uploadIndex, state.freeCount, state.freeHead],
+    [0xfffe, 0xfffe, 64, 2],
   );
-}
+  for (let offset = 0; offset <= 0xee; offset += 2) {
+    const next = offset + 2;
+    assert.equal(state.readNext(offset), next + (next & 0x10));
+  }
+});
+test('game screen setup preserves task, scene, sound and layer reset order', () => {
+  const side = fixture(),
+    { mem } = side,
+    wram = mem.wram,
+    runtime = sceneRuntime(side.h),
+    display = gameFrameState(wram),
+    jobs = frameJobsState(wram),
+    glove = gloveState(mem),
+    camera = cameraState(wram),
+    sound = cutsceneState(wram),
+    room = roomTransitionState(wram);
+  display.brightness = 0xab0f;
+  display.fade = 2;
+  display.fadeFrames = 0x1234;
+  display.padHeld = 0x4321;
+  display.mainLayers = 0xffff;
+  glove.speedX = 3;
+  glove.speedY = 4;
+  glove.kind = 2;
+  glove.targetTag = 3;
+  glove.memberMenuActive = 7;
+  camera.player = 2;
+  camera.x = 10;
+  camera.y = 20;
+  camera.speedX = 1;
+  camera.speedY = 2;
+  jobs.mapHeld = 1;
+  jobs.portraitRequest = 0x800;
+  room.request = 3;
+  sound.music = 5;
+  sound.loadedSoundSet = 6;
+  sound.soundVoices = 7;
+  const windows = windowScreenState(wram),
+    notices = noticeState(mem);
+  windows.slots.forEach((slot) => {
+    slot.active = 7;
+  });
+  notices.effectFrames = 9;
+  let reset = false,
+    enabled = false;
+  const originalWrite = runtime.port.write;
+  runtime.port.write = (address, value, width, site) => {
+    if (site === 0x809671) {
+      enabled = true;
+      assert.equal(reset, true);
+      assert.equal(room.request, 0xffff);
+      assert.equal(glove.memberMenuActive, 0);
+      assert.deepEqual([sound.music, sound.loadedSoundSet, sound.soundVoices], [0xffff, 0, 0]);
+      // The final game layers are added after enabling the callback. Keep their high byte.
+      display.mainLayers = 0xab04;
+    }
+    originalWrite(address, value, width, site);
+  };
+  setUpGameScreen(runtime, {
+    reset() {
+      reset = true;
+      assert.ok(windows.slots.every((slot) => slot.active === 0));
+      assert.deepEqual(
+        [
+          windows.manager.firstIndex,
+          windows.manager.lastIndex,
+          windows.manager.nextTile,
+          windows.manager.loadedStyle,
+          notices.effectFrames,
+        ],
+        [0, 0xfffe, 0x2027, 0, 0],
+      );
+      assert.equal(room.request, 3);
+      assert.equal(glove.memberMenuActive, 7);
+      assert.deepEqual([sound.music, sound.loadedSoundSet, sound.soundVoices], [5, 6, 7]);
+      assert.deepEqual(
+        [
+          glove.x,
+          glove.y,
+          glove.speedX,
+          glove.speedY,
+          glove.kind,
+          glove.limitKind,
+          glove.targetTag,
+        ],
+        [0x8000, 0x8000, 0, 0, 0, 0, 0xffff],
+      );
+      assert.deepEqual(
+        [camera.player, camera.x, camera.y, camera.speedX, camera.speedY],
+        [0xffff, 0, 0, 0, 0],
+      );
+      assert.equal(jobs.mapHeld, 0);
+      assert.equal(jobs.portraitRequest, 0xffff);
+    },
+  });
+  assert.equal(enabled, true);
+  assert.deepEqual(
+    [display.brightness, display.fade, display.fadeFrames, display.padHeld, display.mainLayers],
+    [0x80, 0, 0x1234, 0x4321, 0xab17],
+  );
+});

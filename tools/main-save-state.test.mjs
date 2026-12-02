@@ -12,40 +12,37 @@ import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { textWindowSide } from './text-window-caller-harness.mjs';
 import * as W from '../src/data/wram.mjs';
 
-for (const detached of [false, true])
-  test(`save diagnostics retain adjacent high bytes and notify unchanged saves (${detached})`, () => {
-    const mem = new VmMemory(cartridge.rom, undefined, new Uint8Array(0x4000), cartridge.present);
-    if (detached) {
-      detachWindowsText(mem.wram);
-      detachSceneRoom(mem.wram);
-    }
-    const diagnostics = saveDiagnosticsState(mem.wram),
-      notifications = [];
-    mem.onSaveSlot = (slot) => notifications.push(slot);
-    saveGame(mem, 3, true);
-    saveGame(mem, 3, true);
-    assert.deepEqual(notifications, [3, 3]);
-    mem.write8(0x12, 0x7b);
-    mem.write8(0x16, 0x8c);
-    const expected = inspectSaveSlot(mem.sram, 3, true);
-    assert.equal(saveSlotValid(mem, 3, true), expected.valid);
-    assert.deepEqual(
-      [diagnostics.slot, diagnostics.first, diagnostics.low, diagnostics.high],
-      [3, expected.sums.first, expected.sums.low, expected.sums.high],
-    );
-    assert.equal(mem.read8(0x12), 0x7b);
-    assert.equal(mem.read8(0x16), 0x8c);
-    const state = mainMenuState(mem),
-      read = mem.read16.bind(mem),
-      reads = [];
-    mem.read16 = (at) => {
-      reads.push(at);
-      return read(at);
-    };
-    void state.timer;
-    void state.window;
-    assert.deepEqual(reads, [0x800000 + W.TIMER, 0x800000 + W.MAIN_MENU_WINDOW]);
-  });
+test(`save diagnostics retain adjacent high bytes and notify unchanged saves`, () => {
+  const mem = new VmMemory(cartridge.rom, undefined, new Uint8Array(0x4000), cartridge.present);
+  detachWindowsText(mem.wram);
+  detachSceneRoom(mem.wram);
+  const diagnostics = saveDiagnosticsState(mem.wram),
+    notifications = [];
+  mem.onSaveSlot = (slot) => notifications.push(slot);
+  saveGame(mem, 3, true);
+  saveGame(mem, 3, true);
+  assert.deepEqual(notifications, [3, 3]);
+  mem.write8(0x12, 0x7b);
+  mem.write8(0x16, 0x8c);
+  const expected = inspectSaveSlot(mem.sram, 3, true);
+  assert.equal(saveSlotValid(mem, 3, true), expected.valid);
+  assert.deepEqual(
+    [diagnostics.slot, diagnostics.first, diagnostics.low, diagnostics.high],
+    [3, expected.sums.first, expected.sums.low, expected.sums.high],
+  );
+  assert.equal(mem.read8(0x12), 0x7b);
+  assert.equal(mem.read8(0x16), 0x8c);
+  const state = mainMenuState(mem),
+    read = mem.read16.bind(mem),
+    reads = [];
+  mem.read16 = (at) => {
+    reads.push(at);
+    return read(at);
+  };
+  void state.timer;
+  void state.window;
+  assert.deepEqual(reads, [0x800000 + W.TIMER, 0x800000 + W.MAIN_MENU_WINDOW]);
+});
 
 test('main menu cancellation composes window opening, navigation and release', () => {
   const side = textWindowSide(),

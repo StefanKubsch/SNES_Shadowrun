@@ -58,51 +58,48 @@ test('the live constructor installs the slot owner before services run', () => {
   assert.equal(mem.wram[0xb4], 0);
 });
 
-for (const detached of [false, true])
-  test(`services share slot words and keep byte aliases across slot edges (${detached})`, () => {
-    const mem = blankMemory(),
-      { wram } = mem;
-    if (detached) {
-      detachObjectWork(wram);
-      detachScratchSlots(wram);
-    }
-    const velocity = velocityState(wram),
-      shooting = shootingState(mem),
-      hits = hitState(mem),
-      drawing = textDrawingState(wram),
-      decoding = textDecodingState(wram),
-      windows = windowDrawingState(wram),
-      screen = windowScreenState(wram);
-    velocity.pointX = 0x4321;
-    assert.equal(hits.result, 0x4321);
-    assert.equal(drawing.glyphBits, 0x4321);
-    assert.equal(drawing.glyphHighByte, 0x43);
-    velocity.pointHeight = 0x2468;
-    assert.equal(shooting.offsetX, 0x2468);
-    assert.equal(decoding.width, 0x2468);
-    windows.tile = 0x1357;
-    assert.equal(decoding.characterPair, 0x1357);
-    screen.styleArgument = 0x0abc;
-    assert.equal(mem.read16(WRAM + 0xd8), 0x0abc);
-    // The record bank word (AD/AE) straddles the unarmed bonus slot.
-    shooting.unarmedBonus = 0x9988;
-    shooting.record = 0x7766;
-    assert.equal(shooting.recordBank, 0x8800);
-    shooting.recordBank = 0x1122;
-    assert.equal(shooting.unarmedBonus, 0x9911);
-    assert.equal(velocity.signHeight, 0x9911);
-    // A word read across a slot's third byte joins the raw byte and the owned byte.
-    mem.write8(WRAM + 0xb0, 0x55);
-    velocity.halfDivisor = 0xaa66;
-    assert.equal(mem.read16(WRAM + 0xb0), 0x6655);
-    assert.equal(wram[0xb1], 0);
-    // Object work words keep serving the velocity and shot arguments.
-    velocity.objectArgument = 0x0102;
-    assert.equal(shooting.actorArgument, 0x0102);
-    assert.equal(hits.argument, 0x0102);
-    velocity.distanceX = 0x0304;
-    assert.equal(shooting.kind, 0x0304);
-  });
+test(`services share slot words and keep byte aliases across slot edges`, () => {
+  const mem = blankMemory(),
+    { wram } = mem;
+  detachObjectWork(wram);
+  detachScratchSlots(wram);
+  const velocity = velocityState(wram),
+    shooting = shootingState(mem),
+    hits = hitState(mem),
+    drawing = textDrawingState(wram),
+    decoding = textDecodingState(wram),
+    windows = windowDrawingState(wram),
+    screen = windowScreenState(wram);
+  velocity.pointX = 0x4321;
+  assert.equal(hits.result, 0x4321);
+  assert.equal(drawing.glyphBits, 0x4321);
+  assert.equal(drawing.glyphHighByte, 0x43);
+  velocity.pointHeight = 0x2468;
+  assert.equal(shooting.offsetX, 0x2468);
+  assert.equal(decoding.width, 0x2468);
+  windows.tile = 0x1357;
+  assert.equal(decoding.characterPair, 0x1357);
+  screen.styleArgument = 0x0abc;
+  assert.equal(mem.read16(WRAM + 0xd8), 0x0abc);
+  // The record bank word (AD/AE) straddles the unarmed bonus slot.
+  shooting.unarmedBonus = 0x9988;
+  shooting.record = 0x7766;
+  assert.equal(shooting.recordBank, 0x8800);
+  shooting.recordBank = 0x1122;
+  assert.equal(shooting.unarmedBonus, 0x9911);
+  assert.equal(velocity.signHeight, 0x9911);
+  // A word read across a slot's third byte joins the raw byte and the owned byte.
+  mem.write8(WRAM + 0xb0, 0x55);
+  velocity.halfDivisor = 0xaa66;
+  assert.equal(mem.read16(WRAM + 0xb0), 0x6655);
+  assert.equal(wram[0xb1], 0);
+  // Object work words keep serving the velocity and shot arguments.
+  velocity.objectArgument = 0x0102;
+  assert.equal(shooting.actorArgument, 0x0102);
+  assert.equal(hits.argument, 0x0102);
+  velocity.distanceX = 0x0304;
+  assert.equal(shooting.kind, 0x0304);
+});
 
 test('workspace words resolve their owner and keep the byte path elsewhere', () => {
   const mem = blankMemory(),
