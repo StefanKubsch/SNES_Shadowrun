@@ -80,7 +80,7 @@ import {
   WINDOW_TILE_START,
   WINDOW_WIDTH_PIXELS,
 } from '../data/wram.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { workOwner } from './work-owner.mjs';
 
 const field = (base, count = 1, bytes = 2) => Object.freeze({ base, count, bytes });
 export const WINDOW_TEXT_FIELDS = Object.freeze({
@@ -161,40 +161,8 @@ export const WINDOW_TEXT_FIELDS = Object.freeze({
   topicChoices: field(0x154, (DIALOG_RECORD_FLAGS - 0x154) / 2),
   spellChoices: field(SPELL_CHOICE_HEADER, (TIMER_FRAMES - SPELL_CHOICE_HEADER) / 2),
 });
-const tables = new WeakMap(),
-  byteFields = [];
-for (const [name, { base, count, bytes }] of Object.entries(WINDOW_TEXT_FIELDS))
-  for (let index = 0; index < count; index++)
-    for (let byte = 0; byte < bytes; byte++)
-      byteFields[base + index * bytes + byte] = { name, index, shift: byte * BYTE_BITS };
-
-export const windowsText = (wram) => tables.get(wram);
-export function detachWindowsText(wram) {
-  let table = tables.get(wram);
-  if (!table) {
-    table = {};
-    for (const [name, { base, count, bytes }] of Object.entries(WINDOW_TEXT_FIELDS)) {
-      const values = bytes === 1 ? new Uint8Array(count) : new Uint16Array(count);
-      for (let i = 0; i < count; i++)
-        values[i] =
-          wram[base + i * bytes] | (bytes === 2 ? wram[base + i * bytes + 1] << BYTE_BITS : 0);
-      table[name] = values;
-    }
-    tables.set(wram, table);
-  }
-  return table;
-}
-export function windowTextByte(wram, at) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  return f ? (table[f.name][f.index] >>> f.shift) & BYTE_MASK : undefined;
-}
-export function setWindowTextByte(wram, at, value) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  if (!f) return false;
-  const values = table[f.name],
-    mask = BYTE_MASK << f.shift;
-  values[f.index] = (values[f.index] & ~mask) | ((value & BYTE_MASK) << f.shift);
-  return true;
-}
+const owner = workOwner(WINDOW_TEXT_FIELDS);
+export const windowsText = owner.table,
+  detachWindowsText = owner.detach,
+  windowTextByte = owner.byte,
+  setWindowTextByte = owner.setByte;

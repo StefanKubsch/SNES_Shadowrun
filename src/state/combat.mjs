@@ -3,7 +3,7 @@
 // serialized through the shared byte boundary; no second WRAM copy is maintained.
 // Fight/party indices outside these storage spans retain their original aliases.
 import * as W from '../data/wram.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { workOwner } from './work-owner.mjs';
 const field = (base, count = 1, bytes = 2, stride = bytes) =>
   Object.freeze({ base, count, bytes, stride });
 export const COMBAT_FIELDS = Object.freeze({
@@ -57,39 +57,8 @@ export const COMBAT_FIELDS = Object.freeze({
   weaponRange: field(W.RUNNER_WEAPON_RANGE, 13, 1, 8),
   magic: field(W.MAGIC_POINTS, 13, 1),
 });
-const tables = new WeakMap(),
-  byteFields = [];
-for (const [name, { base, count, bytes, stride }] of Object.entries(COMBAT_FIELDS))
-  for (let index = 0; index < count; index++)
-    for (let byte = 0; byte < bytes; byte++)
-      byteFields[base + index * stride + byte] = { name, index, shift: byte * BYTE_BITS };
-export const combatState = (wram) => tables.get(wram);
-export function detachCombat(wram) {
-  let table = tables.get(wram);
-  if (!table) {
-    table = {};
-    for (const [name, { base, count, bytes, stride }] of Object.entries(COMBAT_FIELDS)) {
-      const values = bytes === 1 ? new Uint8Array(count) : new Uint16Array(count);
-      for (let i = 0; i < count; i++)
-        values[i] =
-          wram[base + i * stride] | (bytes === 2 ? wram[base + i * stride + 1] << BYTE_BITS : 0);
-      table[name] = values;
-    }
-    tables.set(wram, table);
-  }
-  return table;
-}
-export function combatByte(wram, at) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  return f ? (table[f.name][f.index] >>> f.shift) & BYTE_MASK : undefined;
-}
-export function setCombatByte(wram, at, value) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  if (!f) return false;
-  const values = table[f.name],
-    mask = BYTE_MASK << f.shift;
-  values[f.index] = (values[f.index] & ~mask) | ((value & BYTE_MASK) << f.shift);
-  return true;
-}
+const owner = workOwner(COMBAT_FIELDS);
+export const combatState = owner.table,
+  detachCombat = owner.detach,
+  combatByte = owner.byte,
+  setCombatByte = owner.setByte;

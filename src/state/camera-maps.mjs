@@ -33,7 +33,7 @@ import {
   TILE_STACK_HEADS,
   TILE_STACK_HEAD_LAST,
 } from '../data/wram.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { workOwner } from './work-owner.mjs';
 
 const words = (base, count = 1) => Object.freeze({ base, count, bytes: 2 });
 export const CAMERA_MAP_FIELDS = Object.freeze({
@@ -64,40 +64,8 @@ export const CAMERA_MAP_FIELDS = Object.freeze({
   stackFree: words(TILE_STACK_FREE, (TILE_STACK_LAST + 2) / 2),
   stackHeads: words(TILE_STACK_HEADS - 0x7e0000, (TILE_STACK_HEAD_LAST + 2) / 2),
 });
-const tables = new WeakMap(),
-  byteFields = [];
-for (const [name, { base, count, bytes }] of Object.entries(CAMERA_MAP_FIELDS))
-  for (let index = 0; index < count; index++)
-    for (let byte = 0; byte < bytes; byte++)
-      byteFields[base + index * bytes + byte] = { name, index, shift: byte * BYTE_BITS };
-
-export const cameraMaps = (wram) => tables.get(wram);
-export function detachCameraMaps(wram) {
-  let table = tables.get(wram);
-  if (!table) {
-    table = {};
-    for (const [name, { base, count, bytes }] of Object.entries(CAMERA_MAP_FIELDS)) {
-      const values = bytes === 1 ? new Uint8Array(count) : new Uint16Array(count);
-      for (let i = 0; i < count; i++)
-        values[i] =
-          wram[base + i * bytes] | (bytes === 2 ? wram[base + i * bytes + 1] << BYTE_BITS : 0);
-      table[name] = values;
-    }
-    tables.set(wram, table);
-  }
-  return table;
-}
-export function cameraMapByte(wram, at) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  return f ? (table[f.name][f.index] >>> f.shift) & BYTE_MASK : undefined;
-}
-export function setCameraMapByte(wram, at, value) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  if (!f) return false;
-  const values = table[f.name],
-    mask = BYTE_MASK << f.shift;
-  values[f.index] = (values[f.index] & ~mask) | ((value & BYTE_MASK) << f.shift);
-  return true;
-}
+const owner = workOwner(CAMERA_MAP_FIELDS);
+export const cameraMaps = owner.table,
+  detachCameraMaps = owner.detach,
+  cameraMapByte = owner.byte,
+  setCameraMapByte = owner.setByte;

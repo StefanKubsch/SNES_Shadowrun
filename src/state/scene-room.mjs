@@ -4,7 +4,7 @@
 // Actor records, leader attributes, topics and script variables keep their fixed
 // save format; their live storage is independent of the raw compatibility bytes.
 import * as W from '../data/wram.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { workOwner } from './work-owner.mjs';
 const field = (base, count = 1, bytes = 2, stride = bytes) =>
   Object.freeze({ base, count, bytes, stride });
 export const SCENE_ROOM_FIELDS = Object.freeze({
@@ -67,39 +67,8 @@ export const SCENE_ROOM_FIELDS = Object.freeze({
   topics: field(W.TOPIC_LIST, W.TOPIC_FLAGS - W.TOPIC_LIST, 1),
   topicFlags: field(W.TOPIC_FLAGS, W.OAM_BUFFER - W.TOPIC_FLAGS, 1),
 });
-const tables = new WeakMap(),
-  byteFields = [];
-for (const [name, { base, count, bytes, stride }] of Object.entries(SCENE_ROOM_FIELDS))
-  for (let index = 0; index < count; index++)
-    for (let byte = 0; byte < bytes; byte++)
-      byteFields[base + index * stride + byte] = { name, index, shift: byte * BYTE_BITS };
-export const sceneRoomState = (wram) => tables.get(wram);
-export function detachSceneRoom(wram) {
-  let table = tables.get(wram);
-  if (!table) {
-    table = {};
-    for (const [name, { base, count, bytes, stride }] of Object.entries(SCENE_ROOM_FIELDS)) {
-      const values = bytes === 1 ? new Uint8Array(count) : new Uint16Array(count);
-      for (let i = 0; i < count; i++)
-        values[i] =
-          wram[base + i * stride] | (bytes === 2 ? wram[base + i * stride + 1] << BYTE_BITS : 0);
-      table[name] = values;
-    }
-    tables.set(wram, table);
-  }
-  return table;
-}
-export function sceneRoomByte(wram, at) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  return f ? (table[f.name][f.index] >>> f.shift) & BYTE_MASK : undefined;
-}
-export function setSceneRoomByte(wram, at, value) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  if (!f) return false;
-  const values = table[f.name],
-    mask = BYTE_MASK << f.shift;
-  values[f.index] = (values[f.index] & ~mask) | ((value & BYTE_MASK) << f.shift);
-  return true;
-}
+const owner = workOwner(SCENE_ROOM_FIELDS);
+export const sceneRoomState = owner.table,
+  detachSceneRoom = owner.detach,
+  sceneRoomByte = owner.byte,
+  setSceneRoomByte = owner.setByte;

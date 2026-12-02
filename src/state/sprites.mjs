@@ -9,7 +9,6 @@
 // and the large size, the OAM high table). Byte writers at the legacy boundary reach the
 // same fields; out-of-table offsets keep their raw WRAM bytes.
 import { OAM_BUFFER, OAM_HIGH_TABLE } from '../data/wram.mjs';
-import { BYTE_MASK } from '../constants/bits.mjs';
 import {
   OAM_ENTRY_BYTES,
   OAM_HIGH_TABLE_BYTES,
@@ -17,6 +16,7 @@ import {
   OAM_Y_BYTE,
   OBJECT_COUNT,
 } from '../constants/ppu.mjs';
+import { workOwner } from './work-owner.mjs';
 
 const OAM_ATTRIBUTE_BYTE = OAM_NAME_BYTE + 1;
 const field = (base, count, stride = 1) => Object.freeze({ base, count, bytes: 1, stride });
@@ -27,35 +27,11 @@ export const SPRITE_FIELDS = Object.freeze({
   attributes: field(OAM_BUFFER + OAM_ATTRIBUTE_BYTE, OBJECT_COUNT, OAM_ENTRY_BYTES),
   sizes: field(OAM_HIGH_TABLE, OAM_HIGH_TABLE_BYTES),
 });
-const tables = new WeakMap(),
-  byteFields = [];
-for (const [name, { base, count, stride }] of Object.entries(SPRITE_FIELDS))
-  for (let index = 0; index < count; index++) byteFields[base + index * stride] = { name, index };
-
-export const spriteTable = (wram) => tables.get(wram);
-export function detachSprites(wram) {
-  let table = tables.get(wram);
-  if (!table) {
-    table = {};
-    for (const [name, { base, count, stride }] of Object.entries(SPRITE_FIELDS))
-      table[name] = Uint8Array.from({ length: count }, (_, i) => wram[base + i * stride]);
-    tables.set(wram, table);
-  }
-  return table;
-}
-// Undefined means the byte belongs to the compatibility store or another subsystem.
-export function spriteByte(wram, at) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  return f ? table[f.name][f.index] : undefined;
-}
-export function setSpriteByte(wram, at, value) {
-  const table = tables.get(wram),
-    f = table && byteFields[at];
-  if (!f) return false;
-  table[f.name][f.index] = value & BYTE_MASK;
-  return true;
-}
+const owner = workOwner(SPRITE_FIELDS);
+export const spriteTable = owner.table,
+  detachSprites = owner.detach,
+  spriteByte = owner.byte,
+  setSpriteByte = owner.setByte;
 // The sprite list as OAM bytes (low table, then high table), for the SNES back end's
 // transfer and the golden video hash.
 export function spriteBytes(
