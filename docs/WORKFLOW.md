@@ -152,12 +152,12 @@ npm run test:block -- --list src/game/karma-menu.mjs
 ```
 
 After a failure, fix its cause first and verify it with a targeted check.
-Run `verify:release` once after all four blocks of the delivery batch are finished.
+Run `verify:release` once after all eight blocks of the delivery batch are finished (user decision 2026-12-02; previously four).
 The incremental release check replaces the former combined affected suite:
 it selects affected test files from their recorded inputs.
 After it passes, do not add another `npm test` or repeat passing checks.
 Later changes to code, tests, generators or contracts require renewed
-focused checks; the shared release check covers the final four-block state. Adding the actual result to the handoff
+focused checks; the shared release check covers the final eight-block state. Adding the actual result to the handoff
 requires only a diff check. A failed release remains incomplete until it
 passes after the correction.
 
@@ -296,7 +296,7 @@ group. Additional helpers, unknown return modes, stack effects and external
 observations must be established first. Larger or unresolved parts remain
 separate steps.
 
-After every fourth completed block, before pushing the porting batch:
+After every eighth completed block, before pushing the porting batch:
 
 ```powershell
 npm run verify:release

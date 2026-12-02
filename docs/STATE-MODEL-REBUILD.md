@@ -82,7 +82,7 @@ and nothing else imports it.
 
 User decisions of 2026-11-20 and 2026-11-24: a block is a complete subsystem or phase step with its
 own commit after `npm run test:block` and the golden trace test. One shared
-`npm run verify:release` and push after every four subsystem blocks.
+`npm run verify:release` and push after every eight subsystem blocks (user decision 2026-12-02; previously four).
 
 ## Known risks
 
