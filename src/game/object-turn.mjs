@@ -1,14 +1,11 @@
 // Turn an object while retaining its animation phase, or select its new action.
 // Encoded action records and caller argument aliases remain compatibility bridges.
 import { objectActionState, ANIMATION_RESTART_CLOCK } from '../state/object-actions.mjs';
-import { isOpenBus } from '../system/open-bus.mjs';
-import { ACTION_TABLE } from '../data/actions.mjs';
+import { ACTION_BANK, actionByte, actionWord, kindActionList } from '../content/actions.mjs';
 import {
-  BYTE_BITS,
   BYTE_MASK,
   BYTE_SIGN,
   HIGH_BYTE_MASK,
-  LONG_MASK,
   WORD_BITS,
   WORD_MASK,
   WORD_SIGN,
@@ -18,23 +15,13 @@ import { objectWord, objectWordIn, setObjectWord, setObjectWordIn } from '../sta
 const NONE = WORD_MASK;
 // The record: speed, frame count, palette, the box (four signed bytes), its height,
 // then the direction offsets.
-const ACTION_BANK = ACTION_TABLE >>> WORD_BITS,
-  RECORD_FRAME_COUNT = 1,
+const RECORD_FRAME_COUNT = 1,
   RECORD_PALETTE = 2,
   RECORD_BOX = 3,
   RECORD_BOX_HEIGHT = 7,
   RECORD_DIRECTIONS = 8,
   FRAME_LOOP_FLAG = 0x80;
 
-// A byte of bank 8C at pointer + offset (which may cross into the next bank).
-function actionByte(mem, pointer, offset) {
-  const address = ((ACTION_BANK << WORD_BITS) + pointer + offset) & LONG_MASK;
-  return isOpenBus(address) ? ACTION_BANK : mem.read8(address);
-}
-const actionWord = (mem, pointer, offset) =>
-  actionByte(mem, pointer, offset) | (actionByte(mem, pointer, offset + 1) << BYTE_BITS);
-const readWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 const signedByte = (value) => (value & BYTE_SIGN ? value | HIGH_BYTE_MASK : value);
 
 // Select the animation in word 02 for the object in word 00 (80:A985) after the
@@ -48,10 +35,9 @@ function selectAnimation(mem, wram) {
   // The entry of the kind's list: the selection doubled (ASL, its bit 15 to the carry)
   // plus the list word with that carry; the record's direction offsets take the carry
   // of that sum.
-  const kindOffset = (objectWordIn(wram, 'kind', slot) << 1) & WORD_MASK,
-    sum =
+  const sum =
       ((selection << 1) & WORD_MASK) +
-      readWord(mem, ACTION_TABLE + kindOffset) +
+      kindActionList(mem, objectWordIn(wram, 'kind', slot)) +
       (selection >>> (WORD_BITS - 1)),
     entry = sum & WORD_MASK;
   state.entry = entry;

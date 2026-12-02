@@ -1685,3 +1685,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   with the next-bank carry. The game module no longer names runner table columns.
   Steps 163 to 166 isolate content reads; they do not close a phase 3 group. All
   eight groups remain open.
+
+- 2026-12-02, phase 3 step 167 (action content): animation selection and the
+  action-box collision test read a kind's action list and the encoded action
+  records through src/content/actions.mjs. It keeps the doubled-kind word
+  arithmetic, the next-bank carry and open-bus bytes reading as the bank byte.
+  Published entry, record and shape cursors stay in their game state; the shape
+  cursor reads remain phase 4 content.

@@ -2,7 +2,7 @@
 // The largest overlapping height ignores the actor's own box and allowed player.
 import { collisionQueryState } from '../state/collision-query.mjs';
 import { STATIC_GRID_LAYOUT } from '../state/static-grid.mjs';
-import { ACTION_TABLE } from '../data/actions.mjs';
+import { ACTION_BANK, kindActionList } from '../content/actions.mjs';
 import {
   BYTE_BITS,
   BYTE_SIGN,
@@ -85,15 +85,12 @@ export function testActionBoxCollision(mem) {
   state.movedObject = object;
   // The kind times two indexes the action table; the direction times two (with the bit
   // shifted out as carry) is added to the kind's entry.
-  const kind = (longObjectWord(mem, 'kind', object) << 1) & WORD_MASK,
+  const kind = longObjectWord(mem, 'kind', object),
     direction = state.directionArgument;
   state.action.offset =
-    ((direction << 1) & WORD_MASK) +
-    mem.read16((ACTION_TABLE + kind) & LONG_MASK) +
-    (direction >>> TOP_BIT);
-  const actionBank = ACTION_TABLE >>> WORD_BITS;
-  state.action.bankWord = actionBank;
-  state.shape.bankWord = actionBank;
+    ((direction << 1) & WORD_MASK) + kindActionList(mem, kind) + (direction >>> TOP_BIT);
+  state.action.bankWord = ACTION_BANK;
+  state.shape.bankWord = ACTION_BANK;
   state.shape.offset = mem.read16(state.action.address);
   const shapeByte = (offset) => mem.read8((state.shape.address + offset) & LONG_MASK);
   ['lowX', 'highX', 'lowY', 'highY'].forEach((at, n) => {
