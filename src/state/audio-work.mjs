@@ -15,7 +15,7 @@ export const AUDIO_WORK_FIELDS = Object.freeze({
   pairPending: byte(0x1ce6),
   pairFirstByte: byte(0x1ce7),
 });
-const owner = workOwner(AUDIO_WORK_FIELDS);
+const owner = workOwner(AUDIO_WORK_FIELDS, { resident: true });
 export const audioWork = owner.table,
   detachAudioWork = owner.detach,
   audioWorkByte = owner.byte,

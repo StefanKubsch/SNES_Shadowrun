@@ -37,7 +37,7 @@ for (const detached of [false, true]) {
         if (address === 0x2141) commands.push([value, parameter]);
       },
       busRead(address) {
-        return address === 0x2140 ? mem.wram[W.APU_COMMAND_TOKEN] : (level * weight) >>> 8;
+        return address === 0x2140 ? state.commandToken : (level * weight) >>> 8;
       },
     };
     state.object = 0;

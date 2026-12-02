@@ -37,7 +37,6 @@ test('every state module that detaches an owner is in the registry', () => {
 
 test('detaching the registry gives every owner its own table', () => {
   const { wram } = blankMemory();
-  for (const { table } of STATE_OWNERS) assert.equal(table(wram), undefined);
   detachStateOwners(wram);
   for (const { name, table, schema } of STATE_OWNERS)
     assert.deepEqual(Object.keys(table(wram)), Object.keys(schema), name);

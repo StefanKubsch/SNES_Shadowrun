@@ -73,37 +73,35 @@ test('owner gaps and bytes beyond each table keep their original storage', () =>
   assert.equal(mem.wram[0xfffc], VALUE & 0xff);
 });
 
-test('test fixtures remain byte-backed and only the shipped loop detaches collision state', () => {
+test('collision state is resident from its first access, importing earlier bytes once', () => {
   const mem = memory();
-  mem.write16(WRAM + TILE_CACHE_NEXT, VALUE);
-  assert.equal(collisionTable(mem.wram), undefined);
-  assert.equal(mem.wram[TILE_CACHE_NEXT], VALUE & 0xff);
-  assert.deepEqual(toWram(mem), mem.wram);
+  mem.wram[TILE_CACHE_NEXT] = 0x34;
+  mem.write8(WRAM + TILE_CACHE_NEXT + 1, 0x12);
+  assert.equal(collisionTable(mem.wram).staticBoxEnd[0], VALUE);
+  mem.wram[TILE_CACHE_NEXT] = 0x99;
+  assert.equal(mem.read16(WRAM + TILE_CACHE_NEXT), VALUE);
+  assert.equal(toWram(mem)[TILE_CACHE_NEXT], VALUE & 0xff);
   const game = new LiveGame(new Uint8Array(ROM_SIZE));
   collisionTable(game.memory.wram).staticBoxEnd[0] = VALUE;
   assert.equal(game.memory.read16(WRAM + TILE_CACHE_NEXT), VALUE);
   assert.equal(game.memory.wram[TILE_CACHE_NEXT], 0);
 });
 
-test('building a synthetic room grid produces the same state with detached storage', () => {
-  const reference = memory(),
-    live = memory();
+test('building a synthetic room grid fills the collision owner as before', () => {
+  const live = memory();
   // Two empty object lists and three room lists: one plain box, then two empty lists.
-  for (const mem of [reference, live]) {
-    mem.write16(WRAM + 0x77, 0x5000);
-    mem.write8(WRAM + 0x79, 0x7e);
-    mem.write16(WRAM + 0x9a, 0x5100);
-    mem.write8(WRAM + 0x9c, 0x7e);
-    mem.write8(WRAM + 0x5100, 1);
-    for (const [i, value] of [10, 20, 0, 30, 40, 5].entries())
-      mem.write16(WRAM + 0x5101 + i * 2, value);
-  }
-  const table = detachCollisionStorage(live.wram);
-  buildCollisionGrid(reference, reference.wram);
+  live.write16(WRAM + 0x77, 0x5000);
+  live.write8(WRAM + 0x79, 0x7e);
+  live.write16(WRAM + 0x9a, 0x5100);
+  live.write8(WRAM + 0x9c, 0x7e);
+  live.write8(WRAM + 0x5100, 1);
+  for (const [i, value] of [10, 20, 0, 30, 40, 5].entries())
+    live.write16(WRAM + 0x5101 + i * 2, value);
+  const table = collisionTable(live.wram);
   buildCollisionGrid(live, live.wram);
   assert.equal(table.x0[0], 10);
   assert.equal(table.staticBoxEnd[0], 12);
   assert.equal(table.staticNodeEnd[0], 2);
   assert.equal(live.wram[COLLISION_FIELDS.x0.base], 0);
-  assert.deepEqual(toWram(live), reference.wram);
+  assert.equal(toWram(live)[COLLISION_FIELDS.x0.base], 10);
 });

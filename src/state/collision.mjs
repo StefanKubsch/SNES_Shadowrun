@@ -40,7 +40,7 @@ export const COLLISION_FIELDS = Object.freeze({
   nodeBoxes: field(COLLISION_NODE_BOX, NODES),
   nodeNext: field(COLLISION_NODE_NEXT, NODES),
 });
-const owner = workOwner(COLLISION_FIELDS);
+const owner = workOwner(COLLISION_FIELDS, { resident: true });
 export const collisionTable = owner.table,
   detachCollisionStorage = owner.detach,
   collisionByte = owner.byte,
