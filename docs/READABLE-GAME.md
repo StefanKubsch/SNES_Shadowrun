@@ -1740,3 +1740,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   src/platform/sprite-high-bits.mjs, the state bar's partial tiles to
   src/platform/state-bar-tiles.mjs (phase 5 presentation contracts) and its value
   pointer to src/content/state-bar.mjs. Ratchet: 1,130 ROM literals.
+
+- 2026-12-02, phase 3 step 174 (animation content): the animation step and the
+  tile reload read direction frame offsets and stream picture words through
+  src/content/animations.mjs, and the picture's tile count, shadow rule and depth
+  bias through the picture record readers of src/content/pictures.mjs, each at the
+  published long cursor with the per-byte carry. The frame bank 8C has one owner
+  for animation, tile reload and motion. Steps 171 to 174 isolate content and
+  presentation reads; all eight phase 3 groups remain open.

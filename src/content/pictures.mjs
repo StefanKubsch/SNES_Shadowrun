@@ -14,3 +14,10 @@ export const pictureByte = (mem, bank, picture, offset) =>
 export const pictureWord = (mem, bank, picture, offset) =>
   pictureByte(mem, bank, picture, offset) |
   (pictureByte(mem, bank, picture, offset + 1) << BYTE_BITS);
+
+// A byte or word of the picture record at a published long cursor address + offset.
+export const pictureRecordByte = (mem, address, offset) =>
+  mem.read8((address + offset) & LONG_MASK);
+export const pictureRecordWord = (mem, address, offset) =>
+  pictureRecordByte(mem, address, offset) |
+  (pictureRecordByte(mem, address, offset + 1) << BYTE_BITS);

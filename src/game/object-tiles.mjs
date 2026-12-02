@@ -6,14 +6,14 @@ import { lagFree } from '../vm/frame-events.mjs';
 import { nmiAtBranch, waitForCounterWord } from '../system/frame-wait.mjs';
 import { stepAnimationInPlace } from './object-animation.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { BYTE_BITS, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
 import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
 import { PICTURE_BANK } from '../content/pictures.mjs';
+import { FRAME_BANK, frameWord } from '../content/animations.mjs';
 
-const FRAME_BANK = 0x8c,
-  HIGH_PICTURE = WORD_SIGN,
+const HIGH_PICTURE = WORD_SIGN,
   // The stream's word before the frame offset is the picture shown.
   FRAME_STEP = 2,
   // The upload list holds jobs up to index 50; four bytes of jobs per tile.
@@ -23,9 +23,6 @@ const FRAME_BANK = 0x8c,
 const FULL_WAIT = 0x80ae5e,
   END_WAIT = 0x80ae0c,
   LOAD_BYTES = 3;
-
-const longWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 
 // One more job list for the NMI (81:A954).
 function countJobList(wram) {
@@ -106,7 +103,7 @@ function* reloadSequence(h, events, slot) {
     const directions = lowObjectWord(wram, 'actionDirections', slot);
     state.stream.offset = directions;
     const frame = (lowObjectWord(wram, 'frameOffset', slot) - FRAME_STEP) & WORD_MASK,
-      picture = (longWord(mem, state.stream.address + frame) + 1) & WORD_MASK;
+      picture = (frameWord(mem, state.stream.address, frame) + 1) & WORD_MASK;
     state.reloadPicture.offset = picture | HIGH_PICTURE;
     state.reloadPicture.bankWord = PICTURE_BANK + (picture & HIGH_PICTURE ? 1 : 0);
     tiles = lowObjectWord(wram, 'vramSlotCount', slot);

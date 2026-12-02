@@ -4,6 +4,7 @@ import { movingGridState, MOVING_GRID_LAYOUT, MOTION_FLAGS } from '../state/movi
 import { moveObject } from './object-move.mjs';
 import { stepAnimationInPlace } from './object-animation.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { FRAME_BANK } from '../content/animations.mjs';
 
 const POSITION_SHIFT = 2,
   // A cell column from the masked x (ASL three times, then the high byte), a cell row
@@ -12,8 +13,7 @@ const POSITION_SHIFT = 2,
   ROW_SHIFT = 1,
   // The box offset over 4 indexes the box's object word (7F:E214).
   NODE_BYTES = 2,
-  NO_NODE = WORD_MASK,
-  FRAME_BANK = 0x8c;
+  NO_NODE = WORD_MASK;
 // Link box (its offset) into the cells: the lowest corner's, and unless the box lies
 // in one cell the highest corner's, and unless that equals either mixed corner, both
 // mixed corners (81:846E; the original does not compare the last with the first).

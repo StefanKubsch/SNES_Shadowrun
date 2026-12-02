@@ -9,16 +9,9 @@ import {
 } from '../state/objects.mjs';
 import { sendEvents, tasksOf } from '../script/task-api.mjs';
 import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
-import { pictureBankOf } from '../content/pictures.mjs';
-import {
-  BYTE_BITS,
-  BYTE_MASK,
-  BYTE_SIGN,
-  HIGH_BYTE_MASK,
-  LONG_MASK,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { pictureBankOf, pictureRecordByte, pictureRecordWord } from '../content/pictures.mjs';
+import { FRAME_BANK, frameWord } from '../content/animations.mjs';
+import { BYTE_MASK, BYTE_SIGN, HIGH_BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const RESTART = WORD_MASK,
   CLOCK_MASK = 0x7f,
@@ -26,7 +19,6 @@ const RESTART = WORD_MASK,
   PLAYS_ONCE = 0x80,
   COUNT_MASK = 0x7f,
   // The direction tables and frame streams lie in bank 8C (pictures: src/content/pictures.mjs).
-  FRAME_BANK = 0x8c,
   HIGH_PICTURE = WORD_SIGN,
   // The selection's bit and the task event when an animation ends.
   ENDED = WORD_SIGN,
@@ -41,9 +33,6 @@ const RESTART = WORD_MASK,
   SHADOW_MASK = 7,
   SHADOW_RULE = WORD_SIGN,
   BIAS_SHIFT = 2;
-
-const longWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 
 // The animation step 80:AC2F of the object in slot, without the JSR frame (its return
 // word lies only in free stack bytes).
@@ -78,7 +67,7 @@ export function stepAnimationInPlace(h, slot) {
     const directions = getObject('actionDirections');
     if (!directions) return done();
     state.stream.offset = directions;
-    const stream = (offset) => longWord(mem, state.stream.address + offset);
+    const stream = (offset) => frameWord(mem, state.stream.address, offset);
     const repeats = (getFar('frameRepeats') - 1) & WORD_MASK;
     putFar('frameRepeats', repeats);
     let frame;
@@ -102,7 +91,7 @@ export function stepAnimationInPlace(h, slot) {
       putFar('frameRepeats', frames);
       state.pointer.offset = directions;
       state.pointer.bankWord = FRAME_BANK;
-      frame = longWord(mem, state.pointer.address + getObject('direction')) & BYTE_MASK;
+      frame = frameWord(mem, state.pointer.address, getObject('direction')) & BYTE_MASK;
     }
     putObject('frameOffset', frame + FRAME_STEP);
     picture = stream(frame);
@@ -118,7 +107,7 @@ export function stepAnimationInPlace(h, slot) {
   const start = picture | HIGH_PICTURE;
   state.pointer.offset = start;
   state.picture.offset = start;
-  const tiles = mem.read8(state.pointer.address),
+  const tiles = pictureRecordByte(mem, state.pointer.address, 0),
     held = () => {
       putObject('pictureChange', state.pointer.offset ^ state.pictureBit);
       return done();
@@ -168,13 +157,13 @@ export function stepAnimationInPlace(h, slot) {
 
   // The picture shown, its shadow rule and depth bias.
   putFar('picture', state.pointer.offset ^ state.pictureBit);
-  const rule = longWord(mem, state.pointer.address + FIRST_CELL) & SHADOW_MASK;
+  const rule = pictureRecordWord(mem, state.pointer.address, FIRST_CELL) & SHADOW_MASK;
   putObject('depthRule', rule);
   if (rule) {
     putObject('depthRule', rule | SHADOW_RULE);
     const before = (state.picture.offset - 1) & WORD_MASK;
     state.picture.offset = before;
-    const bias = longWord(mem, state.picture.address),
+    const bias = pictureRecordWord(mem, state.picture.address, 0),
       extended = bias & BYTE_SIGN ? bias | HIGH_BYTE_MASK : bias & BYTE_MASK;
     putObject('depthBias', (extended << BIAS_SHIFT) & WORD_MASK);
   }
