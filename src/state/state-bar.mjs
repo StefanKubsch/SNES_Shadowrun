@@ -1,5 +1,5 @@
 // The status bar's tile map and calculation workspace. The shown value is the count
-// byte of the actor record that the content word names (its offset from 7E:0002).
+// byte of the actor record that the content word names.
 import { ownedField } from './named-fields.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { workspaceMemory } from './workspace.mjs';
