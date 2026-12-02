@@ -1,16 +1,3 @@
-import { detachObjectWork } from '../state/object-work.mjs';
-import { detachScratchSlots } from '../state/scratch-slots.mjs';
-import { detachUnpackingWork } from '../state/unpacking-work.mjs';
-import { detachAudioWork } from '../state/audio-work.mjs';
-import { detachServicePointers } from '../state/service-pointers.mjs';
-import { detachFrontend } from '../state/frontend.mjs';
-import { detachMatrix } from '../state/matrix.mjs';
-import { detachSceneRoom } from '../state/scene-room.mjs';
-import { detachCombat } from '../state/combat.mjs';
-import { detachWindowsText } from '../state/windows-text.mjs';
-import { detachCameraMaps } from '../state/camera-maps.mjs';
-import { detachCollisionStorage } from '../state/collision.mjs';
-import { detachSprites } from '../state/sprites.mjs';
 // Live cold start (user decision 2026-10-30, docs/STRATEGY.md): the
 // native owner begins at reset 00:E382 and runs from the start with
 // lag-free frames (src/vm/frame-events.mjs), live pad, native APU and PPU.
@@ -25,6 +12,7 @@ import { detachSprites } from '../state/sprites.mjs';
 // completely, and different content changes Jake's posture from the morgue
 // onwards (assumption, reversible). SRAM is the saved game (8 KiB or empty).
 import { detachObjectStorage } from '../state/objects.mjs';
+import { detachStateOwners } from '../state/state-owners.mjs';
 import { VmMemory, VmFault, SRAM_SIZE, SRAM_SIZE_FOUR_SLOTS, WRAM_SIZE } from '../vm/memory.mjs';
 import { installPortExtension } from '../data/port-extension.mjs';
 import { installLanguage, ENGLISH } from '../data/language.mjs';
@@ -91,23 +79,8 @@ export class LiveGame {
       cart = new Uint8Array(size);
     if (sram) cart.set(sram.subarray(0, size));
     this.memory = new VmMemory(rom, new Uint8Array(WRAM_SIZE), cart, present);
-    for (const detach of [
-      detachObjectStorage,
-      detachCollisionStorage,
-      detachCameraMaps,
-      detachWindowsText,
-      detachFrontend,
-      detachMatrix,
-      detachSceneRoom,
-      detachCombat,
-      detachSprites,
-      detachObjectWork,
-      detachScratchSlots,
-      detachUnpackingWork,
-      detachAudioWork,
-      detachServicePointers,
-    ])
-      detach(this.memory.wram);
+    detachObjectStorage(this.memory.wram);
+    detachStateOwners(this.memory.wram);
     this.memory.textEdits = cartridge.textEdits ?? null;
     if (settings.fourSaveSlots) installPortExtension(this.memory);
     // Text language (src/data/language.mjs): languages maps a code to buildLanguage's result.

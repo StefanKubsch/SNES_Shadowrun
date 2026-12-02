@@ -1,21 +1,5 @@
-import { OBJECT_WORK_FIELDS, objectWorkByte, setObjectWorkByte } from './object-work.mjs';
+import { STATE_OWNERS } from './state-owners.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
-import { FRONTEND_FIELDS, frontendByte, setFrontendByte } from './frontend.mjs';
-import { MATRIX_FIELDS, matrixByte, setMatrixByte } from './matrix.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomByte, setSceneRoomByte } from './scene-room.mjs';
-import { COMBAT_FIELDS, combatByte, setCombatByte } from './combat.mjs';
-import { WINDOW_TEXT_FIELDS, windowTextByte, setWindowTextByte } from './windows-text.mjs';
-import { CAMERA_MAP_FIELDS, cameraMapByte, setCameraMapByte } from './camera-maps.mjs';
-import { COLLISION_FIELDS, collisionByte, setCollisionByte } from './collision.mjs';
-import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
-import { SCRATCH_SLOT_FIELDS, scratchSlotByte, setScratchSlotByte } from './scratch-slots.mjs';
-import { UNPACKING_FIELDS, unpackingWorkByte, setUnpackingWorkByte } from './unpacking-work.mjs';
-import { AUDIO_WORK_FIELDS, audioWorkByte, setAudioWorkByte } from './audio-work.mjs';
-import {
-  SERVICE_POINTER_FIELDS,
-  servicePointerByte,
-  setServicePointerByte,
-} from './service-pointers.mjs';
 // The object table: one entry per object slot, each field a named array
 // (docs/STATE-MODEL-REBUILD.md, phase 2). Game code reads and writes objects through
 // these fields instead of WRAM addresses.
@@ -255,21 +239,7 @@ for (const [name, base] of Object.entries(FIELDS)) {
 // path without probing every subsystem's WeakMap on each native read or write.
 const byteReaders = [],
   byteWriters = [];
-for (const [schema, read, write] of [
-  [COLLISION_FIELDS, collisionByte, setCollisionByte],
-  [CAMERA_MAP_FIELDS, cameraMapByte, setCameraMapByte],
-  [WINDOW_TEXT_FIELDS, windowTextByte, setWindowTextByte],
-  [COMBAT_FIELDS, combatByte, setCombatByte],
-  [SCENE_ROOM_FIELDS, sceneRoomByte, setSceneRoomByte],
-  [FRONTEND_FIELDS, frontendByte, setFrontendByte],
-  [MATRIX_FIELDS, matrixByte, setMatrixByte],
-  [SPRITE_FIELDS, spriteByte, setSpriteByte],
-  [OBJECT_WORK_FIELDS, objectWorkByte, setObjectWorkByte],
-  [SCRATCH_SLOT_FIELDS, scratchSlotByte, setScratchSlotByte],
-  [UNPACKING_FIELDS, unpackingWorkByte, setUnpackingWorkByte],
-  [AUDIO_WORK_FIELDS, audioWorkByte, setAudioWorkByte],
-  [SERVICE_POINTER_FIELDS, servicePointerByte, setServicePointerByte],
-])
+for (const { schema, byte: read, setByte: write } of STATE_OWNERS)
   for (const { base, count, bytes = 2, stride = bytes } of Object.values(schema))
     for (let index = 0; index < count; index++)
       for (let byte = 0; byte < bytes; byte++) {

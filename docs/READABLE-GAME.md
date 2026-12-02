@@ -1806,3 +1806,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   This is a behavioural signal for the covered routes, not a proof for all paths:
   about 10,000 workspace bytes still have no owner, and the compatibility
   projection, save format and recording hashes still read the byte image.
+
+- 2026-12-02, phase 3 step 182 (state owner registry): src/state/state-owners.mjs
+  lists the thirteen independent owners with their schema, table, detach and byte
+  accessors. The byte boundary, workspace words, the live game's detachment and
+  the diagnostic projection and restore (tools/to-wram.mjs) iterate it instead of
+  four separate lists; a new owner is registered once. A test proves the owners
+  are disjoint from each other and from the object table and that every detaching
+  state module is registered.

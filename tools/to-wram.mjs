@@ -1,16 +1,4 @@
-import { OBJECT_WORK_FIELDS, objectWork } from '../src/state/object-work.mjs';
-import { FRONTEND_FIELDS, frontendState } from '../src/state/frontend.mjs';
-import { MATRIX_FIELDS, matrixState } from '../src/state/matrix.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from '../src/state/scene-room.mjs';
-import { COMBAT_FIELDS, combatState } from '../src/state/combat.mjs';
-import { WINDOW_TEXT_FIELDS, windowsText } from '../src/state/windows-text.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from '../src/state/camera-maps.mjs';
-import { COLLISION_FIELDS, collisionTable } from '../src/state/collision.mjs';
-import { SPRITE_FIELDS, spriteTable } from '../src/state/sprites.mjs';
-import { SCRATCH_SLOT_FIELDS, scratchSlots } from '../src/state/scratch-slots.mjs';
-import { UNPACKING_FIELDS, unpackingWork } from '../src/state/unpacking-work.mjs';
-import { AUDIO_WORK_FIELDS, audioWork } from '../src/state/audio-work.mjs';
-import { SERVICE_POINTER_FIELDS, servicePointers } from '../src/state/service-pointers.mjs';
+import { STATE_OWNERS } from '../src/state/state-owners.mjs';
 // A diagnostic projection, never imported by the product. The unconverted state
 // retains its bytes; the live object fields supply their original little-endian
 // positions, including matrix, intro and OAM aliases. Projection does not mutate
@@ -52,21 +40,7 @@ export function toWram(memory, into = new Uint8Array(memory.wram.length)) {
     for (const [name, base] of Object.entries(OBJECT_FIELDS))
       projectValues(into, objects[name], base, 2);
   }
-  for (const [schema, get] of [
-    [COLLISION_FIELDS, collisionTable],
-    [CAMERA_MAP_FIELDS, cameraMaps],
-    [WINDOW_TEXT_FIELDS, windowsText],
-    [COMBAT_FIELDS, combatState],
-    [SCENE_ROOM_FIELDS, sceneRoomState],
-    [FRONTEND_FIELDS, frontendState],
-    [MATRIX_FIELDS, matrixState],
-    [SPRITE_FIELDS, spriteTable],
-    [OBJECT_WORK_FIELDS, objectWork],
-    [SCRATCH_SLOT_FIELDS, scratchSlots],
-    [UNPACKING_FIELDS, unpackingWork],
-    [AUDIO_WORK_FIELDS, audioWork],
-    [SERVICE_POINTER_FIELDS, servicePointers],
-  ]) {
+  for (const { schema, table: get } of STATE_OWNERS) {
     const table = get(wram);
     if (table)
       for (const [name, { base, count, bytes = 2, stride = bytes }] of Object.entries(schema))
@@ -81,69 +55,17 @@ export function restoreWram(memory, bytes) {
   const { wram } = memory;
   if (!(bytes instanceof Uint8Array) || bytes.length !== wram.length)
     throw new Error('wram_snapshot_size_required');
-  const collision = collisionTable(wram);
-  const maps = cameraMaps(wram);
-  const windows = windowsText(wram);
-  const combatStateFields = combatState(wram);
-  const sceneRoomStateFields = sceneRoomState(wram);
-  const matrixStateFields = matrixState(wram);
-  const frontendStateFields = frontendState(wram);
-  const sprites = spriteTable(wram);
-  const owned = [
-    [SCRATCH_SLOT_FIELDS, scratchSlots(wram)],
-    [UNPACKING_FIELDS, unpackingWork(wram)],
-    [AUDIO_WORK_FIELDS, audioWork(wram)],
-    [SERVICE_POINTER_FIELDS, servicePointers(wram)],
-  ];
+  const tables = STATE_OWNERS.map(({ schema, table }) => [schema, table(wram)]);
   wram.set(bytes);
-  for (const [schema, table] of owned)
+  for (const [schema, table] of tables)
     if (table)
-      for (const [name, { base, count, bytes: width, stride }] of Object.entries(schema))
+      for (const [name, { base, count, bytes: width = 2, stride = width }] of Object.entries(
+        schema,
+      ))
         for (let i = 0; i < count; i++)
           table[name][i] =
             bytes[base + i * stride] |
             (width === 2 ? bytes[base + i * stride + 1] << BYTE_BITS : 0);
-  const work = objectWork(wram);
-  if (work)
-    for (const [name, { base, bytes: width }] of Object.entries(OBJECT_WORK_FIELDS))
-      work[name][0] = bytes[base] | (width === 2 ? bytes[base + 1] << BYTE_BITS : 0);
-  if (sprites)
-    for (const [name, { base, count, stride }] of Object.entries(SPRITE_FIELDS))
-      for (let i = 0; i < count; i++) sprites[name][i] = bytes[base + i * stride];
-  if (frontendStateFields)
-    for (const [name, { base, count, bytes: width, stride }] of Object.entries(FRONTEND_FIELDS))
-      for (let i = 0; i < count; i++)
-        frontendStateFields[name][i] =
-          bytes[base + i * stride] | (width === 2 ? bytes[base + i * stride + 1] << BYTE_BITS : 0);
-  if (matrixStateFields)
-    for (const [name, { base, count, bytes: width, stride }] of Object.entries(MATRIX_FIELDS))
-      for (let i = 0; i < count; i++)
-        matrixStateFields[name][i] =
-          bytes[base + i * stride] | (width === 2 ? bytes[base + i * stride + 1] << BYTE_BITS : 0);
-  if (sceneRoomStateFields)
-    for (const [name, { base, count, bytes: width, stride }] of Object.entries(SCENE_ROOM_FIELDS))
-      for (let i = 0; i < count; i++)
-        sceneRoomStateFields[name][i] =
-          bytes[base + i * stride] | (width === 2 ? bytes[base + i * stride + 1] << BYTE_BITS : 0);
-  if (combatStateFields)
-    for (const [name, { base, count, bytes: width, stride }] of Object.entries(COMBAT_FIELDS))
-      for (let i = 0; i < count; i++)
-        combatStateFields[name][i] =
-          bytes[base + i * stride] | (width === 2 ? bytes[base + i * stride + 1] << BYTE_BITS : 0);
-  if (windows)
-    for (const [name, { base, count, bytes: width }] of Object.entries(WINDOW_TEXT_FIELDS))
-      for (let i = 0; i < count; i++)
-        windows[name][i] =
-          bytes[base + i * width] | (width === 2 ? bytes[base + i * width + 1] << BYTE_BITS : 0);
-  if (maps)
-    for (const [name, { base, count, bytes: width }] of Object.entries(CAMERA_MAP_FIELDS))
-      for (let i = 0; i < count; i++)
-        maps[name][i] =
-          bytes[base + i * width] | (width === 2 ? bytes[base + i * width + 1] << BYTE_BITS : 0);
-  if (collision)
-    for (const [name, { base, count, stride }] of Object.entries(COLLISION_FIELDS))
-      for (let i = 0; i < count; i++)
-        collision[name][i] = bytes[base + i * stride] | (bytes[base + i * stride + 1] << BYTE_BITS);
   if (hasDetachedObjects(wram)) {
     const objects = objectTable(wram);
     for (const [name, base] of Object.entries(OBJECT_FIELDS))

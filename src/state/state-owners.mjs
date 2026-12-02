@@ -1,0 +1,166 @@
+// The registry of independent state owners over the old workspace layout. Each owner
+// holds named fields (schema: { base, count, bytes, stride }) in its own typed arrays
+// once detached. The byte boundary (objects.mjs) routes owned bytes here, workspace
+// words resolve to these arrays, the live game detaches every owner and the
+// diagnostic projection (tools/to-wram.mjs) writes them back to their layout. A new
+// owner is added here only; owners must not overlap (the object table is separate).
+import {
+  COLLISION_FIELDS,
+  collisionTable,
+  detachCollisionStorage,
+  collisionByte,
+  setCollisionByte,
+} from './collision.mjs';
+import {
+  CAMERA_MAP_FIELDS,
+  cameraMaps,
+  detachCameraMaps,
+  cameraMapByte,
+  setCameraMapByte,
+} from './camera-maps.mjs';
+import {
+  WINDOW_TEXT_FIELDS,
+  windowsText,
+  detachWindowsText,
+  windowTextByte,
+  setWindowTextByte,
+} from './windows-text.mjs';
+import { COMBAT_FIELDS, combatState, detachCombat, combatByte, setCombatByte } from './combat.mjs';
+import {
+  SCENE_ROOM_FIELDS,
+  sceneRoomState,
+  detachSceneRoom,
+  sceneRoomByte,
+  setSceneRoomByte,
+} from './scene-room.mjs';
+import {
+  FRONTEND_FIELDS,
+  frontendState,
+  detachFrontend,
+  frontendByte,
+  setFrontendByte,
+} from './frontend.mjs';
+import { MATRIX_FIELDS, matrixState, detachMatrix, matrixByte, setMatrixByte } from './matrix.mjs';
+import {
+  SPRITE_FIELDS,
+  spriteTable,
+  detachSprites,
+  spriteByte,
+  setSpriteByte,
+} from './sprites.mjs';
+import {
+  OBJECT_WORK_FIELDS,
+  objectWork,
+  detachObjectWork,
+  objectWorkByte,
+  setObjectWorkByte,
+} from './object-work.mjs';
+import {
+  SCRATCH_SLOT_FIELDS,
+  scratchSlots,
+  detachScratchSlots,
+  scratchSlotByte,
+  setScratchSlotByte,
+} from './scratch-slots.mjs';
+import {
+  UNPACKING_FIELDS,
+  unpackingWork,
+  detachUnpackingWork,
+  unpackingWorkByte,
+  setUnpackingWorkByte,
+} from './unpacking-work.mjs';
+import {
+  AUDIO_WORK_FIELDS,
+  audioWork,
+  detachAudioWork,
+  audioWorkByte,
+  setAudioWorkByte,
+} from './audio-work.mjs';
+import {
+  SERVICE_POINTER_FIELDS,
+  servicePointers,
+  detachServicePointers,
+  servicePointerByte,
+  setServicePointerByte,
+} from './service-pointers.mjs';
+
+const owner = (name, schema, table, detach, byte, setByte) =>
+  Object.freeze({ name, schema, table, detach, byte, setByte });
+
+// In the byte boundary's routing order.
+export const STATE_OWNERS = Object.freeze([
+  owner(
+    'collision',
+    COLLISION_FIELDS,
+    collisionTable,
+    detachCollisionStorage,
+    collisionByte,
+    setCollisionByte,
+  ),
+  owner(
+    'cameraMaps',
+    CAMERA_MAP_FIELDS,
+    cameraMaps,
+    detachCameraMaps,
+    cameraMapByte,
+    setCameraMapByte,
+  ),
+  owner(
+    'windowsText',
+    WINDOW_TEXT_FIELDS,
+    windowsText,
+    detachWindowsText,
+    windowTextByte,
+    setWindowTextByte,
+  ),
+  owner('combat', COMBAT_FIELDS, combatState, detachCombat, combatByte, setCombatByte),
+  owner(
+    'sceneRoom',
+    SCENE_ROOM_FIELDS,
+    sceneRoomState,
+    detachSceneRoom,
+    sceneRoomByte,
+    setSceneRoomByte,
+  ),
+  owner('frontend', FRONTEND_FIELDS, frontendState, detachFrontend, frontendByte, setFrontendByte),
+  owner('matrix', MATRIX_FIELDS, matrixState, detachMatrix, matrixByte, setMatrixByte),
+  owner('sprites', SPRITE_FIELDS, spriteTable, detachSprites, spriteByte, setSpriteByte),
+  owner(
+    'objectWork',
+    OBJECT_WORK_FIELDS,
+    objectWork,
+    detachObjectWork,
+    objectWorkByte,
+    setObjectWorkByte,
+  ),
+  owner(
+    'scratchSlots',
+    SCRATCH_SLOT_FIELDS,
+    scratchSlots,
+    detachScratchSlots,
+    scratchSlotByte,
+    setScratchSlotByte,
+  ),
+  owner(
+    'unpacking',
+    UNPACKING_FIELDS,
+    unpackingWork,
+    detachUnpackingWork,
+    unpackingWorkByte,
+    setUnpackingWorkByte,
+  ),
+  owner('audio', AUDIO_WORK_FIELDS, audioWork, detachAudioWork, audioWorkByte, setAudioWorkByte),
+  owner(
+    'servicePointers',
+    SERVICE_POINTER_FIELDS,
+    servicePointers,
+    detachServicePointers,
+    servicePointerByte,
+    setServicePointerByte,
+  ),
+]);
+
+// Detach every registered owner of the store (the object table is detached separately).
+export function detachStateOwners(wram) {
+  for (const { detach } of STATE_OWNERS) detach(wram);
+}

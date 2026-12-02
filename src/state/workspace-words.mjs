@@ -1,19 +1,9 @@
 // Resolve a shared workspace word to its existing named owner. Complete words
 // access the owner's array directly; odd, split and unowned words retain the
 // caller's byte path. Descriptors follow late detachment without copying fields.
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { SCRATCH_SLOT_FIELDS, scratchSlots } from './scratch-slots.mjs';
-import { UNPACKING_FIELDS, unpackingWork } from './unpacking-work.mjs';
-import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
-import { SERVICE_POINTER_FIELDS, servicePointers } from './service-pointers.mjs';
-import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
-import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
-import { COLLISION_FIELDS, collisionTable } from './collision.mjs';
-import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
+import { STATE_OWNERS } from './state-owners.mjs';
+import { OBJECT_WORK_FIELDS } from './object-work.mjs';
+import { SCRATCH_SLOT_FIELDS } from './scratch-slots.mjs';
 import { OBJECT_FIELDS, OBJECT_SLOTS, objectTable, hasDetachedObjects } from './objects.mjs';
 import { scratchWord, scratchByte } from './workspace.mjs';
 import { stateField } from './named-fields.mjs';
@@ -29,19 +19,7 @@ const objectSchema = Object.fromEntries(
 // rather than allocating a lookup entry for every word in the large map buffers.
 const ownedFields = [];
 for (const [schema, owner] of [
-  [OBJECT_WORK_FIELDS, objectWork],
-  [SCRATCH_SLOT_FIELDS, scratchSlots],
-  [UNPACKING_FIELDS, unpackingWork],
-  [AUDIO_WORK_FIELDS, audioWork],
-  [SERVICE_POINTER_FIELDS, servicePointers],
-  [FRONTEND_FIELDS, frontendState],
-  [MATRIX_FIELDS, matrixState],
-  [SCENE_ROOM_FIELDS, sceneRoomState],
-  [COMBAT_FIELDS, combatState],
-  [WINDOW_TEXT_FIELDS, windowsText],
-  [CAMERA_MAP_FIELDS, cameraMaps],
-  [COLLISION_FIELDS, collisionTable],
-  [SPRITE_FIELDS, spriteTable],
+  ...STATE_OWNERS.map(({ schema, table }) => [schema, table]),
   [objectSchema, (wram) => (hasDetachedObjects(wram) ? objectTable(wram) : undefined)],
 ])
   for (const [name, { base, count, bytes, stride = bytes }] of Object.entries(schema)) {
