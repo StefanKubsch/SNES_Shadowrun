@@ -1,8 +1,8 @@
 // The party's trail: ordinary step indices and named position records over the
 // existing independent owner. Legacy word wrapping stays in this temporary bridge.
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { OBJECT_FIELDS, isObjectSlot, objectWordIn, readStateWord } from './objects.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -21,7 +21,7 @@ export function formationState(mem) {
   state = Object.defineProperties(
     {},
     {
-      player: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
+      player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
       hitFrames: field('hitFrames'),
       head: {
         get: () => index.get() / 2,

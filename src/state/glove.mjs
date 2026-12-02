@@ -2,9 +2,9 @@
 // Search scratch remains an explicit compatibility bridge; the draw list has its owner
 // in object-lists.mjs.
 import { ACTION_OVERRIDE_ROW } from './action-menu.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { sceneRoomState } from './scene-room.mjs';
 import { noticeState } from './notices.mjs';
-import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
+import { frontendState } from './frontend.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
@@ -23,13 +23,13 @@ const INTERACTION_SCRATCH = { result: 0, actionScratch: 0x6b };
 const PLACE_SCRATCH = { pixelX: 0xa8, halfPixelX: 0xa2, pixelY: 0xa5 };
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 const states = new WeakMap();
 export function gloveState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const raw = workspaceMemory(mem.wram);
-  const field = (name) => stateField(mem, COMBAT_FIELDS, combatState, name);
+  const field = (name) => ownedField(mem.wram, combatState, name);
   state = Object.defineProperties(
     {
       camera: cameraState(mem.wram),
@@ -57,9 +57,9 @@ export function gloveState(mem) {
       ...Object.fromEntries(
         Object.entries(INTERACTION_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
-      player: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
-      memberMenuActive: stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'memberActive'),
-      dialogWindow: stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'dialogWindow'),
+      player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
+      memberMenuActive: ownedField(mem.wram, windowsText, 'memberActive'),
+      dialogWindow: ownedField(mem.wram, windowsText, 'dialogWindow'),
       actionOverride: stateField(
         mem,
         WINDOW_TEXT_FIELDS,
@@ -83,12 +83,12 @@ export function gloveState(mem) {
       limitKind: field('gloveLimitKind'),
       aimingSpell: field('aimingSpell'),
       scriptChoice: field('scriptGloveChoice'),
-      held: stateField(mem, FRONTEND_FIELDS, frontendState, 'padHeld'),
-      pressed: stateField(mem, FRONTEND_FIELDS, frontendState, 'padPressed'),
+      held: ownedField(mem.wram, frontendState, 'padHeld'),
+      pressed: ownedField(mem.wram, frontendState, 'padPressed'),
       drawIndex: drawIndexField(mem.wram),
       targetTag: field('gloveTarget'),
       targetObject: field('gloveObject'),
-      nameWindow: stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'gloveNameWindow'),
+      nameWindow: ownedField(mem.wram, windowsText, 'gloveNameWindow'),
     },
   );
   states.set(mem, state);

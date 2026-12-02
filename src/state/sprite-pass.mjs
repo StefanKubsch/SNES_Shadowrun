@@ -9,8 +9,8 @@ import {
   objectListWordField,
 } from './object-lists.mjs';
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { OAM_HIGH_ALL_LARGE } from '../constants/ppu.mjs';
@@ -84,7 +84,7 @@ export function spritePassState(wram) {
       ...fields(PASS_FIELDS),
       lastIndex: drawIndexField(wram),
       jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
-      player: stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
+      player: ownedField(wram, sceneRoomState, 'playerObject'),
     },
   );
   states.set(wram, state);

@@ -4,8 +4,8 @@
 // target point use the shared scratch slots.
 import { workspaceMemory } from './workspace.mjs';
 import { roomTransitionState } from './room-transition.mjs';
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { stateField } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 const WORK_FIELDS = {
   objectArgument: 'kind',
@@ -34,7 +34,7 @@ export function velocityState(wram) {
       ...Object.fromEntries(
         Object.entries(WORK_FIELDS).map(([name, field]) => [
           name,
-          stateField(raw, OBJECT_WORK_FIELDS, objectWork, field),
+          ownedField(wram, objectWork, field),
         ]),
       ),
       ...scratchSlotFields(raw, SLOT_FIELDS),

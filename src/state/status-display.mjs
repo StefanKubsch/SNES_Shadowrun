@@ -4,8 +4,8 @@ import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { scriptServiceState } from './script-services.mjs';
-import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { stateField } from './named-fields.mjs';
+import { combatState } from './combat.mjs';
+import { ownedField } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { objectWord } from './objects.mjs';
 import { STATE_COUNT } from '../data/actors.mjs';
@@ -40,7 +40,7 @@ export function statusDisplayState(mem) {
         Object.entries(ARGUMENTS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       kindIndex: workspaceWord(raw, KIND_SCRATCH),
-      spellName: stateField(raw, COMBAT_FIELDS, combatState, 'spellName'),
+      spellName: ownedField(mem.wram, combatState, 'spellName'),
       player: { get: () => scriptServiceState(mem).player },
       targetTag: { get: () => scriptServiceState(mem).targetTag },
       targetObject: { get: () => scriptServiceState(mem).targetObject },

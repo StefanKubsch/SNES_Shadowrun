@@ -4,7 +4,7 @@ import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 const DRAWING_SCRATCH = {
@@ -48,7 +48,7 @@ export function textDrawingState(wram) {
     uploadAddress: 'bufferAddress',
     uploadBytes: 'bufferBytes',
   }))
-    descriptors[name] = stateField(mem, WINDOW_TEXT_FIELDS, windowsText, field);
+    descriptors[name] = ownedField(mem.wram, windowsText, field);
   state = Object.defineProperties(
     {
       buffer: windowManagerState(mem),

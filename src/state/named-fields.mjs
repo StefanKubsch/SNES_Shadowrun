@@ -22,3 +22,15 @@ export function stateField(mem, schema, owner, name, index = 0, bankBase = WRAM_
     },
   };
 }
+
+// A named field at a fixed, valid index. It needs no fallback: the owner holds the
+// field for every store, and typed array stores wrap values like the masked path.
+export function ownedField(wram, owner, name, index = 0) {
+  return {
+    enumerable: true,
+    get: () => owner(wram)[name][index],
+    set(value) {
+      owner(wram)[name][index] = value;
+    },
+  };
+}

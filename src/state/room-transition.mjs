@@ -5,7 +5,7 @@ import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
-import { stateField } from './named-fields.mjs';
+import { ownedField } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
@@ -36,7 +36,7 @@ export function roomTransitionState(wram) {
   if (state) return state;
   const raw = workspaceMemory(wram),
     descriptors = {},
-    field = (schema, owner, name) => stateField(raw, schema, owner, name);
+    field = (schema, owner, name) => ownedField(wram, owner, name);
   for (const [name, at] of Object.entries(ROOM_SCRATCH)) descriptors[name] = workspaceWord(raw, at);
   for (const name of [
     'room',

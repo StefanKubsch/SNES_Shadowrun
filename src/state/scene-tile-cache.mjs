@@ -1,8 +1,8 @@
 // Tile stream cache and composition workspace. Keys and links retain their
 // adjacent-entry aliases; data reads stay unwrapped while unpack output wraps.
 import * as W from '../data/wram.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { readStateByte, writeStateByte } from './objects.mjs';
@@ -44,7 +44,7 @@ export function sceneTileCacheState(wram) {
       ...Object.fromEntries(
         Object.entries(CACHE_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
-      quarter: stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'tileQuarter'),
+      quarter: ownedField(wram, sceneRoomState, 'tileQuarter'),
       output: { get: () => (state.dataOffset + W.TILE_CACHE_DATA) & WORD_MASK },
     },
   );

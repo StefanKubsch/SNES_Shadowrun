@@ -2,11 +2,11 @@ import { soundState } from './sound.mjs';
 // Shared hit result, harmless-hit count, player stun and sound/window arguments.
 // Scratch views preserve the remaining native caller byte/word aliases.
 import * as W from '../data/wram.mjs';
-import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { combatState } from './combat.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { objectWork } from './object-work.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
 export const DAMAGE_FLAGS = Object.freeze({
@@ -21,12 +21,12 @@ export function hitState(mem) {
   const raw = workspaceMemory(mem.wram),
     descriptors = {};
   Object.assign(descriptors, scratchSlotFields(raw, HIT_SLOTS));
-  descriptors.argument = stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'kind');
+  descriptors.argument = ownedField(mem.wram, objectWork, 'kind');
   descriptors.damageLow = scratchByte(mem.wram, 0);
-  descriptors.harmlessHits = stateField(mem, COMBAT_FIELDS, combatState, 'harmlessHits');
-  descriptors.frames = stateField(mem, COMBAT_FIELDS, combatState, 'hitFrames');
-  descriptors.karma = stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'karma');
-  descriptors.player = stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject');
+  descriptors.harmlessHits = ownedField(mem.wram, combatState, 'harmlessHits');
+  descriptors.frames = ownedField(mem.wram, combatState, 'hitFrames');
+  descriptors.karma = ownedField(mem.wram, sceneRoomState, 'karma');
+  descriptors.player = ownedField(mem.wram, sceneRoomState, 'playerObject');
   state = Object.defineProperties(
     {
       windows: windowManagerState(mem),

@@ -9,8 +9,8 @@ import { BYTE_BITS } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { objectListWordField } from './object-lists.mjs';
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { stateField } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { ownedField } from './named-fields.mjs';
 const PORTRAIT_POINTER = 0xf6,
   PORTRAIT_BANK = 0xf8,
   LOW_END = 0x2000;
@@ -80,7 +80,7 @@ export function frameJobsState(wram) {
     },
     {
       jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
-      uploadIndex: stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'uploadIndex'),
+      uploadIndex: ownedField(wram, objectWork, 'uploadIndex'),
       ...Object.fromEntries(
         Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),

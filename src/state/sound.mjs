@@ -7,7 +7,7 @@ import * as W from '../data/wram.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import { cameraState } from './camera.mjs';
 import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
-import { stateField } from './named-fields.mjs';
+import { ownedField } from './named-fields.mjs';
 const FIELDS = { object: 0, effect: 2, songLevel: 2, level: 4, voices: 6 };
 const states = new WeakMap();
 export function soundState(wram) {
@@ -38,10 +38,7 @@ export function soundState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.keys(AUDIO_WORK_FIELDS).map((name) => [
-          name,
-          stateField(raw, AUDIO_WORK_FIELDS, audioWork, name),
-        ]),
+        Object.keys(AUDIO_WORK_FIELDS).map((name) => [name, ownedField(wram, audioWork, name)]),
       ),
       ...Object.fromEntries(
         Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),

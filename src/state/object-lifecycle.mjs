@@ -10,9 +10,8 @@ import {
 } from './object-lists.mjs';
 import { MOTION_FLAGS } from './moving-grid.mjs';
 import { CREATION_CLOCK_START } from './object-creation.mjs';
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { stateField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
+import { objectWork } from './object-work.mjs';
+import { ownedField } from './named-fields.mjs';
 import { objectLifecycleTarget } from './object-lifecycle-targets.mjs';
 export const LIFECYCLE_FLAGS = Object.freeze({
   halted: MOTION_FLAGS.halted,
@@ -24,8 +23,7 @@ export function objectLifecycleState(mem, a) {
   if (!accessors) games.set(mem, (accessors = new WeakMap()));
   let state = accessors.get(a);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    drawList = objectDrawList(mem.wram),
+  const drawList = objectDrawList(mem.wram),
     read = (offset) => readBankListWord(a.mem, a, offset),
     write = (offset, value) => writeBankListWord(a.mem, a, offset, 0, value & WORD_MASK),
     bankField = (offset) => ({
@@ -33,7 +31,7 @@ export function objectLifecycleState(mem, a) {
       get: () => read(offset),
       set: (value) => write(offset, value),
     }),
-    argument = (name) => stateField(raw, OBJECT_WORK_FIELDS, objectWork, name);
+    argument = (name) => ownedField(mem.wram, objectWork, name);
   state = Object.defineProperties(
     {
       object: (slot) => objectLifecycleTarget(mem, a, slot),

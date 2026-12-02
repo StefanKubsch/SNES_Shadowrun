@@ -1886,3 +1886,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   removed the `for (const detached of [false, true])` loops and kept the detached
   branch; four fixture helpers lost their detached parameter. 292 tests remain
   where twice as many ran before.
+
+- 2026-12-02, phase 3 step 197 (fixed named fields): src/state/named-fields.mjs
+  adds ownedField(wram, owner, name, index), a named field at a fixed valid index
+  without the out-of-range workspace fallback. The 64 stateField calls with no
+  index or index 0 use it, so 23 providers lose stateField and five lose their
+  workspace memory facade. Providers with legacy helper imports: 84 to 79;
+  stateField imports: 52 to 29.

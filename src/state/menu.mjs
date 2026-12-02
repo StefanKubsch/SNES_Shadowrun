@@ -2,8 +2,8 @@ import { callerWord } from './workspace-words.mjs';
 // Shared menu navigation, drawing state and the legacy caller's argument bridge.
 // Texts and numeric values are reread for each row, preserving overlapping lists.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
-import { stateField } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
+import { ownedField } from './named-fields.mjs';
 import { windowManagerState } from './windows.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import * as W from '../data/wram.mjs';
@@ -23,7 +23,7 @@ export function navigationState(a) {
   let state = states.get(a);
   if (state) return state;
   const mem = a.mem,
-    field = (name) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name),
+    field = (name) => ownedField(mem.wram, windowsText, name),
     argument = (at) => callerWord(mem, at),
     windows = windowManagerState(mem),
     descriptors = {},
@@ -64,8 +64,8 @@ export function navigationState(a) {
         windows[argument] = value;
       },
     };
-  descriptors.held = stateField(mem, FRONTEND_FIELDS, frontendState, 'padHeld');
-  descriptors.pressed = stateField(mem, FRONTEND_FIELDS, frontendState, 'padPressed');
+  descriptors.held = ownedField(mem.wram, frontendState, 'padHeld');
+  descriptors.pressed = ownedField(mem.wram, frontendState, 'padPressed');
   state = Object.defineProperties({}, descriptors);
   const word = (address) =>
     mem.read8(address & LONG_MASK) | (mem.read8((address + 1) & LONG_MASK) << BYTE_BITS);

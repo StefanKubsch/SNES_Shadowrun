@@ -5,8 +5,8 @@ import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { nmiAtBranch } from '../system/frame-wait.mjs';
 import { unpackWindowMap } from './game-screen.mjs';
 import { windowManagerState } from '../state/windows.mjs';
-import { WINDOW_TEXT_FIELDS, windowsText } from '../state/windows-text.mjs';
-import { stateField } from '../state/named-fields.mjs';
+import { windowsText } from '../state/windows-text.mjs';
+import { ownedField } from '../state/named-fields.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 
@@ -113,7 +113,7 @@ export function* drawWindowListSequence(h, events) {
 export function* redrawDialogWindowListSequence(h, events) {
   const mem = h.a.mem,
     manager = windowManagerState(mem),
-    dialogWindow = stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'dialogWindow');
+    dialogWindow = ownedField(mem.wram, windowsText, 'dialogWindow');
   yield () => {
     manager.windowArgument = dialogWindow.get();
   };

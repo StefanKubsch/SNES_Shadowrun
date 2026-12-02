@@ -1,8 +1,8 @@
 // Player control and aim state. Caller arguments and facing workspace retain their
 // live aliases, including the original action-entry argument on aim release.
 import { gloveState } from './glove.mjs';
-import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { stateField } from './named-fields.mjs';
+import { combatState } from './combat.mjs';
+import { ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 const FACING_SCRATCH = {
@@ -28,7 +28,7 @@ export function playerControlState(mem) {
     aimAction: 'aimAction',
     spellScript: 'spellScript',
   }))
-    descriptors[name] = stateField(mem, COMBAT_FIELDS, combatState, field);
+    descriptors[name] = ownedField(mem.wram, combatState, field);
   for (const [name, at] of Object.entries(CONTROL_ARGUMENTS))
     descriptors[name] = workspaceWord(raw, at);
   state = Object.defineProperties(

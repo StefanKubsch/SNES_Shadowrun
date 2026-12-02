@@ -1,8 +1,8 @@
 // Persistent spell selection and cast publication. The saved reference stays
 // compatible with existing saves; menus and casting callers use named operations.
-import { COMBAT_FIELDS, combatState } from './combat.mjs';
+import { combatState } from './combat.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { memberRecordAddress } from '../content/runners.mjs';
 import { SPELL_NAMES, jakeState } from './jake.mjs';
 import { WRAM_BASE, WRAM_BANK } from '../constants/memory-map.mjs';
@@ -18,7 +18,7 @@ const states = new WeakMap();
 export function spellSelectionState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const combat = (name) => stateField(mem, COMBAT_FIELDS, combatState, name),
+  const combat = (name) => ownedField(mem.wram, combatState, name),
     menu = (name, index) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
     reference = combat('spellLevelPointer');
   state = Object.defineProperties(

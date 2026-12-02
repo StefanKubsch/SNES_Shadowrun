@@ -1,9 +1,9 @@
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { frontendState } from './frontend.mjs';
 // Selection and windows shared by the party, status, item and spell menus.
 // Named fields use the existing independent window owner during phase 3.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { runnerState } from './runners.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
@@ -47,11 +47,11 @@ export function memberMenuState(mem) {
     },
   };
   state = Object.defineProperties({ text: windowManagerState(raw) }, descriptors);
-  const pressed = stateField(mem, FRONTEND_FIELDS, frontendState, 'padPressed');
+  const pressed = ownedField(mem.wram, frontendState, 'padPressed');
   const notices = Array.from({ length: 4 }, (_, index) => field('noticeWindows', index));
   Object.defineProperties(state, {
-    player: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
-    storyStage: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'storyStage'),
+    player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
+    storyStage: ownedField(mem.wram, sceneRoomState, 'storyStage'),
     hasNotices: { get: () => notices.some((notice) => !(notice.get() & WORD_SIGN)) },
     selectPressed: { get: () => (pressed.get() & PAD_SELECT) !== 0 },
     details: { get: () => runnerMetadata(mem, state.runnerIndex) },

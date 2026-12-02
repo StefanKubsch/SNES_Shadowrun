@@ -3,9 +3,9 @@ import { soundState } from './sound.mjs';
 // retain their caller bridge; overflow entries preserve the original low-bank alias.
 import * as W from '../data/wram.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
-import { stateField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { frontendState } from './frontend.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
 import { noticeState } from './notices.mjs';
@@ -20,8 +20,8 @@ export function fightState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const raw = workspaceMemory(mem.wram),
-    field = (name) => stateField(mem, COMBAT_FIELDS, combatState, name),
-    options = stateField(mem, FRONTEND_FIELDS, frontendState, 'options'),
+    field = (name) => ownedField(mem.wram, combatState, name),
+    options = ownedField(mem.wram, frontendState, 'options'),
     entries = new Map();
   state = Object.defineProperties(
     {
@@ -34,7 +34,7 @@ export function fightState(mem) {
       musicBefore: field('fightMusic'),
       karmaAtStart: field('fightKarma'),
       firstRemoval: field('firstRemoval'),
-      karma: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'karma'),
+      karma: ownedField(mem.wram, sceneRoomState, 'karma'),
       currentMusic: scratchWord(raw, W.MUSIC),
       musicEnabled: { get: () => (options.get() & W.OPTION_MUSIC) !== 0 },
       restoreMusic: { get: () => (options.get() & W.OPTION_MUSIC_RESTORE) !== 0 },

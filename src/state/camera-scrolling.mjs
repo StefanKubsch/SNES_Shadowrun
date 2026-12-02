@@ -4,7 +4,7 @@ import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 const SCROLL_SCRATCH = {
   column: 0x0e,
   oldColumn: 0x11,
@@ -40,9 +40,9 @@ export function cameraScrollingState(wram) {
         writeLow: (offset, value) => cell(prefix + 'Bg2', offset).set(value),
       },
       {
-        pending: stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, prefix + 'Pending'),
-        addressHigh: stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, prefix + 'VramBg1'),
-        addressLow: stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, prefix + 'VramBg2'),
+        pending: ownedField(mem.wram, cameraMaps, prefix + 'Pending'),
+        addressHigh: ownedField(mem.wram, cameraMaps, prefix + 'VramBg1'),
+        addressLow: ownedField(mem.wram, cameraMaps, prefix + 'VramBg2'),
       },
     );
   state = Object.defineProperties(

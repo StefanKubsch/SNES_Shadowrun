@@ -3,8 +3,8 @@
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { BYTE_BITS, WORD_BITS } from '../constants/bits.mjs';
 const CAMERA_SCRATCH = {
   projectedX: 0x0e,
@@ -27,8 +27,8 @@ export function cameraState(wram) {
   const mem = workspaceMemory(wram),
     descriptors = {};
   for (const name of ['x', 'y', 'speedX', 'speedY'])
-    descriptors[name] = stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, name);
-  descriptors.player = stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject');
+    descriptors[name] = ownedField(mem.wram, cameraMaps, name);
+  descriptors.player = ownedField(mem.wram, sceneRoomState, 'playerObject');
   for (const [name, at] of Object.entries(CAMERA_SCRATCH))
     descriptors[name] = workspaceWord(mem, at);
   const box = Array.from({ length: BOX_BYTES }, (_, index) =>

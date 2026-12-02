@@ -1,9 +1,9 @@
 // Karma upgrades and menu rows share the named Jake record and window owner.
 // Counts and the selected row are ordinary game values; only saved/window fields
 // still need the temporary schema bridge.
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { sceneRoomState } from './scene-room.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { jakeState } from './jake.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
@@ -17,8 +17,8 @@ export function karmaMenuState(mem) {
   state = Object.defineProperties(
     { rowCount: 0, previousRowCount: -1, selectedRow: 0, text: windowManagerState(raw) },
     {
-      balance: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'karma'),
-      player: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'playerObject'),
+      balance: ownedField(mem.wram, sceneRoomState, 'karma'),
+      player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
       balanceWindow: window('menuWindows', 0),
       categoryWindow: window('menuWindows', 1),
       headerWindow: window('menuWindows', 2),

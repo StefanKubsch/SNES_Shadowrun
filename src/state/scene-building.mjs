@@ -3,7 +3,7 @@
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { fillStateBytes } from './objects.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -165,7 +165,7 @@ export function sceneBuildingState(wram) {
     },
     {
       ...fields(BUILD_FIELDS),
-      backdrop: stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'backdrop'),
+      backdrop: ownedField(wram, sceneRoomState, 'backdrop'),
     },
   );
   states.set(wram, state);

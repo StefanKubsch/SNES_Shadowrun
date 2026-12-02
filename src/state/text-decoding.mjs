@@ -3,8 +3,8 @@
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
-import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { windowsText } from './windows-text.mjs';
+import { ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 import { readStateByte, writeStateByte } from './objects.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
@@ -26,7 +26,7 @@ export function textDecodingState(wram) {
     descriptors[name] = workspaceWord(mem, at);
   Object.assign(descriptors, scratchSlotFields(mem, SLOT_SCRATCH));
   for (const name of ['bitsRemaining', 'bitBuffer'])
-    descriptors[name] = stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name);
+    descriptors[name] = ownedField(mem.wram, windowsText, name);
   descriptors.sourceBank = {
     get: () => readStateByte(wram, SOURCE_BANK),
     set: (value) => writeStateByte(wram, SOURCE_BANK, value & BYTE_MASK),

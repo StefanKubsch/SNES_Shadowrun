@@ -1,9 +1,8 @@
 // Shared creation arguments and draw-list adapter. Creation returns through kind;
 // item flags/record overlap other callers' workspace and are never copied apart.
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { stateField } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { ownedField } from './named-fields.mjs';
 import * as W from '../data/wram.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { objectDrawList, drawIndexField } from './object-lists.mjs';
 import { setBankObjectWord } from './objects.mjs';
 export const LAST_CREATION_SLOT = W.OBJECT_LAST_SLOT;
@@ -13,7 +12,6 @@ const states = new WeakMap();
 export function objectCreationState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
       publishInitialization(slot, twiceKind) {
@@ -39,10 +37,7 @@ export function objectCreationState(wram) {
       },
       drawIndex: drawIndexField(wram),
       ...Object.fromEntries(
-        CREATION_FIELDS.map((name) => [
-          name,
-          stateField(raw, OBJECT_WORK_FIELDS, objectWork, name),
-        ]),
+        CREATION_FIELDS.map((name) => [name, ownedField(wram, objectWork, name)]),
       ),
     },
   );

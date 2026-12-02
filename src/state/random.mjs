@@ -1,7 +1,7 @@
 // Shared random byte and caller arguments. The frame counter is the same owner
 // used by waits; caller range/mask writes retain each entry's original timing.
-import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
-import { stateField } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
+import { ownedField } from './named-fields.mjs';
 import { frameControlState } from './frame-control.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
@@ -16,7 +16,7 @@ export function randomState(wram) {
   state = Object.defineProperties(
     { frame: frameControlState(wram) },
     {
-      lastByte: stateField(raw, FRONTEND_FIELDS, frontendState, 'randomByte'),
+      lastByte: ownedField(wram, frontendState, 'randomByte'),
       draw: workspaceWord(raw, DRAW_ARGUMENT),
       range: workspaceWord(raw, RANGE_ARGUMENT),
       mask: workspaceWord(raw, MASK_ARGUMENT),

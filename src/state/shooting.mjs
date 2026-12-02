@@ -3,8 +3,8 @@
 import { hitState } from './hits.mjs';
 import { gloveState } from './glove.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { stateField } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 // Caller arguments and parameters on the object work words; closeBonus and record
 // name the same word. The record bank word straddles into the unarmed bonus slot.
@@ -41,7 +41,7 @@ export function shootingState(mem) {
       ...Object.fromEntries(
         Object.entries(WORK_FIELDS).map(([name, field]) => [
           name,
-          stateField(raw, OBJECT_WORK_FIELDS, objectWork, field),
+          ownedField(mem.wram, objectWork, field),
         ]),
       ),
       ...scratchSlotFields(raw, SLOT_FIELDS),

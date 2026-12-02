@@ -1,7 +1,7 @@
 // Main-loop timer, zone workspace and shared notice/window/sound arguments.
 // Zone positions are captured by the caller; list/count aliases stay live.
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
@@ -22,8 +22,8 @@ export function mainLoopState(mem) {
     timer: Object.defineProperties(
       {},
       {
-        hours: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'timer'),
-        frames: stateField(mem, SCENE_ROOM_FIELDS, sceneRoomState, 'timerFrames'),
+        hours: ownedField(mem.wram, sceneRoomState, 'timer'),
+        frames: ownedField(mem.wram, sceneRoomState, 'timerFrames'),
       },
     ),
     zone: Object.defineProperties(
