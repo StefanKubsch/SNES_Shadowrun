@@ -45,18 +45,21 @@ test(`palette lifecycle preserves guards, cycle order and effect priority`, () =
   assert.equal(state.readUpload(2), 2);
   assert.throws(() => paletteSlotInPlace(mem.wram, 0xffff), {
     taskBoundary: true,
-    reason: 'palette_slot_required',
-    base: W.PALETTE_SLOTS,
-    index: 0xfffe,
+    reason: 'state_index_open',
+    name: 'objectPaletteSlots',
   });
+  // Upload entries past the eight list words continue on the object palette slots.
+  clearPaletteSlots(mem.wram);
+  state.uploadBytes = 16;
+  assert.equal(paletteSlotInPlace(mem.wram, 5), 16);
+  assert.equal(state.readObjectSlot(0), 10);
   clearPaletteSlots(mem.wram);
   const invalidUpload = 0x2000 - W.PALETTE_UPLOAD_LIST - 1;
   state.uploadBytes = invalidUpload;
   assert.throws(() => paletteSlotInPlace(mem.wram, 0), {
     taskBoundary: true,
-    reason: 'palette_slot_required',
-    base: W.PALETTE_UPLOAD_LIST,
-    index: invalidUpload,
+    reason: 'continued_field_open',
+    offset: invalidUpload,
   });
   // The allocation precedes the upload-list guard in the source. Do not turn
   // this malformed-input path into an atomic operation during state migration.

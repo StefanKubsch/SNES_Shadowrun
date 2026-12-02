@@ -1,5 +1,5 @@
-// Assign an object's palette to the next upload slot, retaining the original
-// guard and mutation order when a malformed upload index leaves the low mirror.
+// Assign an object's palette to the next upload slot. Upload entries past the list
+// continue on the object palette slots (src/state/palettes.mjs).
 import { paletteState } from '../state/palettes.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 const ENTRY_BYTES = 2;

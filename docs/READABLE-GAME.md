@@ -1986,3 +1986,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   without a task holds NO_TASK (FFFF), so the original's indexed store reaches
   7F:0001; record byte n of that token is wall map byte n - 1
   (continuedByte in src/state/continued-fields.mjs).
+
+- 2026-12-02, phase 3 step 209 (palettes without fallback): palette cycles, scene
+  palette slots and lists and object palette slots index the scene owner and stop
+  outside their tables (cycles are bounded by the cycle end check, scene palettes
+  by the 165-scene audit). The object palette upload list is assigned without a
+  capacity check in the original, so entries past its eight words continue by name
+  on the object palette slots after it; the old low-mirror guard is gone.
