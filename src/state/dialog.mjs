@@ -1,11 +1,10 @@
 import { jakeState } from './jake.mjs';
 import { dialogTopics } from './topics.mjs';
-// The dialog's state by name (docs/READABLE-GAME.md, phase 1): whether the dialog has
-// ended, the current record's flags, the dialog's windows and partner, the known topics,
-// and the music and options the dialog reads. The game code uses these names only; where
-// the values are kept is this module's business (until phase 3 the game's work memory,
-// which the golden traces compare).
-import { readStateByte, writeStateByte } from './objects.mjs';
+// Dialog fields resolve directly to their shared owners. Each returned view retains
+// the storage selected at construction; Jake's alternate portrait keeps its existing
+// live service lookup. Topic records retain their separate ownership.
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import {
   DIALOG_END,
   DIALOG_RECORD_FLAGS,
@@ -14,7 +13,7 @@ import {
   MUSIC,
   OPTION_MUSIC,
 } from '../data/wram.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK } from '../constants/bits.mjs';
 
 // Where the dialog keeps its windows and partner while it runs (the text natives and the
 // topic scripts read them too).
@@ -26,59 +25,77 @@ export const TOPIC_LIST_END = BYTE_MASK;
 // "None", as a word.
 export const NONE = 0xffff;
 
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-const setWord = (wram, at, value) => {
-  writeStateByte(wram, at, value & BYTE_MASK);
-  writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
+const layouts = {
+  end: DIALOG_END,
+  memberPortrait: MEMBER_PORTRAIT,
+  recordFlags: DIALOG_RECORD_FLAGS,
+  textWindow: TEXT_WINDOW,
+  menuWindow: MENU_WINDOW,
+  partner: PARTNER,
+  music: MUSIC,
+  options: GAME_OPTIONS,
 };
+const stores = new WeakMap();
+function dialogFields(wram) {
+  let fields = stores.get(wram);
+  if (!fields) {
+    const raw = workspaceMemory(wram);
+    fields = Object.fromEntries(
+      Object.entries(layouts).map(([name, at]) => [name, workspaceWord(raw, at)]),
+    );
+    stores.set(wram, fields);
+  }
+  return fields;
+}
 
 export function dialogState(mem) {
-  const { wram } = mem;
+  const { wram } = mem,
+    fields = dialogFields(wram);
   return {
     get ended() {
-      return word(wram, DIALOG_END) !== 0;
+      return fields.end.get() !== 0;
     },
     // The end word: 0 runs on, any other value (FFFF from a cancel) ends the dialog.
     set endWord(value) {
-      setWord(wram, DIALOG_END, value);
+      fields.end.set(value);
     },
     // The dialog whose portrait the status and spell menus show for the chosen member.
     get memberPortrait() {
-      return word(wram, MEMBER_PORTRAIT);
+      return fields.memberPortrait.get();
     },
     get recordFlags() {
-      return word(wram, DIALOG_RECORD_FLAGS);
+      return fields.recordFlags.get();
     },
     set recordFlags(value) {
-      setWord(wram, DIALOG_RECORD_FLAGS, value);
+      fields.recordFlags.set(value);
     },
     get textWindow() {
-      return word(wram, TEXT_WINDOW);
+      return fields.textWindow.get();
     },
     set textWindow(window) {
-      setWord(wram, TEXT_WINDOW, window);
+      fields.textWindow.set(window);
     },
     get menuWindow() {
-      return word(wram, MENU_WINDOW);
+      return fields.menuWindow.get();
     },
     set menuWindow(window) {
-      setWord(wram, MENU_WINDOW, window);
+      fields.menuWindow.set(window);
     },
     get partner() {
-      return word(wram, PARTNER);
+      return fields.partner.get();
     },
     set partner(object) {
-      setWord(wram, PARTNER, object);
+      fields.partner.set(object);
     },
     // Jake shows his alternate portrait.
     get jakeAlternate() {
       return jakeState(mem).alternatePortrait !== 0;
     },
     get music() {
-      return word(wram, MUSIC);
+      return fields.music.get();
     },
     get musicOption() {
-      return (word(wram, GAME_OPTIONS) & OPTION_MUSIC) !== 0;
+      return (fields.options.get() & OPTION_MUSIC) !== 0;
     },
     // The known topics: the topic at a place of the list and its flag.
     topic: (place) => dialogTopics(wram).read(place),

@@ -1566,3 +1566,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   memory-parameter append helpers and argumentWords export are removed. Tests pin
   lazy memory selection, provider receivers and retained source failure ordering.
   Signature lookup and argument bus copying remain explicit state/data boundaries.
+
+- 2026-12-02, phase 3 step 152 (dialog state ownership): dialog flags, windows,
+  partner, portraits and options resolve directly to their existing named owners.
+  The provider no longer assembles words through raw state-byte helpers. Cached
+  descriptors retain the storage selected when each dialog view was constructed;
+  Jake portrait lookup keeps its separate live service-memory lifetime. Tests pin
+  late detachment, shared object-work aliases, stale bytes and old/new views after
+  storage replacement. Topic records retain their existing independent ownership.
