@@ -1666,3 +1666,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   caller's data bank, its extra repeated first read and its stop reason. Tests pin
   lazy reads, the bank carry and the complete failing search. The scene addition
   state no longer exposes a raw runner-table reader.
+
+- 2026-12-02, phase 3 step 164 (room facing content): aligning a party member
+  with the room reads the room's facing direction and the selection steps through
+  src/content/room-facing.mjs. The game module no longer names ROM addresses or
+  the encoded room-record stride. The view keeps the index carry for any room word
+  and reads each step axis only when the velocity is published. Tests pin both.

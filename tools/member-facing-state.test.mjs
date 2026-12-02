@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { faceRoomDirection } from '../src/game/member-facing.mjs';
+import { roomFacingDirection, selectionStep } from '../src/content/room-facing.mjs';
 import { objectActionState } from '../src/state/object-actions.mjs';
 import { partyState } from '../src/state/party.mjs';
 import { roomTransitionState } from '../src/state/room-transition.mjs';
@@ -77,3 +78,24 @@ for (const detached of [false, true])
       assert.equal(objectWord(mem, 'selection', 2), 9);
       assert.equal(objectWord(mem, 'direction', 2), 1);
     });
+
+test('room facing content keeps the room index carry and lazy step reads', () => {
+  const reads = [],
+    mem = {
+      read8(at) {
+        reads.push(at);
+        return at & 0xff;
+      },
+    };
+  // Room 2000: eight times wraps to zero and the carry adds one to the room.
+  assert.equal(roomFacingDirection(mem, 0x2000), (0x8d929f + 0x2001) & 0xff);
+  assert.deepEqual(reads, [0x8d929f + 0x2001]);
+  reads.length = 0;
+  assert.equal(roomFacingDirection(mem, 0xffff), (0x8d929f + 0xfff8) & 0xff);
+  reads.length = 0;
+  const step = selectionStep(mem, 7);
+  assert.deepEqual(reads, []);
+  assert.equal(step.y, 0x1918);
+  assert.deepEqual(reads, [0x80bc0a + 14, 0x80bc0a + 15]);
+  assert.equal(step.x, 0x0908);
+});
