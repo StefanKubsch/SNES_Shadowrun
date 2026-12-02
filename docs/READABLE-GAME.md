@@ -1912,3 +1912,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   saved script words through the scene owner's scriptVariables field, which stops
   the task for a count past the field instead of writing beyond it, and clears the
   first spell through the spells field rather than through bank-zero bytes.
+
+- 2026-12-02, phase 3 step 201 (constant indexes through wrappers): calls that
+  reached a named field at a constant valid index through a local stateField
+  wrapper (karma menu windows, the action override row in the glove and action
+  menu, karma and funds) use ownedField; party resources drop stateField. The
+  remaining stateField calls take run-time indexes whose out-of-range aliases need
+  per-caller review.

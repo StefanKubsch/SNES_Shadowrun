@@ -19,10 +19,10 @@ export function karmaMenuState(mem) {
     {
       balance: ownedField(mem.wram, sceneRoomState, 'karma'),
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
-      balanceWindow: window('menuWindows', 0),
-      categoryWindow: window('menuWindows', 1),
-      headerWindow: window('menuWindows', 2),
-      listWindow: window('menuWindows', 3),
+      balanceWindow: ownedField(mem.wram, windowsText, 'menuWindows'),
+      categoryWindow: ownedField(mem.wram, windowsText, 'menuWindows', 1),
+      headerWindow: ownedField(mem.wram, windowsText, 'menuWindows', 2),
+      listWindow: ownedField(mem.wram, windowsText, 'menuWindows', 3),
     },
   );
   state.prepareRestoration = (amount) => {

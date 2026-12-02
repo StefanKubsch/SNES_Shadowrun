@@ -22,8 +22,8 @@ const SEARCH_SCRATCH = {
 const INTERACTION_SCRATCH = { result: 0, actionScratch: 0x6b };
 const PLACE_SCRATCH = { pixelX: 0xa8, halfPixelX: 0xa2, pixelY: 0xa5 };
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { windowsText } from './windows-text.mjs';
+import { ownedField } from './named-fields.mjs';
 const states = new WeakMap();
 export function gloveState(mem) {
   let state = states.get(mem);
@@ -60,13 +60,7 @@ export function gloveState(mem) {
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
       memberMenuActive: ownedField(mem.wram, windowsText, 'memberActive'),
       dialogWindow: ownedField(mem.wram, windowsText, 'dialogWindow'),
-      actionOverride: stateField(
-        mem,
-        WINDOW_TEXT_FIELDS,
-        windowsText,
-        'actionFlags',
-        ACTION_OVERRIDE_ROW,
-      ),
+      actionOverride: ownedField(mem.wram, windowsText, 'actionFlags', ACTION_OVERRIDE_ROW),
       aimingWeapon: field('aimingWeapon'),
       spellTarget: field('spellTarget'),
       kind: field('gloveKind'),

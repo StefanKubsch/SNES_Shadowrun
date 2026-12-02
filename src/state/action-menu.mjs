@@ -1,7 +1,7 @@
 // Named action rows and selection workspace. The override shares flag row seven;
 // overflow rows and hotkeys retain their original cross-field aliases.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { stateField, ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
@@ -24,7 +24,7 @@ export function actionMenuState(mem) {
     {
       accepted: workspaceWord(raw, ACTION_MASK_ARGUMENT),
       window: workspaceWord(raw, ACTION_WINDOW_ARGUMENT),
-      override: field('actionFlags', ACTION_OVERRIDE_ROW),
+      override: ownedField(mem.wram, windowsText, 'actionFlags', ACTION_OVERRIDE_ROW),
     },
   );
   state.row = (index) => {
