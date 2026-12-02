@@ -2,12 +2,16 @@
 // The largest overlapping height ignores the actor's own box and allowed player.
 import { collisionQueryState } from '../state/collision-query.mjs';
 import { STATIC_GRID_LAYOUT } from '../state/static-grid.mjs';
-import { ACTION_BANK, kindActionList } from '../content/actions.mjs';
+import {
+  ACTION_BANK,
+  actionShapeByte,
+  actionShapePointer,
+  kindActionList,
+} from '../content/actions.mjs';
 import {
   BYTE_BITS,
   BYTE_SIGN,
   HIGH_BYTE_MASK,
-  LONG_MASK,
   WORD_BITS,
   WORD_MASK,
   WORD_SIGN,
@@ -91,8 +95,8 @@ export function testActionBoxCollision(mem) {
     ((direction << 1) & WORD_MASK) + kindActionList(mem, kind) + (direction >>> TOP_BIT);
   state.action.bankWord = ACTION_BANK;
   state.shape.bankWord = ACTION_BANK;
-  state.shape.offset = mem.read16(state.action.address);
-  const shapeByte = (offset) => mem.read8((state.shape.address + offset) & LONG_MASK);
+  state.shape.offset = actionShapePointer(mem, state.action.address);
+  const shapeByte = (offset) => actionShapeByte(mem, state.shape.address, offset);
   ['lowX', 'highX', 'lowY', 'highY'].forEach((at, n) => {
     const value = shapeByte(SHAPE_FIRST_EDGE + n);
     state[at] = value & BYTE_SIGN ? value | HIGH_BYTE_MASK : value;

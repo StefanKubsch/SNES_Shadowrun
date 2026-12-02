@@ -51,3 +51,10 @@ export const waypointWord = (mem, list, index, field) =>
     (list + ((waypointEntry(index) + WAYPOINT_FIELDS[field]) & WORD_MASK)) & LONG_MASK,
     0,
   );
+
+// The point list word of a point (80:8D4E): the same entry arithmetic as a waypoint,
+// at list + entry within a word, without a long wrap of the list address.
+export function pointListWord(mem, list, index, field) {
+  const address = list + ((waypointEntry(index) + WAYPOINT_FIELDS[field]) & WORD_MASK);
+  return mem.read8(address) | (mem.read8(address + 1) << BYTE_BITS);
+}

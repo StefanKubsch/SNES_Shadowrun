@@ -29,6 +29,7 @@ import {
 } from '../content/room-entry.mjs';
 import { INIDISP_FORCED_BLANK } from '../constants/ppu.mjs';
 import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { roomListByte } from '../content/room-lists.mjs';
 
 const NONE = WORD_MASK;
 // Brightness fades of 81:B0AC: speed -2 (out) and +2 (in); a step every |speed| + 8
@@ -105,7 +106,7 @@ function findRoomLists(mem, wram) {
     [state.points, BOX_DATA_SHIFTS, state.points],
     [state.points, POINT_SHIFTS, state.sight],
   ]) {
-    const twice = (mem.read8(from.address) << 1) & WORD_MASK,
+    const twice = (roomListByte(mem, from.address, 0) << 1) & WORD_MASK,
       bytes = ((twice << shifts) - twice) & WORD_MASK;
     to.offset = from.offset + bytes + 1;
   }

@@ -180,3 +180,10 @@ export function unpackLong(mem, pointer, bankWord, start, { outputBank, translat
 // translation of the stream when the language has one (src/data/language.mjs).
 export const unpackStream = (mem, source, start) =>
   unpack(mem, languageStreamSource(mem, source), WRAM_STREAM_BANK, start);
+
+// The output length word of the stream at source (its translation when the language
+// has one), read before unpacking.
+export function streamOutputLength(mem, source) {
+  const at = languageStreamSource(mem, source);
+  return mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+}

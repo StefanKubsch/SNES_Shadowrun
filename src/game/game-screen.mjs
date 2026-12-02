@@ -25,8 +25,7 @@ import { writeStateByte } from '../state/objects.mjs';
 import { objectTable } from '../state/objects.mjs';
 import { setNmiCallback } from '../system/nmi.mjs';
 import { videoOf } from '../video/picture-video.mjs';
-import { UNPACK_7E, unpackLong, unpackStream } from '../system/unpack.mjs';
-import { languageStreamSource } from '../data/language.mjs';
+import { UNPACK_7E, streamOutputLength, unpackLong, unpackStream } from '../system/unpack.mjs';
 import { drawJakeStateBar } from './state-bar.mjs';
 import {
   BBAD0,
@@ -65,8 +64,7 @@ import { BYTE_BITS, BYTE_MASK, NIBBLE_BITS, WORD_BITS, WORD_MASK } from '../cons
 import { windowStyleColours, windowStyleSource } from '../platform/window-styles.mjs';
 
 const EMPTY_LIST = WORD_MASK - 1,
-  NONE = WORD_MASK,
-  LONG_MASK = 0xffffff;
+  NONE = WORD_MASK;
 // VRAM word addresses of the game screen (Book I PDF 119, 2-27-5): the BG1, BG2 and
 // BG3 maps and the character segments of BG1/BG2 and BG3.
 const BG1_MAP_VRAM = 0x7000,
@@ -131,8 +129,6 @@ const TEXT_TILE_CHUNK = 0x1400,
   WINDOW_MAP_BYTES = 0x740,
   TEXT_READBACK_BYTES = 0x10;
 
-const readWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 // Mode 1, the BG map and character bases, and the screen blanked through the shadows
 // (81:B064).
 function setUpGameVideo(wram, video) {
@@ -247,7 +243,7 @@ function resetMusic(wram) {
 
 // Unpack the stream at source into bank 7E at target; returns its output length.
 function unpackWithLength(mem, source, target) {
-  const length = readWord(mem, languageStreamSource(mem, source));
+  const length = streamOutputLength(mem, source);
   unpackStream(mem, source, target);
   return length;
 }

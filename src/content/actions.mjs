@@ -23,3 +23,9 @@ export function actionByte(mem, pointer, offset) {
 
 export const actionWord = (mem, pointer, offset) =>
   actionByte(mem, pointer, offset) | (actionByte(mem, pointer, offset + 1) << BYTE_BITS);
+
+// The shape pointer word of the action record at the published action cursor (a long
+// address), and a byte of the shape at the published shape cursor + offset.
+export const actionShapePointer = (mem, address) =>
+  mem.read8(address) | (mem.read8((address + 1) & LONG_MASK) << BYTE_BITS);
+export const actionShapeByte = (mem, address, offset) => mem.read8((address + offset) & LONG_MASK);

@@ -5,15 +5,8 @@ import { windowManagerState } from '../state/windows.mjs';
 import { drawTextBuffer, renderTextBuffer } from './text-draw.mjs';
 import { portTextAddress } from '../data/port-extension.mjs';
 import { languageText } from '../data/language.mjs';
-import { textTreeWord } from '../content/font.mjs';
-import {
-  BYTE_BITS,
-  BYTE_MASK,
-  LONG_MASK,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { textSourceWord, textTreeWord } from '../content/font.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Bank 9D in the bank byte with FF below it; a negative number adds one (bank 9E).
 const SOURCE_BANK_SEED = 0x9dff,
@@ -34,7 +27,7 @@ export function readBit(mem, wram) {
     state.bitsRemaining = REFILL_BITS;
     const pointer = state.sourcePointer,
       at = pointer | (state.sourceBank << WORD_BITS);
-    state.bitBuffer = (mem.read8(at) << BYTE_BITS) | mem.read8((at + 1) & LONG_MASK);
+    state.bitBuffer = textSourceWord(mem, at);
     state.sourcePointer = pointer + BRANCH_BYTES;
   }
   const buffer = state.bitBuffer;

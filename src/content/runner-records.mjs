@@ -37,3 +37,6 @@ export function runnerRecordCursor(mem, index, offset = 0, caller = false) {
     bank = mem.read8(caller ? at & LONG_MASK : at);
   return (bank << WORD_BITS) | ((pointer + offset) & WORD_MASK);
 }
+
+// The byte of a runner record at a cursor from runnerRecordCursor (a long address).
+export const runnerRecordAt = (mem, cursor) => mem.read8(cursor);

@@ -10,20 +10,16 @@
 // velocity, so the object rises. The divisions run on the hardware divider as in the
 // original (on another platform: an unsigned 16 by 8 bit division).
 import { objectWord, setObjectWord } from '../state/objects.mjs';
+import { pointListWord } from '../content/room-lists.mjs';
 import { RDDIVL, WRDIVB, WRDIVL } from '../constants/hardware-registers.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // The sum of the magnitudes over 16.
 const DIVISOR_SHIFT = 4,
   // The sign word of a negative distance.
   NEGATIVE = WORD_MASK,
-  // A point of the point list: a byte, then the x, y and height words over 4.
-  POINT_X = 1,
-  POINT_Y = 3,
-  POINT_HEIGHT = 5,
-  POINT_SCALE = 2,
-  // The original's point index: the number times 8, minus the number twice.
-  POINT_INDEX_SHIFT = 3;
+  // Point list words (src/content/room-lists.mjs) are stored over 4.
+  POINT_SCALE = 2;
 // Original instructions, the sites of the device model: per axis (height, x, y) the
 // dividend, the divisor and the quotient.
 const SITES = {
@@ -41,24 +37,11 @@ export const objectPoint = (mem, object) => ({
   y: objectWord(mem, 'y', object),
   height: objectWord(mem, 'height', object),
 });
-// The point index of number: 6 times the number in 16 bits, from the original's
-// subtractions with their borrow (they differ for numbers above 1FFF).
-function pointIndex(number) {
-  const first = ((number << POINT_INDEX_SHIFT) & WORD_MASK) - number,
-    borrow = first < 0 ? 1 : 0;
-  return ((first & WORD_MASK) - number - borrow) & WORD_MASK;
-}
 // Point number of the point list at the long address list (80:8D4E): its words times 4.
 // A point in the unmapped register area stops (the original reads the open bus there).
 export function listPoint(mem, list, number) {
-  const index = pointIndex(number),
-    at = (offset) => {
-      const address = list + ((index + offset) & WORD_MASK);
-      return (
-        ((mem.read8(address) | (mem.read8(address + 1) << BYTE_BITS)) << POINT_SCALE) & WORD_MASK
-      );
-    };
-  return { x: at(POINT_X), y: at(POINT_Y), height: at(POINT_HEIGHT) };
+  const at = (field) => (pointListWord(mem, list, number, field) << POINT_SCALE) & WORD_MASK;
+  return { x: at('x'), y: at('y'), height: at('height') };
 }
 
 // Set the velocity of object towards point (80:8D95); move halves the divisor once

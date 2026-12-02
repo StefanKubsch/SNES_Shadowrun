@@ -8,6 +8,7 @@ import { RECORD_COUNT_MAX, RECORD_MAGIC, RUNNERS } from '../data/runners.mjs';
 import {
   runnerObjectNumber,
   findRunnerRecordIndex,
+  runnerRecordAt,
   runnerRecordCursor,
 } from '../content/runner-records.mjs';
 import { actorRecordReference } from '../content/actors.mjs';
@@ -47,7 +48,7 @@ export function raiseStateCount(mem, object, amount) {
   const { wram } = mem,
     { object: member, index } = findMember(mem, object, 'task_cecb_endless_search'),
     record = runnerRecordCursor(mem, index, RECORD_COUNT_MAX),
-    max = index < RUNNERS ? runnerState(mem, index).stats.maxHealth : mem.read8(record),
+    max = index < RUNNERS ? runnerState(mem, index).stats.maxHealth : runnerRecordAt(mem, record),
     objectRecord = objectWord(mem, 'record', member);
   if (objectRecord !== 0) {
     const recordState = runnerLifecycleState(wram).record(objectRecord),
@@ -65,7 +66,7 @@ export function raiseMagicPoints(mem, object, amount) {
   const { index } = findMember(mem, object, 'task_native_cf2e_player_outside_group'),
     record = runnerRecordCursor(mem, index, RECORD_MAGIC),
     doubleMagic =
-      (index < RUNNERS ? runnerState(mem, index).stats.magic : mem.read8(record)) <<
+      (index < RUNNERS ? runnerState(mem, index).stats.magic : runnerRecordAt(mem, record)) <<
       MAGIC_DOUBLE_SHIFT,
     // Eight times the attribute plus twice it.
     max = (doubleMagic << (MAGIC_EIGHT_SHIFT - MAGIC_DOUBLE_SHIFT)) + doubleMagic,

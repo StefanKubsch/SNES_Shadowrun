@@ -1755,3 +1755,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   src/content/scenes.mjs; the tile cache takes a key's packed source from
   sceneTileSource and mirrored tile bytes from src/platform/bit-reverse.mjs (a
   phase 5 presentation contract). Ratchet: 1,127 ROM literals.
+
+- 2026-12-02, phase 3 step 176 (remaining game content reads): the text bit
+  reader takes its source words from src/content/font.mjs, the room list search
+  and the point list from src/content/room-lists.mjs (the point list keeps its
+  unwrapped list address), the action-box test its shape pointer and bytes from
+  src/content/actions.mjs, the state count and magic raises their record bytes
+  from src/content/runner-records.mjs, and the game screen the packed stream's
+  output length from src/system/unpack.mjs. Modules under src/game no longer read
+  memory directly, except the ending music byte through the room header table.
+  Ratchet: 1,126 ROM literals.
