@@ -1907,3 +1907,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   markers read the draw order, camera position and glove kind through the object
   list, camera map and combat owners instead of byte reads at old addresses;
   src/video imports no WRAM address any more.
+
+- 2026-12-02, phase 3 step 200 (game start by name): the game start clears its 32
+  saved script words through the scene owner's scriptVariables field, which stops
+  the task for a count past the field instead of writing beyond it, and clears the
+  first spell through the spells field rather than through bank-zero bytes.

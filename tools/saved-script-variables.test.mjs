@@ -29,6 +29,9 @@ test(`saved script words retain odd aliases, adjacent records and debug return s
   variables.write(last, 0x9876);
   assert.equal(mem.read8(W.WRAM + W.JAKE_BODY), 0x98);
   variables.clearWords((last + 1) / 2);
+  assert.throws(() => variables.clearWords((last + 1) / 2 + 1), {
+    reason: 'script_variable_count',
+  });
   assert.equal(mem.read8(start + last), 0);
   assert.equal(mem.read8(W.WRAM + W.JAKE_BODY), 0x98);
   mem.write16(W.WRAM + W.ROOM, 0x159);

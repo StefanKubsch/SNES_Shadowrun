@@ -21,7 +21,7 @@ export function gameStartupState(wram) {
       resources: partyResourcesState(raw),
       room: roomTransitionState(wram),
       clearFirstSpell() {
-        raw.write16Bank0(SCENE_ROOM_FIELDS.spells.base, 0);
+        sceneRoomState(wram).spells[0] = 0;
       },
       clearScriptVariables(count) {
         savedScriptVariables(raw).clearWords(count);
