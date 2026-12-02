@@ -30,10 +30,16 @@ import { paletteState } from '../state/palettes.mjs';
 // oracle compares them.
 import { UNPACK_7F, unpackLong } from '../system/unpack.mjs';
 import { resetScenePalettes } from './game-screen.mjs';
-import { CYCLE_TABLE, CYCLES } from '../data/palette-cycles.mjs';
-import { TILESET_ATTRIBUTES, TILESET_BLOCKS } from '../data/tilesets.mjs';
-import { OBJECT_TABLE } from '../data/object-types.mjs';
-import { GRAPHIC_TABLE } from '../data/object-graphics.mjs';
+import {
+  DEFINITION_OBJECT_BANK,
+  TILESET_BANK,
+  paletteCycle,
+  paletteCycleRecord,
+  sceneGraphic,
+  sceneObjectDefinition,
+  sceneStream,
+  sceneTileset,
+} from '../content/scenes.mjs';
 import {
   TILE_FLIP_BITS,
   TILE_H_FLIP,
@@ -48,26 +54,14 @@ import {
   BYTE_SIGN,
   HIGH_BYTE_MASK,
   NIBBLE_BITS,
-  WORD_BITS,
   WORD_MASK,
   WORD_SIGN,
 } from '../constants/bits.mjs';
 
 const LONG_MASK = 0xffffff,
   NONE = WORD_MASK;
-// The scene streams: three bytes per scene at 8B:F9E3 (pointer word, then the bank).
-const SCENE_STREAMS = 0x8bf9e3,
-  SCENE_STREAM_BANK = 2,
-  SCENE_STREAM_BYTES = 3;
-// The tileset tables lie in bank 8D, the palette cycles in bank 8B.
-const TILESET_BANK = TILESET_BLOCKS >>> WORD_BITS,
-  CYCLE_BANK = 0x8b,
-  CYCLE_ENTRY_BYTES = 3,
-  CYCLE_SLOTS_END = 2,
-  CYCLE_LENGTH = 2,
-  CYCLE_SPEED = 4,
-  CYCLE_STEPS = 6,
-  CYCLE_COLOURS = 8;
+// Two palette cycle slots.
+const CYCLE_SLOTS_END = 2;
 // Shapes: a word with the grid offset (bit 15 rectangle, bit 14 border or right
 // step), then the value byte and the cells (diagonal) or the value, width and rows
 // (rectangle). Diagonal steps go one row down and one cell left or right.
@@ -326,22 +320,19 @@ function clearWallMap(wram) {
 // cycle slots for scene palette slot.
 function addPaletteCycle(mem, wram, palette, slot) {
   const state = paletteState(wram);
-  const cycle = (at) => readWord(mem, (CYCLE_BANK << WORD_BITS) + at);
-  for (let x = 0; x !== CYCLES * CYCLE_ENTRY_BYTES; x += CYCLE_ENTRY_BYTES) {
-    if ((palette & BYTE_MASK) !== mem.read8((CYCLE_TABLE + x) & LONG_MASK)) continue;
-    const record = readWord(mem, CYCLE_TABLE + x + 1);
-    state.cycleRecord = record;
-    const end = state.cycleCount;
-    if (end === CYCLE_SLOTS_END) return;
-    const target = state.cycle(end);
-    target.direction = ((slot << NIBBLE_BITS) | cycle(record)) & WORD_MASK;
-    target.bytes = cycle(record + CYCLE_LENGTH);
-    target.step = cycle(record + CYCLE_SPEED);
-    target.count = cycle(record + CYCLE_STEPS);
-    target.table = record + CYCLE_COLOURS;
-    state.cycleCount = end + 1;
-    return;
-  }
+  const record = paletteCycleRecord(mem, palette);
+  if (record === undefined) return;
+  state.cycleRecord = record;
+  const end = state.cycleCount;
+  if (end === CYCLE_SLOTS_END) return;
+  const target = state.cycle(end),
+    cycle = paletteCycle(mem, record);
+  target.direction = ((slot << NIBBLE_BITS) | cycle.direction) & WORD_MASK;
+  target.bytes = cycle.bytes;
+  target.step = cycle.step;
+  target.count = cycle.count;
+  target.table = cycle.colours;
+  state.cycleCount = end + 1;
 }
 // The scene palette slot of palette (81:8CE0); a palette seen first gets the next slot
 // and is looked up in the palette cycles.
@@ -447,14 +438,11 @@ function buildWallTiles(wram) {
 // per part (graphic word: number * 3 in bits 0-14, bit 15 flips; cell byte; row byte;
 // depth byte). Bits 0-12 of the object word, doubled, index the type table; bits 13
 // and 14 set the high byte of x and y.
-const DEFINITION_OBJECT_BANK = OBJECT_TABLE >>> WORD_BITS,
-  HEADER_POSITION = 1,
+const HEADER_POSITION = 1,
   HEADER_POSITION_FLIPPED = 3,
   HEADER_DEPTH = 5,
   HEADER_BYTES = 8,
-  TYPE_INDEX_MASK = 0x3fff,
   GRAPHIC_INDEX_MASK = WORD_SIGN - 1,
-  GRAPHIC_BANK_OFFSET = 2,
   OBJECT_X_HIGH = WORD_SIGN >>> 1,
   OBJECT_FLIPPED_ROWS = WORD_SIGN >>> 1,
   Z_SHIFT = 3,
@@ -682,7 +670,7 @@ function buildLayerTileStacks(mem, wram) {
       doubled = (object << 1) & WORD_MASK;
     state.draw.objectWord = doubled;
     y += 2;
-    state.definition.offset = readWord(mem, OBJECT_TABLE + (doubled & TYPE_INDEX_MASK));
+    state.definition.offset = sceneObjectDefinition(mem, doubled);
     state.draw.objectFlip = object & WORD_SIGN ? TILE_H_FLIP : 0;
     state.draw.y = doubled & WORD_SIGN ? HIGH_BYTE_MASK : 0;
     state.draw.x = doubled & OBJECT_X_HIGH ? HIGH_BYTE_MASK : 0;
@@ -713,8 +701,9 @@ function buildLayerTileStacks(mem, wram) {
         const part = definition(p),
           index = (((part << 1) & WORD_MASK) + part) & GRAPHIC_INDEX_MASK;
         p += 2;
-        state.graphic.bank = mem.read8((GRAPHIC_TABLE + GRAPHIC_BANK_OFFSET + index) & LONG_MASK);
-        state.graphic.offset = readWord(mem, GRAPHIC_TABLE + index);
+        const graphic = sceneGraphic(mem, index);
+        state.graphic.bank = graphic.bank;
+        state.graphic.offset = graphic.offset;
         state.draw.partFlip = (part & WORD_SIGN ? TILE_H_FLIP : 0) ^ state.draw.objectFlip;
         const place = definition(p);
         state.draw.cell = (place & BYTE_MASK) + state.draw.position;
@@ -755,17 +744,11 @@ export function* loadSceneSequence(h, scene) {
   };
   yield () => {
     state.scratch = scene;
-    const entry = SCENE_STREAMS + ((scene * SCENE_STREAM_BYTES) & WORD_MASK);
+    const stream = sceneStream(mem, scene);
     state.record.bank = WRAM_HIGH_BANK;
     state.objects.bank = WRAM_HIGH_BANK;
     state.record.offset = SCENE_RECORD_START;
-    unpackLong(
-      mem,
-      readWord(mem, entry),
-      readWord(mem, entry + SCENE_STREAM_BANK),
-      SCENE_RECORD_START,
-      UNPACK_7F,
-    );
+    unpackLong(mem, stream.offset, stream.bankWord, SCENE_RECORD_START, UNPACK_7F);
   };
   yield () => {
     state.backdrop = readWord(mem, state.record.address);
@@ -773,8 +756,9 @@ export function* loadSceneSequence(h, scene) {
     const tileset = nextByte() << 1;
     state.blocks.bankWord = TILESET_BANK;
     state.attributes.bankWord = TILESET_BANK;
-    state.blocks.offset = readWord(mem, TILESET_BLOCKS + tileset);
-    state.attributes.offset = readWord(mem, TILESET_ATTRIBUTES + tileset);
+    const tables = sceneTileset(mem, tileset);
+    state.blocks.offset = tables.blocks;
+    state.attributes.offset = tables.attributes;
     state.count = nextByte();
     drawSceneShapes(mem, wram);
     resetTileStacks(wram);

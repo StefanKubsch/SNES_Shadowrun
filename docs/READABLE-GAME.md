@@ -1708,3 +1708,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   in order. The fixed-colour effect reads its ramp through
   src/platform/colour-ramp.mjs. Both are phase 5 presentation contracts.
   Ratchet: 1,141 ROM literals and 1,642 address comments.
+
+- 2026-12-02, phase 3 step 170 (scene content): the scene load reads its packed
+  stream source, palette cycles, tileset tables, object definitions and graphic
+  sources through src/content/scenes.mjs. The view reads lazily in source order,
+  keeps the word index of scene entries, the cycle search's partial reads, the
+  record carry into the next bank and the graphic's bank-before-offset order.
+  Published cursors and banks stay in the scene building state. Steps 167 to 170
+  isolate content and presentation reads; all eight phase 3 groups remain open.

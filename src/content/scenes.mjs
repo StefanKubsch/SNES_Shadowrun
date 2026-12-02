@@ -1,0 +1,100 @@
+// Live scene content for the scene load: the packed scene streams, palette cycles,
+// tileset tables, object definitions and graphics. Every read stays live, lazy and
+// in source order; encoded pointers, banks and index carries remain phase 4 content.
+import { CYCLE_TABLE, CYCLES } from '../data/palette-cycles.mjs';
+import { TILESET_ATTRIBUTES, TILESET_BLOCKS } from '../data/tilesets.mjs';
+import { OBJECT_TABLE } from '../data/object-types.mjs';
+import { GRAPHIC_TABLE } from '../data/object-graphics.mjs';
+import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+
+// The scene streams: three bytes per scene at 8B:F9E3 (pointer word, then the bank).
+const SCENE_STREAMS = 0x8bf9e3,
+  SCENE_STREAM_BANK = 2,
+  SCENE_STREAM_BYTES = 3;
+// Palette cycles: an entry is the palette byte and the record word; records lie in
+// bank 8B with the direction, length, speed and step words before the colours.
+const CYCLE_BANK = 0x8b,
+  CYCLE_ENTRY_BYTES = 3,
+  CYCLE_LENGTH = 2,
+  CYCLE_SPEED = 4,
+  CYCLE_STEPS = 6,
+  CYCLE_COLOURS = 8;
+const TYPE_INDEX_MASK = 0x3fff,
+  GRAPHIC_BANK_OFFSET = 2;
+
+const readByte = (mem, at) => mem.read8(at & LONG_MASK);
+const readWord = (mem, at) => readByte(mem, at) | (readByte(mem, at + 1) << BYTE_BITS);
+
+// Banks the scene load publishes with its cursors.
+export const TILESET_BANK = TILESET_BLOCKS >>> WORD_BITS,
+  DEFINITION_OBJECT_BANK = OBJECT_TABLE >>> WORD_BITS;
+
+// The scene's packed stream: the pointer word, then the bank read as a word.
+export function sceneStream(mem, scene) {
+  const entry = SCENE_STREAMS + ((scene * SCENE_STREAM_BYTES) & WORD_MASK);
+  return {
+    get offset() {
+      return readWord(mem, entry);
+    },
+    get bankWord() {
+      return readWord(mem, entry + SCENE_STREAM_BANK);
+    },
+  };
+}
+
+// The record of the first cycle whose palette byte matches, or undefined. Only the
+// palette bytes up to the match and the match's record word are read.
+export function paletteCycleRecord(mem, palette) {
+  for (let x = 0; x !== CYCLES * CYCLE_ENTRY_BYTES; x += CYCLE_ENTRY_BYTES)
+    if ((palette & BYTE_MASK) === readByte(mem, CYCLE_TABLE + x))
+      return readWord(mem, CYCLE_TABLE + x + 1);
+  return undefined;
+}
+
+// A cycle record's fields; each is read when requested.
+export function paletteCycle(mem, record) {
+  const word = (offset) => readWord(mem, (CYCLE_BANK << WORD_BITS) + record + offset);
+  return {
+    get direction() {
+      return word(0);
+    },
+    get bytes() {
+      return word(CYCLE_LENGTH);
+    },
+    get step() {
+      return word(CYCLE_SPEED);
+    },
+    get count() {
+      return word(CYCLE_STEPS);
+    },
+    colours: record + CYCLE_COLOURS,
+  };
+}
+
+// The tileset's block and attribute table offsets (the tileset doubled).
+export function sceneTileset(mem, doubled) {
+  return {
+    get blocks() {
+      return readWord(mem, TILESET_BLOCKS + doubled);
+    },
+    get attributes() {
+      return readWord(mem, TILESET_ATTRIBUTES + doubled);
+    },
+  };
+}
+
+// The object definition offset of a doubled object word (its type bits).
+export const sceneObjectDefinition = (mem, doubled) =>
+  readWord(mem, OBJECT_TABLE + (doubled & TYPE_INDEX_MASK));
+
+// A graphic's source: its bank byte is read before the offset word.
+export function sceneGraphic(mem, index) {
+  return {
+    get bank() {
+      return readByte(mem, GRAPHIC_TABLE + GRAPHIC_BANK_OFFSET + index);
+    },
+    get offset() {
+      return readWord(mem, GRAPHIC_TABLE + index);
+    },
+  };
+}
