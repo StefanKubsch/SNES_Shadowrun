@@ -3,7 +3,8 @@ import { mainLoopState } from '../state/main-loop.mjs';
 import { enterRoomSequence } from './room-entry.mjs';
 import { appendScriptFrom } from '../script/task-api.mjs';
 import { taskArgumentSource } from '../state/script-calls.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { roomListWord } from '../content/room-lists.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
 
 const POSITION_SHIFT = 2,
@@ -31,10 +32,7 @@ export function* playerZonesSequence(h, events, zones = {}) {
     state = mainLoopState(mem);
   zones.changed = false;
   // The zone lists through the long pointer, read as the original's [9D],Y.
-  const list = (offset) => {
-    const at = state.room.scriptList.address + offset;
-    return mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-  };
+  const list = (offset) => roomListWord(mem, state.room.scriptList.address, offset);
   const slot = state.room.playerObject;
   if (slot & WORD_SIGN) return;
   let position;

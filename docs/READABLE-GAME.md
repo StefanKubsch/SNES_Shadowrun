@@ -1724,3 +1724,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the reads past table ends, the word read of a glyph width and the doubled word
   index of the masks. The game modules no longer name these tables. Ratchet:
   1,134 ROM literals.
+
+- 2026-12-02, phase 3 step 172 (room list content): the static collision grid,
+  the player zones, line of sight and the waypoint movement read the room lists
+  through src/content/room-lists.mjs (bytes and words at the published long
+  cursors with each byte's carry, sight box records, waypoint words with the
+  original entry arithmetic and borrow). The static grid reads object definitions
+  through the scene content view. The list cursors stay in room state and remain
+  phase 4 dependencies. Ratchet: 1,133 ROM literals.

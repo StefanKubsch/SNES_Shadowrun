@@ -30,15 +30,8 @@ import {
 } from '../constants/hardware-registers.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { objectWord, objectWordIn } from '../state/objects.mjs';
+import { sightBox, sightBoxCount, sightBoxEnd } from '../content/room-lists.mjs';
 
-// A box record: its fields' offsets and its size; the records start after the count.
-const BOX_X0 = 0,
-  BOX_Y0 = 2,
-  BOX_X1 = 6,
-  BOX_Y1 = 8,
-  BOX_HEIGHT = 10,
-  BOX_RECORD = 12,
-  FIRST_BOX = 1;
 // Coordinates to box units and box units to cell units.
 const BOX_SHIFT = 2,
   CELL_SHIFT = 2;
@@ -237,29 +230,19 @@ function meetingAxis(port, line, edges, sites, recordOffset) {
 // the line (the original's direct page word 68 = FFFF), which the shooting natives read.
 export function lineOfSight(mem, port, viewer, target) {
   const list = roomTransitionState(mem.wram).sight.address & LONG_MASK,
-    read = (offset) => {
-      const at = (list + offset) & LONG_MASK;
-      return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-    },
     result = { blocked: false, lowBox: false },
-    count = mem.read8(list);
+    count = sightBoxCount(mem, list);
   if (count === 0) return result;
   const line = sightLine(mem, viewer, target),
     sites = EDGE_SITES[line.quadrant];
-  for (let n = 0, at = FIRST_BOX; n < count; n++, at += BOX_RECORD) {
-    const box = {
-      x0: read(at + BOX_X0),
-      y0: read(at + BOX_Y0),
-      x1: read(at + BOX_X1),
-      y1: read(at + BOX_Y1),
-      height: read(at + BOX_HEIGHT),
-    };
+  for (let n = 0; n < count; n++) {
+    const box = sightBox(mem, list, n);
     // 1. The box overlaps the line's bounding box.
     if (line.maxX < box.x0 || line.maxY < box.y0 || box.x1 < line.minX || box.y1 < line.minY)
       continue;
     const edges = boxEdges(box, line);
     if (!linePassesBox(port, line, edges, sites)) continue;
-    const axis = meetingAxis(port, line, edges, sites, (at + BOX_RECORD) & WORD_MASK);
+    const axis = meetingAxis(port, line, edges, sites, sightBoxEnd(n) & WORD_MASK);
     if (heightBlocks(port, line, box, edges, axis, result)) {
       result.blocked = true;
       return result;

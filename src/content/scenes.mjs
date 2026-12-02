@@ -87,6 +87,9 @@ export function sceneTileset(mem, doubled) {
 export const sceneObjectDefinition = (mem, doubled) =>
   readWord(mem, OBJECT_TABLE + (doubled & TYPE_INDEX_MASK));
 
+// A byte of the object definition at the long address definition.
+export const objectDefinitionByte = (mem, definition, offset) => readByte(mem, definition + offset);
+
 // A graphic's source: its bank byte is read before the offset word.
 export function sceneGraphic(mem, index) {
   return {

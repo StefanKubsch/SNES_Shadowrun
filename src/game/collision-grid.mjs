@@ -1,20 +1,23 @@
 // Build static collision boxes from scene definitions and room lists, linking
 // each box into all covered cells. Encoded content remains a separate boundary.
 import { staticGridState, STATIC_GRID_LAYOUT } from '../state/static-grid.mjs';
-import { OBJECT_TABLE } from '../data/object-types.mjs';
+import {
+  DEFINITION_OBJECT_BANK,
+  objectDefinitionByte,
+  sceneObjectDefinition,
+} from '../content/scenes.mjs';
+import { roomListByte, roomListWord } from '../content/room-lists.mjs';
 import { BYTE_BITS, BYTE_MASK, BYTE_SIGN, HIGH_BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 
-const LONG_MASK = 0xffffff,
-  NO_NODE = WORD_MASK;
+const NO_NODE = WORD_MASK;
 // The last cell word, the cell column bits of a cell word index and one row step.
 const LAST_CELL_WORD = STATIC_GRID_LAYOUT.lastCellOffset,
   CELL_COLUMN_MASK = 0x1e,
   CELL_ROW_STEP = 0x20,
   COLUMN_SHIFT = 3;
-// Object definitions in bank 8A (src/data/object-types.mjs): the box count byte and the
-// header size before the 5-byte parts.
-const DEFINITION_BANK = 0x8a,
-  DEFINITION_BOX_COUNT = 7,
+// Object definitions (src/data/object-types.mjs): the box count byte and the header
+// size before the 5-byte parts.
+const DEFINITION_BOX_COUNT = 7,
   DEFINITION_HEADER_BYTES = 8,
   PART_BYTES = 5;
 // A scene object: its word (bits 13 and 14: no boxes; bit 15: flipped; the rest the
@@ -31,8 +34,6 @@ const LIST_BOX_FIELDS = ['x0', 'y0', 'bottom', 'x1', 'y1', 'top'],
   WITH_DATA_WORD = WORD_MASK,
   LIST_COUNT = 3;
 
-const readWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 // Link the box at byte offset box into every cell of its x and y range (81:840E).
 function addBoxToGrid(wram, box) {
   const state = staticGridState(wram);
@@ -74,15 +75,15 @@ function setBoxObject(mem, box, value) {
 function addObjectBoxes(mem, wram, box) {
   const state = staticGridState(wram);
   const list = state.objects.address,
-    byte = (offset) => mem.read8((list + offset) & LONG_MASK),
+    byte = (offset) => roomListByte(mem, list, offset),
     count = byte(0);
   let offset = 1;
   if (count) state.objectsLeft = count;
   for (let left = count; left > 0; left--) {
-    const object = readWord(mem, list + offset);
+    const object = roomListWord(mem, list, offset);
     offset += 2;
     if (!(object & OBJECT_POSITION_HIGH)) {
-      state.definition.offset = readWord(mem, OBJECT_TABLE + ((object << 1) & WORD_MASK));
+      state.definition.offset = sceneObjectDefinition(mem, object << 1);
       state.flipped = object & OBJECT_FLIPPED ? FLIPPED : 0;
       const z = byte(offset);
       if (!(z & BYTE_SIGN)) {
@@ -103,7 +104,7 @@ function addObjectBoxes(mem, wram, box) {
 function addDefinitionBoxes(mem, wram, box) {
   const state = staticGridState(wram);
   const definition = state.definition.address,
-    byte = (offset) => mem.read8((definition + offset) & LONG_MASK),
+    byte = (offset) => objectDefinitionByte(mem, definition, offset),
     boxes = byte(DEFINITION_BOX_COUNT);
   if (!boxes) return box;
   state.boxesLeft = boxes;
@@ -143,12 +144,12 @@ function addListBoxes(mem, wram, box, offset, dataWord) {
   const state = staticGridState(wram);
   state.dataWord = dataWord;
   const list = state.room.actorsEnd.address,
-    count = mem.read8((list + offset) & LONG_MASK);
+    count = roomListByte(mem, list, offset);
   offset = (offset + 1) & WORD_MASK;
   if (count) state.listBoxesLeft = count;
   for (let left = count; left > 0; left--) {
     for (const at of LIST_BOX_FIELDS) {
-      state.box(box)[at] = readWord(mem, list + offset);
+      state.box(box)[at] = roomListWord(mem, list, offset);
       offset = (offset + 2) & WORD_MASK;
     }
     if (dataWord) offset = (offset + 2) & WORD_MASK;
@@ -167,7 +168,7 @@ export function buildCollisionGrid(mem, wram) {
   state.boxEnd = 0;
   for (let cell = LAST_CELL_WORD; cell >= 0; cell -= 2) state.writeHead(cell, NO_NODE);
   let box = state.boxEnd;
-  state.definition.bank = DEFINITION_BANK;
+  state.definition.bank = DEFINITION_OBJECT_BANK;
   box = addObjectBoxes(mem, wram, box);
   box = addObjectBoxes(mem, wram, box);
   let offset = 0;
