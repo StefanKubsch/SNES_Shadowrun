@@ -18,12 +18,13 @@ import { sceneTileCacheState, TILE_CACHE_LAYOUT } from '../state/scene-tile-cach
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { UNPACK_FIXED_7E, unpackLong } from '../system/unpack.mjs';
-import { TILE_BANK, TILE_TABLE } from '../data/tiles.mjs';
+import { TILE_BANK } from '../data/tiles.mjs';
+import { sceneTileSource } from '../content/scenes.mjs';
+import { reversedBits } from '../platform/bit-reverse.mjs';
 import { PLANE_PAIR_BYTES, TILE_H_FLIP, VMAINC_INCREMENT_AFTER_HIGH } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
-const LONG_MASK = 0xffffff,
-  NO_KEY = WORD_MASK,
+const NO_KEY = WORD_MASK,
   // More list steps than any word offset allows.
   CACHE_STEP_LIMIT = 0x8000;
 // Tile id: bits 2-13 name the stream (its key), bits 0-1 its tile (a quarter of 32
@@ -33,8 +34,6 @@ const STREAM_KEY_MASK = 0x3ffc,
   QUARTER_MASK = 3,
   QUARTER_SHIFT = 5,
   STREAM_BANK_SHIFT = 10;
-// Bit reversal table 81:A017 for horizontally flipped tiles.
-const BIT_REVERSE = 0x81a017;
 // A 4-bit tile of 32 bytes, plane by plane, eight bytes (rows) per plane.
 const PLANE_BYTES = 8,
   TILE_PLANES = 4,
@@ -46,9 +45,6 @@ const PLANE_BYTES = 8,
   EMPTY_TILE = new Array(TILE_WORDS).fill(0);
 const SCENE_TILES_VRAM = 0x1000,
   STACK_END = TILE_STACK_LAYOUT.lastOffset + 2;
-
-const readWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 
 // Empty the cache and link its entries in order (81:A1BC). The word before the keys,
 // which the original sets to FFFF, is the link of the last entry: it ends the list.
@@ -101,7 +97,7 @@ function findCachedTile(wram, mem, id) {
   moveCacheEntryToFront(wram);
   cache.entry(cache.head).key = key;
   const bank = TILE_BANK + (key >>> STREAM_BANK_SHIFT),
-    source = readWord(mem, TILE_TABLE + (key >>> 1)),
+    source = sceneTileSource(mem, key),
     output = cache.output;
   unpackLong(mem, source, bank, output, UNPACK_FIXED_7E);
   return (cache.quarter + cache.dataOffset) & WORD_MASK;
@@ -116,7 +112,7 @@ function tileUnits(mem, cache, at, id) {
     units = [];
   for (let offset = 0; offset < TILE_BYTES; offset += size) {
     let value = cache.readData(at + offset, size);
-    if (horizontal) value = mem.read8(BIT_REVERSE + value);
+    if (horizontal) value = reversedBits(mem, value);
     else if (vertical) value = ((value & BYTE_MASK) << BYTE_BITS) | (value >>> BYTE_BITS);
     const row = offset & ROW_MASK,
       to = (offset & ~ROW_MASK) + (vertical ? PLANE_BYTES - size - row : row);

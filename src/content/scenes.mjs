@@ -5,6 +5,7 @@ import { CYCLE_TABLE, CYCLES } from '../data/palette-cycles.mjs';
 import { TILESET_ATTRIBUTES, TILESET_BLOCKS } from '../data/tilesets.mjs';
 import { OBJECT_TABLE } from '../data/object-types.mjs';
 import { GRAPHIC_TABLE } from '../data/object-graphics.mjs';
+import { TILE_TABLE } from '../data/tiles.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // The scene streams: three bytes per scene at 8B:F9E3 (pointer word, then the bank).
@@ -101,3 +102,12 @@ export function sceneGraphic(mem, index) {
     },
   };
 }
+
+// A byte or word of scene content (packed records, shapes, tileset blocks and
+// attributes, definitions, graphics) at a published long cursor address + offset;
+// each byte carries into the next bank.
+export const sceneCursorByte = (mem, address, offset) => readByte(mem, address + offset);
+export const sceneCursorWord = (mem, address, offset) => readWord(mem, address + offset);
+
+// The packed source offset of a scene tile key (the key halved indexes the tile table).
+export const sceneTileSource = (mem, key) => readWord(mem, TILE_TABLE + (key >>> 1));

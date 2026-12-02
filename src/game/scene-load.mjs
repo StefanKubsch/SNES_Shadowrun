@@ -35,6 +35,8 @@ import {
   TILESET_BANK,
   paletteCycle,
   paletteCycleRecord,
+  sceneCursorByte,
+  sceneCursorWord,
   sceneGraphic,
   sceneObjectDefinition,
   sceneStream,
@@ -58,8 +60,7 @@ import {
   WORD_SIGN,
 } from '../constants/bits.mjs';
 
-const LONG_MASK = 0xffffff,
-  NONE = WORD_MASK;
+const NONE = WORD_MASK;
 // Two palette cycle slots.
 const CYCLE_SLOTS_END = 2;
 // Shapes: a word with the grid offset (bit 15 rectangle, bit 14 border or right
@@ -94,11 +95,9 @@ const TILE_STACK_HASH_MASK = BYTE_MASK;
 // Wall tiles: each wall map word holds four cells of three tile words.
 const WALL_CELL_TILES = SCENE_GEOMETRY.wallCellBytes / 2,
   WALL_WORD_LAYER_BYTES = 2 * SCENE_GEOMETRY.wallWordCells;
-const readWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 // The word at a direct page long pointer plus an offset (it runs on into the next bank).
-const pointed = (mem, cursor, offset) => readWord(mem, cursor.address + offset);
-const pointedByte = (mem, cursor, offset) => mem.read8((cursor.address + offset) & LONG_MASK);
+const pointed = (mem, cursor, offset) => sceneCursorWord(mem, cursor.address, offset);
+const pointedByte = (mem, cursor, offset) => sceneCursorByte(mem, cursor.address, offset);
 
 // An optional observer of the scene load for the read-only audit
 // tools/scene-shape-audit.mjs (null in play): gridWrite(offset, value) for each shape
@@ -191,8 +190,8 @@ export function drawSceneShapes(mem, wram) {
   const state = sceneBuildingState(wram);
   for (let x = SHAPE_GEOMETRY.bytes - 2; x >= 0; x -= 2) state.writeGrid(x, 0);
   if (!state.count) return;
-  const byte = (y) => mem.read8((state.record.address + y) & LONG_MASK),
-    wordAt = (y) => readWord(mem, state.record.address + y);
+  const byte = (y) => sceneCursorByte(mem, state.record.address, y),
+    wordAt = (y) => sceneCursorWord(mem, state.record.address, y);
   let y = 0;
   do {
     const shape = wordAt(y);
@@ -661,7 +660,7 @@ function drawGraphic(mem, wram) {
 // stacks. The record pointer moves on.
 function buildLayerTileStacks(mem, wram) {
   const state = sceneBuildingState(wram);
-  const record = (y) => readWord(mem, state.record.address + y),
+  const record = (y) => sceneCursorWord(mem, state.record.address, y),
     definition = (y) => pointed(mem, state.definition, y);
   state.definition.bank = DEFINITION_OBJECT_BANK;
   let y = 0;
@@ -738,7 +737,7 @@ export function* loadSceneSequence(h, scene) {
     { wram } = mem,
     state = sceneBuildingState(wram);
   const nextByte = () => {
-    const value = mem.read8(state.record.address & LONG_MASK);
+    const value = sceneCursorByte(mem, state.record.address, 0);
     state.record.offset = state.record.offset + 1;
     return value;
   };
@@ -751,7 +750,7 @@ export function* loadSceneSequence(h, scene) {
     unpackLong(mem, stream.offset, stream.bankWord, SCENE_RECORD_START, UNPACK_7F);
   };
   yield () => {
-    state.backdrop = readWord(mem, state.record.address);
+    state.backdrop = sceneCursorWord(mem, state.record.address, 0);
     state.record.offset = state.record.offset + 2;
     const tileset = nextByte() << 1;
     state.blocks.bankWord = TILESET_BANK;

@@ -1748,3 +1748,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   published long cursor with the per-byte carry. The frame bank 8C has one owner
   for animation, tile reload and motion. Steps 171 to 174 isolate content and
   presentation reads; all eight phase 3 groups remain open.
+
+- 2026-12-02, phase 3 step 175 (scene cursor content): the scene load reads its
+  packed records, shapes, tileset blocks and attributes, definitions and graphics
+  at the published cursors through sceneCursorByte and sceneCursorWord of
+  src/content/scenes.mjs; the tile cache takes a key's packed source from
+  sceneTileSource and mirrored tile bytes from src/platform/bit-reverse.mjs (a
+  phase 5 presentation contract). Ratchet: 1,127 ROM literals.

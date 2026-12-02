@@ -3,15 +3,20 @@ import assert from 'node:assert/strict';
 import {
   paletteCycle,
   paletteCycleRecord,
+  sceneCursorByte,
+  sceneCursorWord,
   sceneGraphic,
   sceneObjectDefinition,
   sceneStream,
+  sceneTileSource,
   sceneTileset,
 } from '../src/content/scenes.mjs';
 import { CYCLE_TABLE, CYCLES } from '../src/data/palette-cycles.mjs';
 import { TILESET_ATTRIBUTES, TILESET_BLOCKS } from '../src/data/tilesets.mjs';
 import { OBJECT_TABLE } from '../src/data/object-types.mjs';
 import { GRAPHIC_TABLE } from '../src/data/object-graphics.mjs';
+import { TILE_TABLE } from '../src/data/tiles.mjs';
+import { reversedBits } from '../src/platform/bit-reverse.mjs';
 
 const recorder = (value = () => 0) => {
   const reads = [];
@@ -62,4 +67,20 @@ test('tilesets, definitions and graphics keep their order, masks and carries', (
   graphic.bank;
   graphic.offset;
   assert.deepEqual(reads, [GRAPHIC_TABLE + 8, GRAPHIC_TABLE + 6, GRAPHIC_TABLE + 7]);
+});
+
+test('scene cursors, tile sources and mirrored bytes keep their long carries and indices', () => {
+  const { reads, mem } = recorder();
+  sceneCursorByte(mem, 0x8bffff, 1);
+  sceneCursorWord(mem, 0x8bfffe, 1);
+  sceneTileSource(mem, 0x3ffc);
+  reversedBits(mem, 0x80);
+  assert.deepEqual(reads, [
+    0x8c0000,
+    0x8bffff,
+    0x8c0000,
+    TILE_TABLE + 0x1ffe,
+    TILE_TABLE + 0x1fff,
+    0x81a097,
+  ]);
 });
