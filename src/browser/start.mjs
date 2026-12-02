@@ -112,6 +112,8 @@ const CRT_KEY = 'shadowrun.crt.1',
 const CRT_CONTROLS_KEY = 'shadowrun.crt.controls.1',
   crtSettings = document.querySelector('#crt-settings');
 const crtSliders = [...crtSettings.querySelectorAll('input[type="range"]')];
+// Size sliders use per-mille steps and show one decimal of a percent.
+const PER_MILLE_PER_PERCENT = 10;
 const crt = await createCrtAsync(canvas, {
   source: SNES_PAL_RGB,
   monitor: SONY_PVM_20M2E,
@@ -126,13 +128,28 @@ const bezel = createBezel(
   document.querySelector('#bezel'),
   {
     enabled: readStored(BEZEL_KEY) !== 'off',
-    onChange: (enabled) => writeStored(BEZEL_KEY, enabled ? 'on' : 'off'),
+    onChange: (enabled) => {
+      writeStored(BEZEL_KEY, enabled ? 'on' : 'off');
+      // The opening narrows or widens the useful H.SIZE/V.SIZE range.
+      queueMicrotask(showCrt);
+    },
     label: (enabled) => t('bezel', { state: stateText(enabled) }),
   },
 );
 function showCrt() {
   canvas.dataset.crt = crt.enabled ? 'on' : 'off';
   bezel.sync(crt);
+  // Size sliders end where the picture fills what is visible: the bezel
+  // opening while it is shown, else the usable screen. Larger stored values
+  // apply only up to that edge; the stored preference itself stays unchanged.
+  const visible = bezel.limits,
+    sizes = {};
+  for (const name of ['horizontalSize', 'verticalSize'])
+    if (visible && crt.controls[name] > visible[name]) sizes[name] = visible[name];
+  if (Object.keys(sizes).length) {
+    crt.setControls(sizes);
+    bezel.sync(crt);
+  }
   crtButton.hidden = !crt.available;
   crtButton.setAttribute('aria-pressed', String(crt.enabled));
   crtButton.textContent = t('crt', { state: stateText(crt.enabled) });
@@ -140,10 +157,18 @@ function showCrt() {
   crtSettings.querySelector('fieldset').disabled = !crt.enabled;
   for (const slider of crtSliders) {
     const name = slider.name,
-      value = Math.round(crt.controls[name] * Number(slider.dataset.scale));
+      scale = Number(slider.dataset.scale),
+      limit = crt.limits[name];
+    if (limit) {
+      slider.min = String(Math.ceil(limit[0] * scale));
+      slider.max = String(Math.floor(Math.min(limit[1], visible?.[name] ?? Infinity) * scale));
+    }
+    const value = Math.round(crt.controls[name] * scale);
     slider.value = String(value);
-    document.querySelector('#' + slider.id + '-value').value =
-      (name === 'brightness' && value > 0 ? '+' : '') + value + '%';
+    // Sizes use per-mille steps and show one decimal of a percent.
+    document.querySelector('#' + slider.id + '-value').value = limit
+      ? (value / PER_MILLE_PER_PERCENT).toFixed(1) + '%'
+      : (name === 'brightness' && value > 0 ? '+' : '') + value + '%';
   }
 }
 function toggleCrt() {

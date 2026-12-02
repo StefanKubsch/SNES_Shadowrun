@@ -5,10 +5,10 @@
 // without area.mjs, lineWeight, boxSample or a supersampled output canvas.
 import { bandwidthSigma, lineVoltage, sourceResponse } from '../../src/crt/signal.mjs';
 import {
-  lightMargin,
+  deflectedGain,
+  deflectionMargin,
   LINE_REACH,
   OVERSAMPLE,
-  peakGain,
   spotSigma,
   spotWeights,
 } from '../../src/crt/beam.mjs';
@@ -44,17 +44,18 @@ export function gaussLegendre(order) {
 const fieldAt = (field, u, v) => field[0] + field[1] * u + field[2] * v + field[3] * u * v;
 const zero = { x: [0, 0, 0, 0], y: [0, 0, 0, 0] };
 
-export function createConvergenceProbe(source, monitor, pattern) {
+// size: optional H.SIZE/V.SIZE deflection, as the renderer controls supply it.
+export function createConvergenceProbe(source, monitor, pattern, size = {}) {
   if (!['white', 'checker', 'impulse'].includes(pattern)) throw Error(`Unknown pattern ${pattern}`);
-  const layout = outputLayout(source, source.standard, monitor, true);
+  const layout = outputLayout(source, source.standard, monitor, true, size);
   const p = layout.picture,
-    spot = spotSigma(source, monitor);
+    spot = spotSigma(source, monitor, size);
   const response = sourceResponse(source, monitor);
   const sigma = bandwidthSigma(source, monitor),
-    margin = lightMargin(sigma, spot.pixels, response.tau);
+    margin = deflectionMargin(source, monitor, sigma, response.tau);
   const count = (source.width + 2 * margin) * OVERSAMPLE;
   const kernel = spotWeights(spot.pixels * OVERSAMPLE),
-    gain = peakGain(spot.lines);
+    gain = deflectedGain(source, monitor, size);
   const matrix = phosphorToOutput(monitor.phosphor, monitor.white, SRGB);
   const rows = new Map(),
     lights = new Map();

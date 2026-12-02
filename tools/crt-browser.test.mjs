@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findEdge, withStartPage } from './browser-frame.mjs';
+import { maxDeflection } from '../src/crt/geometry.mjs';
+import { SNES_PAL_RGB, SONY_PVM_20M2E } from '../src/crt/profiles.mjs';
 
 // Real Edge/WebGL2: a unique value per source pixel on a 1024-pixel canvas.
 // Plain output is exactly the pattern enlarged four times. Tube output follows
@@ -44,11 +46,14 @@ test(
     for(const [x,y] of [[0,0],[W-1,H-1],[left-8,H>>1],[W>>1,top-8]])tube.black.push(out[(y*W+x)*4]+out[(y*W+x)*4+1]+out[(y*W+x)*4+2]);
     const mid=crt.toSource(box.left+box.width/2,box.top+box.height/2);tube.mid=[mid.x,mid.y];
     tube.adjusted=[];
-    for(const controls of [{brightness:0.08,contrast:1.7},{brightness:-0.06,contrast:0.6},{brightness:0.1,contrast:0}]){
+    // The last two set H.SIZE/V.SIZE: square pixels at full height and the smallest deflection.
+    for(const controls of [{brightness:0.08,contrast:1.7},{brightness:-0.06,contrast:0.6},{brightness:0.1,contrast:0},{brightness:0,contrast:1,horizontalSize:0.9751,verticalSize:1.3534},{brightness:0.05,contrast:1.2,horizontalSize:0.9,verticalSize:0.9}]){
       crt.setControls(controls);const changed=crt.snapshot(),reference=tubeReference(pattern,SNES_PAL_RGB,SONY_PVM_20M2E,undefined,controls);
       let diff=0;for(let y=0;y<H;y+=53)for(let x=0;x<W;x+=7){const light=reference.pixel(crt.layout,W,H,x,y),at=(y*W+x)*4;
         for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(changed[at+c]-Math.round(srgbEncode(light[c])*255)));}
-      tube.adjusted.push({controls,diff});
+      let missed=0;for(let sy=3;sy<224;sy+=31)for(let sx=2;sx<256;sx+=37){const projected=sourceToOutput(crt.layout,SNES_PAL_RGB,sx+0.5,sy+0.5);
+        const back=crt.toSource(box.left+projected.x*box.width,box.top+projected.y*box.height);if(Math.floor(back.x)!==sx||Math.floor(back.y)!==sy)missed++;}
+      tube.adjusted.push({controls,diff,missed});
     }
     crt.setEnabled(false);await frames();const raw=crt.snapshot();tube.plainWithControls=true;
     for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++)for(let c=0;c<3;c++)
@@ -115,8 +120,10 @@ test(
       tube.diff <= 2,
       `tube output differs from the beam reference by ${tube.diff} in ${tube.checked} pixels`,
     );
-    for (const { controls, diff } of tube.adjusted)
+    for (const { controls, diff, missed } of tube.adjusted) {
       assert.ok(diff <= 2, `adjusted CRT differs by ${diff}: ${JSON.stringify(controls)}`);
+      assert.equal(missed, 0, `mouse mapping misses ${missed}: ${JSON.stringify(controls)}`);
+    }
     assert.equal(tube.plainWithControls, true, 'monitor controls leave the plain output bit exact');
     // Screen corners are black; beside the picture only the dim halation remains (profiles.mjs).
     assert.deepEqual(tube.black.slice(0, 2), [0, 0], 'screen corners are black');
@@ -158,19 +165,31 @@ test(
       crt.setOverlay(null);crt.draw(pixels);const total=()=>crt.snapshot().reduce((sum,v,i)=>sum+(i%4===3?0:v),0),before=total();
       brightness.value='60';brightness.dispatchEvent(new Event('input',{bubbles:true}));
       contrast.value='140';contrast.dispatchEvent(new Event('input',{bubbles:true}));
+      const vertical=document.querySelector('#crt-vertical-size'),initial=crt.controls,initialHeight=crt.layout.picture.height,range=[vertical.min,vertical.max];
+      vertical.value='1100';vertical.dispatchEvent(new Event('input',{bubbles:true}));const height=crt.layout.picture.height;
       const after=total(),controls=crt.controls;controls.brightness=-0.1;
-      const value=crt.controls,labels=[document.querySelector('#crt-brightness-value').value,document.querySelector('#crt-contrast-value').value];
-      brightness.focus();return {visible,before,after,value,labels,stored:JSON.parse(localStorage.getItem('shadowrun.crt.controls.1'))};
+      const value=crt.controls,labels=['brightness','contrast','horizontal-size','vertical-size'].map(name=>document.querySelector('#crt-'+name+'-value').value);
+      brightness.focus();return {visible,before,after,value,labels,initial,initialHeight,height,range,stored:JSON.parse(localStorage.getItem('shadowrun.crt.controls.1'))};
     })()`);
       assert.equal(result.visible, true, 'settings are reachable inside the video overlay');
       assert.ok(result.after > result.before, 'sliders redraw the last frame without a game frame');
+      // Default (user, 2026-12-02): the factory raster, without deflection changes.
+      const factory = { horizontalSize: 1, verticalSize: 1 };
+      assert.deepEqual(result.initial, { brightness: 0.06, contrast: 1.4, ...factory });
+      assert.ok(Math.abs(result.height / result.initialHeight - 1.1) < 1e-12);
+      const fill = maxDeflection(SNES_PAL_RGB, SNES_PAL_RGB.standard, SONY_PVM_20M2E);
+      // The page shows the bezel: the range ends at its opening, below the screen fill.
+      assert.equal(result.range[0], '900');
+      assert.ok(
+        Number(result.range[1]) > 1100 && Number(result.range[1]) < fill.verticalSize * 1000,
+      );
       assert.deepEqual(
         result.value,
-        { brightness: 0.06, contrast: 1.4 },
+        { brightness: 0.06, contrast: 1.4, ...factory, verticalSize: 1.1 },
         'getter cannot mutate renderer state',
       );
       assert.deepEqual(result.stored, result.value);
-      assert.deepEqual(result.labels, ['+60%', '140%']);
+      assert.deepEqual(result.labels, ['+60%', '140%', '100.0%', '110.0%']);
       // A real arrow press changes the focused slider without pressing the SNES pad.
       for (const type of ['rawKeyDown', 'keyUp'])
         await cdp.call('Input.dispatchKeyEvent', {
@@ -210,11 +229,11 @@ test(
       document.querySelector('#crt-reset').click();return {before,disabled,inactiveAppearance,enabled,after:crt.controls,stored:localStorage.getItem('shadowrun.crt.controls.1')};
     })()`);
       assert.deepEqual(restored, {
-        before: { brightness: 0.061, contrast: 1.4 },
+        before: { brightness: 0.061, contrast: 1.4, ...factory, verticalSize: 1.1 },
         disabled: true,
         inactiveAppearance: { opacity: '0.4', filter: 'grayscale(1)' },
         enabled: true,
-        after: { brightness: 0, contrast: 1 },
+        after: { brightness: 0, contrast: 1, ...factory },
         stored: null,
       });
     });

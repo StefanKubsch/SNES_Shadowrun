@@ -17,7 +17,7 @@
 // assumptions, not a measured point-spread function of this monitor.
 // Profiles require positive dimensions/bandwidths/sigmas and a contrast strictly
 // between zero and the electronics response at the limiting frequency.
-import { outputLayout, outputToSurface, pictureInRaster } from './geometry.mjs';
+import { maxDeflection, outputLayout, outputToSurface, pictureInRaster } from './geometry.mjs';
 import {
   bandwidthSigma,
   controlledLight,
@@ -28,7 +28,17 @@ import {
   sourceResponse,
   voltageReach,
 } from './signal.mjs';
-import { normalizeControls } from './controls.mjs';
+import { MIN_DEFLECTION, normalizeControls } from './controls.mjs';
+
+// Control limits for the deflection sizes: from MIN_DEFLECTION up to the
+// full-screen fill of this source and monitor on each axis.
+export function deflectionLimits(source, monitor) {
+  const fill = maxDeflection(source, source.standard, monitor);
+  return {
+    horizontalSize: [MIN_DEFLECTION, fill.horizontalSize],
+    verticalSize: [MIN_DEFLECTION, fill.verticalSize],
+  };
+}
 import { convergenceMm, pitchPixels, screenHeightMm } from './screen.mjs';
 import { grilleHat, wiredLine } from './area.mjs';
 import { SRGB, applyMatrix, phosphorToOutput } from './colour.mjs';
@@ -52,7 +62,10 @@ export const MARGIN = 2;
 
 // Infer spot sigma in fractions of active raster height, then convert to
 // raster-line spacings and source pixels. Underscan is applied by the layout.
-export function spotSigma(source, monitor) {
+// The spot is a property of the gun and focus, fixed in mm on the screen:
+// a larger deflection (size.horizontalSize, size.verticalSize) spreads pixels
+// and lines further apart, so the same spot spans fewer of them.
+export function spotSigma(source, monitor, size = {}) {
   const standard = source.standard;
   const cyclesPerHeight = monitor.resolutionTvLines / 2;
   const alongLineHz = (cyclesPerHeight * standard.aspect) / standard.activeLineS;
@@ -64,7 +77,10 @@ export function spotSigma(source, monitor) {
   const picture = pictureInRaster(source, standard);
   const pixelWidth = (picture.width * standard.aspect) / source.width;
   // In line spacings (one source line per raster line) and source pixels.
-  return { lines: heightFraction * standard.activeLines, pixels: heightFraction / pixelWidth };
+  return {
+    lines: (heightFraction * standard.activeLines) / (size.verticalSize ?? 1),
+    pixels: heightFraction / pixelWidth / (size.horizontalSize ?? 1),
+  };
 }
 
 // Horizontal spot sigma is in oversampled texels, not source pixels.
@@ -135,6 +151,26 @@ export function peakGain(sigmaLines) {
   for (let n = -reach; n <= reach; n++) sum += lineWeight(n, sigmaLines, 0);
   return 1 / sum;
 }
+// Light gain at the deflection factors in size. Vertically, line densities are
+// normalized per raster-line spacing, which verticalSize makes taller in mm.
+// Horizontally, the beam sweeps horizontalSize times faster, depositing that
+// much less energy per mm. Dividing the factory calibration by both conserves
+// beam energy on the screen, as with real H.SIZE and V.SIZE adjustments: the
+// same beam current covers a larger raster, so the mean picture dims, and an
+// isolated line keeps its vertical peak while scanline gaps open.
+export const deflectedGain = (source, monitor, size = {}) =>
+  peakGain(spotSigma(source, monitor).lines) /
+  ((size.horizontalSize ?? 1) * (size.verticalSize ?? 1));
+
+// Light-sample margin for the widest horizontal spot (smallest H.SIZE), so
+// the LIGHT render target never changes with the control.
+export const deflectionMargin = (source, monitor, sigmaVoltage, tau) =>
+  lightMargin(
+    sigmaVoltage,
+    spotSigma(source, monitor, { horizontalSize: MIN_DEFLECTION }).pixels,
+    tau,
+  );
+
 // Space for the voltage's six-sigma tail followed by the finite spot kernel.
 export const lightMargin = (sigmaVoltage, sigmaSpot, tau = 0) =>
   Math.max(
@@ -151,13 +187,22 @@ export const samplesPerRow = (source, margin = MARGIN) => (source.width + 2 * ma
 // picture to source pixels/raster lines. Margins cover ceil(3*sigma) on each
 // axis, not the infinite tail. Absent halation keeps valid dimensions with
 // zero energy. The energy parameter adds light; direct light is not reduced.
-export function halationKernel(source, monitor) {
-  const p = outputLayout(source, source.standard, monitor, true).picture,
-    h = monitor.halation ?? { sigmaMm: 1, energy: 0 };
-  const x = h.sigmaMm / ((p.width * monitor.screenWidthMm) / source.width),
-    y = h.sigmaMm / ((p.height * screenHeightMm(monitor)) / source.height);
-  const marginX = Math.ceil(KERNEL_REACH_SIGMAS * x),
-    marginY = Math.ceil(KERNEL_REACH_SIGMAS * y);
+// The glass scatters in mm, so larger deflection sizes narrow the sigmas in
+// source pixels and raster lines. Margins always use the smallest deflection
+// (the widest sigmas), so render targets never change with the controls.
+export function halationKernel(source, monitor, size = {}) {
+  const h = monitor.halation ?? { sigmaMm: 1, energy: 0 };
+  const sigmas = (size) => {
+    const p = outputLayout(source, source.standard, monitor, true, size).picture;
+    return [
+      h.sigmaMm / ((p.width * monitor.screenWidthMm) / source.width),
+      h.sigmaMm / ((p.height * screenHeightMm(monitor)) / source.height),
+    ];
+  };
+  const [x, y] = sigmas(size),
+    widest = sigmas({ horizontalSize: MIN_DEFLECTION, verticalSize: MIN_DEFLECTION });
+  const marginX = Math.ceil(KERNEL_REACH_SIGMAS * widest[0]),
+    marginY = Math.ceil(KERNEL_REACH_SIGMAS * widest[1]);
   return {
     x,
     y,
@@ -196,19 +241,22 @@ function sampleLine(data, index) {
 // stream. Each pixel result is fresh. Direct light times grille/wires, plus
 // the bilinear halo, is averaged over the pixel. The convergence field stays
 // a local translation evaluated at its centre, without a footprint Jacobian.
+// The caller's layout must use the same clamped deflection (crt.layout does).
 export function tubeReference(pixels, source, monitor, output = SRGB, controls) {
-  const settings = normalizeControls(controls);
+  // The settings carry the deflection sizes (horizontalSize, verticalSize).
+  const settings = normalizeControls(controls, deflectionLimits(source, monitor)),
+    size = settings;
   const colour = phosphorToOutput(monitor.phosphor, monitor.white, output);
   const response = sourceResponse(source, monitor);
   const sigmaBw = bandwidthSigma(source, monitor),
-    spot = spotSigma(source, monitor),
+    spot = spotSigma(source, monitor, size),
     gamma = monitor.gamma,
     bits = source.levelBits ?? SOURCE_LEVEL_BITS,
     lightReach = voltageReach(sigmaBw, response.tau),
-    margin = lightMargin(sigmaBw, spot.pixels, response.tau);
+    margin = deflectionMargin(source, monitor, sigmaBw, response.tau);
   const { reach, weights } = spotWeights(spot.pixels * OVERSAMPLE),
     count = samplesPerRow(source, margin),
-    gain = peakGain(spot.lines),
+    gain = deflectedGain(source, monitor, size),
     rows = new Map();
   function row(r, c) {
     const key = r * RGBA_BYTES + c;
@@ -241,7 +289,7 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
     return result;
   }
   // Per-channel halation: mean samples per source pixel, then horizontal and vertical Gaussian.
-  const halo = halationKernel(source, monitor),
+  const halo = halationKernel(source, monitor, size),
     halos = [];
   let horizontalHaloWeights, verticalHaloWeights;
   function haloImage(c) {

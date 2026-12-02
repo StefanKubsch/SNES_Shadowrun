@@ -125,14 +125,30 @@ test(
       let holeLeft=middleX,holeRight=middleX;
       while(holeLeft>0&&at(holeLeft-1,middleY)<16)holeLeft--;
       while(holeRight+1<mask.width&&at(holeRight+1,middleY)<16)holeRight++;
-      const openingCoverage=(lastX-firstX+1)/(holeRight-holeLeft+1);
+      let holeTop=middleY,holeBottom=middleY;
+      while(holeTop>0&&at(middleX,holeTop-1)<16)holeTop--;
+      while(holeBottom+1<mask.height&&at(middleX,holeBottom+1)<16)holeBottom++;
+      // The factory-raster picture fills the opening along its limiting axis.
+      const g=crt.layout.reference,toArtX=u=>(screen.left+u*screen.width-art.left)/art.width*mask.width,toArtY=v=>(screen.top+v*screen.height-art.top)/art.height*mask.height;
+      const openingCoverage=Math.max((toArtX(g.x+g.width)-toArtX(g.x))/(holeRight-holeLeft+1),(toArtY(g.y+g.height)-toArtY(g.y))/(holeBottom-holeTop+1));
       const pictureHit=document.elementFromPoint(screen.left+screen.width/2,screen.top+screen.height/2)===canvas;
-      const cabinetHit=document.elementFromPoint(screen.left+screen.width/2,screen.top+1)===canvas;
+      // Canvas edge points that lie under the opaque cabinet must not take clicks.
+      // With the surround fitted to the screen, edges may all lie inside the opening.
+      const edges=[[screen.left+screen.width/2,screen.top+1],[screen.left+1,screen.top+screen.height/2],[screen.right-1,screen.top+screen.height/2]]
+        .filter(([x,y])=>at((x-art.left)/art.width*mask.width,(y-art.top)/art.height*mask.height)>=250);
+      const cabinetHit=edges.some(([x,y])=>document.elementFromPoint(x,y)===canvas);
       const baseline={visible:document.querySelector('#monitor').dataset.bezel,pressed:document.querySelector('#bezel').getAttribute('aria-pressed'),
         pointer:getComputedStyle(image).pointerEvents,ratio:screen.width/screen.height,maxMouseError,maxPictureAlpha,openingCoverage,pictureHit,cabinetHit,
         frontAspect:surface.width/surface.height,imageAspect:art.width/art.height,
         cleared:[at(600,80),at(600,1140),at(145,600),at(1110,600),at(627,959)],
         alpha:[at(0,0),at(mask.width/2,mask.height/2),at(mask.width/2,mask.height*0.15)]};
+      // H.SIZE/V.SIZE move the picture inside the fixed surround, never the zoom.
+      const monitor=document.querySelector('#monitor'),fit=()=>['--bezel-canvas-width','--bezel-canvas-x','--bezel-canvas-y'].map(name=>monitor.style.getPropertyValue(name));
+      const fitted=fit();
+      for(const id of ['#crt-horizontal-size','#crt-vertical-size']){const slider=document.querySelector(id);slider.value=slider.max;slider.dispatchEvent(new Event('input',{bubbles:true}));}
+      baseline.fixedSurround=JSON.stringify(fit())===JSON.stringify(fitted);const b=crt.layout.bounds;
+      baseline.reach=[(toArtX(b.x+b.width)-toArtX(b.x))/(holeRight-holeLeft+1),(toArtY(b.y+b.height)-toArtY(b.y))/(holeBottom-holeTop+1)];
+      document.querySelector('#crt-reset').click();
       document.querySelector('#bezel').click();
       const off={visible:document.querySelector('#monitor').dataset.bezel,stored:localStorage.getItem('shadowrun.crt.bezel.1')};
       window.bezelBeforeReload=true;
@@ -140,6 +156,17 @@ test(
       assert.equal(shown.baseline.visible, 'on');
       assert.equal(shown.baseline.pressed, 'true');
       assert.equal(shown.baseline.pointer, 'none');
+      assert.equal(
+        shown.baseline.fixedSurround,
+        true,
+        'deflection controls keep the surround fixed',
+      );
+      // At the slider ends the picture reaches the opening on both axes, but no further.
+      for (const reach of shown.baseline.reach)
+        assert.ok(
+          reach > 0.95 && reach <= 1,
+          'largest sizes reach the opening: ' + shown.baseline.reach,
+        );
       assert.equal(shown.baseline.pictureHit, true, 'the picture receives pointer input');
       assert.equal(
         shown.baseline.cabinetHit,

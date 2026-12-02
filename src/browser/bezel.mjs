@@ -14,6 +14,7 @@ const OPENING = {
   height: GLASS.height / FRONT.height,
 };
 const PICTURE_COVERAGE = 0.98;
+const CENTRE = 0.5;
 
 export function createBezel(
   surface,
@@ -30,11 +31,15 @@ export function createBezel(
   let crtEnabled = false;
   let loaded = image.complete && image.naturalWidth > 0;
   let layout;
+  // Visible deflection limits while the surround is shown, else null.
+  let opening = null;
 
   function fitPicture() {
-    const p = layout.bounds ?? layout.picture;
-    // Fit the projected active game bounds, retaining their aspect ratio. The larger
-    // canvas crops the surrounding PAL/underscan padding behind the cabinet.
+    // Fit the projected factory-raster picture, retaining its aspect ratio. The
+    // larger canvas crops the surrounding PAL/underscan padding behind the
+    // cabinet. The reference ignores H.SIZE and V.SIZE, so the surround keeps
+    // its zoom and those controls move the picture edges inside the opening.
+    const p = layout.reference ?? layout.bounds ?? layout.picture;
     const width = Math.min(
       (OPENING.width * PICTURE_COVERAGE) / p.width,
       (OPENING.height * PICTURE_COVERAGE * layout.aspect) / (FRONT_ASPECT * p.height),
@@ -42,6 +47,15 @@ export function createBezel(
     const height = (width * FRONT_ASPECT) / layout.aspect;
     const x = OPENING.x + OPENING.width / 2 - (p.x + p.width / 2) * width;
     const y = OPENING.y + OPENING.height / 2 - (p.y + p.height / 2) * height;
+    // Deflection factors at which the picture reaches the opening, measured
+    // from the centred reference. Curved edges recede as the picture grows, so
+    // this linear estimate stays inside the opening.
+    const room = (start, extent, scale, offset) =>
+      Math.min(CENTRE - (start - offset) / scale, (start + extent - offset) / scale - CENTRE);
+    opening = {
+      horizontalSize: room(OPENING.x, OPENING.width, width, x) / (p.width / 2),
+      verticalSize: room(OPENING.y, OPENING.height, height, y) / (p.height / 2),
+    };
     surface.style.setProperty('--bezel-canvas-width', `${width * PERCENT}%`);
     surface.style.setProperty('--bezel-canvas-x', `${x * PERCENT}%`);
     surface.style.setProperty('--bezel-canvas-y', `${y * PERCENT}%`);
@@ -67,6 +81,7 @@ export function createBezel(
 
   function show() {
     const visible = available && crtEnabled && selected && loaded;
+    opening = null;
     if (visible) fitPicture();
     surface.dataset.bezel = visible ? 'on' : 'off';
     image.hidden = !visible;
@@ -93,6 +108,10 @@ export function createBezel(
   });
 
   return {
+    // Largest H.SIZE/V.SIZE whose picture stays inside the opening, or null.
+    get limits() {
+      return opening && { ...opening };
+    },
     sync(crt) {
       available = crt.available;
       crtEnabled = crt.enabled;

@@ -38,8 +38,8 @@ const sample = (data, x) => {
 };
 const normal = (x, sigma) => Math.exp(-0.5 * (x / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
 
-function haloField(source, monitor, field) {
-  const halo = halationKernel(source, monitor);
+function haloField(source, monitor, field, size) {
+  const halo = halationKernel(source, monitor, size);
   if (!halo.energy) return { energy: 0, at: () => 0, knotsX: [], knotsY: [] };
   const gx = gaussWeights(halo.x),
     gy = gaussWeights(halo.y),
@@ -112,11 +112,11 @@ function crossing(fn, target, left = -0.5, right = 0.5) {
   throw Error('Interpolation-knot inversion did not converge');
 }
 
-export function createCurvedAreaProbe(source, monitor, pattern) {
-  const fixture = createConvergenceProbe(source, monitor, pattern),
+export function createCurvedAreaProbe(source, monitor, pattern, size = {}) {
+  const fixture = createConvergenceProbe(source, monitor, pattern, size),
     { field, layout } = fixture,
     p = layout.picture,
-    halo = haloField(source, monitor, field),
+    halo = haloField(source, monitor, field, size),
     matrix = phosphorToOutput(monitor.phosphor, monitor.white, SRGB),
     heightMm = screenHeightMm(monitor);
 

@@ -555,6 +555,42 @@
           />
         </label>
         <p id="crt-contrast-help" data-menu-text="contrastHelp">Sets the picture intensity.</p>
+        <label for="crt-horizontal-size"
+          ><span data-menu-text="horizontalSize">Horizontal size</span>
+          <output id="crt-horizontal-size-value" for="crt-horizontal-size">100.0%</output>
+          <input
+            id="crt-horizontal-size"
+            name="horizontalSize"
+            type="range"
+            min="900"
+            max="1000"
+            step="1"
+            value="1000"
+            data-scale="1000"
+            aria-describedby="crt-horizontal-size-help"
+          />
+        </label>
+        <p id="crt-horizontal-size-help" data-menu-text="horizontalSizeHelp">
+          Sets the horizontal deflection (H.SIZE).
+        </p>
+        <label for="crt-vertical-size"
+          ><span data-menu-text="verticalSize">Vertical size</span>
+          <output id="crt-vertical-size-value" for="crt-vertical-size">100.0%</output>
+          <input
+            id="crt-vertical-size"
+            name="verticalSize"
+            type="range"
+            min="900"
+            max="1000"
+            step="1"
+            value="1000"
+            data-scale="1000"
+            aria-describedby="crt-vertical-size-help"
+          />
+        </label>
+        <p id="crt-vertical-size-help" data-menu-text="verticalSizeHelp">
+          Sets the vertical deflection (V.SIZE).
+        </p>
         <button id="crt-reset" type="button" data-menu-text="defaults">Restore defaults</button>
       </fieldset>
     </section>

@@ -53,14 +53,25 @@ width and `100vh * 1162/920`; height follows the aspect ratio.
 
 The enlarged glass opening uses source-pixel rectangle `(142,261)` with width
 972 and height 706. Its normalized position is derived relative to the front
-view, rather than the square image. The controller fits the active game
-picture's projected bounds into 98% of that opening, preserving its aspect
-ratio and centring it. With the assumed cylinder, the enclosing bounds include
-the top/bottom extrema at the centre between the corners; the controller uses
-`layout.bounds`, falling back to `layout.picture` for planar profiles. The
-larger 4:3 canvas crops the surrounding PAL/underscan padding behind the
-cabinet; the complete active 256 by 224 picture remains visible. The remaining
-narrow vertical border follows the projected picture's aspect ratio.
+view, rather than the square image. The controller fits the projected bounds
+of the factory-raster picture (`layout.reference`, H.SIZE and V.SIZE at 100%)
+into 98% of that opening, preserving its aspect ratio and centring it. With
+the assumed cylinder, the enclosing bounds include the top/bottom extrema at
+the centre between the corners; the controller falls back to `layout.bounds`
+and `layout.picture` for layouts without a reference. The larger 4:3 canvas
+crops the surrounding PAL/underscan padding behind the cabinet; the complete
+active 256 by 224 picture remains visible. The remaining narrow vertical
+border follows the projected picture's aspect ratio.
+
+The reference ignores the deflection controls (user direction, 2026-12-02), so
+the surround keeps its zoom like a real cabinet. H.SIZE and V.SIZE move the
+picture edges inside the opening. Fitting the current picture instead made a
+larger size zoom the whole view out, reversing the control's visible effect;
+fitting the whole tube made the 100% picture too small. While the bezel is
+shown, `bezel.limits` gives the sizes at which the picture reaches the opening
+(a linear estimate from the centred reference; curved edges recede, so it stays
+inside). The size sliders end there; without the bezel they end at the usable
+screen.
 These positions fit this artwork; they are not hardware calibration values.
 CSS clipping keeps hidden canvas padding under the cabinet from receiving
 pointer input. The pixel-style matte is binary (alpha 0 or 255); the test's

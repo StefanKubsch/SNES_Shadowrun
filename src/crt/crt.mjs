@@ -20,12 +20,14 @@
 // and only where the browser can tag the drawing buffer accordingly.
 import { monitorSurface, outputLayout, outputToSource } from './geometry.mjs';
 import { bandwidthSigma, sourceResponse, voltageReach } from './signal.mjs';
-import { normalizeControls } from './controls.mjs';
+import { MIN_DEFLECTION, normalizeControls } from './controls.mjs';
 import {
   OVERSAMPLE,
+  deflectedGain,
+  deflectionLimits,
+  deflectionMargin,
   gaussWeights,
   halationKernel,
-  lightMargin,
   peakGain,
   samplesPerRow,
   spotSigma,
@@ -134,7 +136,12 @@ export function createCrt(
   let overlay = null;
   let composite = null;
   let displayed = null;
-  let settings = normalizeControls(controls);
+  // H.SIZE and V.SIZE stop where the picture fills the usable screen.
+  const limits = monitor
+    ? deflectionLimits(source, monitor)
+    : { horizontalSize: [1, 1], verticalSize: [1, 1] };
+  let settings = normalizeControls(controls, limits);
+  let deflection = null;
   let destroyed = false;
 
   // Every GPU object created here, deleted again by destroy().
@@ -154,9 +161,27 @@ export function createCrt(
     if (tagged && gl.drawingBufferColorSpace !== name) gl.drawingBufferColorSpace = name;
   }
 
+  // Deflection: the fixed-mm spot and halo sigmas in source units, and the
+  // light gain, follow H.SIZE and V.SIZE. Targets and margins are sized for
+  // MIN_DEFLECTION (beam.mjs), so only uniforms change.
+  function deflect() {
+    if (!tube) return;
+    const spot = spotSigma(source, monitor, settings),
+      halo = halationKernel(source, monitor, settings),
+      spotSamples = spot.pixels * OVERSAMPLE;
+    deflection = {
+      spot: { sigma: spotSamples, reach: spotWeights(spotSamples).reach },
+      lines: spot.lines,
+      gain: deflectedGain(source, monitor, settings),
+      haloX: { sigma: halo.x, reach: gaussWeights(halo.x).reach },
+      haloY: { sigma: halo.y, reach: gaussWeights(halo.y).reach },
+    };
+  }
+
   function apply() {
     useColourSpace();
-    layout = outputLayout(source, source.standard, monitor, on);
+    deflect();
+    layout = outputLayout(source, source.standard, monitor, on, settings);
     canvas.style.aspectRatio = String(layout.aspect);
     canvas.style.imageRendering = gl ? '' : 'pixelated';
   }
@@ -180,19 +205,21 @@ export function createCrt(
     }
     const { light, spread, halo, beam } = passes;
     pass(light.program, light, frame, settings);
-    pass(spread.program, spread, light);
+    pass(spread.program, spread, light, deflection.spot);
     // Without halation BEAM skips its halo reads; any complete texture serves.
     let scattered = frame;
     if (halo) {
       pass(halo.base.program, halo.base, light);
-      pass(halo.wide.program, halo.wide, halo.base);
-      pass(halo.out.program, halo.out, halo.wide);
+      pass(halo.wide.program, halo.wide, halo.base, deflection.haloX);
+      pass(halo.out.program, halo.out, halo.wide, deflection.haloY);
       scattered = halo.out;
     }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, scattered.texture);
     pass(beam, null, spread, {
       picture,
+      sigma: deflection.lines,
+      gain: deflection.gain,
       outputSize: [canvas.width, canvas.height],
       // Output pixel width in source pixels and height in raster lines.
       footprint: [
@@ -279,15 +306,29 @@ export function createCrt(
     get layout() {
       return layout;
     },
-    // Beam spot size in line spacings and source pixels (beam.mjs).
+    // Beam spot size in line spacings and source pixels at the current
+    // deflection (beam.mjs).
     get spot() {
-      return tube ? kernels.spot : null;
+      return tube ? spotSigma(source, monitor, settings) : null;
     },
     get controls() {
       return { ...settings };
     },
+    // Deflection-size bounds for this source and monitor.
+    get limits() {
+      return {
+        horizontalSize: [...limits.horizontalSize],
+        verticalSize: [...limits.verticalSize],
+      };
+    },
     setControls(value) {
-      settings = normalizeControls({ ...settings, ...value });
+      const before = settings;
+      settings = normalizeControls({ ...settings, ...value }, limits);
+      if (
+        settings.horizontalSize !== before.horizontalSize ||
+        settings.verticalSize !== before.verticalSize
+      )
+        apply();
       render();
     },
     setEnabled(value) {
@@ -382,12 +423,18 @@ function tubeKernels(source, monitor) {
   limit('light reach', lightReach, LIGHT_MAX_REACH);
   const spot = spotSigma(source, monitor);
   const spotReach = spotWeights(spot.pixels * OVERSAMPLE).reach;
-  limit('spot reach', spotReach, SHADER_LIMITS.spotReach);
+  // The smallest deflection has the widest kernels in source units.
+  const narrowest = { horizontalSize: MIN_DEFLECTION, verticalSize: MIN_DEFLECTION };
+  const widestSpot = spotSigma(source, monitor, narrowest);
+  limit('spot reach', spotWeights(widestSpot.pixels * OVERSAMPLE).reach, SHADER_LIMITS.spotReach);
   const halo = halationKernel(source, monitor);
+  const widestHalo = halationKernel(source, monitor, narrowest);
   const haloReach = halo.energy ? [gaussWeights(halo.x).reach, gaussWeights(halo.y).reach] : null;
-  if (haloReach) for (const reach of haloReach) limit('halo reach', reach, SHADER_LIMITS.haloReach);
+  if (halo.energy)
+    for (const sigma of [widestHalo.x, widestHalo.y])
+      limit('halo reach', gaussWeights(sigma).reach, SHADER_LIMITS.haloReach);
   limit('damper wire count', monitor.damperWires?.positions.length ?? 0, SHADER_LIMITS.wires);
-  const margin = lightMargin(sigma, spot.pixels, response.tau);
+  const margin = deflectionMargin(source, monitor, sigma, response.tau);
   return { bits, sigma, response, lightReach, margin, spot, spotReach, halo, haloReach };
 }
 

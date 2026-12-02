@@ -30,10 +30,25 @@ export function pixelAspect(source, standard) {
   return (standard.aspect * standard.activeLines) / source.dotClockHz / standard.activeLineS;
 }
 
+// Largest deflection factors at which the source picture still fits the usable
+// screen: beyond them, overscan would cut picture pixels or lines.
+export function maxDeflection(source, standard, monitor) {
+  const rasterScale = 1 - (monitor?.underscan ?? 0);
+  const picture = pictureInRaster(source, standard);
+  return {
+    horizontalSize: 1 / (rasterScale * picture.width),
+    verticalSize: 1 / (rasterScale * picture.height),
+  };
+}
+
 // Output aspect is width / height; picture is the normalized source rectangle.
 // With CRT enabled, scale the active raster about the screen centre. Without
 // CRT, fill the output with square source pixels, independent of the monitor.
-export function outputLayout(source, standard, monitor, enabled) {
+// size.horizontalSize and size.verticalSize multiply the deflection amplitudes
+// about the screen centre, like the monitor's H.SIZE and V.SIZE adjustments.
+// The screen itself (glass, grille, wires and convergence field) stays fixed;
+// raster lines and their blanked ends may leave it.
+export function outputLayout(source, standard, monitor, enabled, size = {}) {
   if (!enabled) {
     return {
       aspect: source.width / source.height,
@@ -42,13 +57,14 @@ export function outputLayout(source, standard, monitor, enabled) {
   }
 
   const rasterScale = 1 - (monitor?.underscan ?? 0);
-  const margin = (1 - rasterScale) / 2;
+  const scaleX = rasterScale * (size.horizontalSize ?? 1);
+  const scaleY = rasterScale * (size.verticalSize ?? 1);
   // This rectangle is new for each call; reuse it for the screen transform.
   const picture = pictureInRaster(source, standard);
-  picture.x = margin + picture.x * rasterScale;
-  picture.y = margin + picture.y * rasterScale;
-  picture.width *= rasterScale;
-  picture.height *= rasterScale;
+  picture.x = (1 - scaleX) / 2 + picture.x * scaleX;
+  picture.y = (1 - scaleY) / 2 + picture.y * scaleY;
+  picture.width *= scaleX;
+  picture.height *= scaleY;
   const layout = { aspect: standard.aspect, picture };
   const surface = monitorSurface(monitor);
   if (surface) {
@@ -72,6 +88,14 @@ export function outputLayout(source, standard, monitor, enabled) {
       height: Math.max(...points.map((p) => p.y)) - top,
     };
   }
+  // Projected factory-raster picture (size 1). It does not move with the
+  // deflection controls: a cabinet surround fitted to it keeps its zoom, so
+  // H.SIZE and V.SIZE move the picture edges inside the fixed opening.
+  const factory = (size.horizontalSize ?? 1) === 1 && (size.verticalSize ?? 1) === 1;
+  const own = layout.bounds ?? picture;
+  layout.reference = factory
+    ? { ...own }
+    : { ...outputLayout(source, standard, monitor, true).reference };
   return layout;
 }
 

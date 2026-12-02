@@ -29,7 +29,7 @@ test(
       status.textContent='Ready to start';await new Promise(resolve=>queueMicrotask(resolve));
       const frame=crt.source(),sourceBlack=frame.every((value,i)=>i%4===3?value===255:value===0);
       const shown=crt.snapshot(),W=c.width,H=c.height;
-      const ref=tubeReference(overlay,SNES_PAL_RGB,SONY_PVM_20M2E,crt.output==='display-p3'?DISPLAY_P3:SRGB);
+      const ref=tubeReference(overlay,SNES_PAL_RGB,SONY_PVM_20M2E,crt.output==='display-p3'?DISPLAY_P3:SRGB,crt.controls);
       let difference=0;
       for(let y=0;y<H;y+=31)for(let x=0;x<W;x+=11){const light=ref.pixel(crt.layout,W,H,x,y),at=(y*W+x)*4;
         for(let channel=0;channel<3;channel++)difference=Math.max(difference,Math.abs(shown[at+channel]-Math.round(srgbEncode(light[channel])*255)));}

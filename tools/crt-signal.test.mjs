@@ -138,14 +138,20 @@ test('stored controls reject invalid values, clamp limits and keep defaults', ()
   assert.deepEqual(normalizeControls({ brightness: 9, contrast: -3 }), {
     brightness: 0.1,
     contrast: 0,
+    horizontalSize: 1,
+    verticalSize: 1,
   });
   assert.deepEqual(normalizeControls({ brightness: -9, contrast: 3 }), {
     brightness: -0.1,
     contrast: 2,
+    horizontalSize: 1,
+    verticalSize: 1,
   });
   assert.deepEqual(parseControls('{"brightness":0.04,"contrast":1.3}'), {
     brightness: 0.04,
     contrast: 1.3,
+    horizontalSize: 1,
+    verticalSize: 1,
   });
 });
 // Beam (stage 3): 600 TV lines are 300 periods per picture height, 7.69 MHz
@@ -270,10 +276,11 @@ test('the measured P-22 phosphors map to the output space with D65 white', () =>
 // Halation, damper wires, convergence (approximations, profiles.mjs, CRT-FILTER.md).
 test('halation spreads a few percent of the light about 10 mm into the dark', () => {
   const k = halationKernel(SNES_PAL_RGB, SONY_PVM_20M2E);
-  // 10 mm are about 7.6 source pixels and 10.5 lines; the margin holds three sigma.
+  // 10 mm are about 7.6 source pixels and 10.5 lines; the margin holds three
+  // sigma at the smallest deflection (0.9), where both sigmas are widest.
   assert.deepEqual(
     [k.x.toFixed(2), k.y.toFixed(2), k.marginX, k.marginY, k.energy],
-    ['7.58', '10.53', 23, 32, 0.05],
+    ['7.58', '10.53', 26, 36, 0.05],
   );
   // A white block in the middle of a black frame lights the black around it, falling with distance.
   const frame = new Uint8ClampedArray(256 * 224 * 4);

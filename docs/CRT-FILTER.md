@@ -49,10 +49,12 @@ const crt = createCrt(canvas, { source, monitor, enabled });
 crt.draw(pixels); // RGBA, format per source profile
 crt.setEnabled(false); // takes effect at once, redraws the last picture
 crt.setControls({ brightness: 0.02, contrast: 1.2 }); // black-level bias and light gain
+crt.setControls({ horizontalSize: 1, verticalSize: 1.2 }); // H.SIZE and V.SIZE deflection
+crt.limits; // deflection-size bounds: MIN_DEFLECTION up to the full-screen fill
 crt.setOverlay(uiPixels); // source-sized straight-alpha RGBA, null clears it
 crt.controls; // copy of the current settings
 crt.toSource(clientX, clientY); // screen point to source pixel (mouse)
-crt.layout; // aspect ratio and position of the picture
+crt.layout; // aspect ratio, picture position and the fixed factory reference
 crt.snapshot(); // output in device pixels (tests)
 crt.source(); // retained raw input frame, without the optional UI overlay
 ```
@@ -81,11 +83,12 @@ unmodified game input while snapshots show the composition. Normal gameplay
 with no overlay uploads that input directly. See [START-SCREEN.md](START-SCREEN.md)
 for composition, accessibility, logo provenance and tests.
 
-The **Graphics** overlay's **CRT settings** contains Brightness and Contrast sliders
-and Restore defaults. They update the last picture immediately, including while
+The **Graphics** overlay's **CRT settings** contains Brightness, Contrast,
+Horizontal size and Vertical size sliders and Restore defaults. They update the last picture immediately, including while
 paused, and persist separately (`shadowrun.crt.controls.1`). They are disabled
 when the CRT is off and hidden when it is unavailable. Defaults (0% brightness,
-100% contrast) reproduce the previous output. Slider keyboard input stays with
+100% contrast, 100% sizes) reproduce the previous output; settings stored
+before the sizes existed load with 100% sizes. Slider keyboard input stays with
 the control instead of reaching the game's key bindings.
 
 ## Monitor controls
@@ -117,6 +120,59 @@ halation can still reach the border. This retains the earlier approximation
 that the raster surrounding the 256 x 224 source picture is blanked; actual
 black pedestal outside that picture and retrace behaviour are not modelled.
 There is no automatic gain, frame history, extra render pass or frame delay.
+
+## Deflection controls (H.SIZE and V.SIZE)
+
+User request, 2026-12-02: reduce the black borders above and below the PAL
+picture, with convergence and curvature behaving as on a real Sony PVM. The
+default stays the factory raster (user decision, same day); the user adjusts
+the sizes.
+
+Hardware source: [Sony PVM-20M2U/20M4U Operation and Maintenance Manual](../Ressources/SONY-PVM-20M2U-20M4U-Operation-Maintenance-Manual.pdf),
+section 5 "Vertical deflection adjustment" and section 6 "Horizontal deflection
+adjustment", PDF page 29, printed page 29 (page image; no text layer). V.SIZE
+(`NOR 50 V.SIZE` for 625 lines) and H.SIZE (`NOR H.SIZE`) are service-mode
+adjustments of the deflection circuit, set against a monoscope in Table 5-3
+(625: 11.2 +/- 0.2 frames, 4:3) and Table 5-4 (625: 15.0 +/- 0.2 frames). They
+are not front-panel controls, and the manual gives no adjustment range. Pincushion,
+bow, linearity and centring have separate adjustments (Fig. 5-5); the model
+keeps the corrected geometry ideal and does not couple them to the sizes.
+
+Model (geometry.mjs, beam.mjs, crt.mjs):
+
+- `horizontalSize` and `verticalSize` multiply the deflection amplitudes about
+  the screen centre. The cylinder, grille, damper wires and convergence field
+  stay fixed on the tube; misconvergence is evaluated where each beam lands,
+  so a larger picture reaches the stronger corner misconvergence and curvature.
+- The spot and halation sigmas are fixed in mm. In source pixels and raster
+  lines they shrink by 1/size; scanline gaps open with a larger V.SIZE. The
+  electronics response stays in time units (source pixels).
+- Beam energy is conserved: `deflectedGain` divides the factory calibration by
+  both sizes. Horizontally the beam sweeps faster; vertically each line spacing
+  is taller. An isolated line keeps its vertical peak; the mean picture dims by
+  1/(horizontalSize * verticalSize), as with a real larger raster at the same
+  beam current. Contrast can compensate.
+- Range: `MIN_DEFLECTION` (0.9) up to the full-screen fill of the profile:
+  H.SIZE 113.8% and V.SIZE 135.3% (288 / (0.95 * 224)) for the PAL SNES on the
+  20M2E. With the bezel shown, the sliders end where the picture reaches its
+  opening ([CRT-BEZEL.md](CRT-BEZEL.md)), so every slider step stays visible.
+- Render targets and kernel margins are sized for `MIN_DEFLECTION`, where the
+  fixed-mm kernels are widest in source units. A control change updates only
+  uniforms (spot, both halo passes, line sigma and gain) and the layout; no
+  pass, texture or program is added.
+- Square source pixels need H.SIZE = V.SIZE / 1.388 (for example 97.5% at
+  135.3%); 100% keeps the PAL pixel aspect of about 1.39.
+
+The combined curved-area review was repeated with the picture filling the
+whole usable screen (`node tools/crt-curved-area-review.mjs --full-screen`,
+206.7 s, log `.cache/logs/crt-curved-area-review-full-screen.log`). Largest
+combined differences between the renderer's local approximation and the spatial
+reference, in code units: 0.058 at 2880 x 2160, 0.111 at 1440 x 1080, 0.792 at
+400 x 300, 1.850 at 64 x 48 and 0.142 at 12 x 9 (largest linear RGB 0.00214;
+order-8/order-12 change at most 7.5e-7). Projection variation dominates;
+convergence variation reaches 0.009 at 1080p. Display sizes stay far below one
+code unit; the 64 by 48 output exceeds it at the picture corners, which the
+factory raster previously left blank. The runtime approximation is retained.
 
 ## Stages
 

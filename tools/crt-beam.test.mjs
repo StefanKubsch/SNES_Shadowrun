@@ -13,6 +13,7 @@ import {
   tubeReference,
 } from '../src/crt/beam.mjs';
 import { SRGB } from '../src/crt/colour.mjs';
+import { outputLayout } from '../src/crt/geometry.mjs';
 import { grille } from '../src/crt/screen.mjs';
 import { SNES_PAL_RGB, SONY_PVM_20M2E } from '../src/crt/profiles.mjs';
 
@@ -206,6 +207,60 @@ test('halation dimensions convert mm through underscan and retain a zero-energy 
   close(noHalo.x, 1);
   close(noHalo.y, 4 / 3);
   assert.equal(noHalo.energy, 0);
+});
+
+test('deflection sizes keep spot and halation fixed in mm on the screen', () => {
+  const factory = spotSigma(source, monitor),
+    calibrated = halationKernel(source, monitor);
+  for (const size of [
+    { horizontalSize: 1, verticalSize: 1.1 },
+    { horizontalSize: 0.9, verticalSize: 4 / 3 },
+    { horizontalSize: 0.95, verticalSize: 0.9 },
+  ]) {
+    const spot = spotSigma(source, monitor, size);
+    close(spot.lines * size.verticalSize, factory.lines);
+    close(spot.pixels * size.horizontalSize, factory.pixels);
+    const halo = halationKernel(source, monitor, size);
+    close(halo.x * size.horizontalSize, calibrated.x);
+    close(halo.y * size.verticalSize, calibrated.y);
+    // Render-target margins stay at the smallest deflection's widest sigmas.
+    assert.deepEqual(
+      [halo.marginX, halo.marginY, halo.width, halo.height],
+      [calibrated.marginX, calibrated.marginY, calibrated.width, calibrated.height],
+    );
+  }
+  assert.deepEqual([calibrated.marginX, calibrated.marginY], [2, 3]);
+});
+
+// The same beam current lands on a larger raster: screen-area energy stays,
+// so the mean picture dims by 1 / (horizontalSize * verticalSize).
+test('deflection sizes conserve direct beam energy on the screen', () => {
+  const flatMask = { ...monitor, grillePitchMm: 1e-6 };
+  const frame = new Uint8ClampedArray(8 * 6 * 4);
+  frame[(2 * 8 + 3) * 4 + 1] = 255;
+  frame[(3 * 8 + 4) * 4 + 1] = 255;
+  const [W, H] = [128, 96];
+  const totals = [];
+  for (const size of [
+    { horizontalSize: 1, verticalSize: 1 },
+    { horizontalSize: 1, verticalSize: 1.25 },
+    { horizontalSize: 0.92, verticalSize: 1.1 },
+  ]) {
+    const ref = tubeReference(frame, source, flatMask, SRGB, size),
+      view = outputLayout(source, source.standard, flatMask, true, size);
+    close(view.picture.height, (6 / 8) * size.verticalSize);
+    close(view.picture.width, size.horizontalSize);
+    let total = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) total += ref.pixel(view, W, H, x, y)[1];
+    totals.push(total);
+  }
+  for (const total of totals) close(total, totals[0], 1e-4 * totals[0]);
+  // Controls beyond the full-screen fill (8 / 6 lines, 1 width here) are clamped.
+  const clamped = tubeReference(frame, source, flatMask, SRGB, {
+    horizontalSize: 2,
+    verticalSize: 2,
+  });
+  close(clamped.gain * (8 / 6), tubeReference(frame, source, flatMask).gain);
 });
 
 test('wide line comb normalization retains Gaussian energy beyond six rows', () => {

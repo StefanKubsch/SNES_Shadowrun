@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  maxDeflection,
   outputLayout,
   monitorSurface,
   outputToSurface,
@@ -30,6 +31,58 @@ test('the SNES PAL picture lies in the PAL raster by its dot clock and line coun
     'pixel aspect',
   );
   assert.equal(pixelAspect(SNES_PAL_RGB, PAL_625).toFixed(3), '1.388');
+});
+
+// The PVM's H.SIZE and V.SIZE (service manual section 5, Tables 5-3 and 5-4,
+// PDF/printed page 29) scale the deflection; screen, cylinder and convergence
+// stay on the tube.
+test('deflection sizes stretch the raster about the screen centre up to the full screen', () => {
+  const limit = maxDeflection(SNES_PAL_RGB, PAL_625, SONY_PVM_20M2E);
+  close(limit.verticalSize, 288 / (0.95 * 224), 'full-height fill');
+  close(limit.horizontalSize, ((21281370 / 4 / 256) * 52e-6) / 0.95, 'full-width fill');
+  const factory = outputLayout(SNES_PAL_RGB, PAL_625, SONY_PVM_20M2E, true);
+  assert.deepEqual(
+    outputLayout(SNES_PAL_RGB, PAL_625, SONY_PVM_20M2E, true, {
+      horizontalSize: 1,
+      verticalSize: 1,
+    }).picture,
+    factory.picture,
+  );
+  for (const size of [
+    { horizontalSize: 1, verticalSize: 1.2 },
+    { horizontalSize: 0.9, verticalSize: limit.verticalSize },
+    limit,
+  ]) {
+    const layout = outputLayout(SNES_PAL_RGB, PAL_625, SONY_PVM_20M2E, true, size);
+    const p = layout.picture;
+    close(p.width, factory.picture.width * size.horizontalSize, 'horizontal size');
+    close(p.height, factory.picture.height * size.verticalSize, 'vertical size');
+    close(p.x + p.width / 2, 0.5, 'centred horizontally');
+    close(p.y + p.height / 2, 0.5, 'centred vertically');
+    assert.deepEqual(layout.surface, factory.surface);
+    // The factory reference (and a surround fitted to it) never moves with the controls.
+    assert.deepEqual(layout.reference, factory.reference);
+    for (const [x, y] of [
+      [0.5, 0.5],
+      [128, 112],
+      [255.5, 223.5],
+    ]) {
+      const at = sourceToOutput(layout, SNES_PAL_RGB, x, y);
+      const back = outputToSource(layout, SNES_PAL_RGB, at.x, at.y);
+      close(back.x, x, 'mouse x');
+      close(back.y, y, 'mouse y');
+    }
+  }
+  const full = outputLayout(SNES_PAL_RGB, PAL_625, SONY_PVM_20M2E, true, limit).picture;
+  close(full.y, 0, 'top edge on the screen edge');
+  close(full.height, 1, 'fills the screen height');
+  close(full.width, 1, 'fills the screen width');
+  assert.deepEqual(factory.reference, factory.bounds);
+  // Without the tube the plain picture ignores the deflection.
+  assert.deepEqual(
+    outputLayout(SNES_PAL_RGB, PAL_625, SONY_PVM_20M2E, false, limit),
+    outputLayout(SNES_PAL_RGB, PAL_625, SONY_PVM_20M2E, false),
+  );
 });
 
 test('the assumed cylinder has the stated depth and a perspective projection with straight verticals', () => {

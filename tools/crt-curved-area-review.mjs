@@ -1,10 +1,15 @@
 // Reproduce the sampled combined curvature/convergence approximation review.
-// Run: node tools/crt-curved-area-review.mjs [--quick] [--tiny]
+// Run: node tools/crt-curved-area-review.mjs [--quick] [--tiny] [--full-screen]
+// --full-screen sets H.SIZE and V.SIZE to fill the usable screen, so picture
+// corners reach the strongest curvature and misconvergence of the tube.
 import { createCurvedAreaProbe } from './crt/curved-area.mjs';
-import { surfaceToOutput } from '../src/crt/geometry.mjs';
+import { maxDeflection, surfaceToOutput } from '../src/crt/geometry.mjs';
 import { SNES_PAL_RGB as source, SONY_PVM_20M2E as monitor } from '../src/crt/profiles.mjs';
 import { srgbEncode } from '../src/crt/signal.mjs';
 
+const size = process.argv.includes('--full-screen')
+  ? maxDeflection(source, source.standard, monitor)
+  : {};
 const quick = process.argv.includes('--quick'),
   orders = quick ? [6, 10] : [8, 12],
   results = [],
@@ -14,7 +19,7 @@ const difference = (a, b) => ({
   code: Math.max(...a.map((v, c) => 255 * Math.abs(srgbEncode(v) - srgbEncode(b[c])))),
 });
 for (const pattern of quick ? ['checker'] : ['white', 'checker', 'impulse']) {
-  const probe = createCurvedAreaProbe(source, monitor, pattern),
+  const probe = createCurvedAreaProbe(source, monitor, pattern, size),
     p = probe.layout.picture;
   for (const [W, H] of quick
     ? [
@@ -97,6 +102,7 @@ console.log(
       orders,
       source: source.name,
       monitor: monitor.name,
+      deflection: size,
       results,
       durationMs: performance.now() - started,
     },
