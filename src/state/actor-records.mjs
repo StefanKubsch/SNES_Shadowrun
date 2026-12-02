@@ -1,23 +1,46 @@
 // Mutable actor records share the saved scene owner's bytes. Record identifiers
 // remain opaque legacy tokens until every object/actor consumer has migrated.
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { stateField } from './named-fields.mjs';
+import { continuedByte } from './continued-fields.mjs';
+import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { actorRecordField } from './actor-record-schema.mjs';
+import { NO_TASK } from '../data/wram.mjs';
+
+const RECORDS = SCENE_ROOM_FIELDS.actorRecords;
+// A hit on an object without a record or with its count used up stores the count
+// word on the object's task as a record (src/game/object-hit.mjs). An object without a
+// task holds NO_TASK (FFFF) there, and the original's indexed store reaches 7F:0001
+// and on: record byte n is wall map byte n - 1. Its first byte (7E:FFFF) stops the task.
+const NO_TASK_WALL_MAP = [[sceneRoomState, SCENE_ROOM_FIELDS, 'wallMap']],
+  NO_TASK_FIRST_WALL_BYTE = 1;
+
+function recordByte(mem, id, offset) {
+  if (id === NO_TASK) {
+    if (offset >= NO_TASK_FIRST_WALL_BYTE)
+      return continuedByte(mem.wram, NO_TASK_WALL_MAP, offset - NO_TASK_FIRST_WALL_BYTE);
+    const stop = () => taskStop('actor_record_open', { id, offset });
+    return { enumerable: true, get: stop, set: stop };
+  }
+  const index = id - RECORDS.base + offset;
+  if (!Number.isInteger(index) || index < 0 || index >= RECORDS.count)
+    taskStop('actor_record_open', { id, offset });
+  return {
+    enumerable: true,
+    get: () => sceneRoomState(mem.wram).actorRecords[index],
+    set(value) {
+      sceneRoomState(mem.wram).actorRecords[index] = value;
+    },
+  };
+}
+
 const games = new WeakMap();
 export function actorRecordState(mem, id) {
   let records = games.get(mem);
   if (!records) games.set(mem, (records = new Map()));
   let record = records.get(id);
   if (record) return record;
-  const byte = (offset) =>
-      stateField(
-        mem,
-        SCENE_ROOM_FIELDS,
-        sceneRoomState,
-        'actorRecords',
-        id - SCENE_ROOM_FIELDS.actorRecords.base + offset,
-      ),
+  const byte = (offset) => recordByte(mem, id, offset),
     word = (offset) => {
       const low = byte(offset),
         high = byte(offset + 1);

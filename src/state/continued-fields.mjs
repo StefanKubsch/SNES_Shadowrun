@@ -75,3 +75,15 @@ export function continuedWord(wram, segments, offset) {
     },
   };
 }
+
+// A byte descriptor at offset.
+export function continuedByte(wram, segments, offset) {
+  if (!Number.isInteger(offset)) taskStop('continued_field_open', { name: segments[0][2], offset });
+  return {
+    enumerable: true,
+    get: () => readByte(wram, segments, offset),
+    set(value) {
+      writeByte(wram, segments, offset, value);
+    },
+  };
+}

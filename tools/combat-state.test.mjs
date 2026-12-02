@@ -138,3 +138,15 @@ test(`hit record byte/word stores retain holder and long-bank aliases`, () => {
   actorRecordState(mem, 0xffff).countWord = 0xabcd;
   assert.equal(mem.read16(0x7f0001), 0xabcd);
 });
+
+test(`a hit count word on an object without a task lands on the wall map`, () => {
+  const mem = blankMemory();
+  detachSceneRoom(mem.wram);
+  const record = actorRecordState(mem, W.NO_TASK);
+  record.countWord = 0x9a12;
+  // Record byte n is wall map byte n - 1 (7F:0001 and on).
+  assert.equal(mem.read16(W.WALL_MAP + 1), 0x9a12);
+  assert.equal(record.count, 0x12);
+  assert.throws(() => record.property, { reason: 'actor_record_open' });
+  assert.throws(() => actorRecordState(mem, 0x1234), { reason: 'actor_record_open' });
+});

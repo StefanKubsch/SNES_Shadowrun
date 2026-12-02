@@ -1978,3 +1978,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   callers: actor records (negative task tokens address other records), collision
   query and static grid (strided boxes and unaligned offsets) and palettes (object
   palette slots allocated at run time).
+
+- 2026-12-02, phase 3 step 208 (actor records without fallback): actor record
+  bytes index the scene owner's actor records and stop outside them. The one
+  reachable alias is named: a hit on an object without a record (or with its count
+  used up) stores the count word on the object's task as a record, and an object
+  without a task holds NO_TASK (FFFF), so the original's indexed store reaches
+  7F:0001; record byte n of that token is wall map byte n - 1
+  (continuedByte in src/state/continued-fields.mjs).
