@@ -8,7 +8,7 @@ import { detachObjectStorage, setObjectWord } from '../src/state/objects.mjs';
 import { moveAndAnimateInPlace } from '../src/game/object-motion.mjs';
 import * as W from '../src/data/wram.mjs';
 
-test(`moving grid keeps reverse insertion and bytewise buffer wrap`, () => {
+test(`moving grid keeps reverse insertion and stops outside the collision owner`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachCollisionStorage(mem.wram);
   detachObjectStorage(mem.wram);
@@ -29,10 +29,11 @@ test(`moving grid keeps reverse insertion and bytewise buffer wrap`, () => {
   state.columnX1 = 0xabcd;
   state.frameBank = 0x8c;
   assert.equal(state.columnX1, 0xab00);
-  state.writeOwner(0xfbb0, 0x1234);
-  assert.equal(mem.read16(W.WRAM + 0x2100), 0x1234);
-  const offset = 0x20000 - W.COLLISION_NODE_BOX - 1;
-  state.node(offset).boxOffset = 0x5678;
-  assert.equal(mem.read8(0x7fffff), 0x78);
-  assert.equal(mem.read8(W.WRAM), 0x56);
+  state.writeOwner(W.MOVING_BOX_FIRST, 0x1234);
+  assert.equal(mem.read16(W.COLLISION_BOX_OBJECT + W.MOVING_BOX_FIRST / 4), 0x1234);
+  // Moving boxes and nodes stay inside the owner over all rooms
+  // (collision-capacity-audit.test.mjs); outside a field the task stops.
+  const stop = { reason: 'state_index_open' };
+  assert.throws(() => state.writeOwner(0xfbb0, 0x1234), stop);
+  assert.throws(() => (state.node(0x20000 - W.COLLISION_NODE_BOX - 1).boxOffset = 1), stop);
 });

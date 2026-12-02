@@ -2015,3 +2015,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   collisionField (indexedField over the byte offset) and stop outside a field;
   collisionLayoutField and the long-bus owner store are gone. No run-time layout
   fallback remains.
+
+- 2026-12-02, phase 3 step 212 (moving grid and motion collision through the
+  owner): the moving grid and the movement collision reads index the collision
+  owner through collisionField instead of byte paths at old addresses. Their
+  wrapped bytewise stores and the owner bound guard are gone: over all rooms
+  moving boxes, nodes and owner words stay inside their fields (step 211), and an
+  offset outside a field stops the task. The motion pass words resolve to their
+  owners or the scratch slots; the player word reads the scene owner.

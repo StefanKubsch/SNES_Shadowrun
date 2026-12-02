@@ -45,14 +45,17 @@ test(`motion collision retains static object and player filters`, () => {
   objects.flags[0] = 0;
   assert.deepEqual(heightCells(mem.wram, 0), { height: 5, free: false });
 });
-test(`motion collision retains unaligned fields and owner bound`, () => {
+test(`motion collision reads the collision owner and stops outside a field`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachCollisionStorage(mem.wram);
   const state = motionCollisionState(mem.wram);
-  mem.write16(W.WRAM + W.COLLISION_BOX_X0 + 1, 0x1234);
-  assert.equal(state.box(1).x0, 0x1234);
-  const last = (0x20000 - (W.COLLISION_BOX_OBJECT - W.WRAM) - 2) * 4;
-  mem.write16(0x7ffffe, 0xabcd);
-  assert.equal(state.owner(last + 3), 0xabcd);
-  assert.throws(() => state.owner(last + 4), { reason: 'collision_box_required' });
+  mem.write16(W.WRAM + W.COLLISION_BOX_X0 + 12, 0x1234);
+  assert.equal(state.box(12).x0, 0x1234);
+  mem.write16(W.COLLISION_BOX_OBJECT + 3, 0xabcd);
+  assert.equal(state.owner(12), 0xabcd);
+  // Unaligned and out-of-field offsets are unreachable over all rooms
+  // (collision-capacity-audit.test.mjs) and stop the task.
+  const stop = { reason: 'state_index_open' };
+  assert.throws(() => state.box(1).x0, stop);
+  assert.throws(() => state.owner(0xfbb0), stop);
 });

@@ -1,9 +1,11 @@
-// Moving collision grid and motion-pass workspace. This caller wraps each byte
-// through the state buffer; its owner stores deliberately differ from long bus writes.
+// Moving collision grid and motion-pass workspace. Cells, boxes, nodes and owners
+// index the collision owner (bounded over all rooms, collision.mjs); the motion
+// pass words resolve to their owners or the scratch slots.
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS, objectDrawList, drawEntryInLowMirror } from './object-lists.mjs';
-import { readStateByte, writeStateByte } from './objects.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { collisionField } from './collision.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const MOVING_GRID_LAYOUT = Object.freeze({
   cells: W.COLLISION_CELLS,
@@ -12,9 +14,7 @@ export const MOVING_GRID_LAYOUT = Object.freeze({
   coordinateMask: W.CELL_COORDINATE_MASK,
 });
 export const MOTION_FLAGS = Object.freeze({ halted: W.OBJECT_HALTED, inGrid: W.OBJECT_IN_GRID });
-const MEMORY_BYTES = 0x20000,
-  MEMORY_BASE = 0x7e0000,
-  OWNER_SHIFT = 2;
+const OWNER_SHIFT = 2;
 const MOTION_FIELDS = {
   x: 0x1a,
   y: 0x1d,
@@ -33,32 +33,13 @@ const MOTION_FIELDS = {
   lastIndex: OBJECT_LIST_FIELDS.lastDraw,
   staticNodeEnd: W.STATIC_NODE_END,
 };
-const BOX_FIELDS = {
-  x0: W.COLLISION_BOX_X0,
-  x1: W.COLLISION_BOX_X1,
-  y0: W.COLLISION_BOX_Y0,
-  y1: W.COLLISION_BOX_Y1,
-  bottom: W.COLLISION_BOX_BOTTOM,
-  top: W.COLLISION_BOX_TOP,
-};
+const BOX_FIELDS = ['x0', 'x1', 'y0', 'y1', 'bottom', 'top'];
 const states = new WeakMap();
 export function movingGridState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const read = (at) =>
-      readStateByte(wram, at % MEMORY_BYTES) |
-      (readStateByte(wram, (at + 1) % MEMORY_BYTES) << BYTE_BITS),
-    write = (at, value) => {
-      writeStateByte(wram, at % MEMORY_BYTES, value & BYTE_MASK);
-      writeStateByte(wram, (at + 1) % MEMORY_BYTES, (value >>> BYTE_BITS) & BYTE_MASK);
-    },
-    field = (at) => ({
-      enumerable: true,
-      get: () => read(at),
-      set: (value) => {
-        write(at, value);
-      },
-    }),
+  const raw = workspaceMemory(wram),
+    field = (name, offset) => collisionField(wram, name, offset),
     boxes = new Map(),
     nodes = new Map();
   state = Object.defineProperties(
@@ -68,21 +49,15 @@ export function movingGridState(wram) {
           taskStop('object_slot_required', { base: OBJECT_LIST_FIELDS.draw, index: offset });
         return objectDrawList(wram).read(offset);
       },
-      readHead: (offset) => read(W.COLLISION_CELL_HEADS + offset),
-      writeHead: (offset, value) => write(W.COLLISION_CELL_HEADS + offset, value),
-      writeOwner: (offset, value) =>
-        write(
-          (W.COLLISION_BOX_OBJECT - MEMORY_BASE + (offset >>> OWNER_SHIFT)) % MEMORY_BYTES,
-          value,
-        ),
+      readHead: (offset) => field('movingHeads', offset).get(),
+      writeHead: (offset, value) => field('movingHeads', offset).set(value),
+      writeOwner: (offset, value) => field('owners', offset >>> OWNER_SHIFT).set(value),
       box(offset) {
         let box = boxes.get(offset);
         if (!box) {
           box = Object.defineProperties(
             {},
-            Object.fromEntries(
-              Object.entries(BOX_FIELDS).map(([name, base]) => [name, field(base + offset)]),
-            ),
+            Object.fromEntries(BOX_FIELDS.map((name) => [name, field(name, offset)])),
           );
           boxes.set(offset, box);
         }
@@ -94,8 +69,8 @@ export function movingGridState(wram) {
           node = Object.defineProperties(
             {},
             {
-              boxOffset: field(W.COLLISION_NODE_BOX + offset),
-              next: field(W.COLLISION_NODE_NEXT + offset),
+              boxOffset: field('nodeBoxes', offset),
+              next: field('nodeNext', offset),
             },
           );
           nodes.set(offset, node);
@@ -103,7 +78,9 @@ export function movingGridState(wram) {
         return node;
       },
     },
-    Object.fromEntries(Object.entries(MOTION_FIELDS).map(([name, at]) => [name, field(at)])),
+    Object.fromEntries(
+      Object.entries(MOTION_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+    ),
   );
   states.set(wram, state);
   return state;
