@@ -22,23 +22,15 @@ import { loadSceneSequence } from './scene-load.mjs';
 import { drawWindowListSequence } from './window-list.mjs';
 import { putGloveAwaySequence, releaseNoticeWindowsSequence } from './window-release.mjs';
 import {
-  ROOM_BANK,
-  ROOM_ENTRY_DIRECTION,
-  ROOM_ENTRY_POSITION,
-  ROOM_HEADER_CAMERA,
-  ROOM_HEADER_MUSIC,
-  ROOM_TABLE,
-} from '../data/rooms.mjs';
+  roomEntryContent,
+  roomScene,
+  roomMusic as roomMusicContent,
+  roomCameraBox,
+} from '../content/room-entry.mjs';
 import { INIDISP_FORCED_BLANK } from '../constants/ppu.mjs';
-import { LOROM_OFFSET } from '../constants/memory-map.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
-const NONE = WORD_MASK,
-  LONG_MASK = 0xffffff;
-// A room table entry is nine bytes; the original forms room * 9 as room * 8 + room
-// with the carry of the last shift (bit 13 of the room).
-const ENTRY_SHIFT = 3,
-  ENTRY_CARRY_BIT = 13;
+const NONE = WORD_MASK;
 // Brightness fades of 81:B0AC: speed -2 (out) and +2 (in); a step every |speed| + 8
 // frames.
 const FADE_OUT = 0xfffe,
@@ -56,14 +48,11 @@ const CAMERA_ROW_BASE = 0x488,
 // (6 bytes); a list is skipped as its count byte plus count * (2 << shifts) - count * 2.
 const BOX_DATA_SHIFTS = 3,
   POINT_SHIFTS = 2;
-const readWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 
 // The header's bank (80:A44D): bit 15 of the header word selects the second room
 // bank; the header, the camera box and the room lists all lie in it.
-function setRoomBanks(wram, header) {
-  const state = roomTransitionState(wram),
-    bank = ROOM_BANK + (header >>> (WORD_BITS - 1));
+function setRoomBanks(wram, bank) {
+  const state = roomTransitionState(wram);
   state.header.bank = bank;
   state.cameraBoxBank = bank;
   state.scriptList.bank = bank;
@@ -92,13 +81,10 @@ function resetFightList(wram) {
   state.fightUnread = 0;
   state.harmlessHits = 0;
 }
-// The word at offset of the room header, read through its direct page pointer.
-const headerWord = (mem, wram, offset) =>
-  readWord(mem, roomTransitionState(wram).header.address + offset);
 // The music byte of the room header, or with FF the music before the fight.
 function roomMusic(mem, wram) {
   const state = roomTransitionState(wram);
-  const music = headerWord(mem, wram, ROOM_HEADER_MUSIC) & BYTE_MASK;
+  const music = roomMusicContent(mem, state.header.address);
   return music === NO_ROOM_MUSIC ? state.fightMusic : music;
 }
 // Keep the music only when the option allows it, no fight runs and the room has the
@@ -107,7 +93,7 @@ function keepsMusic(mem, wram) {
   const state = roomTransitionState(wram);
   if (!state.restoreMusic) return false;
   if (!(state.fightIndex & WORD_SIGN)) return false;
-  const music = headerWord(mem, wram, ROOM_HEADER_MUSIC) & BYTE_MASK;
+  const music = roomMusicContent(mem, state.header.address);
   return music === NO_ROOM_MUSIC || music === state.currentMusic;
 }
 // The room lists after the script list: the exit list and the point list follow the
@@ -208,10 +194,10 @@ export function* enterRoomSequence(h, events, room) {
   let entry;
   yield () => {
     state.room = room;
-    entry = ((room << ENTRY_SHIFT) + room + ((room >>> ENTRY_CARRY_BIT) & 1)) & WORD_MASK;
-    const header = readWord(mem, ROOM_TABLE + entry);
-    setRoomBanks(wram, header);
-    state.header.offset = header | LOROM_OFFSET;
+    entry = roomEntryContent(mem, room);
+    const header = entry.headerLocation;
+    setRoomBanks(wram, header.bank);
+    state.header.offset = header.offset;
     startBrightnessFade(wram, FADE_OUT);
   };
   yield* putGloveAwaySequence(h, events);
@@ -219,8 +205,8 @@ export function* enterRoomSequence(h, events, room) {
   if (!keepsMusic(mem, wram)) yield () => stopMusic(m);
   let scene;
   yield () => {
-    state.cameraBox = headerWord(mem, wram, ROOM_HEADER_CAMERA) - 1;
-    scene = headerWord(mem, wram, 0) & BYTE_MASK;
+    state.cameraBox = roomCameraBox(mem, state.header.address) - 1;
+    scene = roomScene(mem, state.header.address);
   };
   yield* loadSceneSequence(h, scene);
   yield () => forceBlank(wram);
@@ -229,10 +215,10 @@ export function* enterRoomSequence(h, events, room) {
   yield* releaseNoticeWindowsSequence(h, events);
   yield () => {
     resetObjectSlots(wram, video);
-    state.startDirection = mem.read8(ROOM_TABLE + ROOM_ENTRY_DIRECTION + entry);
-    ['startX', 'startY', 'startHeight'].forEach((name, n) => {
-      state[name] = readWord(mem, ROOM_TABLE + ROOM_ENTRY_POSITION + 2 * n + entry);
-    });
+    state.startDirection = entry.direction;
+    state.startX = entry.x;
+    state.startY = entry.y;
+    state.startHeight = entry.height;
   };
   // The group and the actors call the object creation (object-create.mjs) and the
   // group the turn (object-turn.mjs). The return words of the original's JSRs to them

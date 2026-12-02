@@ -119,7 +119,7 @@ Run `node tools/game-state-inventory.mjs` for the current provider/import counts
 consumer findings and completion-group status. Its test rejects new raw helper
 imports/re-exports, explicit byte-image indexing and bank-zero methods in game,
 browser, frontend, intro, Matrix and script consumers. Recording hashes, screen
-transfer setup and Matrix runtime are individually classified remaining boundaries.
+transfer setup are individually classified remaining boundaries.
 State providers and other layers require their own migration review. The scan is
 not a data-flow proof: arbitrary aliases, indirect calls and ambiguous content or
 presentation bus reads remain outside its automatic classification. Its helper
@@ -1630,3 +1630,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   detachment, stale raw bytes and a failed second source byte retaining the first
   publication. Encoded room cursors and camera bounds remain phase 4 content;
   named accessors alone do not close the room or motion completion groups.
+
+- 2026-12-02, phase 3 step 160 (room-entry content boundary): room entry and
+  story queries delegate table lookup, header locations, start fields, scene,
+  music and camera-box content to src/content/room-entry.mjs. The game retains
+  publication order and separate live header observations. Tests pin the unusual
+  table carry, byte versus word query methods, deferred fields, bank carry and
+  read failures. Content remains live and encoded until phase 4; no eager room
+  catalogue replaces the existing source or its failure behaviour.
