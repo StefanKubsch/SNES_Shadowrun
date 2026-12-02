@@ -86,9 +86,9 @@ for composition, accessibility, logo provenance and tests.
 The **Graphics** overlay's **CRT settings** contains Brightness, Contrast,
 Horizontal size and Vertical size sliders and Restore defaults. They update the last picture immediately, including while
 paused, and persist separately (`shadowrun.crt.controls.1`). They are disabled
-when the CRT is off and hidden when it is unavailable. Defaults (0% brightness,
-100% contrast, 100% sizes) reproduce the previous output; settings stored
-before the sizes existed load with 100% sizes. Slider keyboard input stays with
+when the CRT is off and hidden when it is unavailable. Defaults are 0% brightness,
+100% contrast, 100% horizontal and 110% vertical size; settings stored before
+the sizes existed load with those sizes. Slider keyboard input stays with
 the control instead of reaching the game's key bindings.
 
 ## Monitor controls
@@ -125,8 +125,9 @@ There is no automatic gain, frame history, extra render pass or frame delay.
 
 User request, 2026-12-02: reduce the black borders above and below the PAL
 picture, with convergence and curvature behaving as on a real Sony PVM. The
-default stays the factory raster (user decision, same day); the user adjusts
-the sizes.
+application default is H.SIZE 100% and V.SIZE 110% (user decision, same day;
+`CRT_DEFAULTS` in start.mjs, also restored by Restore defaults). The renderer
+module itself defaults to the factory raster (100% and 100%).
 
 Hardware source: [Sony PVM-20M2U/20M4U Operation and Maintenance Manual](../Ressources/SONY-PVM-20M2U-20M4U-Operation-Maintenance-Manual.pdf),
 section 5 "Vertical deflection adjustment" and section 6 "Horizontal deflection

@@ -15,6 +15,22 @@ const OPENING = {
 };
 const PICTURE_COVERAGE = 0.98;
 const CENTRE = 0.5;
+// Visible hole of the artwork (alpha below 16), measured per column: its top
+// runs from y 256 (centre) to 262 (corners), its curved lower lip from 969 to
+// 947. The hole centre thus varies from 604 to 613, below the GLASS centre
+// 614 (user, 2026-12-02: show the picture vertically symmetric). The picture
+// centres on the midrange 608.5. The lip curves more than the picture's edges,
+// so no shift is exact: the margins differ by about 8 artwork pixels at the
+// corners (top larger) and 9 at the centre (bottom larger), balanced. The
+// corner rows 262 to 947 bound how tall the picture may grow.
+const VIEW_TOP = 262,
+  VIEW_BOTTOM = 948,
+  VIEW_CENTRE = 608.5;
+const VIEW = {
+  top: (VIEW_TOP - FRONT.y) / FRONT.height,
+  bottom: (VIEW_BOTTOM - FRONT.y) / FRONT.height,
+  centre: (VIEW_CENTRE - FRONT.y) / FRONT.height,
+};
 
 export function createBezel(
   surface,
@@ -46,15 +62,15 @@ export function createBezel(
     );
     const height = (width * FRONT_ASPECT) / layout.aspect;
     const x = OPENING.x + OPENING.width / 2 - (p.x + p.width / 2) * width;
-    const y = OPENING.y + OPENING.height / 2 - (p.y + p.height / 2) * height;
-    // Deflection factors at which the picture reaches the opening, measured
-    // from the centred reference. Curved edges recede as the picture grows, so
-    // this linear estimate stays inside the opening.
-    const room = (start, extent, scale, offset) =>
-      Math.min(CENTRE - (start - offset) / scale, (start + extent - offset) / scale - CENTRE);
+    const y = VIEW.centre - (p.y + p.height / 2) * height;
+    // Deflection factors at which the picture reaches the visible hole,
+    // measured from the centred reference. Curved edges recede as the picture
+    // grows, so this linear estimate stays inside.
+    const room = (start, end, scale, offset) =>
+      Math.min(CENTRE - (start - offset) / scale, (end - offset) / scale - CENTRE);
     opening = {
-      horizontalSize: room(OPENING.x, OPENING.width, width, x) / (p.width / 2),
-      verticalSize: room(OPENING.y, OPENING.height, height, y) / (p.height / 2),
+      horizontalSize: room(OPENING.x, OPENING.x + OPENING.width, width, x) / (p.width / 2),
+      verticalSize: room(VIEW.top, VIEW.bottom, height, y) / (p.height / 2),
     };
     surface.style.setProperty('--bezel-canvas-width', `${width * PERCENT}%`);
     surface.style.setProperty('--bezel-canvas-x', `${x * PERCENT}%`);

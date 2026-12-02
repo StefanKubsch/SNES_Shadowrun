@@ -166,30 +166,30 @@ test(
       brightness.value='60';brightness.dispatchEvent(new Event('input',{bubbles:true}));
       contrast.value='140';contrast.dispatchEvent(new Event('input',{bubbles:true}));
       const vertical=document.querySelector('#crt-vertical-size'),initial=crt.controls,initialHeight=crt.layout.picture.height,range=[vertical.min,vertical.max];
-      vertical.value='1100';vertical.dispatchEvent(new Event('input',{bubbles:true}));const height=crt.layout.picture.height;
+      vertical.value='1050';vertical.dispatchEvent(new Event('input',{bubbles:true}));const height=crt.layout.picture.height;
       const after=total(),controls=crt.controls;controls.brightness=-0.1;
       const value=crt.controls,labels=['brightness','contrast','horizontal-size','vertical-size'].map(name=>document.querySelector('#crt-'+name+'-value').value);
       brightness.focus();return {visible,before,after,value,labels,initial,initialHeight,height,range,stored:JSON.parse(localStorage.getItem('shadowrun.crt.controls.1'))};
     })()`);
       assert.equal(result.visible, true, 'settings are reachable inside the video overlay');
       assert.ok(result.after > result.before, 'sliders redraw the last frame without a game frame');
-      // Default (user, 2026-12-02): the factory raster, without deflection changes.
-      const factory = { horizontalSize: 1, verticalSize: 1 };
+      // Default (user, 2026-12-02): factory H.SIZE with the V.SIZE 110% preset.
+      const factory = { horizontalSize: 1, verticalSize: 1.1 };
       assert.deepEqual(result.initial, { brightness: 0.06, contrast: 1.4, ...factory });
-      assert.ok(Math.abs(result.height / result.initialHeight - 1.1) < 1e-12);
+      assert.ok(Math.abs(result.height / result.initialHeight - 1.05 / 1.1) < 1e-12);
       const fill = maxDeflection(SNES_PAL_RGB, SNES_PAL_RGB.standard, SONY_PVM_20M2E);
       // The page shows the bezel: the range ends at its opening, below the screen fill.
       assert.equal(result.range[0], '900');
       assert.ok(
-        Number(result.range[1]) > 1100 && Number(result.range[1]) < fill.verticalSize * 1000,
+        Number(result.range[1]) >= 1100 && Number(result.range[1]) < fill.verticalSize * 1000,
       );
       assert.deepEqual(
         result.value,
-        { brightness: 0.06, contrast: 1.4, ...factory, verticalSize: 1.1 },
+        { brightness: 0.06, contrast: 1.4, ...factory, verticalSize: 1.05 },
         'getter cannot mutate renderer state',
       );
       assert.deepEqual(result.stored, result.value);
-      assert.deepEqual(result.labels, ['+60%', '140%', '100.0%', '110.0%']);
+      assert.deepEqual(result.labels, ['+60%', '140%', '100.0%', '105.0%']);
       // A real arrow press changes the focused slider without pressing the SNES pad.
       for (const type of ['rawKeyDown', 'keyUp'])
         await cdp.call('Input.dispatchKeyEvent', {
@@ -229,7 +229,7 @@ test(
       document.querySelector('#crt-reset').click();return {before,disabled,inactiveAppearance,enabled,after:crt.controls,stored:localStorage.getItem('shadowrun.crt.controls.1')};
     })()`);
       assert.deepEqual(restored, {
-        before: { brightness: 0.061, contrast: 1.4, ...factory, verticalSize: 1.1 },
+        before: { brightness: 0.061, contrast: 1.4, ...factory, verticalSize: 1.05 },
         disabled: true,
         inactiveAppearance: { opacity: '0.4', filter: 'grayscale(1)' },
         enabled: true,

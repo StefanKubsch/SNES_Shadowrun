@@ -63,6 +63,16 @@ crops the surrounding PAL/underscan padding behind the cabinet; the complete
 active 256 by 224 picture remains visible. The remaining narrow vertical
 border follows the projected picture's aspect ratio.
 
+Vertically the picture centres on the visible hole rather than the GLASS
+rectangle (user direction, 2026-12-02: vertically symmetric picture). Measured
+from the artwork alpha (below 16), the hole top runs from y 256 (centre) to 262
+(corners) and the curved lower lip from 969 to 947, so the hole centre varies
+from 604 to 613 against the GLASS centre 614. The picture centres on 608.5.
+The lip curves more than the projected picture edges, so a shift cannot be
+exact: the bezel test measures top-minus-bottom margins of +7 to +8 artwork
+pixels at the corner columns and -9 at the centre, and accepts at most 10.
+The corner rows 262 to 947 bound the V.SIZE slider while the bezel is shown.
+
 The reference ignores the deflection controls (user direction, 2026-12-02), so
 the surround keeps its zoom like a real cabinet. H.SIZE and V.SIZE move the
 picture edges inside the opening. Fitting the current picture instead made a

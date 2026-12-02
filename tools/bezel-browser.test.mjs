@@ -142,6 +142,13 @@ test(
         frontAspect:surface.width/surface.height,imageAspect:art.width/art.height,
         cleared:[at(600,80),at(600,1140),at(145,600),at(1110,600),at(627,959)],
         alpha:[at(0,0),at(mask.width/2,mask.height/2),at(mask.width/2,mask.height*0.15)]};
+      // Top and bottom margins inside the curved hole stay symmetric at the
+      // picture's corner and centre columns (artwork pixels).
+      baseline.asymmetry=[2,128,254].map(sx=>{
+        const top=sourceToOutput(crt.layout,SNES_PAL_RGB,sx,0),bottom=sourceToOutput(crt.layout,SNES_PAL_RGB,sx,224);
+        const column=Math.round(toArtX(top.x));let holeTop=Math.floor(toArtY(top.y)),holeBottom=Math.ceil(toArtY(bottom.y));
+        while(holeTop>0&&at(column,holeTop-1)<16)holeTop--;while(holeBottom+1<mask.height&&at(column,holeBottom+1)<16)holeBottom++;
+        return (toArtY(top.y)-holeTop)-(holeBottom+1-toArtY(bottom.y));});
       // H.SIZE/V.SIZE move the picture inside the fixed surround, never the zoom.
       const monitor=document.querySelector('#monitor'),fit=()=>['--bezel-canvas-width','--bezel-canvas-x','--bezel-canvas-y'].map(name=>monitor.style.getPropertyValue(name));
       const fitted=fit();
@@ -156,15 +163,18 @@ test(
       assert.equal(shown.baseline.visible, 'on');
       assert.equal(shown.baseline.pressed, 'true');
       assert.equal(shown.baseline.pointer, 'none');
+      for (const difference of shown.baseline.asymmetry)
+        assert.ok(Math.abs(difference) <= 10, 'symmetric margins: ' + shown.baseline.asymmetry);
       assert.equal(
         shown.baseline.fixedSurround,
         true,
         'deflection controls keep the surround fixed',
       );
       // At the slider ends the picture reaches the opening on both axes, but no further.
+      // Height stops at the lower lip's corners (947), above its centre (969).
       for (const reach of shown.baseline.reach)
         assert.ok(
-          reach > 0.95 && reach <= 1,
+          reach > 0.93 && reach <= 1,
           'largest sizes reach the opening: ' + shown.baseline.reach,
         );
       assert.equal(shown.baseline.pictureHit, true, 'the picture receives pointer input');

@@ -60,7 +60,7 @@ import {
   controlBindingLabel,
   resolveControlText,
 } from './control-help.mjs';
-import { parseControls } from '../crt/controls.mjs';
+import { DEFAULT_CONTROLS, parseControls } from '../crt/controls.mjs';
 import { SNES_PAL_RGB, SONY_PVM_20M2E } from '../crt/profiles.mjs';
 import { storedGameplay } from '../game/bugfixes.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
@@ -114,11 +114,15 @@ const CRT_CONTROLS_KEY = 'shadowrun.crt.controls.1',
 const crtSliders = [...crtSettings.querySelectorAll('input[type="range"]')];
 // Size sliders use per-mille steps and show one decimal of a percent.
 const PER_MILLE_PER_PERCENT = 10;
+// Preset (user, 2026-12-02): V.SIZE 110% narrows the PAL borders above and
+// below the picture. Stored settings override it per field.
+const PRESET_VERTICAL_SIZE = 1.1;
+const CRT_DEFAULTS = { ...DEFAULT_CONTROLS, verticalSize: PRESET_VERTICAL_SIZE };
 const crt = await createCrtAsync(canvas, {
   source: SNES_PAL_RGB,
   monitor: SONY_PVM_20M2E,
   enabled: readStored(CRT_KEY) !== 'off',
-  controls: parseControls(readStored(CRT_CONTROLS_KEY)),
+  controls: parseControls(readStored(CRT_CONTROLS_KEY), CRT_DEFAULTS),
 });
 canvas.crt = crt;
 const BEZEL_KEY = 'shadowrun.crt.bezel.1';
@@ -188,7 +192,7 @@ for (const slider of crtSliders)
     showCrt();
   });
 document.querySelector('#crt-reset').addEventListener('click', () => {
-  crt.setControls(parseControls(null));
+  crt.setControls(parseControls(null, CRT_DEFAULTS));
   writeStored(CRT_CONTROLS_KEY, null);
   showCrt();
 });
