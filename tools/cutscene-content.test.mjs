@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { cutsceneSceneList } from '../src/content/cutscenes.mjs';
 import { introWindowByte } from '../src/platform/intro-window.mjs';
 import { paletteSourceByte, sceneListByte } from '../src/content/scene-lists.mjs';
+import { packedStreamByte, packedStreamWord } from '../src/content/packed-streams.mjs';
 import { usableKind } from '../src/video/object-markers.mjs';
 import { KIND_TABLE, KIND_FLAGS_OFFSET } from '../src/data/kinds.mjs';
 
@@ -38,4 +39,11 @@ test('object markers name a kind usable by its name and flags', () => {
   assert.equal(usableKind(memory, 0x18), false);
   kindFlagsAt = KIND_TABLE + 6 * 0x10 + KIND_FLAGS_OFFSET;
   assert.equal(usableKind(memory, 0x10), false);
+});
+
+test('packed stream bytes and words wrap their long source addresses', () => {
+  const { reads, mem } = recorder();
+  packedStreamByte(mem, 0xffffff, 1);
+  packedStreamWord(mem, 0x81fffe, 1);
+  assert.deepEqual(reads, [0x000000, 0x81ffff, 0x820000]);
 });

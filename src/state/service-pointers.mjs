@@ -3,12 +3,11 @@
 // the portrait tile source the frame job sends and the member record cursor of the
 // status screen. Every caller reaches them through workspace words or the byte
 // boundary, which route these bytes here once the live game detaches them.
-import * as W from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
 
 const word = (base) => Object.freeze({ base, count: 1, bytes: 2, stride: 2 }),
   byte = (base) => Object.freeze({ base, count: 1, bytes: 1, stride: 1 });
-const POINTS = W.DP_POINT_LIST,
+const POINTS = 0xf3,
   PORTRAIT = 0xf6,
   MEMBER_RECORD = 0xf9,
   SIGHT = 0xfc;
@@ -21,7 +20,7 @@ export const SERVICE_POINTER_FIELDS = Object.freeze({
   memberRecordBank: byte(MEMBER_RECORD + 2),
   sightOffset: word(SIGHT),
   sightBank: byte(SIGHT + 2),
-  graphicDepthMode: word(W.GRAPHIC_DEPTH_MODE),
+  graphicDepthMode: word(0x0d14),
 });
 const owner = workOwner(SERVICE_POINTER_FIELDS);
 export const servicePointers = owner.table,

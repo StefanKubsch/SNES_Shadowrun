@@ -12,6 +12,7 @@ import { unpackingState } from '../state/unpacking.mjs';
 // read it, but the Mesen oracle compares the direct page.
 import { decodeOnce, tableEntries } from '../data/named-tables.mjs';
 import { languageStreamSource } from '../data/language.mjs';
+import { packedStreamByte, packedStreamWord } from '../content/packed-streams.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const LONG_MASK = 0xffffff,
@@ -39,8 +40,8 @@ export const unpack = (mem, source, outputBank, start) =>
 // given). Returns the final state, the original's direct page fields, and the bits
 // read (for the stream audits in tools/).
 export function unpackWithState(mem, source, outputBank, start, length = null) {
-  const read = (offset) => mem.read8((source + offset) & LONG_MASK),
-    readWord = (offset) => read(offset) | (read(offset + 1) << BYTE_BITS),
+  const read = (offset) => packedStreamByte(mem, source, offset),
+    readWord = (offset) => packedStreamWord(mem, source, offset),
     write = (offset, value) => mem.write8((outputBank << BANK_SHIFT) | (offset & WORD_MASK), value),
     lengths = bitLengths(mem);
   const limit = length ?? readWord(0);
@@ -184,6 +185,5 @@ export const unpackStream = (mem, source, start) =>
 // The output length word of the stream at source (its translation when the language
 // has one), read before unpacking.
 export function streamOutputLength(mem, source) {
-  const at = languageStreamSource(mem, source);
-  return mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+  return packedStreamWord(mem, languageStreamSource(mem, source), 0);
 }

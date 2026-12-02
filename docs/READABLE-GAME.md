@@ -1832,3 +1832,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   src/content/scene-lists.mjs, and the browser's object markers ask the kind
   view (src/content/kinds.mjs) for a kind's name and flags instead of indexing the
   kind table themselves (the view keeps the original entry arithmetic).
+
+- 2026-12-02, phase 3 step 186 (packed stream sources and ratchet): the unpacker
+  reads stream bytes and words, and the game screen the output length, through
+  src/content/packed-streams.mjs; the decoder still reads its own output for
+  references. The audio and service pointer owners describe their layout with
+  offsets, as the unpacking owner does, so they add no WRAM-name imports.
+  Ratchet: 1,124 ROM literals and 1,635 address comments. Steps 179 to 186 give
+  live play's last unowned bytes owners, prove it in every golden replay,
+  register owners once and isolate further content reads; all eight phase 3
+  groups remain open.
