@@ -1606,3 +1606,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   screen coordinates, priority bytes and the output cursor with stale raw bytes.
   Guarded occlusion lists, encoded pictures and sprite output retain their
   existing data and presentation boundaries.
+
+- 2026-12-02, phase 3 step 157 (Matrix text ring ownership): normal ring entries
+  read and write the Matrix owner's address and bank arrays directly, following
+  late detachment without copying values. Odd, negative and out-of-ring cursors
+  keep their existing overlap path. Tests pin full bank words, live array changes,
+  stale raw bytes and damaged cursors against the diagnostic projection. Text
+  content pointers and drawing buffers remain phase 4 and 5 contracts.
