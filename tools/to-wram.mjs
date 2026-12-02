@@ -10,6 +10,7 @@ import { SPRITE_FIELDS, spriteTable } from '../src/state/sprites.mjs';
 import { SCRATCH_SLOT_FIELDS, scratchSlots } from '../src/state/scratch-slots.mjs';
 import { UNPACKING_FIELDS, unpackingWork } from '../src/state/unpacking-work.mjs';
 import { AUDIO_WORK_FIELDS, audioWork } from '../src/state/audio-work.mjs';
+import { SERVICE_POINTER_FIELDS, servicePointers } from '../src/state/service-pointers.mjs';
 // A diagnostic projection, never imported by the product. The unconverted state
 // retains its bytes; the live object fields supply their original little-endian
 // positions, including matrix, intro and OAM aliases. Projection does not mutate
@@ -64,6 +65,7 @@ export function toWram(memory, into = new Uint8Array(memory.wram.length)) {
     [SCRATCH_SLOT_FIELDS, scratchSlots],
     [UNPACKING_FIELDS, unpackingWork],
     [AUDIO_WORK_FIELDS, audioWork],
+    [SERVICE_POINTER_FIELDS, servicePointers],
   ]) {
     const table = get(wram);
     if (table)
@@ -91,6 +93,7 @@ export function restoreWram(memory, bytes) {
     [SCRATCH_SLOT_FIELDS, scratchSlots(wram)],
     [UNPACKING_FIELDS, unpackingWork(wram)],
     [AUDIO_WORK_FIELDS, audioWork(wram)],
+    [SERVICE_POINTER_FIELDS, servicePointers(wram)],
   ];
   wram.set(bytes);
   for (const [schema, table] of owned)

@@ -1789,3 +1789,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   boundary, resolved by workspace words and projected by tools/to-wram.mjs. Sound,
   cutscene, intro and room views share it. The credits test and the lift harness
   read the music and token through the named sound state instead of raw WRAM.
+
+- 2026-12-02, phase 3 step 180 (service pointers): the remaining raw bytes of live
+  play belong to src/state/service-pointers.mjs: the room's point and sight list
+  cursors (7E:00F3 and 00FC, offset word and bank byte), the portrait tile source
+  (00F6), the status screen's member record cursor (00F9) and the scene graphic's
+  depth mode word (0D14). Room transition, frame jobs, scene building, portrait
+  loading and the member record reach them through workspace words or the byte
+  boundary unchanged. The cursors' content meaning stays a phase 4 dependency.
