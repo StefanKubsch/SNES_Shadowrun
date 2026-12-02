@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { detachObjectStorage, setObjectWord } from '../src/state/objects.mjs';
+import { detachObjectStorage, setObjectWord, readStateByte } from '../src/state/objects.mjs';
 import { detachSprites } from '../src/state/sprites.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
-import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { objectSpriteState } from '../src/state/object-sprites.mjs';
 import { enterObjectSpritesInPlace } from '../src/game/object-sprites.mjs';
@@ -67,12 +67,11 @@ for (const detached of [false, true]) {
   });
 }
 
-test('sprite work retains cross-owner words and byte aliases after late detachment', () => {
+test('sprite work shares cross-owner words and byte aliases through resident owners', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     state = objectSpriteState(mem);
   state.pictureBank = 0x1234;
-  const work = detachObjectWork(mem.wram);
-  detachScratchSlots(mem.wram);
+  const work = objectWork(mem.wram);
   state.screenX = 0xabcd;
   assert.equal(work.pointerOffset[0], 0xabcd);
   assert.equal(state.pictureBank, 0xcd34);
@@ -84,6 +83,7 @@ test('sprite work retains cross-owner words and byte aliases after late detachme
   assert.equal(work.pictureOffset[0], 0x9820);
   state.oamOffset = 0x4321;
   assert.equal(mem.read16(W.WRAM + 132), 0x4321);
-  assert.equal(mem.wram[17], 0x12);
+  assert.equal(readStateByte(mem.wram, 17), 0xcd);
+  assert.equal(mem.wram[17], 0);
   assert.equal(mem.wram[53], 0);
 });

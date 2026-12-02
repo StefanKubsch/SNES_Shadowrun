@@ -110,7 +110,7 @@ test('legacy byte assignments preserve their value when chained across stores', 
   detachObjectStorage(mem.wram);
   const result = writeStateByte(mem.wram, 0, writeStateByte(mem.wram, OBJECT_FIELDS.x, VALUE));
   assert.equal(result, VALUE);
-  assert.equal(mem.wram[0], LOW);
+  assert.equal(readStateByte(mem.wram, 0), LOW);
   assert.equal(objectTable(mem.wram).x[0], LOW);
 });
 

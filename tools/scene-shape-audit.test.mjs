@@ -15,6 +15,8 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { loadSceneSequence } from '../src/game/scene-load.mjs';
 import { drainNativeSequence } from '../src/system/sequence-runner.mjs';
 import { fnv1a } from '../src/data/fnv.mjs';
+import { writeStateByte } from '../src/state/objects.mjs';
+import { toWram } from './to-wram.mjs';
 import {
   SCENE_RECORD,
   SHAPE_GRID,
@@ -46,7 +48,7 @@ function referenceShape(shape) {
     objects_46a8: [],
   });
   const mem = new DialogTestMemory(new Uint8Array(0x20000));
-  mem.wram.set(data, SCENE_RECORD - 0x7e0000);
+  data.forEach((value, n) => writeStateByte(mem.wram, SCENE_RECORD - 0x7e0000 + n, value));
   mem.write16(DP_SCENE_RECORD, (SCENE_RECORD + 4) & 65535);
   mem.write8(DP_SCENE_RECORD + 2, 0x7f);
   mem.write16(DP_SCENE_COUNT, 1);
@@ -161,7 +163,7 @@ test('audit covers all footprints and records actual resource peaks without muta
     const mem = new VmMemory(cartridge.rom, new Uint8Array(0x20000), null, cartridge.present);
     // The unobserved lifted load leaves the same WRAM as the observed one.
     drainNativeSequence(loadSceneSequence({ a: { mem } }, s.scene_index));
-    assert.equal(s.construction.wram_checksum, fnv1a(mem.wram), s.address);
+    assert.equal(s.construction.wram_checksum, fnv1a(toWram(mem)), s.address);
   }
   const image = { rom: cartridge.rom.slice(), present: cartridge.present.slice() };
   assert.deepEqual(auditSceneShapes(image).counts, audit.counts);

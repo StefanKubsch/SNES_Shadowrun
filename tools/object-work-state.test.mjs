@@ -34,7 +34,7 @@ test('the live constructor installs independent shared object work before servic
   assert.equal(mem.wram[1], 0);
 });
 
-test('creation and overlapping caller views follow late detachment without refreshing bytes', () => {
+test('creation and overlapping caller views share the resident owner and ignore later raw bytes', () => {
   const mem = blankMemory(),
     creation = objectCreationState(mem.wram),
     action = objectActionState(mem.wram),
@@ -52,6 +52,6 @@ test('creation and overlapping caller views follow late detachment without refre
   assert.equal(creation.x, 0xab45);
   mem.write16(WRAM + 0x28, 0x9988);
   assert.equal(owner.itemRecord[0], 0x5699);
-  assert.equal(mem.wram[0x29], 0x78);
+  assert.equal(mem.wram[0x29], 0);
   assert.equal(mem.wram[0], 0xee);
 });

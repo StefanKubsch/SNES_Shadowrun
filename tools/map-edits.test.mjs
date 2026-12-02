@@ -12,6 +12,8 @@ import { unpackStream } from '../src/system/unpack.mjs';
 import { buildLanguage, installLanguage } from '../src/data/language.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { startMenuWaiting } from '../src/game/credits.mjs';
+import { toWram } from './to-wram.mjs';
+import { readStateByte, fillStateBytes } from '../src/state/objects.mjs';
 
 const baseline = JSON.parse(readFileSync('assets/vm-lz.json'));
 const inventory = await auditMapStreams();
@@ -219,16 +221,18 @@ test('native unpack preserves transfer tails and aliases in both languages for e
     installLanguage(mem, language);
     for (const s of shared) {
       const cpu = requireRomAddress(s.address);
-      mem.wram.fill(0x5a, 0x46a7, 0x4ea9);
+      fillStateBytes(mem.wram, 0x5a, 0x46a7, 0x4ea9);
       unpackStream(mem, cpu, 0x46a8);
       assert.deepEqual(
-        mem.wram.slice(0x46a8, 0x46a8 + s.output_bytes),
+        toWram(mem).slice(0x46a8, 0x46a8 + s.output_bytes),
         bytes.get(s.address).map((v) => v ^ 255),
         s.address,
       );
-      assert.equal(mem.wram[0x46a7], 0x5a, s.address);
+      assert.equal(readStateByte(mem.wram, 0x46a7), 0x5a, s.address);
       assert.ok(
-        mem.wram.slice(0x46a8 + s.output_bytes, 0x4ea9).every((v) => v === 0x5a),
+        toWram(mem)
+          .slice(0x46a8 + s.output_bytes, 0x4ea9)
+          .every((v) => v === 0x5a),
         s.address,
       );
     }

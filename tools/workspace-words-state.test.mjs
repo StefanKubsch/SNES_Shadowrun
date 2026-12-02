@@ -66,7 +66,7 @@ test('frontend records share detached object and split motion fields after late 
   assert.equal(mem.wram[W.FRONTEND_FRAME_COUNTER], 0);
 });
 
-test('UI caller words retain bank-zero observations before detachment and hidden properties', () => {
+test('UI caller words reach the resident owner without the bank-zero path and stay hidden', () => {
   const memory = blankMemory(),
     calls = [];
   const mem = {
@@ -84,23 +84,16 @@ test('UI caller words retain bank-zero observations before detachment and hidden
     },
   };
   const field = Object.defineProperty({}, 'v', callerWord(mem, 0));
-  field.v = 0x1234;
-  assert.equal(field.v, 0x1234);
   assert.deepEqual(Object.keys(field), []);
-  assert.deepEqual(calls, [
-    ['write', 0, 0x1234],
-    ['read', 0],
-  ]);
-  const owned = detachObjectWork(mem.wram);
-  calls.length = 0;
+  const owned = objectWork(mem.wram);
   field.v = 0x1abcd;
   assert.equal(owned.kind[0], 0xabcd);
   assert.equal(field.v, 0xabcd);
   assert.deepEqual(calls, []);
-  assert.equal(memory.wram[0], 0x34);
+  assert.equal(memory.wram[0], 0);
 });
 
-test('byte owner views preserve word halves and strided slot tails after late detachment', () => {
+test('byte owner views preserve word halves and strided slot tails in resident owners', () => {
   const mem = blankMemory(),
     { wram } = mem;
   mem.write16(WRAM + 2, 0x1234);
@@ -120,10 +113,7 @@ test('byte owner views preserve word halves and strided slot tails after late de
   tail.set(0x1ef);
   assert.equal(mem.read16(WRAM + 0x0e), 0x9978);
   assert.equal(mem.read8(WRAM + 0x10), 0xef);
-  assert.equal(wram[2], 0x34);
-  assert.equal(wram[3], 0x12);
-  assert.equal(wram[0x0f], 0x56);
-  assert.equal(wram[0x10], 0);
+  for (const at of [2, 3, 0x0f, 0x10]) assert.equal(wram[at], 0);
   const unowned = workspaceByte(wram, 0x1ffff);
   unowned.set(0x142);
   assert.equal(unowned.get(), 0x42);

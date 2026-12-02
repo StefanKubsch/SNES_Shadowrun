@@ -95,7 +95,7 @@ for (const detached of [false, true])
     mem.write8(WRAM + 0xb0, 0x55);
     velocity.halfDivisor = 0xaa66;
     assert.equal(mem.read16(WRAM + 0xb0), 0x6655);
-    assert.equal(wram[0xb1], detached ? 0 : 0x66);
+    assert.equal(wram[0xb1], 0);
     // Object work words keep serving the velocity and shot arguments.
     velocity.objectArgument = 0x0102;
     assert.equal(shooting.actorArgument, 0x0102);

@@ -4,6 +4,7 @@ import { bootState } from '../src/state/boot.mjs';
 import { resetHardware } from '../src/system/main-reset.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import { bootScreensInPlace } from '../src/frontend/boot-screens.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 
 test('boot clearing is deferred until the startup action executes', () => {
   const wram = new Uint8Array(0x20000).fill(0xa5);
@@ -12,8 +13,8 @@ test('boot clearing is deferred until the startup action executes', () => {
   assert.equal(bootState(wram).clearedWord, 0xa5a5);
   action();
   assert.equal(bootState(wram).clearedWord, 0);
-  assert.equal(wram[0xf], 0xa5);
-  assert.equal(wram[0x12], 0xa5);
+  assert.equal(readStateByte(wram, 0xf), 0xa5);
+  assert.equal(readStateByte(wram, 0x12), 0xa5);
 });
 
 test('boot workspace shares words without clearing adjacent storage', () => {
@@ -21,12 +22,15 @@ test('boot workspace shares words without clearing adjacent storage', () => {
     state = bootState(wram);
   assert.equal(bootState(wram), state);
   state.clearedWord = 0x12345;
-  assert.deepEqual([...wram.slice(0xf, 0x13)], [0xa5, 0x45, 0x23, 0xa5]);
-  wram[0x11] = 0x67;
+  assert.deepEqual(
+    [0xf, 0x10, 0x11, 0x12].map((at) => readStateByte(wram, at)),
+    [0xa5, 0x45, 0x23, 0xa5],
+  );
+  writeStateByte(wram, 0x11, 0x67);
   assert.equal(state.clearedWord, 0x6745);
   state.clearedWord = 0;
-  assert.equal(wram[0xf], 0xa5);
-  assert.equal(wram[0x12], 0xa5);
+  assert.equal(readStateByte(wram, 0xf), 0xa5);
+  assert.equal(readStateByte(wram, 0x12), 0xa5);
 });
 
 test('reset publishes residue after blanking and retains the first byte on failure', () => {
@@ -37,7 +41,7 @@ test('reset publishes residue after blanking and retains the first byte on failu
     mem.write8 = (at, value) => {
       events.push(['memory', at, value]);
       if (at === 0x1ff && failure === 'second') throw new Error('second');
-      wram[at] = value;
+      writeStateByte(wram, at, value);
     };
     const port = {
       write(at, value, width, site) {
@@ -47,10 +51,10 @@ test('reset publishes residue after blanking and retains the first byte on failu
     };
     if (failure) assert.throws(() => resetHardware(port, mem), new RegExp(failure));
     else resetHardware(port, mem);
-    assert.equal(wram[0x1fe], failure === 'blank' ? 0xa5 : 0x80);
-    assert.equal(wram[0x1ff], failure ? 0xa5 : 0x80);
-    assert.equal(wram[0x1fd], 0xa5);
-    assert.equal(wram[0x200], 0xa5);
+    assert.equal(readStateByte(wram, 0x1fe), failure === 'blank' ? 0xa5 : 0x80);
+    assert.equal(readStateByte(wram, 0x1ff), failure ? 0xa5 : 0x80);
+    assert.equal(readStateByte(wram, 0x1fd), 0xa5);
+    assert.equal(readStateByte(wram, 0x200), 0xa5);
     if (failure !== 'blank')
       assert.deepEqual(events.slice(7, 10), [
         ['port', 0xe39a],

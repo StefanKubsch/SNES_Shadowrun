@@ -12,6 +12,8 @@ import { readLzStreams } from '../src/data/lz-streams.mjs';
 import { romOffset } from '../src/data/rom-bytes.mjs';
 import { buildLanguage, installLanguage, languageStreamSource } from '../src/data/language.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
+import { toWram } from './to-wram.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 
 const assets = JSON.parse(readFileSync('assets/vm-lz.json', 'utf8'));
 const germanAsset = JSON.parse(readFileSync('assets/vm-texts-de.json', 'utf8'));
@@ -175,8 +177,8 @@ function fixture(entry, data) {
   // Distinct nonzero words expose clearing and accidental writes outside the map.
   wram.fill(0x5a, 0x4ea8, 0x56a8);
   for (let c = 0; c < 128; c++) {
-    wram[0x56a8 + 2 * c] = c + 1;
-    wram[0x56a9 + 2 * c] = 0x3f;
+    writeStateByte(wram, 0x56a8 + 2 * c, c + 1);
+    writeStateByte(wram, 0x56a9 + 2 * c, 0x3f);
   }
   return { entry, wram, a: 0, x: 0, y: 0, dbr: 0x7e, p: 0, io: [] };
 }
@@ -191,9 +193,9 @@ test('intro centering, full rows and terminators match the original renderer', (
     const { wram } = fixture(0, [...Array(length).fill(0x41), 0, 0]),
       mem = new VmMemory(cartridge.rom, wram, null, cartridge.present);
     drawPrologueLine(mem);
-    const output = Buffer.from(mem.wram.slice(0x5628, 0x5668)),
-      cursor = mem.wram[0x18] | (mem.wram[0x19] << 8),
-      delay = mem.wram[0x1c] | (mem.wram[0x1d] << 8);
+    const output = Buffer.from(toWram(mem).slice(0x5628, 0x5668)),
+      cursor = readStateByte(mem.wram, 0x18) | (readStateByte(mem.wram, 0x19) << 8),
+      delay = readStateByte(mem.wram, 0x1c) | (readStateByte(mem.wram, 0x1d) << 8);
     const expected = Array(32).fill(0);
     if (length)
       expected.fill(0x22, Math.floor((32 - length) / 2), Math.floor((32 - length) / 2) + length);
@@ -214,7 +216,7 @@ function credits(data) {
   CUTSCENE_ANIMATIONS.get(CREDITS_ANIMATION)({ mem, wram: mem.wram, video });
   return {
     wram: mem.wram,
-    output: Buffer.from(mem.wram.slice(0x4ea8, 0x56a8)),
+    output: Buffer.from(toWram(mem).slice(0x4ea8, 0x56a8)),
     cursor: mem.read16(0x7e119e),
   };
 }
@@ -254,7 +256,7 @@ test('credits centering exposes the 32-column stride and page overflow boundarie
 test('credits M8 indexing aliases high character bytes and preserves the map high byte', () => {
   const { wram } = credits([1, 0xa1, 0, 0]);
   assert.equal(
-    wram[0x5206] | (wram[0x5207] << 8),
+    readStateByte(wram, 0x5206) | (readStateByte(wram, 0x5207) << 8),
     0x2002,
     'A1 aliases ASCII 21; only the low table byte replaces the tile',
   );
@@ -268,8 +270,8 @@ test('language switches select the source at unpack time and do not replace load
     const source = languageStreamSource(memory, domain.address);
     assert.equal(source, german.streams.get(domain.address));
     const data = unpack((cpu) => memory.read8(cpu), source).data;
-    memory.wram.set(data, 0x62a8);
+    data.forEach((value, n) => writeStateByte(memory.wram, 0x62a8 + n, value));
     installLanguage(memory, null);
-    assert.deepEqual(Buffer.from(memory.wram.slice(0x62a8, 0x62a8 + data.length)), data);
+    assert.deepEqual(Buffer.from(toWram(memory).slice(0x62a8, 0x62a8 + data.length)), data);
   }
 });

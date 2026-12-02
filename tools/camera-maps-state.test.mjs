@@ -118,7 +118,7 @@ for (const [x, y, dx, dy] of [
       [CAMERA_SPEED_Y, dy & 0xffff],
     ])
       reference.write16(WRAM + at, value);
-    live.wram.set(reference.wram);
+    restoreWram(live, toWram(reference));
     detachCameraMaps(live.wram);
     const rawBefore = live.wram.slice(),
       writes = [];
@@ -129,7 +129,7 @@ for (const [x, y, dx, dy] of [
       uploadMapEdges(mem.wram, picture);
       writes.push(pictureState(picture));
     }
-    assert.deepEqual(toWram(live), reference.wram);
+    assert.deepEqual(toWram(live), toWram(reference));
     assert.deepEqual(writes[1], writes[0]);
     for (const { base, count, bytes } of Object.values(CAMERA_MAP_FIELDS))
       assert.deepEqual(
@@ -138,12 +138,12 @@ for (const [x, y, dx, dy] of [
       );
   });
 
-test('only the normal live loop detaches camera and tile maps', () => {
+test('fixtures and the live loop keep camera and tile maps resident', () => {
   const mem = memory();
-  assert.equal(cameraMaps(mem.wram), undefined);
   mem.write16(WRAM + CAMERA_X, VALUE);
-  assert.equal(mem.wram[CAMERA_X], 0x34);
-  assert.deepEqual(toWram(mem), mem.wram);
+  assert.equal(cameraMaps(mem.wram).x[0], VALUE);
+  assert.equal(mem.wram[CAMERA_X], 0);
+  assert.equal(toWram(mem)[CAMERA_X], VALUE & 0xff);
   const game = new LiveGame(new Uint8Array(ROM_SIZE));
   cameraMaps(game.memory.wram).x[0] = VALUE;
   assert.equal(game.memory.read16(WRAM + CAMERA_X), VALUE);

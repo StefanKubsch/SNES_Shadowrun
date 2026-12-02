@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { animationState } from '../src/state/animation.mjs';
-import { detachObjectStorage, setObjectWord, objectWord } from '../src/state/objects.mjs';
+import {
+  detachObjectStorage,
+  setObjectWord,
+  objectWord,
+  readStateByte,
+} from '../src/state/objects.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { stepAnimationInPlace } from '../src/game/object-animation.mjs';
@@ -50,7 +55,7 @@ for (const detached of [false, true])
     state.picture.bankWord = 0x459c;
     state.picture.bank = 0x9b;
     assert.equal(state.picture.bankWord, 0x459b);
-    assert.equal(mem.wram[0x38], 0x45);
+    assert.equal(readStateByte(mem.wram, 0x38), 0x45);
     if (detached) {
       assert.equal(objectWork(mem.wram).pictureBank[0], 0x9b);
       assert.equal(mem.wram[0x37], 0);

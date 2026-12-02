@@ -14,6 +14,7 @@ import { loadSceneSequence } from '../src/game/scene-load.mjs';
 import { drainNativeSequence } from '../src/system/sequence-runner.mjs';
 import { SCENE_RECORD, SCENE_BACKDROP, DP_SCENE_RECORD } from '../src/data/wram.mjs';
 import { toWram } from './to-wram.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 
 const json = (name) => JSON.parse(readFileSync(`assets/vm-${name}.json`));
 const result = await auditSceneStreams();
@@ -98,7 +99,7 @@ test('actual scene loader consumes every original record and preserves its outpu
   for (const s of result.streams) {
     const mem = new VmMemory(cartridge.rom, new Uint8Array(0x20000), null, cartridge.present);
     const end = (SCENE_RECORD & 65535) + s.output_bytes;
-    mem.wram[0x10000 + end] = 0xa5;
+    writeStateByte(mem.wram, 0x10000 + end, 0xa5);
     // Track record reads separately from compressed-source refill margins.
     let lastRead = SCENE_RECORD - 1;
     const read = mem.read8.bind(mem);
@@ -107,13 +108,18 @@ test('actual scene loader consumes every original record and preserves its outpu
       return read(address);
     };
     drainNativeSequence(loadSceneSequence({ a: { mem } }, s.scene_index));
-    assert.equal(mem.wram[DP_SCENE_RECORD] | (mem.wram[DP_SCENE_RECORD + 1] << 8), end, s.address);
+    assert.equal(
+      readStateByte(mem.wram, DP_SCENE_RECORD) |
+        (readStateByte(mem.wram, DP_SCENE_RECORD + 1) << 8),
+      end,
+      s.address,
+    );
     assert.deepEqual(
       toWram(mem).slice(SCENE_RECORD - 0x7e0000, SCENE_RECORD - 0x7e0000 + s.output_bytes),
       encodeScene(scenes.scenes[s.scene_index]),
       s.address,
     );
-    assert.equal(mem.wram[0x10000 + end], 0xa5, s.address);
+    assert.equal(readStateByte(mem.wram, 0x10000 + end), 0xa5, s.address);
     assert.equal(mem.read16(SCENE_BACKDROP), parseInt(s.backdrop, 16), s.address);
     // The loader reads the whole record and at most the one byte behind it that the
     // original's word read of the final count or coordinate byte reaches.

@@ -107,12 +107,12 @@ for (const index of [0, 0x1e])
       [W.WINDOW_TILE_COUNT, 3],
     ])
       reference.write16(WRAM + at + index, value);
-    live.wram.set(reference.wram);
+    restoreWram(live, toWram(reference));
     detachWindowsText(live.wram);
     const before = live.wram.slice();
     drawWindow(reference.wram, index);
     drawWindow(live.wram, index);
-    assert.deepEqual(toWram(live), reference.wram);
+    assert.deepEqual(toWram(live), toWram(reference));
     assert.deepEqual(
       live.wram.subarray(W.WINDOW_MAP_OFFSET, W.SAVE_STATE_START),
       before.subarray(W.WINDOW_MAP_OFFSET, W.SAVE_STATE_START),
@@ -135,7 +135,7 @@ for (const bytes of [0x20, 0x1400, 0x1402])
       [W.TEXT_BUFFER_VRAM_ADDRESS, 0x6000],
     ])
       reference.write16(WRAM + at, value);
-    live.wram.set(reference.wram);
+    restoreWram(live, toWram(reference));
     detachWindowsText(live.wram);
     const before = live.wram.slice();
     for (const mem of [reference, live]) {
@@ -145,7 +145,7 @@ for (const bytes of [0x20, 0x1400, 0x1402])
       calls.push(pictureState(picture));
     }
     assert.deepEqual(calls[1], calls[0]);
-    assert.deepEqual(toWram(live), reference.wram);
+    assert.deepEqual(toWram(live), toWram(reference));
     assert.deepEqual(live.wram, before);
   });
 
@@ -156,12 +156,12 @@ test('text bit refills and exhaustion read independent decoder state', () => {
   reference.write16(WRAM + W.TEXT_BUFFER, 0x815a);
   reference.write16(W.TEXT_SOURCE_POINTER, W.TEXT_BUFFER);
   reference.write8(W.TEXT_SOURCE_BANK, 0x7e);
-  live.wram.set(reference.wram);
+  restoreWram(live, toWram(reference));
   detachWindowsText(live.wram);
   const before = live.wram.slice();
   for (let i = 0; i < 32; i++)
     assert.deepEqual(readBit(live, live.wram), readBit(reference, reference.wram));
-  assert.deepEqual(toWram(live), reference.wram);
+  assert.deepEqual(toWram(live), toWram(reference));
   assert.deepEqual(
     live.wram.subarray(W.TEXT_BITS_REMAINING, W.TEXT_BIT_BUFFER + 2),
     before.subarray(W.TEXT_BITS_REMAINING, W.TEXT_BIT_BUFFER + 2),

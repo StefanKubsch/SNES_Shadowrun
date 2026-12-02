@@ -9,7 +9,7 @@ import { placedReader, requireRomAddress } from '../src/data/rom-bytes.mjs';
 import { readTilesets } from '../src/data/tilesets.mjs';
 import { encodeScene } from '../src/data/scenes.mjs';
 import { TILE_NAME_MASK } from '../src/constants/ppu.mjs';
-import { WORD_BITS, BYTE_BITS, BYTE_MASK } from '../src/constants/bits.mjs';
+import { WORD_BITS, BYTE_BITS } from '../src/constants/bits.mjs';
 import { VmMemory, WRAM_SIZE } from '../src/vm/memory.mjs';
 import { drawSceneShapes, loadSceneSequence, observeSceneLoad } from '../src/game/scene-load.mjs';
 import { drainNativeSequence } from '../src/system/sequence-runner.mjs';
@@ -34,6 +34,8 @@ import {
   TILE_STACK_SECOND,
   TILE_STACK_THIRD,
 } from '../src/data/wram.mjs';
+import { readStateWord, writeStateWord, writeStateByte } from '../src/state/objects.mjs';
+import { toWram } from './to-wram.mjs';
 
 const WORD_BYTES = 2,
   WORD_MASK = 0xffff,
@@ -54,11 +56,9 @@ const visible = (offset) =>
   offset < SHAPE_GRID_BYTES &&
   offset % SHAPE_GRID_ROW_BYTES < GRID_VISIBLE_COLUMNS * WORD_BYTES;
 
-const dpWord = (mem, at) => mem.wram[at] | (mem.wram[at + 1] << BYTE_BITS);
-const setDpWord = (mem, at, value) => {
-  mem.wram[at] = value & BYTE_MASK;
-  mem.wram[at + 1] = (value >>> BYTE_BITS) & BYTE_MASK;
-};
+// Direct page words and bytes through the byte boundary, which routes owned bytes.
+const dpWord = (mem, at) => readStateWord(mem.wram, at);
+const setDpWord = (mem, at, value) => writeStateWord(mem.wram, at, value & WORD_MASK);
 // Run with the scene load observer of src/game/scene-load.mjs.
 function observing(observer, run) {
   const previous = observeSceneLoad(observer);
@@ -80,9 +80,9 @@ export function traceSceneShape(shape) {
     objects_46a8: [],
   });
   const mem = new VmMemory(cartridge.rom, new Uint8Array(WRAM_SIZE), null, cartridge.present);
-  mem.wram.set(data, SCENE_RECORD - WRAM_BASE);
+  data.forEach((value, n) => writeStateByte(mem.wram, SCENE_RECORD - WRAM_BASE + n, value));
   setDpWord(mem, DP_SCENE_RECORD, (SCENE_RECORD + SCENE_HEADER_BYTES) & WORD_MASK);
-  mem.wram[DP_SCENE_RECORD + WORD_BYTES] = SCENE_RECORD >>> WORD_BITS;
+  writeStateByte(mem.wram, DP_SCENE_RECORD + WORD_BYTES, SCENE_RECORD >>> WORD_BITS);
   setDpWord(mem, DP_SCENE_COUNT, 1);
   const writes = [];
   observing(
@@ -205,7 +205,7 @@ export function observeSceneBuild(image, sceneIndex, blockCount) {
   return {
     grid,
     phases,
-    wram_checksum: fnv1a(mem.wram),
+    wram_checksum: fnv1a(toWram(mem)),
     tile_stack_peak: TILE_STACK_CAPACITY - (minimumFree / WORD_BYTES + 1),
     exhausted_allocations: exhaustedAllocations,
     retained_low_stacks: retainedLow.size,

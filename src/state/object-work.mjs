@@ -33,7 +33,7 @@ export const OBJECT_WORK_FIELDS = Object.freeze({
   freeCount: field(0x0d1c),
   freeHead: field(0x0d1e),
 });
-const owner = workOwner(OBJECT_WORK_FIELDS);
+const owner = workOwner(OBJECT_WORK_FIELDS, { resident: true });
 export const objectWork = owner.table,
   detachObjectWork = owner.detach,
   objectWorkByte = owner.byte,

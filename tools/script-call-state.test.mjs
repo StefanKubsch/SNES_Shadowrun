@@ -13,6 +13,7 @@ import { appendScriptFrom, appendSelectedScriptFrom } from '../src/script/task-a
 import { ScriptNatives } from '../src/script/natives.mjs';
 import { detachFrontend, FRONTEND_FIELDS } from '../src/state/frontend.mjs';
 import * as V from '../src/vm/layout.mjs';
+import { readStateByte } from '../src/state/objects.mjs';
 
 test('leaf words use shared bytes while caller collections and result use full bus words', () => {
   const wram = new Uint8Array(0x20000),
@@ -204,7 +205,7 @@ for (const failure of ['target', 'argument', 'native', null])
     assert.equal(natives.depth, 0);
   });
 
-test('native argument views follow late owners, split words and replaced stores', () => {
+test('native argument views follow resident owners, split words and replaced stores', () => {
   const first = new Uint8Array(0x20000),
     second = new Uint8Array(0x20000),
     mem = { wram: first };
@@ -217,20 +218,20 @@ test('native argument views follow late owners, split words and replaced stores'
   caller.setArgument(1, 0x5566);
   assert.equal(owned.kind[0], 0x66cd);
   assert.equal(owned.x[0], 0x1255);
-  assert.equal(first[0], 0xcd);
+  assert.equal(first[0], 0);
   caller.setArgument(0x16, 0x9876);
   assert.equal(owned.slotChange[0], 0x98);
   assert.equal(caller.argument(0x16), 0x9876);
-  // The unowned word at a bank edge retains both bytes, without wrapping low.
+  // The word at the bank edge keeps both bytes, without wrapping low.
   caller.setArgument(0xffff, 0x2468);
-  assert.equal(first[0xffff], 0x68);
-  assert.equal(first[0x10000], 0x24);
+  assert.equal(readStateByte(first, 0xffff), 0x68);
+  assert.equal(readStateByte(first, 0x10000), 0x24);
   mem.wram = second;
   caller.setArgument(0, 0x1357);
   detachObjectWork(second);
   caller.setArgument(0, 0x369c);
   assert.equal(objectWork(second).kind[0], 0x369c);
-  assert.equal(second[0], 0x57);
+  assert.equal(second[0], 0);
   mem.wram = first;
   assert.equal(caller.argument(0), 0x66cd);
   assert.equal(caller.argument(0x16), 0x9876);
