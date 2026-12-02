@@ -1,12 +1,10 @@
 import { workspaceWord } from './workspace-words.mjs';
-// Action-box query workspace and reads through the original long memory interface.
-// Out-of-span box/node/owner reads can reach the bus and must not become raw RAM reads.
-import { COLLISION_FIELDS, collisionLayoutField } from './collision.mjs';
+// Action-box query workspace over the collision owner. Box, node, cell and owner
+// offsets are bounded over all rooms (collision.mjs, collisionField).
+import { collisionField } from './collision.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
-
-import { WRAM_BASE } from '../constants/memory-map.mjs';
-import { LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
+import { WORD_BITS } from '../constants/bits.mjs';
 const QUERY_FIELDS = {
   objectArgument: 0,
   directionArgument: 2,
@@ -42,14 +40,7 @@ export function collisionQueryState(mem) {
     if (!table) accesses.set(name, (table = new Map()));
     let field = table.get(offset);
     if (!field) {
-      const layout = COLLISION_FIELDS[name],
-        index = offset / layout.stride;
-      field = Number.isInteger(index)
-        ? collisionLayoutField(mem, name, index)
-        : {
-            enumerable: true,
-            get: () => mem.read16((WRAM_BASE + layout.base + offset) & LONG_MASK),
-          };
+      field = collisionField(mem.wram, name, offset);
       table.set(offset, field);
     }
     return field;
@@ -69,10 +60,7 @@ export function collisionQueryState(mem) {
       action: pointer(POINTER_FIELDS.action),
       shape: pointer(POINTER_FIELDS.shape),
       movingHead: (offset) => access('movingHeads', offset).get(),
-      readOwner: (offset) =>
-        mem.read16(
-          (WRAM_BASE + COLLISION_FIELDS.owners.base + (offset >>> OWNER_SHIFT)) & LONG_MASK,
-        ),
+      readOwner: (offset) => access('owners', offset >>> OWNER_SHIFT).get(),
       box(offset) {
         let box = boxes.get(offset);
         if (!box) {

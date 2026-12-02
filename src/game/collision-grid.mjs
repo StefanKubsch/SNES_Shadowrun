@@ -69,7 +69,7 @@ function addBoxToGrid(wram, box) {
 }
 // The box object word at the box's byte offset / 4 (7F:E214).
 function setBoxObject(mem, box, value) {
-  staticGridState(mem.wram).writeOwner(mem, box, value);
+  staticGridState(mem.wram).writeOwner(box, value);
 }
 // The boxes of one object list (81:84DE), from box offset box; returns the next one.
 function addObjectBoxes(mem, wram, box) {

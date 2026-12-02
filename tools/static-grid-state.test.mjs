@@ -7,7 +7,7 @@ import { detachCollisionStorage } from '../src/state/collision.mjs';
 import { buildCollisionGrid } from '../src/game/collision-grid.mjs';
 import * as W from '../src/data/wram.mjs';
 
-test(`static grid keeps linked order, list cursors and unaligned owners`, () => {
+test(`static grid keeps linked order, list cursors and owners three bytes apart`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachCollisionStorage(mem.wram);
   const state = staticGridState(mem.wram);
@@ -33,22 +33,16 @@ test(`static grid keeps linked order, list cursors and unaligned owners`, () => 
   assert.deepEqual({ ...state.node(0) }, { boxOffset: 0, next: 0xffff });
   assert.equal(state.box(0).owner, 0);
   assert.equal(state.box(12).owner, 0xffff);
-  state.box(3).owner = 0x1234;
-  assert.equal(mem.read16(W.COLLISION_BOX_OBJECT), 0x1234);
-  state.box(4).owner = 0xabcd;
-  assert.equal(mem.read16(W.COLLISION_BOX_OBJECT + 1), 0xabcd);
-  state.box(7).x0 = 0x5678;
-  assert.equal(mem.read16(W.WRAM + W.COLLISION_BOX_X0 + 7), 0x5678);
-  // The first out-of-span box still aliases the following node table.
-  const overflow = W.COLLISION_NODE_BOX - W.COLLISION_BOX_X0;
-  state.box(overflow).x0 = 0x9abc;
-  assert.equal(state.node(0).boxOffset, 0x9abc);
-  // A damaged box offset can carry the owner store out of bank 7F. Preserve
-  // the source's byte calls through the bus rather than dropping the writes.
-  const writes = [];
-  state.writeOwner({ write8: (address, value) => writes.push([address, value]) }, 0xfbb0, 0x1234);
-  assert.deepEqual(writes, [
-    [0x802100, 0x34],
-    [0x802101, 0x12],
-  ]);
+  state.box(24).owner = 0x1234;
+  assert.equal(mem.read16(W.COLLISION_BOX_OBJECT + 6), 0x1234);
+  state.writeOwner(36, 0xabcd);
+  assert.equal(mem.read16(W.COLLISION_BOX_OBJECT + 9), 0xabcd);
+  state.box(24).x0 = 0x5678;
+  assert.equal(mem.read16(W.WRAM + W.COLLISION_BOX_X0 + 24), 0x5678);
+  // Over all rooms static boxes end before the moving ones (collision-capacity-audit
+  // .test.mjs); an unaligned or out-of-field offset stops the task.
+  const stop = { reason: 'state_index_open' };
+  assert.throws(() => (state.box(7).x0 = 1), stop);
+  assert.throws(() => (state.box(W.COLLISION_NODE_BOX - W.COLLISION_BOX_X0).x0 = 1), stop);
+  assert.throws(() => state.writeOwner(0xfbb0, 0x1234), stop);
 });

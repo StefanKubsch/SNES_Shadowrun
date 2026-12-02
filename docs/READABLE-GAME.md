@@ -2002,3 +2002,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   bounds them over all rooms yet. Batch 203 to 210: providers with legacy helper
   imports 78 to 68; stateField imports 24 to 0. Next: an audit of static boxes and
   nodes over every room, then collision indexes through the owner.
+
+- 2026-12-02, phase 3 step 211 (collision through the owner): a capacity audit
+  (tools/collision-capacity-audit.test.mjs) builds the static grid of every room
+  through the lifted path (scene load, actor list end, grid build). Over 189 room
+  headers the largest room has 219 static boxes and 338 static nodes. Moving boxes
+  start at box 223 (0A74 / 12) and take at most one box per object slot (44, ending
+  at box 266 of 268); moving nodes follow the static ones with at most four per
+  object (176), so static nodes stay below 896 of 1072. Every reachable box, node,
+  cell and owner offset therefore lies inside its field and is aligned. The
+  collision query and the static grid index the collision owner through
+  collisionField (indexedField over the byte offset) and stop outside a field;
+  collisionLayoutField and the long-bus owner store are gone. No run-time layout
+  fallback remains.
