@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startDialogScript } from '../src/game/dialog-text.mjs';
 import { spellMenu } from '../src/game/member-spell-menu.mjs';
-import { SPELL_SLOT_FIRST } from '../src/data/native-member-spell-menu.mjs';
+import { runnerState } from '../src/state/runners.mjs';
+import { SPELL_NAMES } from '../src/state/jake.mjs';
 import { JsTasks, tasksOf } from '../src/script/task-api.mjs';
 import { scriptCallState } from '../src/state/script-calls.mjs';
 import { Scheduler, NONE } from '../src/script/scheduler.mjs';
@@ -138,7 +139,7 @@ for (const js of [false, true])
       { h, mem, put, events } = side;
     put(W.DP_MEMBER_RECORD, RECORD);
     mem.write8(W.DP_MEMBER_RECORD_BANK, RECORD_BANK);
-    mem.wram[RECORD + SPELL_SLOT_FIRST] = 1;
+    runnerState(mem, 0).stats.spells[SPELL_NAMES[0]] = 1;
     put(W.PLAYER_OBJECT, 2);
     put(W.MEMBER_OBJECT, OBJECT);
     put(W.WINDOW_ACTIVE, ENDED);

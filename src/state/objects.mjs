@@ -1,4 +1,5 @@
 import { STATE_OWNERS } from './state-owners.mjs';
+import { workOwner } from './work-owner.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 // The object table: one entry per object slot, each field a named array
 // (docs/STATE-MODEL-REBUILD.md, phase 2). Game code reads and writes objects through
@@ -7,10 +8,10 @@ import { dataBankOf } from '../system/data-bank.mjs';
 // A slot value is what scripts and natives pass around: the slot's byte offset in the
 // original word arrays (0, 2, ..., 0x56). index(slot) turns it into the entry number.
 //
-// The live game owns independent typed arrays. The original byte addresses remain
-// an explicit compatibility boundary for overlapping intro, OAM and matrix data and
-// indirect native arguments. Proof fixtures can retain views onto their input WRAM;
-// tools/to-wram.mjs projects the live fields for comparisons.
+// The table owns independent typed arrays in every store. The original byte addresses
+// remain an explicit compatibility boundary (readStateByte, writeStateByte) for
+// overlapping intro, OAM and matrix data and indirect native arguments;
+// tools/to-wram.mjs projects the fields for comparisons.
 //
 // Scripts also pass values that are no slot, above all FFFF for "none". The original
 // then reads or writes the word at field + value: through its data bank 80 (the low
@@ -126,31 +127,21 @@ const FIELDS = Object.freeze({
 });
 export const OBJECT_FIELDS = FIELDS;
 
-const tables = new WeakMap();
-// The object table of a game's WRAM.
-export function objectTable(wram) {
-  let table = tables.get(wram);
-  if (!table) {
-    table = {};
-    for (const [name, at] of Object.entries(FIELDS))
-      table[name] = new Uint16Array(wram.buffer, wram.byteOffset + at, OBJECT_SLOTS);
-    tables.set(wram, table);
-  }
-  return table;
-}
-
-// Install the live storage before the loop starts, importing the initial bytes
-// once. Repeated calls keep the same table and arrays.
-const detached = new WeakSet();
-export function detachObjectStorage(wram) {
-  const table = objectTable(wram);
-  if (!detached.has(wram)) {
-    for (const name of Object.keys(FIELDS)) table[name] = table[name].slice();
-    detached.add(wram);
-  }
-  return table;
-}
-export const hasDetachedObjects = (wram) => detached.has(wram);
+// The object table is resident like every work owner (work-owner.mjs): it holds its
+// fields for a store from the first access on, importing the store's bytes once at
+// that moment. The live game calls detachObjectStorage at construction to name that
+// moment; objectTable is the same function.
+const owner = workOwner(
+  Object.fromEntries(
+    Object.entries(FIELDS).map(([name, base]) => [
+      name,
+      { base, count: OBJECT_SLOTS, bytes: 2, stride: 2 },
+    ]),
+  ),
+);
+export const OBJECT_SCHEMA = owner.schema;
+export const objectTable = owner.table;
+export const detachObjectStorage = owner.detach;
 
 // Whether a value is a slot of the table.
 export const isObjectSlot = (slot) =>
@@ -225,21 +216,11 @@ export function setLongObjectWord(mem, name, slot, value) {
   else mem.write16(longAddress(name, slot), value & WORD_MASK);
 }
 
-// Byte aliases at the legacy boundary. The mapping is shared by every game; only
-// fields owned by the object table are redirected. The raw WRAM bytes are never
-// refreshed as a side effect of a read or a projection.
-const byteFields = [];
-for (const [name, base] of Object.entries(FIELDS)) {
-  for (let index = 0; index < OBJECT_SLOTS; index++) {
-    byteFields[base + index * SLOT_BYTES] = { name, index, shift: 0 };
-    byteFields[base + index * SLOT_BYTES + 1] = { name, index, shift: BYTE_BITS };
-  }
-}
 // Route each legacy byte straight to its owner. Unowned workspace takes the raw
 // path without probing every subsystem's WeakMap on each native read or write.
 const byteReaders = [],
   byteWriters = [];
-for (const { schema, byte: read, setByte: write } of STATE_OWNERS)
+for (const { schema, byte: read, setByte: write } of [owner, ...STATE_OWNERS])
   for (const { base, count, bytes = 2, stride = bytes } of Object.values(schema))
     for (let index = 0; index < count; index++)
       for (let byte = 0; byte < bytes; byte++) {
@@ -257,9 +238,6 @@ export function observeRawWorkspace(observer) {
   };
 }
 export function readStateByte(wram, at) {
-  const field = byteFields[at];
-  if (field && detached.has(wram))
-    return (tables.get(wram)[field.name][field.index] >>> field.shift) & BYTE_MASK;
   const read = byteReaders[at],
     value = read ? read(wram, at) : undefined;
   if (value !== undefined) return value;
@@ -267,17 +245,10 @@ export function readStateByte(wram, at) {
   return wram[at];
 }
 export function writeStateByte(wram, at, value) {
-  const field = byteFields[at];
-  if (field && detached.has(wram)) {
-    const values = tables.get(wram)[field.name],
-      mask = BYTE_MASK << field.shift;
-    values[field.index] = (values[field.index] & ~mask) | ((value & BYTE_MASK) << field.shift);
-  } else {
-    const write = byteWriters[at];
-    if (!write || !write(wram, at, value)) {
-      if (rawWorkspaceObserver !== null) rawWorkspaceObserver(wram, at, true);
-      wram[at] = value;
-    }
+  const write = byteWriters[at];
+  if (!write || !write(wram, at, value)) {
+    if (rawWorkspaceObserver !== null) rawWorkspaceObserver(wram, at, true);
+    wram[at] = value;
   }
   return value;
 }

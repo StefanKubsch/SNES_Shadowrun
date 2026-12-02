@@ -1,26 +1,20 @@
 // Resolve a shared workspace word to its existing named owner. Complete words
 // access the owner's array directly; odd, split and unowned words retain the
-// caller's byte path. Descriptors follow late detachment without copying fields.
+// caller's byte path.
 import { STATE_OWNERS } from './state-owners.mjs';
 import { OBJECT_WORK_FIELDS } from './object-work.mjs';
 import { SCRATCH_SLOT_FIELDS } from './scratch-slots.mjs';
-import { OBJECT_FIELDS, OBJECT_SLOTS, objectTable, hasDetachedObjects } from './objects.mjs';
+import { OBJECT_SCHEMA, objectTable } from './objects.mjs';
 import { scratchWord, scratchByte } from './workspace.mjs';
 import { stateField } from './named-fields.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
-const objectSchema = Object.fromEntries(
-  Object.entries(OBJECT_FIELDS).map(([name, base]) => [
-    name,
-    { base, count: OBJECT_SLOTS, bytes: 2, stride: 2 },
-  ]),
-);
 // Resolve only when constructing a cached descriptor. Retain one range per field,
 // rather than allocating a lookup entry for every word in the large map buffers.
 const ownedFields = [];
 for (const [schema, owner] of [
   ...STATE_OWNERS.map(({ schema, table }) => [schema, table]),
-  [objectSchema, (wram) => (hasDetachedObjects(wram) ? objectTable(wram) : undefined)],
+  [OBJECT_SCHEMA, objectTable],
 ])
   for (const [name, { base, count, bytes, stride = bytes }] of Object.entries(schema)) {
     ownedFields.push({ schema, owner, name, base, count, bytes, stride });

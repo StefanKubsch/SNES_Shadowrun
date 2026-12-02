@@ -97,12 +97,14 @@ test('matrix DMA records and frontend OAM keep their object-field overlays', () 
   assert.equal(mem.wram[OAM_SHADOW + 1], 0);
 });
 
-test('legacy proof fixtures keep identity storage until explicitly detached', () => {
+test('the object table is resident from the first access without explicit detachment', () => {
   const mem = memory(),
     table = objectTable(mem.wram);
   table.x[0] = VALUE;
-  assert.equal(mem.wram[OBJECT_FIELDS.x], LOW);
-  assert.deepEqual(toWram(mem), mem.wram);
+  assert.equal(mem.wram[OBJECT_FIELDS.x], 0);
+  assert.equal(readStateByte(mem.wram, OBJECT_FIELDS.x), LOW);
+  assert.equal(toWram(mem)[OBJECT_FIELDS.x], LOW);
+  assert.equal(detachObjectStorage(mem.wram), table);
 });
 
 test('legacy byte assignments preserve their value when chained across stores', () => {

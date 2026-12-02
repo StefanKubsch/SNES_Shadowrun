@@ -1,27 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { cartridge } from './cartridge-harness.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
 import { memberRecordState } from '../src/state/member-record.mjs';
+import { memberRecordAddress } from '../src/content/runners.mjs';
+import { runnerState } from '../src/state/runners.mjs';
+import { SPELL_NAMES } from '../src/state/jake.mjs';
+import { WORD_MASK } from '../src/constants/bits.mjs';
 
-test('raw spell records capture bank before pointer and carry into the next bank', () => {
-  const reads = [],
-    mem = {
-      wram: new Uint8Array(0x20000),
-      read8(at) {
-        reads.push(['byte', at]);
-        return at === 0xfb ? 0x7e : 9;
-      },
-      read16Bank0(at) {
-        reads.push(['word', at]);
-        return 0xffff;
-      },
-    };
-  const state = memberRecordState(mem);
+test('member records read named spells and address the record skills', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
+    state = memberRecordState(mem);
+  runnerState(mem, 0).stats.spells[SPELL_NAMES[1]] = 9;
   assert.equal(state.spellLevel(0, 1), 9);
-  assert.deepEqual(reads, [
-    ['byte', 0xfb],
-    ['word', 0xf9],
-    ['byte', 0x7f0006],
-  ]);
-  assert.equal(state.spellAddress(0, 1), 0x10006);
+  const skills = (memberRecordAddress(mem, 0) + 6) & WORD_MASK;
+  assert.equal(state.skillsPointer(0), skills);
+  assert.equal(state.spellAddress(0, 1), skills + 6 + 1);
   assert.equal(memberRecordState(mem), state);
 });

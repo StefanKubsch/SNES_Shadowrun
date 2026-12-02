@@ -1871,3 +1871,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   for unowned bytes and for the object table, which is still a view on the image
   until the live game detaches it. Workspace words keep their fallback for that
   table. Next: make the object table resident the same way.
+
+- 2026-12-02, phase 3 step 195 (resident object table): the object table is a
+  workOwner like the other thirteen owners and holds its fields in every store from
+  the first access on; detachObjectStorage only names that moment. The byte
+  boundary routes object bytes through the owner, workspace words resolve them
+  without a fallback, and the projection always writes them back. The member
+  record bridge used object detachment as its live game signal; it now always
+  reads named runner spells and computes the skills pointer from the record
+  address. Two fixtures that wrote raw record or object bytes use the named state.

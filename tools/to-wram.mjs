@@ -3,8 +3,11 @@ import { STATE_OWNERS } from '../src/state/state-owners.mjs';
 // retains its bytes; the live object fields supply their original little-endian
 // positions, including matrix, intro and OAM aliases. Projection does not mutate
 // either the game state or the raw compatibility store.
-import { OBJECT_FIELDS, objectTable, hasDetachedObjects } from '../src/state/objects.mjs';
+import { OBJECT_SCHEMA, objectTable } from '../src/state/objects.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../src/constants/bits.mjs';
+
+// The object table is one more resident owner here.
+const OWNERS = [{ schema: OBJECT_SCHEMA, table: objectTable }, ...STATE_OWNERS];
 
 // Contiguous fields can copy their existing bytes on little-endian hosts. Other
 // hosts and strided records retain the explicit little-endian projection below.
@@ -35,12 +38,7 @@ export function toWram(memory, into = new Uint8Array(memory.wram.length)) {
   const { wram } = memory;
   if (into.buffer === wram.buffer) throw new Error('projection_destination_aliases_state');
   into.set(wram);
-  if (hasDetachedObjects(wram)) {
-    const objects = objectTable(wram);
-    for (const [name, base] of Object.entries(OBJECT_FIELDS))
-      projectValues(into, objects[name], base, 2);
-  }
-  for (const { schema, table: get } of STATE_OWNERS) {
+  for (const { schema, table: get } of OWNERS) {
     const table = get(wram);
     if (table)
       for (const [name, { base, count, bytes = 2, stride = bytes }] of Object.entries(schema))
@@ -55,7 +53,7 @@ export function restoreWram(memory, bytes) {
   const { wram } = memory;
   if (!(bytes instanceof Uint8Array) || bytes.length !== wram.length)
     throw new Error('wram_snapshot_size_required');
-  const tables = STATE_OWNERS.map(({ schema, table }) => [schema, table(wram)]);
+  const tables = OWNERS.map(({ schema, table }) => [schema, table(wram)]);
   wram.set(bytes);
   for (const [schema, table] of tables)
     if (table)
@@ -66,10 +64,4 @@ export function restoreWram(memory, bytes) {
           table[name][i] =
             bytes[base + i * stride] |
             (width === 2 ? bytes[base + i * stride + 1] << BYTE_BITS : 0);
-  if (hasDetachedObjects(wram)) {
-    const objects = objectTable(wram);
-    for (const [name, base] of Object.entries(OBJECT_FIELDS))
-      for (let index = 0; index < objects[name].length; index++)
-        objects[name][index] = bytes[base + index * 2] | (bytes[base + index * 2 + 1] << BYTE_BITS);
-  }
 }
