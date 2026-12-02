@@ -1672,3 +1672,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   src/content/room-facing.mjs. The game module no longer names ROM addresses or
   the encoded room-record stride. The view keeps the index carry for any room word
   and reads each step axis only when the velocity is published. Tests pin both.
+
+- 2026-12-02, phase 3 step 165 (equipment content reads): the equipment window
+  reads an item's kind and the kind's name through the actor and kind content
+  views; actor item properties read the state record the same way. The doubled
+  kind is still published before the name read. The game modules no longer name
+  actor or kind table addresses. A test pins the six-byte index carry.

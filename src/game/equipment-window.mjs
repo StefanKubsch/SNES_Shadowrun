@@ -8,31 +8,24 @@ import { setTextCursor, printNumber } from './window-text.mjs';
 import { printText } from './text-print.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { STATUS_LAYOUT, TEXT_BLANK_FIELD, TEXT_NONE } from '../data/native-member-spell-menu.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { actorKindReference } from '../content/actors.mjs';
+import { kindName } from '../content/kinds.mjs';
+import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
-// The items' kinds (by item number) and the kinds' name texts (six bytes a kind); the
-// runner entry's size and the leader's dermal armour bonus.
-const ITEM_KINDS = 0x8db022,
-  KIND_NAMES = 0x8cefb0,
-  DERMAL_ARMOUR_BONUS = 2;
+// The leader's dermal armour bonus.
+const DERMAL_ARMOUR_BONUS = 2;
 
-const longWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-
-// Resolve the captured item's name, retaining the original kind-index carry.
+// Resolve the captured item's name. The doubled kind is published before the name
+// read; the kind content keeps the original six-byte index carry.
 function* itemText(h, events, renderBuffer, item) {
   const { mem } = h.a,
     state = statusDisplayState(mem);
   yield () => {
     let text = TEXT_NONE;
     if (!(item & WORD_SIGN)) {
-      const kind = longWord(mem, ITEM_KINDS + item),
-        twice = (kind << 1) & WORD_MASK,
-        // Six times: twice, then four times that added with the shift's carry.
-        four = (twice << 1) & WORD_MASK,
-        index = (four + twice + (twice & WORD_SIGN ? 1 : 0)) & WORD_MASK;
-      state.kindIndex = twice;
-      text = longWord(mem, KIND_NAMES + index);
+      const kind = actorKindReference(mem, item);
+      state.kindIndex = (kind << 1) & WORD_MASK;
+      text = kindName(mem, kind);
     }
     state.text.valueArgument = text;
   };

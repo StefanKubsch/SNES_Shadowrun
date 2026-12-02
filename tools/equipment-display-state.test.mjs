@@ -10,6 +10,10 @@ import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import * as W from '../src/data/wram.mjs';
+import { actorKindReference } from '../src/content/actors.mjs';
+import { kindName } from '../src/content/kinds.mjs';
+import { ACTOR_TABLE, ACTOR_KIND } from '../src/data/actors.mjs';
+import { KIND_TABLE } from '../src/data/kinds.mjs';
 
 for (const detached of [false, true])
   test(`equipment captures rows and rereads the leader (${detached})`, () => {
@@ -55,3 +59,21 @@ for (const detached of [false, true])
     assert.equal(menu.equipment.armour.rating, 42);
     assert.equal(statusDisplayState(mem), state);
   });
+
+test('item names read the item kind, then the kind name with the six-byte index carry', () => {
+  const reads = [],
+    mem = {
+      read8(at) {
+        reads.push(at);
+        return at === ACTOR_TABLE + ACTOR_KIND + 7 + 1 ? 0x40 : 0;
+      },
+      read16(at) {
+        return this.read8(at) | (this.read8((at + 1) & 0xffffff) << 8);
+      },
+    };
+  const kind = actorKindReference(mem, 7);
+  assert.equal(kind, 0x4000);
+  // Twice is 8000: four times wraps to zero and the shift's carry adds one.
+  kindName(mem, kind);
+  assert.deepEqual(reads.slice(2), [KIND_TABLE + 0x8001, KIND_TABLE + 0x8002]);
+});

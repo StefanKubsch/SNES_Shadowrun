@@ -8,10 +8,10 @@ import { scriptServiceState } from '../state/script-services.mjs';
 import { partyResourcesState } from '../state/party-resources.mjs';
 import { scriptRecordState } from '../state/object-records.mjs';
 import { RUNNERS } from '../data/runners.mjs';
-import { LONG_MASK, WORD_SIGN, BYTE_BITS } from '../constants/bits.mjs';
+import { actorRecordReference } from '../content/actors.mjs';
+import { WORD_SIGN, BYTE_BITS } from '../constants/bits.mjs';
 import { objectWord, setLongObjectWord } from '../state/objects.mjs';
 
-const ACTOR_STATE_RECORDS = 0x8db020;
 const setProperty = (mem, record, property) =>
   scriptRecordState(mem, record).writePropertyWord(property);
 const selected = (mem) => runnerState(mem, partyResourcesState(mem).equipmentMember);
@@ -57,7 +57,7 @@ export function setItemProperty(mem, item, property, fixes) {
   takeOff(mem, objectWord(mem, 'number', item), fixes);
 }
 export function setActorItemProperty(mem, actor, property, fixes) {
-  const record = mem.read16((ACTOR_STATE_RECORDS + actor) & LONG_MASK);
+  const record = actorRecordReference(mem, actor);
   if (record === 0) return;
   setProperty(mem, record, property);
   takeOff(mem, actor, fixes);
