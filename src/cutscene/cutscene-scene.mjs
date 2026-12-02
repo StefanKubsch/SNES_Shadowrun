@@ -50,14 +50,13 @@ import {
   WORD_SIGN,
 } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+import {
+  CREDITS_CHARACTER_STREAM,
+  CREDITS_TEXT_STREAM,
+  cutsceneSceneList,
+} from '../content/cutscenes.mjs';
 
 const INTRO_SCENE = 0x14,
-  // The scene lists 81:F48D: one word per scene, lists in bank 81.
-  SCENE_LISTS = 0x81f48d,
-  LIST_BANK = SCENE_LISTS & ~WORD_MASK,
-  // The credits: character map 85:FD38 into 7E:56A8, text 81:F2BD into 7E:62A8.
-  CREDITS_CHARACTERS = 0x85fd38,
-  CREDITS_TEXT = 0x81f2bd,
   // The scene window: H-DMA channel 7 writes WH0/WH1 from bank 81; window 1 inverted on
   // BG1-BG3 and OBJ, masking the scene layers on the main screen.
   WINDOW_HDMA_BANK = 0x81,
@@ -106,15 +105,13 @@ export function* playCutscene(h, events, scene, argument) {
       setSceneScreen(m.video);
       state.speedTarget = t.targets(n);
       state.speedStep = t.steps(n);
-      const list =
-        m.mem.read8(SCENE_LISTS + n * 2) | (m.mem.read8(SCENE_LISTS + n * 2 + 1) << BYTE_BITS);
-      runSceneList(m.mem, m.video, m.port, LIST_BANK | list);
+      runSceneList(m.mem, m.video, m.port, cutsceneSceneList(m.mem, n));
       if (state.scene & WORD_SIGN) sendMirroredPicture(m);
       drawSprites(m, t.spriteBases(n));
       for (const name of ['scrollY', 'counter', 'animationStep', 'speed', 'position'])
         state[name] = 0;
-      unpackStream(m.mem, CREDITS_CHARACTERS, CHARACTER_MAP);
-      unpackStream(m.mem, CREDITS_TEXT, CREDITS_BUFFER);
+      unpackStream(m.mem, CREDITS_CHARACTER_STREAM, CHARACTER_MAP);
+      unpackStream(m.mem, CREDITS_TEXT_STREAM, CREDITS_BUFFER);
     };
   } finally {
     endPackedTextEdit(h.a.mem, snapshot);

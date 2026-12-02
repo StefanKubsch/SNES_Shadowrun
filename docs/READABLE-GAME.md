@@ -1765,3 +1765,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   output length from src/system/unpack.mjs. Modules under src/game no longer read
   memory directly, except the ending music byte through the room header table.
   Ratchet: 1,126 ROM literals.
+
+- 2026-12-02, phase 3 step 177 (cutscene and intro content): the cutscene scene
+  reads its scene list through src/content/cutscenes.mjs, which also names the
+  intro's screen and scene lists and the credits streams; the intro copies its
+  window edge table through src/platform/intro-window.mjs (a phase 5 presentation
+  contract). The cutscene animation's remaining reads are work buffers in bank
+  7E and stay with the frontend group. Ratchet: 1,125 ROM literals.

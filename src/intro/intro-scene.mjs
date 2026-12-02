@@ -39,10 +39,9 @@ import {
   SOUND_DIRECTORY_TITLE,
 } from '../constants/sound-commands.mjs';
 import { BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { INTRO_SCENE_LIST, INTRO_SCREEN_LIST } from '../content/cutscenes.mjs';
+import { introWindowByte } from '../platform/intro-window.mjs';
 
-// The scene lists 81:F6EF (screen) and 81:F79F (NMI callback and more).
-const SCREEN_LIST = 0x81f6ef,
-  SCENE_LIST = 0x81f79f;
 // The packed streams (intro_unpacks): source word, bank word and target in bank 7E,
 // three words an entry; a zero source ends the list.
 const UNPACK_ENTRY_WORDS = 3;
@@ -50,7 +49,6 @@ const UNPACK_ENTRY_WORDS = 3;
 // copies 14 bytes, the 13 of intro_window_hdma and the byte after it); window 1
 // inverted on BG1-BG3 and OBJ masks them on the main screen.
 const WINDOW_TABLE_BYTES = 14,
-  WINDOW_SOURCE = 0x81d687,
   // H-DMA channel 7 writes the window edges.
   WINDOW_CHANNEL = 7,
   HDMA_CHANNEL_7 = 0x80,
@@ -88,7 +86,7 @@ export function setUpIntroScene(m) {
   state.title.tileSlots = 0;
   startSceneScreen(wram, video, port);
   setSceneScreen(video);
-  runSceneList(mem, video, port, SCREEN_LIST);
+  runSceneList(mem, video, port, INTRO_SCREEN_LIST);
   for (let at = 0; ; at += UNPACK_ENTRY_WORDS) {
     const source = t.unpacks(at);
     if (source === 0) break;
@@ -105,8 +103,7 @@ export function setUpIntroWindow(m) {
   const { mem, video } = m;
   const edges = { to: 'windowEdges', source: INTRO_RESOURCES.window };
   video.transfer(WINDOW_CHANNEL, edges, ['source']);
-  for (let n = 0; n < WINDOW_TABLE_BYTES; n++)
-    state.writeWindowByte(n, mem.read8(WINDOW_SOURCE + n));
+  for (let n = 0; n < WINDOW_TABLE_BYTES; n++) state.writeWindowByte(n, introWindowByte(mem, n));
   video.transfer(WINDOW_CHANNEL, edges, ['mode', 'target', 'bank']);
   video.enableHdma(HDMA_CHANNEL_7);
   video.setWindowAreas(WINDOW | (WINDOW << WINDOW_HIGH_LAYER_SHIFT), WINDOW, WINDOW);
@@ -155,7 +152,7 @@ function* introPlayback(h, events, ending) {
     loadSoundDirectory(mem, port, SOUND_DIRECTORY_TITLE);
     clearIntroObjects(wram);
     setUpIntroScene(m);
-    runSceneList(mem, m.video, port, SCENE_LIST);
+    runSceneList(mem, m.video, port, INTRO_SCENE_LIST);
     START_SLOTS.forEach((value, slot) => {
       state.objects.near.slot(slot).animation = value;
     });
