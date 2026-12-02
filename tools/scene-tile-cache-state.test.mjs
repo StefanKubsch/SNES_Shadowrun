@@ -11,7 +11,7 @@ import { detachCollisionStorage } from '../src/state/collision.mjs';
 import { uploadSceneTilesSequence } from '../src/game/scene-tiles.mjs';
 import * as W from '../src/data/wram.mjs';
 
-test(`scene tile cache preserves adjacent terminator and cyclic-list boundary`, () => {
+test(`scene tile cache keeps the adjacent terminator over the collision owner and stops outside it`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
@@ -38,9 +38,13 @@ test(`scene tile cache preserves adjacent terminator and cyclic-list boundary`, 
   cache.writeComposed(0, 0xabcd, 2);
   cache.writeComposed(1, 0x12, 1);
   assert.equal(cache.readComposed(0, 2), 0x12cd);
-  // A data read crosses into the next bank without the output pointer's wrap.
-  mem.write16(W.WRAM + W.TILE_CACHE_DATA + 0xffff, 0x5678);
-  assert.equal(cache.readData(0xffff, 2), 0x5678);
+  // The cache data lies in the collision owner: 64 entries of 128 bytes. A read past
+  // the owner's fields (only a damaged data offset) stops the task.
+  mem.write16(W.WRAM + W.TILE_CACHE_DATA + 0x1ffe, 0x5678);
+  assert.equal(cache.readData(0x1ffe, 2), 0x5678);
+  assert.equal(cache.readData(0x1fff, 1), 0x56);
+  assert.throws(() => cache.readData(0xffff, 2), { reason: 'state_index_open' });
+  assert.throws(() => cache.readComposed(32, 1), { reason: 'state_index_open' });
   cache.entry(0).next = 0;
   assert.throws(() => sequence.next().value(), {
     taskBoundary: true,

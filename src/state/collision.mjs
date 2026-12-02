@@ -19,9 +19,14 @@ import {
   STATIC_CELL_HEADS,
   STATIC_BOX_END,
   STATIC_NODE_END,
+  TILE_CACHE_KEYS,
+  TILE_CACHE_NEXT,
+  TILE_CACHE_DATA,
 } from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
 import { indexedField } from './named-fields.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 const BOXES = (COLLISION_NODE_BOX - COLLISION_BOX_X0) / COLLISION_BOX_BYTES,
   NODES = (COLLISION_NODE_NEXT - COLLISION_NODE_BOX) / 2;
@@ -60,4 +65,33 @@ export function collisionField(wram, name, offset) {
     name,
     offset / COLLISION_FIELDS[name].stride,
   );
+}
+
+// The scene build's tile stream cache (scene-tile-cache.mjs) uses this owner's storage
+// before the room builds its collision grid: one link word per entry from the static
+// box end on, one key word per entry, then 128 data bytes per entry over the heads,
+// boxes and nodes. One owner holds both uses in turn; the grid build replaces the
+// cache. A tile cache byte outside the owner's fields stops the task.
+const TILE_CACHE = Object.freeze({
+  links: TILE_CACHE_NEXT,
+  keys: TILE_CACHE_KEYS,
+  data: TILE_CACHE_DATA,
+});
+function storageByte(wram, at) {
+  const value = owner.byte(wram, at);
+  return value ?? taskStop('state_index_open', { name: 'tileCache', index: at });
+}
+function setStorageByte(wram, at, value) {
+  if (!owner.setByte(wram, at, value))
+    taskStop('state_index_open', { name: 'tileCache', index: at });
+}
+// A byte of a tile cache table (links, keys or data) at a byte offset.
+export const tileCacheByte = (wram, table, offset) => storageByte(wram, TILE_CACHE[table] + offset);
+export const setTileCacheByte = (wram, table, offset, value) =>
+  setStorageByte(wram, TILE_CACHE[table] + offset, value & BYTE_MASK);
+export const tileCacheWord = (wram, table, offset) =>
+  tileCacheByte(wram, table, offset) | (tileCacheByte(wram, table, offset + 1) << BYTE_BITS);
+export function setTileCacheWord(wram, table, offset, value) {
+  setTileCacheByte(wram, table, offset, value);
+  setTileCacheByte(wram, table, offset + 1, value >>> BYTE_BITS);
 }

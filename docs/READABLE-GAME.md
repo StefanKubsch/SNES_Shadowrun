@@ -2042,3 +2042,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   outside the actor records stops the task. The text decoder's source bank byte
   uses workspaceByte. Fixtures that placed the status value at 7E:5002 use the
   original record.
+
+- 2026-12-02, phase 3 step 215 (tile cache as a named union of the collision
+  owner): the scene build's tile stream cache (64 link words, 64 key words and 64
+  entries of 128 data bytes) lies entirely in the collision owner's storage and is
+  used before the room builds its grid. collision.mjs now names that use
+  (tileCacheByte, tileCacheWord and their setters over the links, keys and data
+  tables), and scene-tile-cache.mjs reads through it instead of raw state bytes
+  and address-resolved words. The composed tile reads the scene owner's
+  tileCompose bytes. A cache byte outside the owner's fields or a composed offset
+  past the 32 bytes stops the task; the fixture's bank-crossing data read now
+  expects that stop.

@@ -1,12 +1,14 @@
-// Tile stream cache and composition workspace. Keys and links retain their
-// adjacent-entry aliases; data reads stay unwrapped while unpack output wraps.
+// Tile stream cache and composition workspace. The cache lives in the collision
+// owner's storage until the room builds its grid (collision.mjs, tileCacheWord);
+// the composed tile is the scene owner's tileCompose bytes.
 import * as W from '../data/wram.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
-import { readStateByte, writeStateByte } from './objects.mjs';
-import { WORD_MASK } from '../constants/bits.mjs';
+import { tileCacheByte, tileCacheWord, setTileCacheWord } from './collision.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 export const TILE_CACHE_LAYOUT = Object.freeze({ lastOffset: W.TILE_CACHE_LAST });
 const CACHE_FIELDS = { key: 0x7a, head: 0x7c, previous: 0x7e, dataOffset: 0x80, stackOffset: 0x26 };
 const states = new WeakMap();
@@ -14,11 +16,18 @@ export function sceneTileCacheState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const raw = workspaceMemory(wram),
-    entries = new Map(),
-    read = (at, size) => (size === 1 ? readStateByte(wram, at) : raw.read16Bank0(at)),
-    write = (at, value, size) => {
-      if (size === 1) writeStateByte(wram, at, value);
-      else raw.write16Bank0(at, value);
+    entries = new Map();
+  // A cache table word at an entry's byte offset, resolved at each access.
+  const cacheWord = (table, offset) => ({
+    enumerable: true,
+    get: () => tileCacheWord(wram, table, offset),
+    set: (value) => setTileCacheWord(wram, table, offset, value),
+  });
+  const composed = () => sceneRoomState(wram).tileCompose,
+    composedAt = (offset, size) => {
+      if (!Number.isInteger(offset) || offset < 0 || offset + size > composed().length)
+        taskStop('state_index_open', { name: 'tileCompose', index: offset });
+      return composed();
     };
   state = Object.defineProperties(
     {
@@ -28,17 +37,25 @@ export function sceneTileCacheState(wram) {
           entry = Object.defineProperties(
             {},
             {
-              key: workspaceWord(raw, W.TILE_CACHE_KEYS + offset),
-              next: workspaceWord(raw, W.TILE_CACHE_NEXT + offset),
+              key: cacheWord('keys', offset),
+              next: cacheWord('links', offset),
             },
           );
           entries.set(offset, entry);
         }
         return entry;
       },
-      readData: (offset, size) => read(W.TILE_CACHE_DATA + offset, size),
-      readComposed: (offset, size) => read(W.TILE_COMPOSE + offset, size),
-      writeComposed: (offset, value, size) => write(W.TILE_COMPOSE + offset, value, size),
+      readData: (offset, size) =>
+        size === 1 ? tileCacheByte(wram, 'data', offset) : tileCacheWord(wram, 'data', offset),
+      readComposed(offset, size) {
+        const bytes = composedAt(offset, size);
+        return size === 1 ? bytes[offset] : bytes[offset] | (bytes[offset + 1] << BYTE_BITS);
+      },
+      writeComposed(offset, value, size) {
+        const bytes = composedAt(offset, size);
+        bytes[offset] = value & BYTE_MASK;
+        if (size === 2) bytes[offset + 1] = value >>> BYTE_BITS;
+      },
     },
     {
       ...Object.fromEntries(
