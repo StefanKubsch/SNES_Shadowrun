@@ -111,8 +111,11 @@ test('new-game unpacking and script variable clearing reach the independent save
   assert.ok(live.wram.subarray(W.SAVE_STATE_START, W.OAM_BUFFER).every((v) => v === 0));
 });
 
-test('only the normal live loop detaches scenes and rooms', () => {
-  assert.equal(sceneRoomState(blankMemory().wram), undefined);
+test('fixtures and the live loop keep scenes and rooms resident', () => {
+  const mem = blankMemory();
+  mem.write16(WRAM + W.ROOM, 7);
+  assert.equal(sceneRoomState(mem.wram).room[0], 7);
+  assert.equal(mem.wram[W.ROOM], 0);
   const game = new LiveGame(cartridge);
   sceneRoomState(game.memory.wram).room[0] = 3;
   assert.equal(game.memory.read16(WRAM + W.ROOM), 3);

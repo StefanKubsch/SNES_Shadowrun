@@ -19,6 +19,8 @@ import { LiveGame } from '../src/video/live-game.mjs';
 import { counterBytes } from '../src/vm/frame-events.mjs';
 import { Recorder, parseRecording, replayRecording } from '../src/browser/recording.mjs';
 import { leafRts } from './register-forms/leaf-return.mjs';
+import { toWram } from './to-wram.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 // The natives with the RTS of their register-level entry (2026-11-27).
 const setObjectRecordCount = leafRts(setObjectRecordCountLifted);
 const decrementObjectStateCount = leafRts(decrementObjectStateCountLifted);
@@ -34,8 +36,8 @@ function fixture(mask = 0) {
 }
 const initialize = (f) => {
   f.memory.write16(0x7e2de4, 1);
-  f.memory.wram.set([3, 0, 3, 0x91, 3, 30], 0x3bfb);
-  f.memory.wram[0x33de] = 5;
+  [3, 0, 3, 0x91, 3, 30].forEach((value, n) => f.memory.write8(0x7e3bfb + n, value));
+  writeStateByte(f.memory.wram, 0x33de, 5);
 };
 
 test('cheat layout and upgrade caps match the shipped European data', () => {
@@ -52,9 +54,9 @@ test('cold-start and disabled cheats leave every WRAM byte unchanged', () => {
     off = fixture();
   initialize(off);
   for (const f of [cold, off]) {
-    const before = f.memory.wram.slice();
+    const before = toWram(f.memory).slice();
     applyCheats(f);
-    assert.deepEqual(f.memory.wram, before);
+    assert.deepEqual(toWram(f.memory), before);
   }
 });
 
@@ -63,26 +65,32 @@ test('all sixteen combinations preserve other runners and unused state; disablin
     const f = fixture(mask),
       wram = f.memory.wram;
     initialize(f);
-    wram[0x3c97] = 13;
-    wram[0x33e3] = 7;
+    writeStateByte(wram, 0x3c97, 13);
+    writeStateByte(wram, 0x33e3, 7);
     f.memory.write16(0x1754, 0xabcd);
     applyCheats(f);
-    assert.equal(wram[0x3bfe], 0x91);
-    assert.equal(wram[0x3c97], 13);
-    assert.equal(wram[0x33e3], 7);
+    assert.equal(readStateByte(wram, 0x3bfe), 0x91);
+    assert.equal(readStateByte(wram, 0x3c97), 13);
+    assert.equal(readStateByte(wram, 0x33e3), 7);
     assert.equal(f.memory.read16(0x1754), 0xabcd, 'non-Matrix upload memory stays intact');
-    assert.equal(wram[0x3bfb], mask & CHEAT.stats ? 20 : 3);
-    assert.equal(wram[0x3bfc], mask & (CHEAT.stats | CHEAT.spells) ? 20 : 0);
-    assert.equal(wram[0x33de], mask & CHEAT.health ? (mask & CHEAT.stats ? 200 : 30) : 5);
+    assert.equal(readStateByte(wram, 0x3bfb), mask & CHEAT.stats ? 20 : 3);
+    assert.equal(readStateByte(wram, 0x3bfc), mask & (CHEAT.stats | CHEAT.spells) ? 20 : 0);
+    assert.equal(
+      readStateByte(wram, 0x33de),
+      mask & CHEAT.health ? (mask & CHEAT.stats ? 200 : 30) : 5,
+    );
     for (const [name, offset] of Object.entries(RECORD_SKILL))
-      assert.equal(wram[0x3bfb + offset], mask & CHEAT.stats ? (name === 'firearms' ? 16 : 6) : 0);
+      assert.equal(
+        readStateByte(wram, 0x3bfb + offset),
+        mask & CHEAT.stats ? (name === 'firearms' ? 16 : 6) : 0,
+      );
     for (const offset of Object.values(RECORD_SPELL))
-      assert.equal(wram[0x3bfb + offset], mask & CHEAT.spells ? 6 : 0);
+      assert.equal(readStateByte(wram, 0x3bfb + offset), mask & CHEAT.spells ? 6 : 0);
     assert.equal(f.memory.read16(0x7e3c0d), mask & CHEAT.money ? 65535 : 0);
     assert.equal(f.memory.read16(0x7e3c0f), mask & CHEAT.money ? 65535 : 0);
-    wram[0x3c96] = 11;
+    writeStateByte(wram, 0x3c96, 11);
     applyCheats(f);
-    assert.equal(wram[0x3c96], 11, 'casting still spends spell points');
+    assert.equal(readStateByte(wram, 0x3c96), 11, 'casting still spends spell points');
     const before = wram.slice();
     f.vm.cheats = 0;
     applyCheats(f);
@@ -109,8 +117,12 @@ test('lethal 8691 damage cannot kill Jake with protection, but still kills other
         put(W.PLAYER_OBJECT, 0xffff);
         put(W.OBJECT_RECORD + 4, record);
         put(W.OBJECT_TASK + 4, 0);
-        mem.wram[W.RECORD_COUNT + record] = 1;
-        mem.wram[W.JAKE_BODY + RECORD_ATTRIBUTE.count_max] = mask === CHEAT_MASK ? 200 : 30;
+        writeStateByte(mem.wram, W.RECORD_COUNT + record, 1);
+        writeStateByte(
+          mem.wram,
+          W.JAKE_BODY + RECORD_ATTRIBUTE.count_max,
+          mask === CHEAT_MASK ? 200 : 30,
+        );
         put(W.OBJECT_KIND + W.OBJECT_LAST_SLOT, 0xffff);
         put(V.TASK_FREE_LIST, 0);
         put(V.TASK_NEXT, 0xffff);
@@ -120,9 +132,17 @@ test('lethal 8691 damage cannot kill Jake with protection, but still kills other
       },
       1,
     );
-    assert.equal(got.wram[W.RECORD_COUNT + record], expected, `mask ${mask} record ${record}`);
     assert.equal(
-      !!((got.wram[V.TASK_EVENTS] | (got.wram[V.TASK_EVENTS + 1] << 8)) & HIT_EVENT),
+      readStateByte(got.wram, W.RECORD_COUNT + record),
+      expected,
+      `mask ${mask} record ${record}`,
+    );
+    assert.equal(
+      !!(
+        (readStateByte(got.wram, V.TASK_EVENTS) |
+          (readStateByte(got.wram, V.TASK_EVENTS + 1) << 8)) &
+        HIT_EVENT
+      ),
       expected === 0,
       'death task event matches survival',
     );
@@ -160,9 +180,9 @@ test('script count setters and decrements cannot bypass Jake protection', () => 
       f.memory.write16(2, 0);
       f.memory.write16(0x13a8 + 16, JAKE_STATE_RECORD);
       f.memory.write16(0x150a + 16, 0x08b2);
-      f.memory.wram[0x33de] = 1;
+      writeStateByte(f.memory.wram, 0x33de, 1);
       run(f.a);
-      assert.equal(f.memory.wram[0x33de], mask ? 30 : 0);
+      assert.equal(readStateByte(f.memory.wram, 0x33de), mask ? 30 : 0);
       if (run === decrementObjectStateCount)
         assert.equal(
           f.memory.read16(0),
@@ -201,5 +221,5 @@ test('cheat switches before and during a real cold session replay with identical
   const replay = replayRecording(cartridge, recording, { until: game.nmis, stop: true });
   assert.equal(replay.mismatch, null);
   assert.equal(replay.offPath, null);
-  assert.deepEqual(replay.game.memory.wram, game.memory.wram);
+  assert.deepEqual(toWram(replay.game.memory), toWram(game.memory));
 });

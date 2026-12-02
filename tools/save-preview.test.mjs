@@ -20,6 +20,7 @@ import { roomTransitionState } from '../src/state/room-transition.mjs';
 import { windowManagerState } from '../src/state/windows.mjs';
 import { gloveState } from '../src/state/glove.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
+import { writeStateWord } from '../src/state/objects.mjs';
 
 test('completed identical saves notify once after a stable frame through the actual save routine', () => {
   const memory = new VmMemory(
@@ -46,7 +47,8 @@ test('completed identical saves notify once after a stable frame through the act
 function fixture() {
   const wram = new Uint8Array(0x20000),
     view = new DataView(wram.buffer),
-    set = (at, value) => view.setUint16(at, value, true),
+    set = (at, value) => writeStateWord(wram, at, value),
+    rawSet = (at, value) => view.setUint16(at, value, true),
     game = { memory: { wram }, controlNmi: 10, nmis: 10, choosing: false },
     pixels = new Uint8ClampedArray(SCREEN_WIDTH * SCREEN_HEIGHT * RGBA_BYTES);
   set(ROOM, 345);
@@ -54,12 +56,12 @@ function fixture() {
   set(SCENE_REQUEST, 0xffff);
   set(TIMER, 0xffff);
   for (let i = 0; i < pixels.length; i++) pixels[i] = i % 251;
-  return { game, pixels, set };
+  return { game, pixels, set, rawSet };
 }
 
 for (const detached of [false, true])
   test(`preview follows live named room, window and glove changes (${detached})`, () => {
-    const { game, pixels, set } = fixture(),
+    const { game, pixels, rawSet } = fixture(),
       preview = new SavePreview();
     const raw = workspaceMemory(game.memory.wram),
       room = roomTransitionState(game.memory.wram),
@@ -70,9 +72,9 @@ for (const detached of [false, true])
       detachCombat(game.memory.wram);
       detachWindowsText(game.memory.wram);
       // Stale compatibility bytes must not override the independent owners.
-      set(ROOM, 123);
-      set(WINDOW_LAST_INDEX, 0);
-      set(GLOVE_KIND, 0xffff);
+      rawSet(ROOM, 123);
+      rawSet(WINDOW_LAST_INDEX, 0);
+      rawSet(GLOVE_KIND, 0xffff);
     }
     preview.observe(game, pixels);
     const initial = preview.take();

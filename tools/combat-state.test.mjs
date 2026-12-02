@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COMBAT_FIELDS, combatState, detachCombat } from '../src/state/combat.mjs';
 import { storageContract, blankMemory, WRAM } from './state-storage-contract.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { toWram } from './to-wram.mjs';
+import { toWram, restoreWram } from './to-wram.mjs';
 import { actorRecordState } from '../src/state/actor-records.mjs';
 import { SCENE_ROOM_FIELDS, detachSceneRoom } from '../src/state/scene-room.mjs';
 import { fightState } from '../src/state/fight.mjs';
@@ -57,12 +57,12 @@ for (const frames of [1, 2, 3])
       live = blankMemory();
     reference.write16(W.PLAYER_OBJECT, 2);
     reference.write16(W.PLAYER_HIT_FRAMES, frames);
-    live.wram.set(reference.wram);
+    restoreWram(live, toWram(reference));
     detachCombat(live.wram);
     detachObjectStorage(live.wram);
     shakeHitPlayer(reference.wram);
     shakeHitPlayer(live.wram);
-    assert.deepEqual(toWram(live), reference.wram);
+    assert.deepEqual(toWram(live), toWram(reference));
     assert.equal(live.wram[W.PLAYER_HIT_FRAMES], frames);
     assert.equal(objectTable(live.wram).velocityX[1], frames === 1 ? 0 : frames === 2 ? 4 : 65532);
   });
@@ -76,7 +76,7 @@ test('SRAM save and load serialize detached party and equipment bytes with the o
     ),
     live = new VmMemory(cartridge.rom, undefined, new Uint8Array(0x2000), cartridge.present);
   for (let i = W.SAVE_STATE_START; i < 0x3d08; i++) reference.wram[i] = (i * 13 + 7) & 255;
-  live.wram.set(reference.wram);
+  restoreWram(live, toWram(reference));
   const state = detachCombat(live.wram);
   for (const [at, value] of [
     [W.GROUP_INDEX, 6],
@@ -94,14 +94,16 @@ test('SRAM save and load serialize detached party and equipment bytes with the o
   state.magic[0] = 0;
   loadSavedGame({ mem: reference }, 0);
   loadSavedGame({ mem: live }, 0);
-  assert.deepEqual(toWram(live), reference.wram);
+  assert.deepEqual(toWram(live), toWram(reference));
   assert.equal(state.weapon[1], 0x1234);
   assert.equal(state.magic[0], 30);
 });
 
-test('only the normal live loop detaches combat storage', () => {
+test('fixtures and the live loop keep combat storage resident', () => {
   const mem = blankMemory();
-  assert.equal(combatState(mem.wram), undefined);
+  mem.write16(W.PLAYER_HIT_FRAMES, 4);
+  assert.equal(combatState(mem.wram).hitFrames[0], 4);
+  assert.equal(mem.wram[W.PLAYER_HIT_FRAMES], 0);
   const game = new LiveGame(cartridge);
   combatState(game.memory.wram).hitFrames[0] = 5;
   assert.equal(game.memory.read16(W.PLAYER_HIT_FRAMES), 5);

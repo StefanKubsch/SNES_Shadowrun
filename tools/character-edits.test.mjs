@@ -17,6 +17,7 @@ import { unpackLong, UNPACK_7E, UNPACK_7F } from '../src/system/unpack.mjs';
 import { buildLanguage, installLanguage } from '../src/data/language.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { startMenuWaiting } from '../src/game/credits.mjs';
+import { toWram } from './to-wram.mjs';
 
 const baseline = JSON.parse(readFileSync('assets/vm-lz.json'));
 const sources = baseline.streams.filter((s) => Object.hasOwn(VRAM_FORMATS, s.format));
@@ -114,7 +115,7 @@ test('shorter recompressed sources preserve headers, old tails and unchanged cha
   mem.wram.fill(0x5a, 0x3fff, 0x4001 + data.length);
   const cpu = requireRomAddress(s.address);
   unpackLong(mem, cpu & 0xffff, cpu >>> 16, 0x4000, UNPACK_7E);
-  assert.deepEqual(mem.wram.slice(0x4000, 0x4000 + data.length), data);
+  assert.deepEqual(toWram(mem).slice(0x4000, 0x4000 + data.length), data);
   assert.equal(mem.wram[0x3fff], 0x5a);
   assert.equal(mem.wram[0x4000 + data.length], 0x5a);
   const partialSource = shared.find((s) => s.address === '80:FF98');
@@ -268,7 +269,7 @@ test('native unpack respects output guards in every format and shared portrait a
       if (portraitSource) unpackLong(mem, cpu & 0xffff, cpu >>> 16, offset & 0xffff, UNPACK_7F);
       else unpackLong(mem, cpu & 0xffff, cpu >>> 16, offset & 0xffff, UNPACK_7E);
       assert.deepEqual(
-        mem.wram.slice(offset, offset + length),
+        toWram(mem).slice(offset, offset + length),
         bytes.get(s.address).map((v) => v ^ 255),
       );
       assert.equal(mem.wram[offset - 1], 0x5a);

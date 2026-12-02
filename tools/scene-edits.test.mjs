@@ -16,6 +16,7 @@ import { SCENE_RECORD, SCENE_BACKDROP, DP_SCENE_RECORD, ROOM } from '../src/data
 import { buildLanguage, installLanguage } from '../src/data/language.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { inspectRom } from './rom.mjs';
+import { toWram } from './to-wram.mjs';
 
 const json = (name) => JSON.parse(readFileSync(`assets/vm-${name}.json`));
 const baseline = json('lz'),
@@ -219,10 +220,10 @@ test('every native scene and static collision result changes only the backdrop i
     for (const language of [null, german]) {
       const edited = construct(target, index, language);
       assert.equal(edited.read16(SCENE_BACKDROP), 0x7c1f, s.address);
-      const expected = original.wram.slice();
+      const expected = toWram(original).slice();
       for (const address of [SCENE_BACKDROP, SCENE_RECORD])
         expected.set([0x1f, 0x7c], address & 0x1ffff);
-      assert.deepEqual(edited.wram, expected, s.address);
+      assert.deepEqual(toWram(edited), expected, s.address);
     }
   }
 });

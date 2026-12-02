@@ -12,6 +12,7 @@ import {
   debugRoomReachable,
 } from '../src/browser/debug-room.mjs';
 import * as W from '../src/data/wram.mjs';
+import { readStateWord } from '../src/state/objects.mjs';
 
 for (const detached of [false, true])
   test(`saved script words retain odd aliases, adjacent records and debug return state (${detached})`, () => {
@@ -78,27 +79,14 @@ test('saved script byte access wraps the full address and retains a low write on
   ]);
 });
 
-test('debug room publishes the saved return before room changes and stops on a failed room write', () => {
-  const bytes = new Uint8Array(0x20000),
-    writes = [];
+test('debug room publishes the saved return, then changes the room in the owner', () => {
+  const bytes = new Uint8Array(0x20000);
   bytes[W.ROOM] = 0x59;
   bytes[W.ROOM + 1] = 1;
-  const wram = new Proxy(bytes, {
-    set(target, property, value) {
-      const at = Number(property);
-      writes.push([at, value]);
-      if (at === W.ROOM + 1) throw new Error('room high byte failed');
-      target[property] = value;
-      return true;
-    },
-  });
-  assert.throws(() => warpToDebugRoom(wram), /room high byte failed/);
-  assert.deepEqual(writes, [
-    [W.SCRIPT_VARIABLES + 0x1a, 0x59],
-    [W.SCRIPT_VARIABLES + 0x1b, 1],
-    [W.ROOM, DEBUG_ROOM_ENTRY],
-    [W.ROOM + 1, 0],
-  ]);
-  assert.equal(bytes[W.ROOM], DEBUG_ROOM_ENTRY);
-  assert.equal(bytes[W.SCENE_REQUEST], 0);
+  const raw = bytes.slice();
+  warpToDebugRoom(bytes);
+  assert.equal(readStateWord(bytes, W.SCRIPT_VARIABLES + 0x1a), 0x159);
+  assert.equal(readStateWord(bytes, W.ROOM), DEBUG_ROOM_ENTRY);
+  assert.equal(readStateWord(bytes, W.SCENE_REQUEST), W.SCENE_REQUEST_ROOM_ONLY);
+  assert.deepEqual(bytes, raw);
 });

@@ -29,6 +29,11 @@ import {
   preparePushkinTopics,
 } from '../src/game/bugfixes.mjs';
 import { leafRts } from './register-forms/leaf-return.mjs';
+import { toWram } from './to-wram.mjs';
+import { writeStateByte } from '../src/state/objects.mjs';
+// Bytes written through the byte boundary, so that resident owners receive them.
+const setBytes = (mem, bytes, at) =>
+  bytes.forEach((value, n) => writeStateByte(mem.wram, at + n, value));
 // The natives with the RTS of their register-level entry (2026-11-27).
 const setItemPropertyAndUnequip = leafRts(setItemPropertyAndUnequipLifted);
 const setActorItemPropertyAndUnequip = leafRts(setActorItemPropertyAndUnequipLifted);
@@ -140,14 +145,14 @@ test('both removal entries restore all 13 actual default weapons, including empt
         mem.write16Bank0(0x150a + slot, borrowed);
         mem.write16Bank0(0x13a8 + slot, record);
         const armour = [0x44, 0x33, 7];
-        mem.wram.set(armour, 0x3c2e + row);
+        setBytes(mem, armour, 0x3c2e + row);
         for (let cycle = 0; cycle < 2; cycle++) {
           mem.write16(0x7e3c31 + row, borrowed);
-          mem.wram.set([9, 250, 128], 0x3c33 + row);
+          setBytes(mem, [9, 250, 128], 0x3c33 + row);
           invoke(f, run, [run === setItemPropertyAndUnequip ? slot : borrowed, 0xffff]);
           const weapon = runners[runner].weapon;
           assert.equal(mem.read16(0x7e3c31 + row), parseInt(weapon.object, 16));
-          const actual = Array.from(mem.wram.slice(0x3c33 + row, 0x3c36 + row));
+          const actual = Array.from(toWram(mem).slice(0x3c33 + row, 0x3c36 + row));
           const id = parseInt(weapon.object, 16);
           assert.deepEqual(
             actual,
@@ -155,7 +160,7 @@ test('both removal entries restore all 13 actual default weapons, including empt
               ? [weapon.kind, weapon.damage, weapon.range & 255]
               : [id & 255, id >>> 8, id & 255],
           );
-          assert.deepEqual(Array.from(mem.wram.slice(0x3c2e + row, 0x3c31 + row)), armour);
+          assert.deepEqual(Array.from(toWram(mem).slice(0x3c2e + row, 0x3c31 + row)), armour);
           assert.equal(mem.read16(0x7e0003 + record), 0xffff);
         }
       }
@@ -176,12 +181,12 @@ test('Akimi rechecks Charisma and physical capacity without consuming her reserv
         mem.write8(0x7e3bff, charisma);
         mem.write16(0x7e2de6, last);
         mem.wram.fill(0x5a, 0x2de8, 0x2e00);
-        const before = mem.wram.slice(0x2de6, 0x2e00);
+        const before = toWram(mem).slice(0x2de6, 0x2e00);
         invoke(f, getActorStateFlags, [0x1b6d]);
         const limit = charisma <= 3 ? 2 : charisma <= 5 ? 4 : 6;
         assert.equal(mem.read16Bank0(0), settings.bugfixes && last >= limit ? 0x20 : 0xa0);
         assert.equal(mem.read8(0x7e3405), 0xa0);
-        assert.deepEqual(mem.wram.slice(0x2de6, 0x2e00), before);
+        assert.deepEqual(toWram(mem).slice(0x2de6, 0x2e00), before);
         // The same reservation succeeds on a later visit with space.
         mem.write16(0x7e2de6, 0);
         invoke(f, getActorStateFlags, [0x1b6d]);
@@ -212,16 +217,16 @@ test('Pushkin teaches or reactivates Head Computer when its dialog prepares the 
       const f = fixture(settings),
         { mem } = f;
       const ids = alreadyKnown ? [0, 15, 20, 38, 255] : [0, 15, 38, 255];
-      mem.wram.set(ids, 0x3ca3);
-      mem.wram.set([1, 2, 255, 4], 0x3cd6);
-      const before = mem.wram.slice(0x3ca3, 0x3d09);
+      setBytes(mem, ids, 0x3ca3);
+      setBytes(mem, [1, 2, 255, 4], 0x3cd6);
+      const before = toWram(mem).slice(0x3ca3, 0x3d09);
       // The lifted dialog entry (src/game/dialog-talk.mjs) prepares the topics of
       // record 67 when the fixes are on.
       if (fixesEnabled(f.a)) preparePushkinTopics(f.a, 67);
-      if (!settings.bugfixes) assert.deepEqual(mem.wram.slice(0x3ca3, 0x3d09), before);
+      if (!settings.bugfixes) assert.deepEqual(toWram(mem).slice(0x3ca3, 0x3d09), before);
       else {
-        assert.deepEqual(Array.from(mem.wram.slice(0x3ca3, 0x3ca8)), [0, 15, 20, 38, 255]);
-        assert.deepEqual(Array.from(mem.wram.slice(0x3cd6, 0x3cda)), [
+        assert.deepEqual(Array.from(toWram(mem).slice(0x3ca3, 0x3ca8)), [0, 15, 20, 38, 255]);
+        assert.deepEqual(Array.from(toWram(mem).slice(0x3cd6, 0x3cda)), [
           1,
           2,
           0,
@@ -230,10 +235,14 @@ test('Pushkin teaches or reactivates Head Computer when its dialog prepares the 
       }
     }
   const full = fixture();
-  full.mem.wram.set(Array.from({ length: 50 }, (_, i) => (i < 20 ? i : i + 1)).concat(255), 0x3ca3);
-  const before = full.mem.wram.slice();
+  setBytes(
+    full.mem,
+    Array.from({ length: 50 }, (_, i) => (i < 20 ? i : i + 1)).concat(255),
+    0x3ca3,
+  );
+  const before = toWram(full.mem).slice();
   assert.throws(() => preparePushkinTopics(full.a, 67), /gameplay_topic_list_full/);
-  assert.deepEqual(full.mem.wram, before);
+  assert.deepEqual(toWram(full.mem), before);
 });
 
 test('new game unlocks the actual vest record and save loading preserves bought or removed items', () => {
@@ -279,7 +288,7 @@ test('European station cleanup leaves Examination available while its completion
     for (const completed of [false, true]) {
       const f = scriptFixture(0x158, 0, settings);
       f.mem.write8(0x7e3950, completed ? 1 : 0);
-      f.mem.wram.set([6, 15, 18, 26, 37, 255], 0x3ca3);
+      setBytes(f.mem, [6, 15, 18, 26, 37, 255], 0x3ca3);
       assert.equal(runScript(f), EXIT_END);
       assert.equal(f.mem.read8(0x7e3cd7), completed ? 255 : 0);
     }

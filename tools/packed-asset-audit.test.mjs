@@ -8,6 +8,7 @@ import { requireRomAddress, romOffset } from '../src/data/rom-bytes.mjs';
 import { lzDecode, lzBits } from '../src/data/lz.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { unpackWithState } from '../src/system/unpack.mjs';
+import { toWram } from './to-wram.mjs';
 
 const audit = await auditPackedAssets();
 const bitsFor = lzBits((n) => cartridge.rom[romOffset(0x80a033 + n)]);
@@ -118,6 +119,10 @@ test('actual native unpack reads match audited endpoints and bit counts across f
       row.output_bytes,
       bitsFor,
     );
-    assert.deepEqual(mem.wram.slice(0x2000, 0x2000 + row.output_bytes), decoded.data, row.address);
+    assert.deepEqual(
+      toWram(mem).slice(0x2000, 0x2000 + row.output_bytes),
+      decoded.data,
+      row.address,
+    );
   }
 });

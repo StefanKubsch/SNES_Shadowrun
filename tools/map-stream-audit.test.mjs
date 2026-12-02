@@ -8,6 +8,7 @@ import { requireRomAddress, romOffset } from '../src/data/rom-bytes.mjs';
 import { lzBits, lzDecode } from '../src/data/lz.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { unpackWithState } from '../src/system/unpack.mjs';
+import { toWram } from './to-wram.mjs';
 
 const json = (name) => JSON.parse(readFileSync(`assets/${name}.json`));
 const result = await auditMapStreams();
@@ -70,7 +71,7 @@ test('all map words match the original ROM and native unpack with destination gu
     mem.wram.fill(0xa5);
     const unpacked = unpackWithState(mem, cpu, 0x7e, 0x4000);
     assert.equal(unpacked.count, row.output_bytes, row.address);
-    assert.deepEqual(mem.wram.slice(0x4000, 0x4000 + row.output_bytes), expected, row.address);
+    assert.deepEqual(toWram(mem).slice(0x4000, 0x4000 + row.output_bytes), expected, row.address);
     assert.equal(mem.wram[0x3fff], 0xa5, row.address);
     assert.equal(mem.wram[0x4000 + row.output_bytes], 0xa5, row.address);
   }

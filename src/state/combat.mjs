@@ -57,7 +57,7 @@ export const COMBAT_FIELDS = Object.freeze({
   weaponRange: field(W.RUNNER_WEAPON_RANGE, 13, 1, 8),
   magic: field(W.MAGIC_POINTS, 13, 1),
 });
-const owner = workOwner(COMBAT_FIELDS);
+const owner = workOwner(COMBAT_FIELDS, { resident: true });
 export const combatState = owner.table,
   detachCombat = owner.detach,
   combatByte = owner.byte,

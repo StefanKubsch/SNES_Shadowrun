@@ -13,6 +13,7 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { loadSceneSequence } from '../src/game/scene-load.mjs';
 import { drainNativeSequence } from '../src/system/sequence-runner.mjs';
 import { SCENE_RECORD, SCENE_BACKDROP, DP_SCENE_RECORD } from '../src/data/wram.mjs';
+import { toWram } from './to-wram.mjs';
 
 const json = (name) => JSON.parse(readFileSync(`assets/vm-${name}.json`));
 const result = await auditSceneStreams();
@@ -108,7 +109,7 @@ test('actual scene loader consumes every original record and preserves its outpu
     drainNativeSequence(loadSceneSequence({ a: { mem } }, s.scene_index));
     assert.equal(mem.wram[DP_SCENE_RECORD] | (mem.wram[DP_SCENE_RECORD + 1] << 8), end, s.address);
     assert.deepEqual(
-      mem.wram.slice(SCENE_RECORD - 0x7e0000, SCENE_RECORD - 0x7e0000 + s.output_bytes),
+      toWram(mem).slice(SCENE_RECORD - 0x7e0000, SCENE_RECORD - 0x7e0000 + s.output_bytes),
       encodeScene(scenes.scenes[s.scene_index]),
       s.address,
     );

@@ -13,6 +13,7 @@ import {
   gameplaySettings,
   storedGameplay,
 } from '../src/game/bugfixes.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 
 const OPEN = 0x01d8,
   GLOVE_X = 0x01d5,
@@ -27,13 +28,13 @@ const OPEN = 0x01d8,
 function moveAfterShot(open, gameplay) {
   const wram = new Uint8Array(0x20000),
     game = { memory: { wram }, controlNmi: 100 - PAUSED, choosing: false, gameplay };
-  wram[OPEN] = open & 0xff;
-  wram[OPEN + 1] = open >>> 8;
-  wram[TARGET] = 0xff;
-  wram[TARGET + 1] = 0xff;
+  writeStateByte(wram, OPEN, open & 0xff);
+  writeStateByte(wram, OPEN + 1, open >>> 8);
+  writeStateByte(wram, TARGET, 0xff);
+  writeStateByte(wram, TARGET + 1, 0xff);
   const control = new MouseControl(game);
   control.pad(100, { mouse: { seq: 1, x: 120, y: 90 } });
-  return [wram[GLOVE_X], wram[GLOVE_Y]];
+  return [readStateByte(wram, GLOVE_X), readStateByte(wram, GLOVE_Y)];
 }
 
 test('with fluid controls the crosshair and the spell pointer follow the mouse after a shot', () => {
