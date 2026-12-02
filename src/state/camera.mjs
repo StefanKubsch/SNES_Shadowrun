@@ -18,6 +18,8 @@ const CAMERA_SCRATCH = {
 const BOX_COPY = 0x3e,
   BOX_BANK = 0x40,
   BOX_BYTES = 3;
+// The diagnostic field retains the original byte offset of the selected limit.
+const CLAMP_RESULTS = { aMinimum: 1, aMaximum: 3, bMinimum: 5, bMaximum: 7 };
 const states = new WeakMap();
 export function cameraState(wram) {
   let state = states.get(wram);
@@ -41,6 +43,9 @@ export function cameraState(wram) {
   };
   state = Object.defineProperties(
     {
+      publishClampResult(limit) {
+        state.clampedLimit = limit === null ? 0 : CLAMP_RESULTS[limit];
+      },
       copyBoxSource() {
         for (let n = 0; n < BOX_BYTES; n++) copiedBox[n].set(box[n].get());
       },

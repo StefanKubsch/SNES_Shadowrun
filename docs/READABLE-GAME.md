@@ -118,7 +118,7 @@ counts locate dependencies but do not establish a completion percentage.
 Run `node tools/game-state-inventory.mjs` for the current provider/import counts,
 consumer findings and completion-group status. Its test rejects new raw helper
 imports/re-exports, explicit byte-image indexing and bank-zero methods in game,
-browser, frontend, intro, Matrix and script consumers. Recording hashes, screen
+browser, frontend, intro, Matrix and script consumers. Recording hashes and screen
 transfer setup are individually classified remaining boundaries.
 State providers and other layers require their own migration review. The scan is
 not a data-flow proof: arbitrary aliases, indirect calls and ambiguous content or
@@ -1648,3 +1648,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   read failures, late metadata, address carry and the whole missing-runner search;
   existing placement tests retain staged requests and failed script publication.
   Cached actor/runner catalogues remain separate phase 4 paths.
+
+- 2026-12-02, phase 3 step 162 (named camera limits): camera clamping reads named
+  bounds through a live content view. Only the last view is retained per memory;
+  values are never cached. The state boundary encodes the named clamp result for
+  diagnostic projection. Tests pin disabled and sentinel exits, repeated minimum
+  reads, maximum equality, inconsistent limits, last-limit selection and failures
+  retaining only the published prefix, with both storage models. Camera source
+  pointers remain phase 4 content; shared projected/start aliases remain open.
+  All eight phase 3 groups remain open. Ratchet: 1,150 ROM literals, 58 WRAM
+  imports, 26 hardware imports, 165 direct page names and 1,643 address comments.
