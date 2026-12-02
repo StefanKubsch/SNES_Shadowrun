@@ -1,4 +1,3 @@
-import { readStateByte } from '../state/objects.mjs';
 // Marking usable objects (quality-of-life option, user decision 2026-11-04,
 // docs/OBJECT-MARKERS.md): a periodic pulsating ring at the centre of every
 // object the action glove can use. Display only: it reads the WRAM and draws
@@ -17,9 +16,11 @@ import { readStateByte } from '../state/objects.mjs';
 // below are BCBE's with the action glove limits 01E4 = 0600, 01E6 = 0C00
 // (80:BC67, src/script/native-glove-crosshair-limits.mjs).
 import { objectWordIn } from '../state/objects.mjs';
-import { CAMERA_X, CAMERA_Y, DRAW_LIST, DRAW_LIST_INDEX, GLOVE_KIND } from '../data/wram.mjs';
+import { cameraMaps } from '../state/camera-maps.mjs';
+import { combatState } from '../state/combat.mjs';
+import { objectDrawList, drawIndexField } from '../state/object-lists.mjs';
 import { kindFlags, kindName } from '../content/kinds.mjs';
-import { WORD_MASK, BYTE_BITS } from '../constants/bits.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
 import { RGBA_BYTES, SCREEN_HEIGHT, SCREEN_WIDTH } from '../constants/ppu.mjs';
 
 const LIVING = 0xa000,
@@ -30,7 +31,7 @@ const NO_NAME = 0xffff;
 const SIGN_BIT = 0x8000;
 // BCBE works in quarter pixels: the distances are shifted right twice.
 const QUARTER_SHIFT = 2;
-// Glove kind of the open action glove (src/data/wram.mjs GLOVE_KIND).
+// Glove kind of the open action glove (the combat owner field gloveKind).
 const ACTION_GLOVE = 0xffff;
 // Ring around the box centre (the point where the glove names the object):
 // the radius grows from RING_START to RING_END pixels during one pulse; the
@@ -73,24 +74,25 @@ export function usableKind(memory, kind) {
 // usable objects; memory is the VmMemory of the running game.
 export function usableObjectBoxes(memory) {
   const wram = memory.wram,
-    word = (at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS),
+    draws = objectDrawList(wram),
+    camera = cameraMaps(wram),
     boxes = [];
   // 14B0 is the last word index; a negative (FFFE or below) ends the list, as in BCBE.
-  for (let y = word(DRAW_LIST_INDEX); y >= 0 && y < SIGN_BIT; y -= 2) {
-    const x = word(DRAW_LIST + y),
+  for (let y = drawIndexField(wram).get(); y >= 0 && y < SIGN_BIT; y -= 2) {
+    const x = draws.read(y),
       field = (name) => objectWordIn(wram, name, x);
     if (!field('actionDirections')) continue;
     if (!usableKind(memory, field('kind'))) continue;
 
     // Vertical: BCBE from 80:BD1F (DP17, the two bounds against DP11).
-    let base = m16(TOP - field('diagonal') - field('height') - word(CAMERA_Y));
+    let base = m16(TOP - field('diagonal') - field('height') - camera.y[0]);
     if (negative(base)) continue;
     base >>= QUARTER_SHIFT;
     const bottom = m16(2 * base - field('boxX1') - field('boxY1'));
     if (negative(bottom)) continue;
     const upper = m16(2 * m16(base - field('boxHeight')) - field('boxX2') - field('boxY2'));
     // Horizontal: the ROR pair keeps the sign of a negative distance.
-    let across = m16(LEFT + field('y') - field('x') - word(CAMERA_X));
+    let across = m16(LEFT + field('y') - field('x') - camera.x[0]);
     if (negative(across)) across = SIGN_BIT | ((SIGN_BIT | (across >> 1)) >> 1);
     across >>= QUARTER_SHIFT;
     const right = m16(across - field('boxX1') + field('boxY2'));
@@ -148,7 +150,6 @@ export function drawObjectMarkers(pixels, boxes, t) {
 // Marked only while Jake moves freely or the action glove is open, never in
 // menus, dialogues, sequences or the matrix.
 export function markersAllowed(game) {
-  const wram = game.memory.wram,
-    glove = readStateByte(wram, GLOVE_KIND) | (readStateByte(wram, GLOVE_KIND + 1) << BYTE_BITS);
+  const glove = combatState(game.memory.wram).gloveKind[0];
   return (game.controlNmi >= 0 && game.nmis - game.controlNmi <= 1) || glove === ACTION_GLOVE;
 }

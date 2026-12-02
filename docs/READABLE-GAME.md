@@ -1902,3 +1902,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   object work fields that the old workspace shares between unrelated callers
   (for example the clear colour on the free object count); they stay until those
   caller arguments get semantic owners.
+
+- 2026-12-02, phase 3 step 199 (object markers by name): the usable object
+  markers read the draw order, camera position and glove kind through the object
+  list, camera map and combat owners instead of byte reads at old addresses;
+  src/video imports no WRAM address any more.
