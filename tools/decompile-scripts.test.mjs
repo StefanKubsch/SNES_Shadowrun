@@ -8,10 +8,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
+import { writeStateByte } from '../src/state/objects.mjs';
 import { createTask, finishCall, runTask, EXIT_END } from './script-interpreter.mjs';
 import { SCRIPTS } from '../src/scripts/index.mjs';
 import { ScriptEnd, NATIVE } from '../src/scripts/runtime.mjs';
-import { scriptState } from '../src/state/scripts.mjs';
+import { SCRIPT_STATE_OWNERS } from '../src/state/scripts.mjs';
+import { SCRIPT_FIELDS } from '../src/state/script-fields.mjs';
 import { decompileAll } from './decompile-scripts.mjs';
 
 const assets = JSON.parse(readFileSync(new URL('../assets/scripts.json', import.meta.url), 'utf8'));
@@ -90,9 +92,10 @@ function memory(seed, log, pool) {
     if (touched.has(at)) return;
     const v = steer();
     for (let n = 0; n < bytes; n++) touched.add(at + n);
+    // Through the byte boundary (unlogged), so that owned bytes reach their owner.
     if (v & 1 || v === 0) {
-      wram[at - WRAM_START] = v & 0xff;
-      if (bytes === 2) wram[at - WRAM_START + 1] = v >>> 8;
+      writeStateByte(wram, at - WRAM_START, v & 0xff);
+      if (bytes === 2) writeStateByte(wram, at - WRAM_START + 1, v >>> 8);
     }
   };
   mem.read8 = (at) => (first(at, 1), read8(at));
@@ -125,13 +128,38 @@ function interpreterRun(id, args, seed) {
   return log;
 }
 
+// The decompiled scripts' named fields, each reached through the memory's byte boundary
+// (which routes it to its owner), so that the fixture logs and steers every access as
+// it does for the interpreter. The game's own scriptState reads the owner tables directly.
+function boundaryScriptState(mem) {
+  const state = {};
+  for (const [path, owner, field, index, bytes] of SCRIPT_FIELDS) {
+    const layout = SCRIPT_STATE_OWNERS[owner][0][field],
+      address = WRAM_START + layout.base + index * (layout.stride ?? layout.bytes),
+      mask = bytes === 1 ? 0xff : 0xffff,
+      parts = path.split('.'),
+      name = parts.pop();
+    let parent = state;
+    for (const part of parts) parent = parent[part] ??= {};
+    Object.defineProperty(parent, name, {
+      enumerable: true,
+      get: () => (bytes === 1 ? mem.read8(address) : mem.read16(address)),
+      set(value) {
+        if (bytes === 1) mem.write8(address, value & mask);
+        else mem.write16(address, value & mask);
+      },
+    });
+  }
+  return state;
+}
+
 function decompiledRun(id, args, seed) {
   const log = [],
     pool = constants(scripts[id].bytecode),
     mem = memory(seed, log, pool),
     result = words(seed * 13 + 5, pool);
   try {
-    const run = SCRIPTS[id](scriptState(mem), ...args);
+    const run = SCRIPTS[id](boundaryScriptState(mem), ...args);
     let next = run.next();
     for (let calls = 0; calls < CALLS; calls++) {
       if (next.done) {

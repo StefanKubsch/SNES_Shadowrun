@@ -44,8 +44,11 @@ test('byte writers reach the sprite fields and the projection keeps the buffer l
   );
   assert.deepEqual([table.sizes[0], table.sizes[1]], [0xaa, 0xaa]);
   assert.equal(live.wram[OAM_BUFFER + 4 * 5], 0, 'the raw buffer stays untouched');
-  assert.deepEqual(toWram(live), reference.wram);
-  assert.deepEqual(spriteBytes(table), reference.wram.subarray(OAM_BUFFER, OAM_BUFFER + OAM_BYTES));
+  assert.deepEqual(toWram(live), toWram(reference));
+  assert.deepEqual(
+    spriteBytes(table),
+    toWram(reference).subarray(OAM_BUFFER, OAM_BUFFER + OAM_BYTES),
+  );
 });
 
 test('the picture back end takes the sprite table as it takes the bytes', () => {
@@ -68,8 +71,11 @@ test('the picture back end takes the sprite table as it takes the bytes', () => 
   assert.equal(fromTable.oamByte, fromBytes.oamByte);
 });
 
-test('only the normal live loop keeps the sprite list as typed state', () => {
-  assert.equal(spriteTable(blankMemory().wram), undefined);
+test('fixtures and the live loop keep the sprite list as typed state', () => {
+  const mem = blankMemory();
+  mem.write8(WRAM + OAM_BUFFER + 4 * 3 + 1, 0xe0);
+  assert.equal(spriteTable(mem.wram).y[3], 0xe0);
+  assert.equal(mem.wram[OAM_BUFFER + 4 * 3 + 1], 0);
   const game = new LiveGame(new Uint8Array(ROM_SIZE));
   spriteTable(game.memory.wram).y[3] = 0xf0;
   assert.equal(game.memory.read8(WRAM + OAM_BUFFER + 4 * 3 + 1), 0xf0);

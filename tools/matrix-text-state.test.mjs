@@ -74,5 +74,5 @@ test('Matrix ring follows late owners and preserves damaged cursor overlaps', ()
     assert.equal(state.readQueueAddress(offset), raw.read16Bank0(W.MATRIX_TEXT_QUEUE + offset));
     assert.equal(state.readQueueBank(offset), raw.read16Bank0(W.MATRIX_TEXT_QUEUE_BANK + offset));
   }
-  assert.deepEqual(toWram(mem), reference.wram);
+  assert.deepEqual(toWram(mem), toWram(reference));
 });

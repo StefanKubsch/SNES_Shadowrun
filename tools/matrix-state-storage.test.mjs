@@ -80,7 +80,7 @@ test('matrix DMA records retain their object overlay, order and NMI reset', () =
       [4, 0x7e1234, 0x1000],
     ],
   );
-  assert.deepEqual(toWram(live), reference.wram);
+  assert.deepEqual(toWram(live), toWram(reference));
   assert.equal(matrixState(live.wram).dmaEnd[0], 0);
   assert.equal(matrixState(live.wram).dmaRecords[0], 0);
   assert.equal(live.wram[W.DMA_RECORD_COUNT], 0);
@@ -96,7 +96,7 @@ test('matrix text ring preserves bank words and wraps through the independent qu
     resetTextWindow(m);
     for (let n = 0; n < 9; n++) queueText(m, 0x7f4000 + 2 * n, 0x567f);
   }
-  assert.deepEqual(toWram(live), reference.wram);
+  assert.deepEqual(toWram(live), toWram(reference));
   assert.equal(state.textQueueEnd[0], 4);
   assert.equal(state.textQueueAddresses[0], 0x4010);
   assert.ok(state.textQueueBanks.every((v) => v === 0x567f));
@@ -119,8 +119,11 @@ test('decker byte fields retain odd health/skill and download/data word aliases'
   assert.equal(mem.wram[W.DECKER_HEALTH], 0);
 });
 
-test('only the normal live loop detaches matrix storage', () => {
-  assert.equal(matrixState(blankMemory().wram), undefined);
+test('fixtures and the live loop keep Matrix storage resident', () => {
+  const mem = blankMemory();
+  mem.write16(W.MATRIX_HEALTH, 12);
+  assert.equal(matrixState(mem.wram).health[0], 12);
+  assert.equal(mem.wram[W.MATRIX_HEALTH], 0);
   const game = new LiveGame(new Uint8Array(ROM_SIZE));
   matrixState(game.memory.wram).health[0] = 30;
   assert.equal(game.memory.read16(W.MATRIX_HEALTH), 30);

@@ -9,6 +9,7 @@ import { matrixControlSpecs } from './main-matrix-control-source.mjs';
 import { mainSceneSpecs } from './main-scene-source.mjs';
 import { decodeWindows, rom, DialogTestMemory } from './task-native-dialog-harness.mjs';
 import { cpuToOffset } from './rom.mjs';
+import { readStateWord } from '../src/state/objects.mjs';
 
 const asset = JSON.parse(readFileSync('assets/vm-matrix-texts.json'));
 // The BG3 tile word of each character and the row the typed characters gather in
@@ -42,7 +43,7 @@ function writer(bytes, columns = 32) {
       return !typeText(m);
     },
     word(at) {
-      return wram[at] | (wram[at + 1] << 8);
+      return readStateWord(wram, at);
     },
   };
 }

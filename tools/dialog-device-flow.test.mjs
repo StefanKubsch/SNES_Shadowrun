@@ -7,6 +7,7 @@ import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { WAIT_PAUSED } from '../src/system/native-wait-continuation.mjs';
 import { textWindowSide } from './text-window-caller-harness.mjs';
 import * as W from '../src/data/wram.mjs';
+import { toWram } from './to-wram.mjs';
 
 function fixture({ tiles = 1, upload = 0, pending = false, jobs = 0 } = {}) {
   const side = textWindowSide(),
@@ -94,9 +95,9 @@ for (const operation of [reloadObjectTiles, closeDialog]) {
     test(`${operation.name} composes device waits directly: ${JSON.stringify(options)}`, () => {
       const side = fixture(options),
         runner = new SequenceRunner(operation(side.h, side.events));
-      const before = side.mem.wram.slice();
+      const before = toWram(side.mem);
       assert.equal(runner.run(0), WAIT_PAUSED);
-      assert.deepEqual(side.mem.wram, before);
+      assert.deepEqual(toWram(side.mem), before);
       let steps = 0;
       do {
         runner.run(1);
@@ -111,14 +112,14 @@ for (const operation of [reloadObjectTiles, closeDialog]) {
       );
       if (operation === closeDialog) {
         assert.equal(side.mem.read16(W.TMW_SHADOW), 0);
-        assert.equal(side.mem.wram[W.HDMAEN_SHADOW], 0xfe);
+        assert.equal(side.mem.read8(W.HDMAEN_SHADOW), 0xfe);
         assert.equal(side.mem.read16(W.PAD_PRESSED), W.PAD_A);
       }
-      const completed = side.mem.wram.slice(),
+      const completed = toWram(side.mem),
         polls = side.polls.length,
         writes = side.writes.length;
       runner.run(1000);
-      assert.deepEqual(side.mem.wram, completed);
+      assert.deepEqual(toWram(side.mem), completed);
       assert.equal(side.polls.length, polls);
       assert.equal(side.writes.length, writes);
     });

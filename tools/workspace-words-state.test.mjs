@@ -11,7 +11,7 @@ import { introObjectState } from '../src/state/intro-objects.mjs';
 import { blankMemory, WRAM } from './state-storage-contract.mjs';
 import * as W from '../src/data/wram.mjs';
 
-test('new workspace owners retain the caller path until late detachment', () => {
+test('workspace words reach a resident owner without the caller path', () => {
   const memory = blankMemory(),
     calls = [];
   const mem = {
@@ -27,20 +27,13 @@ test('new workspace owners retain the caller path until late detachment', () => 
   };
   const at = FRONTEND_FIELDS.padHeld.base;
   const field = Object.defineProperty({}, 'v', workspaceWord(mem, at));
-  field.v = 0x1234;
-  assert.equal(field.v, 0x1234);
-  assert.deepEqual(calls, [
-    ['write', at, 0x1234],
-    ['read', at],
-  ]);
-  const owner = detachFrontend(mem.wram);
-  calls.length = 0;
+  const owner = frontendState(mem.wram);
   field.v = 0x1abcd;
   assert.equal(owner.padHeld[0], 0xabcd);
   owner.padHeld[0] = 0x5678;
   assert.equal(field.v, 0x5678);
   assert.deepEqual(calls, []);
-  assert.equal(memory.wram[at], 0x34);
+  assert.equal(memory.wram[at], 0);
 });
 
 test('frontend records share detached object and split motion fields after late installation', () => {

@@ -10,7 +10,6 @@ import { COLLISION_FIELDS } from '../src/state/collision.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from '../src/state/windows-text.mjs';
 import { OBJECT_FIELDS, OBJECT_SLOTS, objectTable } from '../src/state/objects.mjs';
 import { storageContract, blankMemory, WRAM } from './state-storage-contract.mjs';
-import { toWram } from './to-wram.mjs';
 import { takePadPresses } from '../src/system/joypad.mjs';
 import { stepBrightnessFade } from '../src/game/game-nmi.mjs';
 import { scriptStateAddresses } from './script-state-addresses.mjs';
@@ -60,17 +59,17 @@ for (const [held, previous] of [
   [0, 0xffff],
   [0x8000, 0x8000],
 ])
-  test('pad edge computation keeps detached words for input ' + held, () => {
-    const reference = blankMemory(),
-      live = blankMemory();
-    reference.write16(W.PAD_HELD, held);
-    reference.write16(W.PAD_PREVIOUS, previous);
-    live.wram.set(reference.wram);
-    detachFrontend(live.wram);
+  test('pad edge computation keeps its words in the frontend owner for input ' + held, () => {
+    const live = blankMemory();
+    live.write16(W.PAD_HELD, held);
+    live.write16(W.PAD_PREVIOUS, previous);
     const before = live.wram.slice();
-    takePadPresses(reference.wram);
     takePadPresses(live.wram);
-    assert.deepEqual(toWram(live), reference.wram);
+    const state = frontendState(live.wram);
+    assert.deepEqual(
+      [state.padHeld[0], state.padPrevious[0], state.padPressed[0]],
+      [held, held, (held ^ previous) & held],
+    );
     assert.deepEqual(live.wram, before);
   });
 
@@ -83,22 +82,27 @@ for (const [fade, brightness] of [
   test(
     'display fade reads detached shadows and preserves their high byte at ' + [fade, brightness],
     () => {
-      const reference = blankMemory(),
-        live = blankMemory();
+      const live = blankMemory();
       for (const [at, value] of [
         [W.BRIGHTNESS_FADE, fade],
         [W.BRIGHTNESS_FADE_FRAMES, 1],
         [W.INIDISP_SHADOW, 0xab00 | brightness],
       ])
-        reference.write16(at, value);
-      live.wram.set(reference.wram);
-      detachFrontend(live.wram);
+        live.write16(at, value);
       const before = live.wram.slice();
-      stepBrightnessFade(reference.wram);
       stepBrightnessFade(live.wram);
-      assert.deepEqual(toWram(live), reference.wram);
       assert.deepEqual(live.wram, before);
-      assert.equal(frontendState(live.wram).brightness[0] & 0xff00, 0xab00);
+      // Fading in raises the level to 15, fading out lowers it to 0; at the limit the
+      // fade ends. The frame count restarts at the fade's magnitude either way.
+      const out = fade & 0x8000,
+        limit = out ? brightness === 0 : brightness === 15,
+        state = frontendState(live.wram);
+      assert.equal(
+        state.brightness[0],
+        0xab00 | (limit ? brightness : brightness + (out ? -1 : 1)),
+      );
+      assert.equal(state.fade[0], limit ? 0 : fade);
+      assert.equal(state.fadeFrames[0], 2);
     },
   );
 
@@ -151,11 +155,11 @@ test('all direct script operands and every saved byte have an independent owner'
     assert.ok(owned.has(at), 'saved ' + at.toString(16));
 });
 
-test('test fixtures keep raw frontend bytes; only the normal live loop detaches', () => {
+test('frontend state is resident in fixtures and in the live loop', () => {
   const mem = blankMemory();
-  assert.equal(frontendState(mem.wram), undefined);
   mem.write16(W.PAD_HELD, 0x1234);
-  assert.equal(mem.wram[W.PAD_HELD], 0x34);
+  assert.equal(frontendState(mem.wram).padHeld[0], 0x1234);
+  assert.equal(mem.wram[W.PAD_HELD], 0);
   const game = new LiveGame(new Uint8Array(ROM_SIZE));
   frontendState(game.memory.wram).padHeld[0] = 0x5678;
   assert.equal(game.memory.read16(W.PAD_HELD), 0x5678);

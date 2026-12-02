@@ -68,10 +68,10 @@ test('saved topics keep their overflow into flags and the following OAM bytes', 
   assert.equal(state.topicFlags[0], 0x77);
   mem.write16(WRAM + W.OAM_BUFFER - 1, 0x1234);
   assert.equal(state.topicFlags.at(-1), 0x34);
-  assert.equal(mem.wram[W.OAM_BUFFER], 0x12);
+  assert.equal(mem.read8(WRAM + W.OAM_BUFFER), 0x12);
   mem.write16(WRAM + W.SPELL_LIST + state.spells.length * 2 - 1, 0x5678);
   assert.equal(state.spells.at(-1), 0x7800);
-  assert.equal(mem.wram[W.RUNNER_ARMOUR], 0x56);
+  assert.equal(mem.read8(WRAM + W.RUNNER_ARMOUR), 0x56);
 });
 
 test('the whole fixed save block is serialized from independent scene and combat storage', () => {
@@ -96,7 +96,7 @@ test('the whole fixed save block is serialized from independent scene and combat
   sceneRoomState(live.wram).scriptVariables.fill(0);
   loadSavedGame({ mem: reference }, 0);
   loadSavedGame({ mem: live }, 0);
-  assert.deepEqual(toWram(live), reference.wram);
+  assert.deepEqual(toWram(live), toWram(reference));
 });
 
 test('new-game unpacking and script variable clearing reach the independent saved state', () => {
@@ -107,7 +107,7 @@ test('new-game unpacking and script variable clearing reach the independent save
   sceneRoomState(live.wram).scriptVariables.fill(0xffff);
   setUpNewGameState({ mem: reference });
   setUpNewGameState({ mem: live });
-  assert.deepEqual(toWram(live), reference.wram);
+  assert.deepEqual(toWram(live), toWram(reference));
   assert.ok(live.wram.subarray(W.SAVE_STATE_START, W.OAM_BUFFER).every((v) => v === 0));
 });
 

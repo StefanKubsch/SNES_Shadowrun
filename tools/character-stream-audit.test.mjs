@@ -10,6 +10,7 @@ import { sheetsToCharacters } from '../src/data/vram-tiles.mjs';
 import { lzDecode, lzBits } from '../src/data/lz.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { unpackWithState } from '../src/system/unpack.mjs';
+import { toWram } from './to-wram.mjs';
 
 const readJson = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url)));
 const result = await auditCharacterStreams();
@@ -50,7 +51,7 @@ test('all decoded outputs match original ROM bytes and actual native unpack', ()
     mem.present = cartridge.present;
     const unpacked = unpackWithState(mem, cpu, 0x7e, 0x2000);
     assert.equal(unpacked.count, length, row.address);
-    assert.deepEqual(mem.wram.slice(0x2000, 0x2000 + length), expected, row.address);
+    assert.deepEqual(toWram(mem).slice(0x2000, 0x2000 + length), expected, row.address);
   }
 });
 
