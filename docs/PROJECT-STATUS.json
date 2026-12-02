@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-02",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: eight open areas in phase3_completion. All 13 work owners are resident in every store. Next: make the object table resident the same way, then creation/turn caller arguments. Audit: node tools/game-state-inventory.mjs.",
+  "next_step": "Phase 3: eight open areas in phase3_completion. All owners are resident. Next: review of stateField run-time indexes and scratch-slot caller arguments (creation/turn, action menu). Audit: node tools/game-state-inventory.mjs.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
