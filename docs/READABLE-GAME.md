@@ -1678,3 +1678,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   views; actor item properties read the state record the same way. The doubled
   kind is still published before the name read. The game modules no longer name
   actor or kind table addresses. A test pins the six-byte index carry.
+
+- 2026-12-02, phase 3 step 166 (glove runner names): the glove search reads a
+  runner object's name through src/content/runners.mjs. The live row search keeps
+  its order and, without a match, the name read at index FFFE before the column
+  with the next-bank carry. The game module no longer names runner table columns.
+  Steps 163 to 166 isolate content reads; they do not close a phase 3 group. All
+  eight groups remain open.

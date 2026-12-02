@@ -3,6 +3,7 @@
 import {
   readRunners,
   RUNNERS,
+  RUNNER_LAST_INDEX,
   RUNNER_EQUIPMENT_ROWS,
   RUNNER_OBJECT_NUMBERS,
   RUNNER_RECORD_POINTERS,
@@ -17,7 +18,15 @@ import {
 import { label } from '../data/rom-bytes.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
-import { BYTE_BITS, BYTE_MASK, HEX_RADIX, WORD_MASK, WORD_BITS } from '../constants/bits.mjs';
+import {
+  BYTE_BITS,
+  BYTE_MASK,
+  HEX_RADIX,
+  LONG_MASK,
+  WORD_MASK,
+  WORD_BITS,
+  WORD_SIGN,
+} from '../constants/bits.mjs';
 
 const cache = new WeakMap();
 const namedStats = (stats) =>
@@ -83,6 +92,18 @@ export function findRunnerIndex(mem, number) {
   for (let index = rows.length - 1; index >= 0; index--)
     if (rows[index].object === number) return index;
   return -1;
+}
+// The glove name of a runner object: live byte reads from the last row down. Without
+// a match the row ends at FFFE and the name is read before the column, carrying into
+// the next bank as the original's long-indexed read.
+export function runnerNameForObject(mem, number) {
+  const word = (at) => mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+  let row = RUNNER_LAST_INDEX;
+  while (word(CODE_BANK_BASE + RUNNER_OBJECT_NUMBERS + row) !== number) {
+    row = (row - 2) & WORD_MASK;
+    if (row & WORD_SIGN) break;
+  }
+  return word(CODE_BANK_BASE + RUNNER_NAMES + row);
 }
 export function memberRecordAddress(mem, index) {
   const [bank, offset] = runnerMetadata(mem, index).record.split(':');

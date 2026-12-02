@@ -11,8 +11,8 @@ import { measure } from './text-width.mjs';
 import { GLOVE_KIND_SPELL } from '../script/native-glove-crosshair-limits.mjs';
 import { KIND_ITEM_CLASS_MASK, KIND_NO_NAME } from '../data/kinds.mjs';
 import { kindName } from '../content/kinds.mjs';
-import { RUNNER_LAST_INDEX, RUNNER_NAMES, RUNNER_TABLE } from '../data/runners.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { runnerNameForObject } from '../content/runners.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Kind 0B is only offered to the spell glove or an open spell aim or script choice.
 const RESTRICTED_KIND = 0x0b,
@@ -20,8 +20,6 @@ const RESTRICTED_KIND = 0x0b,
   SNAP_RANGE = BYTE_MASK,
   // Kind class 3 (object flags bits 0 and 1) names a runner.
   RUNNER_CLASS = 3,
-  // The runner table's name column in its bank.
-  RUNNER_NAME_COLUMN = (RUNNER_TABLE & ~WORD_MASK) | RUNNER_NAMES,
   // The screen and object positions are in quarter pixels.
   QUARTER_SHIFT = 2;
 // The name window at the bottom right: three rows from row 17, (width + 18) / 8 columns
@@ -32,8 +30,6 @@ const WINDOW_PADDING = 0x18,
   WINDOW_TOP = 0x17,
   WINDOW_ROWS = 3,
   WINDOW_ATTRIBUTES = 0x800;
-const longWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 // Word arithmetic as the original's SEC; SBC, ASL and LSR.
 const sub = (left, right) => (left - right) & WORD_MASK,
   shiftLeft = (value) => (value << 1) & WORD_MASK;
@@ -156,16 +152,8 @@ export function* objectSearch(h, events, renderBuffer = drawTextBuffer) {
     glove.targetTag = kind;
     glove.targetObject = slot;
     if ((near('flags', slot) & KIND_ITEM_CLASS_MASK) === RUNNER_CLASS) {
-      // The runner whose object number it is, from the last row down; with none the
-      // index ends at FFFE and the name is read before the column.
-      const number = near('number', slot);
-      let x = RUNNER_LAST_INDEX;
-      for (;;) {
-        if (number === longWord(mem, RUNNER_TABLE + x)) break;
-        x = (x - 2) & WORD_MASK;
-        if (x & WORD_SIGN) break;
-      }
-      text = longWord(mem, RUNNER_NAME_COLUMN + x);
+      // The name of the runner whose object number it is (content search).
+      text = runnerNameForObject(mem, near('number', slot));
     } else text = kindName(mem, publishKindIndex(kind));
     glove.windows.windowArgument = text;
   };

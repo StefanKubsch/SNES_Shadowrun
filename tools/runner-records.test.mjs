@@ -13,7 +13,8 @@ import { setUpNewGameState } from '../src/game/game-start.mjs';
 import { raiseStateCount, raiseMagicPoints, runnerStrength } from '../src/game/runner-state.mjs';
 import { addMemberMagicPoints } from '../src/game/party-funds.mjs';
 import { savedGameState } from '../src/state/saved-game.mjs';
-import { runnerContent, defaultEquipment } from '../src/content/runners.mjs';
+import { runnerContent, defaultEquipment, runnerNameForObject } from '../src/content/runners.mjs';
+import { RUNNER_LAST_INDEX, RUNNER_NAMES, RUNNER_OBJECT_NUMBERS } from '../src/data/runners.mjs';
 import { equipWeapon, setItemProperty } from '../src/game/runner-equipment.mjs';
 import * as W from '../src/data/wram.mjs';
 
@@ -125,4 +126,26 @@ test('unequip still searches the extra alias row before all regular runners', ()
   setItemProperty(mem, 0, 1, true);
   assert.deepEqual({ ...runnerState(mem, 13).armour }, defaults);
   assert.equal(runnerState(mem, 12).armour.object, 0x1234);
+});
+
+test('runner glove names search live rows and read before the column without a match', () => {
+  const reads = [],
+    numbers = 0x800000 + RUNNER_OBJECT_NUMBERS,
+    names = 0x800000 + RUNNER_NAMES,
+    mem = {
+      read8(at) {
+        reads.push(at);
+        if (at === numbers + 4) return 0x34;
+        if (at === numbers + 5) return 0x12;
+        if (at === names + 4) return 0x78;
+        return at === names + 5 ? 0x56 : 0;
+      },
+    };
+  assert.equal(runnerNameForObject(mem, 0x1234), 0x5678);
+  assert.equal(reads.length, RUNNER_LAST_INDEX - 4 + 2 + 2);
+  reads.length = 0;
+  assert.equal(runnerNameForObject(mem, 0x9999), 0);
+  // Every row, then the name word at FFFE past the column, carrying into bank 81.
+  assert.equal(reads.length, RUNNER_LAST_INDEX + 2 + 2);
+  assert.deepEqual(reads.slice(-2), [names + 0xfffe, names + 0xffff]);
 });
