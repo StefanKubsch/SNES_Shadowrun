@@ -36,8 +36,9 @@ export function scriptCallState(mem) {
       );
     },
     forScript(script) {
-      const count = scriptCallContent(mem).scriptArgumentWords(script);
-      return state.arguments(count);
+      // Capture the collection method before the signature read: callbacks may
+      // replace it, just as task-provider resolution can change caller values.
+      return state.arguments(scriptCallContent(mem).scriptArgumentWords(script));
     },
     publish(args) {
       args.forEach((value, index) => mem.write16(WRAM_BASE + WORD_BYTES * index, value));

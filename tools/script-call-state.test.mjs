@@ -235,3 +235,24 @@ test('native argument views follow late owners, split words and replaced stores'
   assert.equal(caller.argument(0), 0x66cd);
   assert.equal(caller.argument(0x16), 0x9876);
 });
+
+test('task signature callbacks cannot replace the already resolved collection method', () => {
+  const reads = [];
+  let caller;
+  const mem = {
+    read8() {
+      caller.arguments = () => {
+        throw new Error('replacement collection');
+      };
+      return 2;
+    },
+    read16(at) {
+      reads.push(at);
+      return 0x1234;
+    },
+  };
+  caller = scriptCallState(mem);
+  assert.deepEqual(argumentWords(mem, 0), [0x1234]);
+  assert.deepEqual(reads, [0x7e0000]);
+  assert.throws(() => argumentWords(mem, 0), /replacement collection/);
+});

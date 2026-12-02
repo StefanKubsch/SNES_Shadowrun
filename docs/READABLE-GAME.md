@@ -1546,3 +1546,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   collection, native publication and dispatcher result reads deliberately retain
   full bus access as distinct compatibility contracts. Tests pin odd aliases, late
   detachment, cross-owner words, bank-edge words and switching between two stores.
+
+- 2026-12-02, phase 3 step 150 (live kind metadata boundary): creation, glove
+  search and script kind queries read named content fields. The content provider
+  owns the encoded kind index, its unusual carry, and each original read width;
+  actor-kind lookup also stays in content. No catalogue is eagerly decoded and no
+  field values are cached. Tests cover every word-sized kind index, separate byte
+  and word reads, live changes and partial failures. Cached item-menu metadata and
+  the optional marker linear lookup remain distinct phase 4 paths. Shared doubled-
+  kind publication remains explicit caller state. All eight phase 3 groups stay open.
+  Ratchet: 1,152 ROM literals and 1,648 address comments; other ceilings unchanged.
+  Final source review also pins collection-method resolution before a signature
+  callback, retaining the pre-migration argument API observation order.

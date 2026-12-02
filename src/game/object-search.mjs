@@ -9,16 +9,10 @@ import { drawTextBuffer } from './text-draw.mjs';
 import { openWindow } from './window-open.mjs';
 import { measure } from './text-width.mjs';
 import { GLOVE_KIND_SPELL } from '../script/native-glove-crosshair-limits.mjs';
-import { KIND_ITEM_CLASS_MASK, KIND_NO_NAME, KIND_TABLE } from '../data/kinds.mjs';
+import { KIND_ITEM_CLASS_MASK, KIND_NO_NAME } from '../data/kinds.mjs';
+import { kindName } from '../content/kinds.mjs';
 import { RUNNER_LAST_INDEX, RUNNER_NAMES, RUNNER_TABLE } from '../data/runners.mjs';
-import {
-  BYTE_BITS,
-  BYTE_MASK,
-  LONG_MASK,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Kind 0B is only offered to the spell glove or an open spell aim or script choice.
 const RESTRICTED_KIND = 0x0b,
@@ -43,12 +37,6 @@ const longWord = (mem, at) =>
 // Word arithmetic as the original's SEC; SBC, ASL and LSR.
 const sub = (left, right) => (left - right) & WORD_MASK,
   shiftLeft = (value) => (value << 1) & WORD_MASK;
-// The kind table entry: the kind times 2 and 4 added with the carry of the second ASL
-// (ASL, STA, ASL, ADC).
-const kindEntry = (kind) => {
-  const twice = shiftLeft(kind);
-  return { twice, entry: (shiftLeft(twice) + twice + (twice >>> (WORD_BITS - 1))) & WORD_MASK };
-};
 
 export function* objectSearch(h, events, renderBuffer = drawTextBuffer) {
   const { mem } = h.a,
@@ -58,10 +46,9 @@ export function* objectSearch(h, events, renderBuffer = drawTextBuffer) {
   // object tables in bank 7E.
   const near = (name, slot) => lowObjectWord(wram, name, slot),
     far = (name, slot) => longObjectWord(mem, name, slot);
-  const kindName = (kind) => {
-    const { twice, entry } = kindEntry(kind);
-    glove.search.kindIndex = twice;
-    return entry;
+  const publishKindIndex = (kind) => {
+    glove.search.kindIndex = shiftLeft(kind);
+    return kind;
   };
 
   // Does the object in slot hold the glove? With the original's direct page words.
@@ -74,9 +61,9 @@ export function* objectSearch(h, events, renderBuffer = drawTextBuffer) {
       !(glove.aimingSpell | glove.scriptChoice)
     )
       return false;
-    const entry = kindName(kind);
+    const checkedKind = publishKindIndex(kind);
     glove.search.kindIndex = slot;
-    if (longWord(mem, KIND_TABLE + entry) === KIND_NO_NAME) return false;
+    if (kindName(mem, checkedKind) === KIND_NO_NAME) return false;
     // Vertical: the glove's height on the screen above the object's base.
     let rise = glove.baseY;
     for (const right of [near('diagonal', slot), near('height', slot), glove.camera.y])
@@ -179,7 +166,7 @@ export function* objectSearch(h, events, renderBuffer = drawTextBuffer) {
         if (x & WORD_SIGN) break;
       }
       text = longWord(mem, RUNNER_NAME_COLUMN + x);
-    } else text = longWord(mem, KIND_TABLE + kindName(kind));
+    } else text = kindName(mem, publishKindIndex(kind));
     glove.windows.windowArgument = text;
   };
   yield* segmentSequence(() => measure(h, 0));

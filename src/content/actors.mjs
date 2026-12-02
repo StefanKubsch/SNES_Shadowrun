@@ -22,6 +22,8 @@ export function actorRecordReference(mem, number) {
   const at = (ACTOR_TABLE + ACTOR_RECORD + number) & LONG_MASK;
   return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 }
+export const actorKindReference = (mem, number) =>
+  mem.read16((ACTOR_TABLE + ACTOR_KIND + number) & LONG_MASK);
 export function actorContent(mem) {
   let content = states.get(mem);
   if (!content) {
