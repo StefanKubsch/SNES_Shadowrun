@@ -3,6 +3,8 @@ import { waitStatus } from '../system/wait-status.mjs';
 // Hardware arithmetic and upload waits remain unchanged until presentation phase 5.
 // The running index intentionally survives empty line breaks, retaining their alias.
 import { textDrawingState } from '../state/text-drawing.mjs';
+import { glyphRow, glyphWidth, glyphWidthWord } from '../content/font.mjs';
+import { offsetMask, widthMask } from '../platform/text-masks.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { nmiAtBranch } from '../system/frame-wait.mjs';
 import {
@@ -23,11 +25,6 @@ import {
 } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 
-const GLYPH_WIDTHS = 0x81ac0c,
-  GLYPHS = 0x95f2d0,
-  // Masks of the bits left of a pixel offset, and of a glyph's width.
-  OFFSET_MASKS = 0x81ac8d,
-  WIDTH_MASKS = 0x81ac9d;
 const BORDER_COLUMNS = 2,
   RESERVED_ROWS = 4,
   TILE_PIXELS = 8,
@@ -68,7 +65,6 @@ const READBACK = Object.freeze({
     branch: 0x81acc6,
   });
 
-const romWord = (mem, at) => mem.read8(at) | (mem.read8(at + 1) << BYTE_BITS);
 const swap = (value) => ((value & BYTE_MASK) << BYTE_BITS) | (value >>> BYTE_BITS);
 
 // The text drawing's state: memory, port, and the index the original keeps in X from
@@ -151,7 +147,7 @@ function closeMask(mem, wram) {
   if (offset !== 0) {
     bytes = (bytes + MASK_TILE_BYTES) & WORD_MASK;
     state.pendingBytes = bytes;
-    state.workWord = romWord(mem, OFFSET_MASKS + ((offset << 1) & WORD_MASK));
+    state.workWord = offsetMask(mem, offset);
     for (let n = 0, y = bytes; n < MASK_WORDS; n++, y = (y - 2) & WORD_MASK) {
       const at = y - 2;
       state.writeMaskWord(at, state.readMaskWord(at) | state.workWord);
@@ -199,7 +195,7 @@ function measureWord(s) {
     y = (y + 1) & WORD_MASK;
     s.x = ch;
     if (state.styleByte & STYLE_BOLD) state.workLowByte = (state.workLowByte + 1) & BYTE_MASK;
-    state.workLowByte = (mem.read8(GLYPH_WIDTHS + ch) + state.workLowByte) & BYTE_MASK;
+    state.workLowByte = (glyphWidth(mem, ch) + state.workLowByte) & BYTE_MASK;
   }
   return (state.workWord || EMPTY_WORD_WIDTH) >= state.linePixels;
 }
@@ -239,14 +235,14 @@ function shiftedRow(style, row) {
 // glyph's rows.
 function drawGlyph(s, character) {
   const { mem, state } = s;
-  state.workWord = romWord(mem, GLYPH_WIDTHS + character) & BYTE_MASK;
+  state.workWord = glyphWidthWord(mem, character) & BYTE_MASK;
   if (state.style & STYLE_WIDER) state.workWord = state.workWord + 1;
   let x = (character << PIXEL_SHIFT) & WORD_MASK;
   state.glyphRowByte = GLYPH_LAST_ROW;
   do {
     const style = state.styleByte,
       row = state.glyphRowByte;
-    let bits = mem.read8(GLYPHS + x);
+    let bits = glyphRow(mem, x);
     if (style & STYLE_BOLD) bits |= bits << 1;
     state.glyphBitsByte = bits & BYTE_MASK;
     if (shiftedRow(style, row)) state.glyphBitsByte = (state.glyphBitsByte << 1) & BYTE_MASK;
@@ -261,7 +257,7 @@ function drawGlyph(s, character) {
       const count = (TILE_PIXELS - width) & WORD_MASK;
       pixels = count < WORD_BITS ? (pixels << count) & WORD_MASK : 0;
     }
-    pixels ^= romWord(mem, WIDTH_MASKS + ((width << 1) & WORD_MASK));
+    pixels ^= widthMask(mem, width);
     const offset = state.pixelOffset;
     if (offset !== 0) pixels = shiftRight(pixels, offset);
     let y = state.pendingBytes;
@@ -351,8 +347,7 @@ export function* drawTextBuffer(h, events) {
   }
   // Text language: a glyph that no longer fits its line is left out.
   const overflows = () =>
-    mem.read8(GLYPH_WIDTHS + s.character) + (state.styleByte & STYLE_WIDER ? 1 : 0) >
-    state.linePixels;
+    glyphWidth(mem, s.character) + (state.styleByte & STYLE_WIDER ? 1 : 0) > state.linePixels;
   let measure = true;
   for (;;) {
     if (measure) {

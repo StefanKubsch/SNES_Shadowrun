@@ -1716,3 +1716,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   record carry into the next bank and the graphic's bank-before-offset order.
   Published cursors and banks stay in the scene building state. Steps 167 to 170
   isolate content and presentation reads; all eight phase 3 groups remain open.
+
+- 2026-12-02, phase 3 step 171 (font and text code content): text measuring,
+  decoding and drawing read glyph widths, glyph rows and the text code tree through
+  src/content/font.mjs, and the offset and width masks through
+  src/platform/text-masks.mjs (a phase 5 presentation contract). The views keep
+  the reads past table ends, the word read of a glyph width and the doubled word
+  index of the masks. The game modules no longer name these tables. Ratchet:
+  1,134 ROM literals.

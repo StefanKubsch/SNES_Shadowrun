@@ -3,11 +3,10 @@
 import { textDecodingState } from '../state/text-decoding.mjs';
 import { languageTextWidth } from '../data/language.mjs';
 import { readBit, startTextSource } from './text-print.mjs';
+import { glyphWidth, textTreeWord } from '../content/font.mjs';
 import { BYTE_BITS, BYTE_MASK, HIGH_BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
-const GLYPH_WIDTHS = 0x81ac0c,
-  CODE_TREE = 0x9d8000,
-  CHARACTER_PAIR = 0x7f7f,
+const CHARACTER_PAIR = 0x7f7f,
   TEXT_END = 0x0a,
   BRANCH_BYTES = 2;
 
@@ -24,7 +23,7 @@ export function measure(h, x) {
   // The width step (80:FB2A): X the character in A, its width added to the sum.
   const step = () => {
     x = a;
-    a = (((a & HIGH_BYTE_MASK) | mem.read8(GLYPH_WIDTHS + x)) + state.width) & WORD_MASK;
+    a = (((a & HIGH_BYTE_MASK) | glyphWidth(mem, x)) + state.width) & WORD_MASK;
     state.width = a;
   };
   for (;;) {
@@ -33,7 +32,7 @@ export function measure(h, x) {
       x = a;
       const { bit } = readBit(mem, wram);
       if (bit) x = (x + BRANCH_BYTES) & WORD_MASK;
-      a = mem.read8(CODE_TREE + x) | (mem.read8(CODE_TREE + x + 1) << BYTE_BITS);
+      a = textTreeWord(mem, x);
     } while (!(a & WORD_SIGN));
     const pair = a & CHARACTER_PAIR;
     state.characterPair = pair;

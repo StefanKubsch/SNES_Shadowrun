@@ -5,6 +5,7 @@ import { windowManagerState } from '../state/windows.mjs';
 import { drawTextBuffer, renderTextBuffer } from './text-draw.mjs';
 import { portTextAddress } from '../data/port-extension.mjs';
 import { languageText } from '../data/language.mjs';
+import { textTreeWord } from '../content/font.mjs';
 import {
   BYTE_BITS,
   BYTE_MASK,
@@ -16,7 +17,6 @@ import {
 
 // Bank 9D in the bank byte with FF below it; a negative number adds one (bank 9E).
 const SOURCE_BANK_SEED = 0x9dff,
-  CODE_TREE = 0x9d8000,
   CHARACTER_PAIR = 0x7f7f,
   TEXT_END = 0x0a,
   REFILL_BITS = 0x0f,
@@ -63,8 +63,7 @@ function decodeText(mem, wram) {
     do {
       const x = node,
         { bit } = readBit(mem, wram);
-      const at = CODE_TREE + ((x + (bit ? BRANCH_BYTES : 0)) & WORD_MASK);
-      node = mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+      node = textTreeWord(mem, (x + (bit ? BRANCH_BYTES : 0)) & WORD_MASK);
     } while (!(node & WORD_SIGN));
     const pair = node & CHARACTER_PAIR,
       first = pair >>> BYTE_BITS,

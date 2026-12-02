@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
-  romLiterals: 1141,
+  romLiterals: 1134,
   wramImports: 58,
   hardwareImports: 26,
   directPageNames: 165,
