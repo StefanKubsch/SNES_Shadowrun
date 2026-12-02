@@ -138,7 +138,9 @@ test(
               }
               if(y>h*.2&&y<h*.8)for(let c=0;c<4;c++)hash=(hash*31+pixels[i+c])|0;
             }
-            return {margin:Math.min(minX,w-1-maxX,minY,h-1-maxY)/(w/canvas.clientWidth),front,hash};
+            return {margin:Math.min(minX,w-1-maxX,minY,h-1-maxY)/(w/canvas.clientWidth),front,hash,
+              width:w,height:h,contextLost:gl.isContextLost(),error:gl.getError(),
+              phase:canvas.dataset.phase,shaders:canvas.dataset.shaders,visibility:document.visibilityState};
           })()`);
         let waitingFrame;
         if (delayed) {
@@ -160,7 +162,8 @@ test(
           assert.ok(waitingFrame.margin >= 8, 'the inserted console clears the screen edges');
           assert.ok(
             waitingFrame.front > 10,
-            'the central model comparison contains visible geometry',
+            'the central model comparison contains visible geometry: ' +
+              JSON.stringify(waitingFrame),
           );
           assert.equal(
             await evalJs('tributeFetches'),
