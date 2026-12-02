@@ -5,7 +5,8 @@
 import { taskStop } from '../system/task-stop.mjs';
 import { VmFault } from '../vm/memory.mjs';
 import { MATRIX_COUNT_TEXT } from '../data/matrix-text-edits.mjs';
-import { longWord, queueVramCopy, setLongWord } from './matrix-runtime.mjs';
+import { longWord, setLongWord } from './matrix-runtime.mjs';
+import { queueVramCopy } from '../platform/matrix-transfers.mjs';
 import { matrixTextWindowState, MATRIX_TEXT_CONTENT } from '../state/matrix-text.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import {

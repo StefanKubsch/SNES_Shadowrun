@@ -4,7 +4,8 @@
 // is 16 pixels and the persona acts only on the tile grid.
 import { taskStop } from '../system/task-stop.mjs';
 import { protectedJakeHealth } from '../game/cheats.mjs';
-import { longWord, queueVramCopy, setLongWord } from './matrix-runtime.mjs';
+import { longWord, setLongWord } from './matrix-runtime.mjs';
+import { queueVramCopy } from '../platform/matrix-transfers.mjs';
 import { queueText } from './matrix-text.mjs';
 import { entryOf } from './matrix-tables.mjs';
 import { matrixWorldState, MATRIX_RULES, MATRIX_WORLD_CONTENT } from '../state/matrix-world.mjs';

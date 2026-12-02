@@ -8,7 +8,7 @@ import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
   romLiterals: 1152,
-  wramImports: 59,
+  wramImports: 58,
   hardwareImports: 26,
   directPageNames: 165,
   addressComments: 1645,

@@ -6,7 +6,8 @@
 import { sceneFrames } from '../system/scene-frames.mjs';
 import { entryOf } from './matrix-tables.mjs';
 import { readJoypad, takePadPresses } from '../system/joypad.mjs';
-import { longWord, matrixRuntime, sendVramCopies } from './matrix-runtime.mjs';
+import { longWord, matrixRuntime } from './matrix-runtime.mjs';
+import { sendVramCopies } from '../platform/matrix-transfers.mjs';
 import {
   BG3_MAP_VRAM,
   GAME_TEXT_COLUMNS,

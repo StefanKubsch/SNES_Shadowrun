@@ -40,11 +40,6 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
     phase: '5:presentation',
     reason: 'Screen setup still initializes the old transfer-channel workspace.',
   },
-  'matrix/matrix-runtime.mjs': {
-    imports: ['readStateByte', 'writeStateByte'],
-    phase: '3:matrix and 5:presentation',
-    reason: 'Matrix runtime exposes legacy word helpers and the encoded picture transfer queue.',
-  },
 });
 const list = (directory) =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>

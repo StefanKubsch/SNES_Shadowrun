@@ -16,6 +16,17 @@ NMI enable, scene screen, scene list, music mode, OAM copy) moved to
 the text writer contracts (tools/matrix-text-contract.test.mjs) run the lifted
 writer. The sections below on what was compared record the evidence of the lift.
 
+## Current state and presentation boundary
+
+Phase 3 work (2026-12-02) resolves Matrix fields and text ring entries to their
+existing independent owners. The encoded picture-copy queue now belongs to
+[matrix-transfers.mjs](../src/platform/matrix-transfers.mjs) in the presentation
+layer. Its control words share the Matrix owner; its eight-byte records retain
+object overlays, partial writes and lazy reads until phase 5 replaces the format.
+A failed output leaves the request pending. The runtime no longer exports generic
+workspace word helpers. Content addresses remain a phase 4 boundary; ordinary-room
+transition aliases still prevent completion of the Matrix state group.
+
 ## Modules
 
 | Module                                                 | Content                                                                                           |
@@ -23,7 +34,7 @@ writer. The sections below on what was compared record the evidence of the lift.
 | [matrix-scene.mjs](../src/matrix/matrix-scene.mjs)     | Scene 81:C3CA as a generator (pauses at frame waits), screen set-up, fades, NMI callback 81:BEC3. |
 | [matrix-world.mjs](../src/matrix/matrix-world.mjs)     | Map upload and tiles, objects and sprites, persona states, actions of A and B on the node ahead.  |
 | [matrix-text.mjs](../src/matrix/matrix-text.mjs)       | Message ring, typing and text commands, language edits of matrix texts, gauges.                   |
-| [matrix-runtime.mjs](../src/matrix/matrix-runtime.mjs) | Word access to WRAM and cartridge tables, VRAM copy queue, bridge to shared routines.             |
+| [matrix-runtime.mjs](../src/matrix/matrix-runtime.mjs) | Encoded content access and bridge to shared routines (phase 4).                                   |
 | [matrix-tables.mjs](../src/matrix/matrix-tables.mjs)   | The control tables of bank 81 and the animation lists as named data (`m.tables`).                 |
 | `video-port.mjs` (removed)                             | Video interface: VRAM words and copies, OAM copy, colours, scroll, layers, colour math, H-DMA.    |
 | [hardware-port.mjs](../src/system/hardware-port.mjs)   | Hardware interface: system register reads and writes, each with the site of the original.         |

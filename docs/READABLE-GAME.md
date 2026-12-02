@@ -131,12 +131,6 @@ presentation bus reads remain outside its automatic classification. Its helper
 
 ## Progress
 
-- 2026-12-02, phase 3 step 155 (frame request owners): frame transfer flags,
-  counts, pointers and byte fields resolve directly to their existing shared owners.
-  Frame tests also detach Matrix and low work storage, covering reverse queues,
-  callback changes, failed output and acknowledgement order. Encoded lists retain
-  per-byte guards; picture and text buffers remain phase 5 presentation contracts.
-
 - 2026-11-27: plan and decisions recorded.
 - 2026-11-27, phase 0: the 92 frozen vector tests (14,400 lines) and tools/lift-vectors/
   (1.2 MB) are gone, with 40 register-form modules that only they used; the harness keeps
@@ -1600,6 +1594,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   migration boundaries. All eight phase 3 completion groups remain open.
   Ratchet: 165 direct page names and 1,645 address comments; other ceilings unchanged.
 
+- 2026-12-02, phase 3 step 155 (frame request owners): frame transfer flags,
+  counts, pointers and byte fields resolve directly to their existing shared owners.
+  Frame tests also detach Matrix and low work storage, covering reverse queues,
+  callback changes, failed output and acknowledgement order. Encoded lists retain
+  per-byte guards; picture and text buffers remain phase 5 presentation contracts.
+
 - 2026-12-02, phase 3 step 156 (sprite work owners): sprite projection and
   occlusion work use the shared word and byte resolvers. Tests also detach the
   low work owners and pin late installation, cross-owner picture pointers,
@@ -1613,3 +1613,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   keep their existing overlap path. Tests pin full bank words, live array changes,
   stale raw bytes and damaged cursors against the diagnostic projection. Text
   content pointers and drawing buffers remain phase 4 and 5 contracts.
+
+- 2026-12-02, phase 3 step 158 (Matrix transfer boundary): encoded picture-copy
+  records now belong to the presentation layer; their control words resolve to
+  the shared Matrix owner. Game modules call that interface and the runtime no
+  longer exports raw word helpers or offset conversion. The consumer inventory's
+  runtime exception is removed. Tests pin lazy record reads, failure without
+  acknowledgement, successful clearing and a damaged end cursor overwriting its
+  own control words. Record layout and ordinary-room overlays remain an explicit
+  phase 5 contract. All eight phase 3 groups remain open. Ratchet: 58 WRAM imports;
+  other ceilings unchanged.
