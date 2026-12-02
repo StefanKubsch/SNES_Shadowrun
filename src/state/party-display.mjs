@@ -1,6 +1,7 @@
 // Party rows share the text arguments, member cursor and maximum-magic workspace.
 // Their health read is a raw byte, distinct from the status screen's bus word.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { objectWord, readStateByte } from './objects.mjs';
 import { windowManagerState } from './windows.mjs';
 import { STATE_COUNT } from '../data/actors.mjs';
@@ -18,7 +19,7 @@ export function partyDisplayState(mem) {
         return readStateByte(mem.wram, STATE_COUNT + record);
       },
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)])),
   );
   states.set(mem, state);
   return state;

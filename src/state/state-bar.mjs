@@ -1,7 +1,8 @@
 // The status bar's tile map and calculation workspace retain unwrapped byte access.
 // Long row loops may overwrite other state; no capacity checks or snapshots apply.
 import { WINDOW_TEXT_FIELDS } from './windows-text.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { readStateByte } from './objects.mjs';
 const FIELDS = { value: 0xa8, maximumSegments: 0xa2, maximumRemainder: 0xa5 };
 const VALUE_BASE = 2;
@@ -17,9 +18,9 @@ export function stateBarState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
-      dialogWindow: scratchWord(raw, WINDOW_TEXT_FIELDS.dialogWindow.base),
+      dialogWindow: workspaceWord(raw, WINDOW_TEXT_FIELDS.dialogWindow.base),
     },
   );
   states.set(wram, state);

@@ -1501,3 +1501,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Tests pin late installation, caller-method observations, word normalization,
   shared motion tails and intro/object aliases with stale compatibility bytes.
   Callback tokens, content sources and presentation output remain boundaries.
+
+- 2026-12-02, phase 3 step 145 (menu, combat and text caller owners): menu
+  arguments, party rows/resources, saved-service requests, nearest-member queries,
+  decimal conversion and text work read complete words from their named owners.
+  Byte publications and split decoder pointers retain the shared byte boundary.
+  Tests connect cost/result, text inputs, distance calculations and menu cursors
+  before and after late detachment, with stale compatibility bytes. Saved member
+  bus reads, gameplay record access and encoded menu/text buffers remain explicit
+  compatibility contracts; the shared argument aliases have not been removed.

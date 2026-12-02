@@ -3,7 +3,8 @@
 // their original width and unwrapped address; constructing a view performs no I/O.
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { actorRecordField } from './actor-record-schema.mjs';
 const ARGUMENTS = { payment: 0, actor: 0, holder: 2, result: 0 };
 const VEST_RECORD = 0x381e;
@@ -14,7 +15,9 @@ export function savedServiceState(wram) {
   const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {},
-    Object.fromEntries(Object.entries(ARGUMENTS).map(([name, at]) => [name, scratchWord(raw, at)])),
+    Object.fromEntries(
+      Object.entries(ARGUMENTS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+    ),
   );
   callers.set(wram, state);
   return state;

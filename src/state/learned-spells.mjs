@@ -3,7 +3,8 @@
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { navigationState } from './menu.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
@@ -41,7 +42,7 @@ export function learnedSpellState(mem) {
         ).set(value),
     },
     {
-      window: scratchWord(raw, SPELL_WINDOW_ARGUMENT),
+      window: workspaceWord(raw, SPELL_WINDOW_ARGUMENT),
       header: stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'spellChoices', 0, CODE_BANK_BASE),
     },
   );

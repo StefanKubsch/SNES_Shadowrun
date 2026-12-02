@@ -1,6 +1,7 @@
 // Named text composition workspace. Byte views preserve neighbouring scratch bytes;
 // mask and text buffers retain live overflow aliases through the existing owners.
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
@@ -38,7 +39,7 @@ export function textDrawingState(wram) {
   const mem = workspaceMemory(wram),
     descriptors = {};
   for (const [name, at] of Object.entries(DRAWING_SCRATCH))
-    descriptors[name] = scratchWord(mem, at);
+    descriptors[name] = workspaceWord(mem, at);
   Object.assign(descriptors, scratchSlotFields(mem, SLOT_SCRATCH));
   for (const [name, at] of Object.entries(BYTE_SCRATCH)) descriptors[name] = scratchByte(wram, at);
   for (const [name, field] of Object.entries({

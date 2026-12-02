@@ -1,6 +1,7 @@
 // Decimal conversion shares low/high input words with status and text callers.
-// Scratch and text accesses retain their raw workspace path and byte aliases.
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+// Complete words use their shared owner; byte publications retain every alias.
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 const FIELDS = { low: 2, high: 4, remainderLow: 0xa2, digitOffset: 0xa5 };
 const LOW_BYTE = 2;
@@ -13,7 +14,7 @@ export function decimalTextState(wram) {
     { text: windowManagerState(raw) },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       lastDigit: scratchByte(wram, LOW_BYTE),
     },

@@ -2,7 +2,8 @@
 // overflow rows and hotkeys retain their original cross-field aliases.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { navigationState } from './menu.mjs';
 import { fitListWindow, listTextIds } from '../data/menu-layout.mjs';
@@ -21,8 +22,8 @@ export function actionMenuState(mem) {
   state = Object.defineProperties(
     { windows: windowManagerState(mem) },
     {
-      accepted: scratchWord(raw, ACTION_MASK_ARGUMENT),
-      window: scratchWord(raw, ACTION_WINDOW_ARGUMENT),
+      accepted: workspaceWord(raw, ACTION_MASK_ARGUMENT),
+      window: workspaceWord(raw, ACTION_WINDOW_ARGUMENT),
       override: field('actionFlags', ACTION_OVERRIDE_ROW),
     },
   );

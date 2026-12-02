@@ -1,7 +1,8 @@
 // Combat-query caller arguments and nearest-member workspace.
 // Result and object argument are the same shared word; distance fields retain
 // movement aliases and are published only by the caller paths that produce them.
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 const FIELDS = {
   objectArgument: 0,
   targetArgument: 2,
@@ -17,7 +18,7 @@ export function combatQueryState(wram) {
   const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {},
-    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)])),
   );
   states.set(wram, state);
   return state;

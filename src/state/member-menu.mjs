@@ -5,7 +5,8 @@ import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { stateField } from './named-fields.mjs';
 import { runnerState } from './runners.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { runnerMetadata } from '../content/runners.mjs';
 import { memberRecordState } from './member-record.mjs';
@@ -19,7 +20,7 @@ export function memberMenuState(mem) {
   const field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
     selected = field('memberIndex'),
     raw = workspaceMemory(mem.wram),
-    descriptors = { argument: scratchWord(raw, 0) };
+    descriptors = { argument: workspaceWord(raw, 0) };
   for (const [name, owner] of Object.entries({
     number: 'memberNumber',
     object: 'memberObject',
