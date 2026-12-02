@@ -8,6 +8,7 @@ import {
   setLongObjectWord,
 } from '../state/objects.mjs';
 import { sendEvents, tasksOf } from '../script/task-api.mjs';
+import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
 import {
   BYTE_BITS,
   BYTE_MASK,
@@ -36,12 +37,6 @@ const RESTART = WORD_MASK,
   // The upload list holds jobs up to index 50; four bytes of jobs per tile.
   UPLOAD_LIMIT = 0x50,
   TILE_JOB_SHIFT = 2,
-  // A tile word: the source offset (bits 6 to 15) and the bank above 8E (bits 0 to 5).
-  SOURCE_OFFSET = 0xffc0,
-  SOURCE_BANK = 0x3f,
-  FIRST_SOURCE_BANK = 0x8e,
-  // The VRAM addresses of each slot's two halves in bank 80.
-  SLOT_HALVES = [0x80aeb4, 0x80aec4],
   // The picture layout's first cell and its shadow bits; the depth rule's shadow bit.
   FIRST_CELL = 3,
   SHADOW_MASK = 7,
@@ -167,17 +162,8 @@ export function stepAnimationInPlace(h, slot) {
   let job = state.uploadIndex,
     tileSlot = getObject('vramSlotHead');
   // A picture without tiles counts down from 0 through FFFF, as the original's DEC.
-  for (let n = tiles || WORD_MASK + 1; n; n--) {
-    for (const half of SLOT_HALVES) {
-      job = (job + 2) & WORD_MASK;
-      const tile = longWord(mem, state.pointer.address);
-      state.job(job).source = tile & SOURCE_OFFSET;
-      state.job(job).bank = (tile & SOURCE_BANK) + FIRST_SOURCE_BANK;
-      state.job(job).address = longWord(mem, half + tileSlot);
-      if (half === SLOT_HALVES[1]) tileSlot = state.readNext(tileSlot);
-      state.pointer.offset = state.pointer.offset + 2;
-    }
-  }
+  for (let n = tiles || WORD_MASK + 1; n; n--)
+    ({ job, tileSlot } = queueTileUploads(mem, state, state.pointer, job, tileSlot));
   state.tileCount = 0;
   state.uploadIndex = job;
 

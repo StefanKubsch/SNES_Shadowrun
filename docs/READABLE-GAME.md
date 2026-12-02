@@ -1692,3 +1692,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   arithmetic, the next-bank carry and open-bus bytes reading as the bank byte.
   Published entry, record and shape cursors stay in their game state; the shape
   cursor reads remain phase 4 content.
+
+- 2026-12-02, phase 3 step 168 (object tile uploads): the animation step and the
+  picture reload queue a tile's two upload jobs through one presentation helper,
+  src/platform/object-tile-uploads.mjs. It owns the picture-word source encoding
+  and the bank 80 table of each graphics slot's VRAM halves, previously duplicated
+  in both game modules. Reads, job publications, cursor steps and the slot-list
+  advance keep their order; a test pins them across a bank carry. The helper is a
+  phase 5 presentation contract. Ratchet: 1,143 ROM literals.

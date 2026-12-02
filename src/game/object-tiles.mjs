@@ -9,6 +9,7 @@ import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
+import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
 
 const FRAME_BANK = 0x8c,
   PICTURE_BANK = 0x9b,
@@ -17,13 +18,7 @@ const FRAME_BANK = 0x8c,
   FRAME_STEP = 2,
   // The upload list holds jobs up to index 50; four bytes of jobs per tile.
   UPLOAD_LIMIT = 0x50,
-  TILE_JOB_SHIFT = 2,
-  // A tile word: the source offset (bits 6 to 15) and the bank above 8E (bits 0 to 5).
-  SOURCE_OFFSET = 0xffc0,
-  SOURCE_BANK = 0x3f,
-  FIRST_SOURCE_BANK = 0x8e,
-  // The VRAM addresses of each slot's two halves in bank 80.
-  SLOT_HALVES = [0x80aeb4, 0x80aec4];
+  TILE_JOB_SHIFT = 2;
 // The waits' loads (their branches follow the 3-byte load).
 const FULL_WAIT = 0x80ae5e,
   END_WAIT = 0x80ae0c,
@@ -129,17 +124,8 @@ function* reloadSequence(h, events, slot) {
   yield () => {
     let job = state.uploadIndex,
       tileSlot = lowObjectWord(wram, 'vramSlotHead', slot);
-    for (let n = tiles; n; n--) {
-      for (const half of SLOT_HALVES) {
-        job = (job + 2) & WORD_MASK;
-        const tile = longWord(mem, state.reloadPicture.address);
-        state.job(job).source = tile & SOURCE_OFFSET;
-        state.job(job).bank = (tile & SOURCE_BANK) + FIRST_SOURCE_BANK;
-        state.job(job).address = longWord(mem, half + tileSlot);
-        if (half === SLOT_HALVES[1]) tileSlot = state.readNext(tileSlot);
-        state.reloadPicture.offset = state.reloadPicture.offset + 2;
-      }
-    }
+    for (let n = tiles; n; n--)
+      ({ job, tileSlot } = queueTileUploads(mem, state, state.reloadPicture, job, tileSlot));
     state.reloadTiles = 0;
     state.uploadIndex = job;
   };
