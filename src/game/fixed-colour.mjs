@@ -1,6 +1,7 @@
 // Apply requested flashes and colour ramps in the original priority order.
 import { paletteState } from '../state/palettes.mjs';
 import { COLDATA_BLUE, COLDATA_GREEN, COLDATA_RED } from '../constants/ppu.mjs';
+import { colourRampLevel } from '../platform/colour-ramp.mjs';
 
 const PHASE_START = 0x180;
 const REQUEST_RESET = 0x8000,
@@ -13,9 +14,7 @@ const REQUEST_RESET = 0x8000,
   FAST_SHIFT = 3,
   SLOW_SHIFT = 4,
   PHASE_MASK = 0x1ff,
-  FAST_RAMP_END = 0x180,
-  // The colour ramp in bank 80, one level byte per phase.
-  COLOUR_RAMP = 0x80d3d1;
+  FAST_RAMP_END = 0x180;
 const FLASH_FIXED_COLOUR = 0xe5,
   FLASH_COLOUR_MATH = 0xe3,
   RAMP_COLOUR_MATH = 0x23;
@@ -54,7 +53,7 @@ export function applyColourEffect({ mem, wram, video }) {
   if (!fast && !(request & SLOW_RAMP)) return;
   const phase = (state.colourPhase + (fast ? FAST_STEP : SLOW_STEP)) & PHASE_MASK;
   state.colourPhase = phase;
-  let level = mem.read8(COLOUR_RAMP + phase) >>> (fast ? FAST_SHIFT : SLOW_SHIFT);
+  let level = colourRampLevel(mem, phase) >>> (fast ? FAST_SHIFT : SLOW_SHIFT);
   if (level) level--;
   if (fast) video.setFixedColour(level | COLDATA_RED | COLDATA_GREEN | COLDATA_BLUE);
   else {

@@ -1700,3 +1700,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   in both game modules. Reads, job publications, cursor steps and the slot-list
   advance keep their order; a test pins them across a bank carry. The helper is a
   phase 5 presentation contract. Ratchet: 1,143 ROM literals.
+
+- 2026-12-02, phase 3 step 169 (window style and colour ramp sources): loading a
+  window style reads its entry through src/platform/window-styles.mjs (lazy, bank
+  byte before the tiles word, word index and bank carry kept) and its colour bytes
+  with the in-bank wrap; the game still publishes the source bank and end cursor
+  in order. The fixed-colour effect reads its ramp through
+  src/platform/colour-ramp.mjs. Both are phase 5 presentation contracts.
+  Ratchet: 1,141 ROM literals and 1,642 address comments.

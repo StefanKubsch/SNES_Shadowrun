@@ -62,6 +62,7 @@ import {
 } from '../constants/ppu.mjs';
 import { WRAM_BANK } from '../constants/memory-map.mjs';
 import { BYTE_BITS, BYTE_MASK, NIBBLE_BITS, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { windowStyleColours, windowStyleSource } from '../platform/window-styles.mjs';
 
 const EMPTY_LIST = WORD_MASK - 1,
   NONE = WORD_MASK,
@@ -116,17 +117,11 @@ const FONT_SOURCE = 0x95f160,
   TEXT_CLEAR_SOURCE = 0x81ac8c,
   WINDOW_FIRST_TILE = TILE_PRIORITY | 0x27,
   FIRST_WINDOW_STYLE = 0;
-// 81:AA9C: the window styles at 80:FFAD (three bytes apart): the packed tiles' word
-// and bank, the colours' word and bank; the tiles follow the font in VRAM, six colour
-// bytes go to CGRAM from colour 13. The original keeps the style in direct page D8.
-const WINDOW_STYLES = 0x80ffad,
-  STYLE_BYTES = 3,
-  STYLE_TILES_BANK = 2,
-  STYLE_COLOURS = 3,
-  STYLE_COLOURS_BANK = 5,
-  WINDOW_TILES_VRAM = BG3_CHARACTER_VRAM + FONT_BYTES / VRAM_WORD_BYTES,
-  WINDOW_COLOURS_FIRST = 0x0d,
-  WINDOW_COLOUR_BYTES = 6;
+// 81:AA9C: the window style's tiles follow the font in VRAM, its six colour bytes go
+// to CGRAM from colour 13 (src/platform/window-styles.mjs). The original keeps the
+// style in direct page D8.
+const WINDOW_TILES_VRAM = BG3_CHARACTER_VRAM + FONT_BYTES / VRAM_WORD_BYTES,
+  WINDOW_COLOURS_FIRST = 0x0d;
 // 81:A9B2: the window map words get the tile bias 2017, carried from word to word.
 const WINDOW_MAP_LAST_WORD_OFFSET = 0x73e,
   WINDOW_MAP_TILE_BIAS = 0x2017;
@@ -282,9 +277,8 @@ export function loadWindowStyle(m, style) {
   if (style === state.manager.loadedStyle) return;
   state.manager.loadedStyle = style;
   state.styleArgument = style;
-  const entry = WINDOW_STYLES + ((style * STYLE_BYTES) & WORD_MASK);
-  const tiles =
-    (mem.read8((entry + STYLE_TILES_BANK) & LONG_MASK) << WORD_BITS) | readWord(mem, entry);
+  const source = windowStyleSource(mem, style),
+    tiles = source.tiles;
   video.transfer(
     WRAM_COPY_CHANNEL,
     {
@@ -295,16 +289,11 @@ export function loadWindowStyle(m, style) {
     },
     ['bytes', 'source', 'address', 'increment', 'start'],
   );
-  const bank = mem.read8((entry + STYLE_COLOURS_BANK) & LONG_MASK);
+  const bank = source.colourBank;
   state.sourceBank = bank;
-  let at = readWord(mem, entry + STYLE_COLOURS);
-  const colours = [];
-  for (let n = 0; n < WINDOW_COLOUR_BYTES; n++) {
-    colours.push(mem.read8((bank << WORD_BITS) | at));
-    at = (at + 1) & WORD_MASK;
-  }
+  const { colours, end } = windowStyleColours(mem, bank, source.colourOffset);
   video.setColourBytes(WINDOW_COLOURS_FIRST, colours);
-  state.source = at;
+  state.source = end;
   unpackWindowMap(m);
 }
 // The pending text uploads (81:A9E1): a chunk of the text tile clear, the window map,
