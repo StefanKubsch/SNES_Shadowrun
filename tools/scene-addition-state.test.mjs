@@ -1,3 +1,4 @@
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,6 +22,7 @@ for (const detached of [false, true])
     test(`scene addition preserves captured slot and live player result (${detached}, ${mode})`, () => {
       const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
       if (detached) {
+        detachScratchSlots(mem.wram);
         detachCombat(mem.wram);
         detachSceneRoom(mem.wram);
         detachObjectStorage(mem.wram);

@@ -2,7 +2,8 @@
 // Encoded colour-table pointers and upload offsets remain presentation bridges.
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const PALETTE_CAPACITY = Object.freeze({
   scene: SCENE_ROOM_FIELDS.paletteSlots.count,
@@ -79,7 +80,7 @@ export function paletteState(wram) {
         Object.entries(PALETTE_FIELDS).map(([name, source]) => [name, field(source)]),
       ),
       ...Object.fromEntries(
-        Object.entries(PALETTE_SCRATCH).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(PALETTE_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       cycleCount: {
         get: () => end.get() / 2,

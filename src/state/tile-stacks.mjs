@@ -2,7 +2,8 @@
 // retain the original unwrapped byte aliases, including the previous link at FFFF.
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 export const TILE_STACK_LAYOUT = Object.freeze({
   lastOffset: (CAMERA_MAP_FIELDS.stackFirst.count - 1) * 2,
   lastBucket: (CAMERA_MAP_FIELDS.stackHeads.count - 1) * 2,
@@ -57,7 +58,7 @@ export function tileStacksState(wram) {
       },
     },
     Object.fromEntries(
-      Object.entries(PENDING_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+      Object.entries(PENDING_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
     ),
   );
   states.set(wram, state);

@@ -3,7 +3,8 @@
 import * as W from '../data/wram.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { readStateByte, writeStateByte } from './objects.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 export const TILE_CACHE_LAYOUT = Object.freeze({ lastOffset: W.TILE_CACHE_LAST });
@@ -27,8 +28,8 @@ export function sceneTileCacheState(wram) {
           entry = Object.defineProperties(
             {},
             {
-              key: scratchWord(raw, W.TILE_CACHE_KEYS + offset),
-              next: scratchWord(raw, W.TILE_CACHE_NEXT + offset),
+              key: workspaceWord(raw, W.TILE_CACHE_KEYS + offset),
+              next: workspaceWord(raw, W.TILE_CACHE_NEXT + offset),
             },
           );
           entries.set(offset, entry);
@@ -41,7 +42,7 @@ export function sceneTileCacheState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(CACHE_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(CACHE_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       quarter: stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'tileQuarter'),
       output: { get: () => (state.dataOffset + W.TILE_CACHE_DATA) & WORD_MASK },

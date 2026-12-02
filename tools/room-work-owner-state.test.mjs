@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
+import { roomPlacementState } from '../src/state/room-placement.mjs';
+import { sceneAdditionState } from '../src/state/scene-addition.mjs';
+import { mainLoopState } from '../src/state/main-loop.mjs';
+import { sceneTileCacheState } from '../src/state/scene-tile-cache.mjs';
+import { tileStacksState } from '../src/state/tile-stacks.mjs';
+import { paletteState } from '../src/state/palettes.mjs';
+import { blankMemory } from './state-storage-contract.mjs';
+
+for (const detached of [false, true])
+  test(`room, zone and tile work keeps split fields and partial triple writes (${detached})`, () => {
+    const mem = blankMemory(),
+      placement = roomPlacementState(mem.wram),
+      addition = sceneAdditionState(mem.wram),
+      loop = mainLoopState(mem),
+      cache = sceneTileCacheState(mem.wram),
+      tiles = tileStacksState(mem.wram),
+      palette = paletteState(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+    }
+    addition.position = 0x1357;
+    assert.equal(mem.read16Bank0(0x0c), 0x1357);
+    placement.actorFlags = 0x2468;
+    assert.equal(tiles.freeOffset, 0x2468);
+    placement.memberIndex = 7;
+    assert.equal(cache.stackOffset, 14);
+    cache.stackOffset = 0xffff;
+    assert.equal(placement.memberIndex, 0xffff / 2);
+    loop.zone.count = 0x1234;
+    assert.equal(tiles.first, 0x1234);
+    tiles.second = 0x5678;
+    tiles.third = 0x9abc;
+    // Pending writes can begin at a byte offset and touch two logical fields.
+    tiles.writePending(1, 0xfedc);
+    assert.equal(tiles.first, 0xdc34);
+    assert.equal(tiles.second, 0x56fe);
+    assert.equal(tiles.third, 0x9abc);
+    addition.scratch = 0xabcd;
+    assert.equal(palette.paletteOffset, 0xabcd);
+    cache.key = 0x1122;
+    cache.head = 0x3344;
+    cache.previous = 0x5566;
+    assert.equal(mem.read16Bank0(0x7a), 0x1122);
+    assert.equal(mem.read16Bank0(0x7c), 0x3344);
+    assert.equal(mem.read16Bank0(0x7e), 0x5566);
+    if (detached) {
+      assert.equal(objectWork(mem.wram).clockSum[0], 0x2468);
+      for (const at of [0x0c, 0x1a, 0x1c, 0x20, 0x26, 0x6b, 0x7a, 0x7c, 0x7e])
+        assert.equal(mem.wram[at], 0);
+    }
+  });

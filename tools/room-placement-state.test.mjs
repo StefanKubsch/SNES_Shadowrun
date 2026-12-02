@@ -1,3 +1,4 @@
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { objectActionState } from '../src/state/object-actions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,6 +29,7 @@ import * as W from '../src/data/wram.mjs';
 function memory(detached) {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   if (detached) {
+    detachScratchSlots(mem.wram);
     detachSceneRoom(mem.wram);
     detachMatrix(mem.wram);
     detachObjectStorage(mem.wram);

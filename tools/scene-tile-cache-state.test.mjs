@@ -1,3 +1,5 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -13,6 +15,8 @@ for (const detached of [false, true])
   test(`scene tile cache preserves adjacent terminator and cyclic-list boundary (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
     if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
       detachSceneRoom(mem.wram);
       detachCameraMaps(mem.wram);
       detachCollisionStorage(mem.wram);

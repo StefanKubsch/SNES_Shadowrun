@@ -2,7 +2,8 @@
 // the caller's bank remain here until the remaining native adapters are removed.
 import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { PLAYER_OBJECT } from '../data/wram.mjs';
 import { RUNNER_OBJECT_NUMBERS } from '../data/runners.mjs';
@@ -27,7 +28,7 @@ export function sceneAdditionState(wram) {
       kindArgument: stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'kind'),
       directionArgument: stateField(raw, OBJECT_WORK_FIELDS, objectWork, 'script'),
       ...Object.fromEntries(
-        Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
     },
   );

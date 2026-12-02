@@ -1510,3 +1510,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   before and after late detachment, with stale compatibility bytes. Saved member
   bus reads, gameplay record access and encoded menu/text buffers remain explicit
   compatibility contracts; the shared argument aliases have not been removed.
+
+- 2026-12-02, phase 3 step 146 (room composition and tile work owners): actor
+  placement, party addition, zone queries, palette requests, tile-cache entries
+  and tile-stack pending words resolve complete fields to their existing owners.
+  Odd and cross-field words preserve byte routing and overflow aliases. Placement,
+  addition, cache and tile-stack tests now also detach the shared work owners; a
+  cross-service test pins doubled member cursors, partial triple writes, palette
+  aliases and late installation. Encoded tile data, unwrapped cache reads and
+  caller-bank operations stay bounded compatibility paths. All eight phase 3
+  completion groups remain open; the inventory has no unclassified consumers.

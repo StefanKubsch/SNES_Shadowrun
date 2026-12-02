@@ -1,3 +1,5 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -10,7 +12,11 @@ import * as W from '../src/data/wram.mjs';
 for (const detached of [false, true])
   test(`tile interning keeps flip reuse and the negative next-link store (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) detachCameraMaps(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachCameraMaps(mem.wram);
+    }
     const tiles = tileStacksState(mem.wram);
     tiles.writeHead(0, 0xffff);
     tiles.writeFree(0, 2);

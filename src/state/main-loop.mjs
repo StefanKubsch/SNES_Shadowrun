@@ -2,7 +2,8 @@
 // Zone positions are captured by the caller; list/count aliases stay live.
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { noticeState } from './notices.mjs';
 import { windowManagerState } from './windows.mjs';
@@ -28,7 +29,7 @@ export function mainLoopState(mem) {
     zone: Object.defineProperties(
       {},
       Object.fromEntries(
-        Object.entries(ZONE_FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(ZONE_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
     ),
   };
