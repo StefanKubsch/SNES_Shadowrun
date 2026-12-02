@@ -5,6 +5,8 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { detachObjectStorage, setObjectWord } from '../src/state/objects.mjs';
 import { detachSprites } from '../src/state/sprites.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { objectSpriteState } from '../src/state/object-sprites.mjs';
 import { enterObjectSpritesInPlace } from '../src/game/object-sprites.mjs';
 import * as W from '../src/data/wram.mjs';
@@ -16,6 +18,8 @@ for (const detached of [false, true]) {
         detachObjectStorage(mem.wram);
         detachSprites(mem.wram);
         detachSceneRoom(mem.wram);
+        detachObjectWork(mem.wram);
+        detachScratchSlots(mem.wram);
       }
       const original = mem.read8.bind(mem);
       const picture = [0, 0, 0x11, 0];
@@ -42,7 +46,11 @@ for (const detached of [false, true]) {
     });
   test(`object sprite preserves occlusion access guard ordering (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) detachSceneRoom(mem.wram);
+    if (detached) {
+      detachSceneRoom(mem.wram);
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+    }
     const state = objectSpriteState(mem),
       last = 0x2000 - W.OCCLUSION_MASKS - 2;
     state.masks.write(last, 0xabcd);
@@ -58,3 +66,24 @@ for (const detached of [false, true]) {
     assert.equal(state.depth, 0xab20);
   });
 }
+
+test('sprite work retains cross-owner words and byte aliases after late detachment', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
+    state = objectSpriteState(mem);
+  state.pictureBank = 0x1234;
+  const work = detachObjectWork(mem.wram);
+  detachScratchSlots(mem.wram);
+  state.screenX = 0xabcd;
+  assert.equal(work.pointerOffset[0], 0xabcd);
+  assert.equal(state.pictureBank, 0xcd34);
+  state.screenXHigh = 0x56;
+  assert.equal(work.pointerOffset[0], 0x56cd);
+  state.depth = 0x9876;
+  assert.equal(work.pictureOffset[0], 0x9876);
+  state.priorityByte = 0x20;
+  assert.equal(work.pictureOffset[0], 0x9820);
+  state.oamOffset = 0x4321;
+  assert.equal(mem.read16(W.WRAM + 132), 0x4321);
+  assert.equal(mem.wram[17], 0x12);
+  assert.equal(mem.wram[53], 0);
+});

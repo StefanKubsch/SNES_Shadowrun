@@ -3,7 +3,8 @@
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { readStateByte, readStateWord, writeStateWord } from './objects.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
 import { BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -97,16 +98,16 @@ export function objectSpriteState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
       enteredObject: checked(W.ENTERED_OBJECT),
       enteredFlags: checked(W.ENTERED_OBJECT_FLAGS),
-      pictureBankByte: scratchByte(wram, FIELDS.pictureBank),
-      screenXHigh: scratchByte(wram, FIELDS.screenXHigh),
-      tileByte: scratchByte(wram, FIELDS.tile),
-      paletteSlotByte: scratchByte(wram, FIELDS.paletteSlot),
-      priorityByte: scratchByte(wram, FIELDS.priority),
-      scratchByte: scratchByte(wram, FIELDS.scratch),
+      pictureBankByte: workspaceByte(wram, FIELDS.pictureBank),
+      screenXHigh: workspaceByte(wram, FIELDS.screenXHigh),
+      tileByte: workspaceByte(wram, FIELDS.tile),
+      paletteSlotByte: workspaceByte(wram, FIELDS.paletteSlot),
+      priorityByte: workspaceByte(wram, FIELDS.priority),
+      scratchByte: workspaceByte(wram, FIELDS.scratch),
     },
   );
   states.set(mem, state);

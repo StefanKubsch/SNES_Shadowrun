@@ -1599,3 +1599,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   count-text bus writes and ordinary-room transition aliases remain explicit
   migration boundaries. All eight phase 3 completion groups remain open.
   Ratchet: 165 direct page names and 1,645 address comments; other ceilings unchanged.
+
+- 2026-12-02, phase 3 step 156 (sprite work owners): sprite projection and
+  occlusion work use the shared word and byte resolvers. Tests also detach the
+  low work owners and pin late installation, cross-owner picture pointers,
+  screen coordinates, priority bytes and the output cursor with stale raw bytes.
+  Guarded occlusion lists, encoded pictures and sprite output retain their
+  existing data and presentation boundaries.
