@@ -40,15 +40,19 @@ export function roomActorList(mem, header) {
   };
 }
 
+function runnerIndex(mem, bank, number, words, reason) {
+  for (let n = 0, offset = RUNNER_LAST_INDEX; n < words; n++, offset = (offset - 2) & WORD_MASK)
+    if (readWord(mem, (bank << WORD_BITS) + RUNNER_OBJECT_NUMBERS + offset) === number)
+      return offset / 2;
+  return taskStop(reason, { number });
+}
+
 // Return an ordinary runner index. The unbounded source search is stopped only
 // after every even word offset has been read, including the next-bank carry.
-export function placementRunnerIndex(mem, number) {
-  for (
-    let n = 0, offset = RUNNER_LAST_INDEX;
-    n < INDEX_WORDS;
-    n++, offset = (offset - 2) & WORD_MASK
-  )
-    if (readWord(mem, (RUNNER_BANK << WORD_BITS) + RUNNER_OBJECT_NUMBERS + offset) === number)
-      return offset / 2;
-  return taskStop('group_runner_required', { number });
-}
+export const placementRunnerIndex = (mem, number) =>
+  runnerIndex(mem, RUNNER_BANK, number, INDEX_WORDS, 'group_runner_required');
+
+// Scene addition searches through the caller's data bank. Its source loop reads
+// once more, the first offset again after the full turn, before it is stopped.
+export const additionRunnerIndex = (mem, bank, number) =>
+  runnerIndex(mem, bank, number, INDEX_WORDS + 1, 'runner_number_required');

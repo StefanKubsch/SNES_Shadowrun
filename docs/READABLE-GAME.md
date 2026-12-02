@@ -1658,3 +1658,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   pointers remain phase 4 content; shared projected/start aliases remain open.
   All eight phase 3 groups remain open. Ratchet: 1,150 ROM literals, 58 WRAM
   imports, 26 hardware imports, 165 direct page names and 1,643 address comments.
+
+- 2026-12-02, phase 3 step 163 (scene addition content boundary): adding a party
+  member reads the actor script, depth flags and record through the lazy actor
+  placement view; the depth read keeps its word width. The runner search moves to
+  src/content/room-actors.mjs, which shares one loop with placement but keeps the
+  caller's data bank, its extra repeated first read and its stop reason. Tests pin
+  lazy reads, the bank carry and the complete failing search. The scene addition
+  state no longer exposes a raw runner-table reader.

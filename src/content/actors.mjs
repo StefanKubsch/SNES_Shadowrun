@@ -35,6 +35,11 @@ export function actorPlacementContent(mem, number) {
     get flags() {
       return mem.read8(at & LONG_MASK);
     },
+    // Scene addition reads the flags as a word; its high byte is the record's
+    // low byte, which the depth order discards.
+    get flagsWord() {
+      return word(0);
+    },
     get record() {
       return actorRecordReference(mem, number);
     },
