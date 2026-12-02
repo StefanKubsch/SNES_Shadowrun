@@ -2023,3 +2023,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   moving boxes, nodes and owner words stay inside their fields (step 211), and an
   offset outside a field stops the task. The motion pass words resolve to their
   owners or the scratch slots; the player word reads the scene owner.
+
+- 2026-12-02, phase 3 step 213 (formation without workspace reads): the party
+  trail reads the leader's position and direction from the object owner. A probe
+  of the golden traces found one reachable non-slot leader: without a player
+  figure (attract mode, game over, new game) the player word is NO_OBJECT (FFFF),
+  and the original's indexed read lands one byte before each field. objects.mjs
+  names that word as noObjectWord: the high byte of the preceding field's last
+  entry and the low byte of the first entry (x after velocityZ, y after x, height
+  after y, direction after pictureChange). Any other non-slot leader stops the
+  task. Formation imports no raw state helper any more.

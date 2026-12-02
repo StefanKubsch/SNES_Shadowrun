@@ -97,6 +97,8 @@ test(`leader identity stays captured while direction and coordinates remain live
   assert.equal(leader.direction, 5);
   assert.equal(trail.leader(trail.player).direction, 7);
   assert.equal(trail.leader(2), leader);
+  // NO_OBJECT reads the word one byte before the field: the high byte of the
+  // preceding field's last entry and the low byte of the first entry.
   mem.write16(W.WRAM + W.OBJECT_X - 1, 0x3456);
   assert.equal(trail.leader(0xffff).x, 0x3456);
   const invalid = 0x1fff - W.OBJECT_X;

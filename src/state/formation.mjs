@@ -4,11 +4,9 @@ import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { OBJECT_FIELDS, isObjectSlot, objectWordIn, readStateWord } from './objects.mjs';
-import { taskStop } from '../system/task-stop.mjs';
+import { NO_OBJECT, noObjectWord, objectIndex, objectTable } from './objects.mjs';
 
 export const FORMATION_STEPS = COMBAT_FIELDS.formationX.count;
-const LOW_MIRROR_END = 0x2000;
 const states = new WeakMap();
 export function formationState(mem) {
   let state = states.get(mem);
@@ -38,7 +36,9 @@ export function formationState(mem) {
       },
     },
   );
-  // Capture the player identity once; coordinates and direction stay live reads.
+  // Capture the player identity once; coordinates and direction stay live reads. Without
+  // a player figure (attract mode, cutscenes) the word is NO_OBJECT, and the original
+  // records the words before the fields (noObjectWord); another non-slot stops the task.
   state.leader = (slot) => {
     let record = leaders.get(slot);
     if (!record) {
@@ -49,12 +49,10 @@ export function formationState(mem) {
             name,
             {
               enumerable: true,
-              get() {
-                if (isObjectSlot(slot)) return objectWordIn(mem.wram, name, slot);
-                const at = (OBJECT_FIELDS[name] + slot) & WORD_MASK;
-                if (at + 1 >= LOW_MIRROR_END) taskStop('object_slot_required', { slot });
-                return readStateWord(mem.wram, at);
-              },
+              get: () =>
+                slot === NO_OBJECT
+                  ? noObjectWord(mem.wram, name)
+                  : objectTable(mem.wram)[name][objectIndex(slot)],
             },
           ]),
         ),

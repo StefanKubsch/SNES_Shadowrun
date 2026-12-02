@@ -147,6 +147,21 @@ export const detachObjectStorage = owner.detach;
 export const isObjectSlot = (slot) =>
   Number.isInteger(slot) && slot >= 0 && slot <= OBJECT_LAST_SLOT && slot % SLOT_BYTES === 0;
 
+// The word a field holds for the no-object value FFFF, which the original indexes like a
+// slot: one byte before the field, it joins the high byte of the preceding field's last
+// entry and the low byte of the first entry. Without such a preceding field the task stops.
+export const NO_OBJECT = WORD_MASK;
+const LAST_ENTRY = OBJECT_SLOTS - 1;
+export function noObjectWord(wram, name) {
+  const { base } = OBJECT_SCHEMA[name],
+    before = Object.keys(OBJECT_SCHEMA).find(
+      (field) => OBJECT_SCHEMA[field].base + OBJECT_SLOTS * SLOT_BYTES === base,
+    );
+  if (!before) taskStop('object_slot_required', { slot: NO_OBJECT, name });
+  const table = objectTable(wram);
+  return (table[before][LAST_ENTRY] >>> BYTE_BITS) | ((table[name][0] & BYTE_MASK) << BYTE_BITS);
+}
+
 // The entry number of a slot; anything but a slot of the table stops the task. For loops
 // over the table and slots the game made itself.
 export function objectIndex(slot) {
