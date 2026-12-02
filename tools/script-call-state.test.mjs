@@ -1,3 +1,5 @@
+import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scriptCallState } from '../src/state/script-calls.mjs';
@@ -201,3 +203,35 @@ for (const failure of ['target', 'argument', 'native', null])
     assert.equal(natives.calls, failure === 'target' || failure === 'argument' ? 0 : 1);
     assert.equal(natives.depth, 0);
   });
+
+test('native argument views follow late owners, split words and replaced stores', () => {
+  const first = new Uint8Array(0x20000),
+    second = new Uint8Array(0x20000),
+    mem = { wram: first };
+  const caller = scriptCallState(mem);
+  caller.setArgument(0, 0xabcd);
+  caller.setArgument(2, 0x1234);
+  assert.equal(caller.argument(1), 0x34ab);
+  const owned = detachObjectWork(first);
+  detachScratchSlots(first);
+  caller.setArgument(1, 0x5566);
+  assert.equal(owned.kind[0], 0x66cd);
+  assert.equal(owned.x[0], 0x1255);
+  assert.equal(first[0], 0xcd);
+  caller.setArgument(0x16, 0x9876);
+  assert.equal(owned.slotChange[0], 0x98);
+  assert.equal(caller.argument(0x16), 0x9876);
+  // The unowned word at a bank edge retains both bytes, without wrapping low.
+  caller.setArgument(0xffff, 0x2468);
+  assert.equal(first[0xffff], 0x68);
+  assert.equal(first[0x10000], 0x24);
+  mem.wram = second;
+  caller.setArgument(0, 0x1357);
+  detachObjectWork(second);
+  caller.setArgument(0, 0x369c);
+  assert.equal(objectWork(second).kind[0], 0x369c);
+  assert.equal(second[0], 0x57);
+  mem.wram = first;
+  assert.equal(caller.argument(0), 0x66cd);
+  assert.equal(caller.argument(0x16), 0x9876);
+});

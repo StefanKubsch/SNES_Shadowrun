@@ -1538,3 +1538,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   collection, and casting preserves its two separate script observations. Tests pin
   each failure stage, method receivers and an immutable memory-free argument source.
   Bus reads, task argument publication and compatibility allocation remain boundaries.
+
+- 2026-12-02, phase 3 step 149 (native caller word ownership): leaf argument
+  reads and writes resolve cached descriptors to the shared named owners. The
+  cache follows the actual storage buffer, including replacement and reselection;
+  it copies no argument values. Split and unowned words retain byte routing. Task
+  collection, native publication and dispatcher result reads deliberately retain
+  full bus access as distinct compatibility contracts. Tests pin odd aliases, late
+  detachment, cross-owner words, bank-edge words and switching between two stores.

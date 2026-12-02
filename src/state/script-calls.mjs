@@ -1,6 +1,7 @@
 // Shared native/task caller arguments and result. Raw leaf words and full bus words
 // deliberately remain separate access paths until the caller schemas are retired.
 import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { scriptCallContent } from '../content/script-calls.mjs';
 const WORD_BYTES = 2;
@@ -8,12 +9,26 @@ const states = new WeakMap();
 export function scriptCallState(mem) {
   let state = states.get(mem);
   if (state) return state;
+  // Leaf arguments use owner fields directly. Cache descriptors per actual store,
+  // since fixtures can replace mem.wram and later return to an earlier store.
+  const stores = new WeakMap();
+  const argumentField = (offset) => {
+    const wram = mem.wram;
+    let fields = stores.get(wram);
+    if (!fields) stores.set(wram, (fields = new Map()));
+    let field = fields.get(offset);
+    if (!field) {
+      field = workspaceWord(workspaceMemory(wram), offset);
+      fields.set(offset, field);
+    }
+    return field;
+  };
   state = {
     argument(offset) {
-      return workspaceMemory(mem.wram).read16Bank0(offset);
+      return argumentField(offset).get();
     },
     setArgument(offset, value) {
-      workspaceMemory(mem.wram).write16Bank0(offset, value);
+      argumentField(offset).set(value);
     },
     arguments(count) {
       return Array.from({ length: count }, (_, index) =>
