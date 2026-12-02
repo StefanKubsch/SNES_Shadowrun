@@ -3,16 +3,24 @@
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { spellSelectionState } from './spell-selection.mjs';
 import { memberMenuState } from './member-menu.mjs';
-import { stateField } from './named-fields.mjs';
+import { indexedField } from './named-fields.mjs';
+import { continuedWord } from './continued-fields.mjs';
 import { memberRecordState } from './member-record.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
+// The eighth spell row's name lies past the seven spell name words, on the portrait
+// HDMA bytes that follow them in the original.
+const SPELL_NAME_SEGMENTS = [
+  [windowsText, WINDOW_TEXT_FIELDS, 'spellNames'],
+  [windowsText, WINDOW_TEXT_FIELDS, 'portraitHdma'],
+];
 const states = new WeakMap();
 export function memberSpellState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const menu = memberMenuState(mem),
-    field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
+    field = (name, index = 0) =>
+      indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     selection = spellSelectionState(mem),
     choices = new Map(),
     record = memberRecordState(mem),
@@ -45,7 +53,7 @@ export function memberSpellState(mem) {
         {},
         {
           text: field('listNames', row),
-          name: field('spellNames', row),
+          name: continuedWord(mem.wram, SPELL_NAME_SEGMENTS, row * 2),
           script: field('listIndices', row),
           level: field('listIndices', row + 8),
           leaderScript: field('listIndices', row + 16),

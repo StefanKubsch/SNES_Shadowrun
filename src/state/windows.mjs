@@ -1,10 +1,10 @@
 import { callerWord } from './workspace-words.mjs';
 import * as W from '../data/wram.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
-// Named window records over the independent window owner. Handles remain opaque;
-// the schema bridge preserves unaligned and out-of-span compatibility accesses.
+// Named window records over the independent window owner. Handles remain opaque
+// even byte offsets of the sixteen window rows; another handle stops the task.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { ownedField, indexedField } from './named-fields.mjs';
 const games = new WeakMap();
 export function windowState(mem, handle) {
   let windows = games.get(mem);
@@ -32,7 +32,7 @@ export function windowState(mem, handle) {
     Object.fromEntries(
       Object.entries(fields).map(([name, field]) => [
         name,
-        stateField(mem, WINDOW_TEXT_FIELDS, windowsText, field, handle / 2),
+        indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, field, handle / 2),
       ]),
     ),
   );
@@ -44,7 +44,7 @@ const managers = new WeakMap();
 export function windowManagerState(mem) {
   let state = managers.get(mem);
   if (state) return state;
-  const field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
+  const field = (name) => ownedField(mem.wram, windowsText, name),
     argument = (at) => callerWord(mem, at),
     fields = {
       firstIndex: 'firstWindow',
@@ -80,7 +80,7 @@ export function windowManagerState(mem) {
     byte = (index) => {
       let access = bytes.get(index);
       if (!access) {
-        access = field('text', index);
+        access = indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, 'text', index);
         bytes.set(index, access);
       }
       return access;

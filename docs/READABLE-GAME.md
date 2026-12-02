@@ -1956,3 +1956,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   runner row downwards, so rows 4 to 12 are reachable and continue through the
   following group columns, actor records and fight list. A row before the table
   stops the task.
+
+- 2026-12-02, phase 3 step 206 (window and menu rows without fallback):
+  src/state/named-fields.mjs adds indexedField, a named field at a run-time index
+  that stops the task outside the field. Window records (even handles of the
+  sixteen rows), the text, map and mask buffers, notices, karma, member and item
+  list rows and the learned spell list and names use it. Two reachable overruns
+  continue by name: the eighth spell row's name lies on the portrait HDMA bytes
+  after the seven spell names, and an action menu with more than seven actions
+  writes flag rows 8 to 10 onto the party slots after the eight flag words, as the
+  original does. Fixtures with odd handles, wrapped row numbers or list offsets
+  past the end now expect the stop.

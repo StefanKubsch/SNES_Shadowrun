@@ -3,7 +3,7 @@ import { frontendState } from './frontend.mjs';
 // Selection and windows shared by the party, status, item and spell menus.
 // Named fields use the existing independent window owner during phase 3.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
 import { runnerState } from './runners.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
@@ -17,7 +17,8 @@ const states = new WeakMap();
 export function memberMenuState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
+  const field = (name, index = 0) =>
+      indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     selected = field('memberIndex'),
     raw = workspaceMemory(mem.wram),
     descriptors = { argument: workspaceWord(raw, 0) };

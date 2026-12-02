@@ -2,7 +2,8 @@
 // compatible with existing saves; menus and casting callers use named operations.
 import { combatState } from './combat.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
+import { continuedWord } from './continued-fields.mjs';
 import { memberRecordAddress } from '../content/runners.mjs';
 import { SPELL_NAMES, jakeState } from './jake.mjs';
 import { WRAM_BASE, WRAM_BANK } from '../constants/memory-map.mjs';
@@ -14,18 +15,24 @@ const CAST_REFERENCE = 0xa2,
   SPELL_OFFSET = 12,
   LEADER_SCRIPT_COLUMN = 16,
   LEVEL_REFERENCE_COLUMN = 24;
+// The eighth spell row's name lies past the seven spell name words, on the portrait
+// HDMA bytes that follow them in the original.
+const SPELL_NAME_SEGMENTS = [
+  [windowsText, WINDOW_TEXT_FIELDS, 'spellNames'],
+  [windowsText, WINDOW_TEXT_FIELDS, 'portraitHdma'],
+];
 const states = new WeakMap();
 export function spellSelectionState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const combat = (name) => ownedField(mem.wram, combatState, name),
-    menu = (name, index) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
+    menu = (name, index) => indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     reference = combat('spellLevelPointer');
   state = Object.defineProperties(
     {
       select(row) {
         state.script = menu('listIndices', row + LEADER_SCRIPT_COLUMN).get();
-        state.name = menu('spellNames', row).get();
+        state.name = continuedWord(mem.wram, SPELL_NAME_SEGMENTS, row * 2).get();
         reference.set(menu('listIndices', row + LEVEL_REFERENCE_COLUMN).get());
       },
       prepareCast() {

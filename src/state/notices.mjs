@@ -2,7 +2,7 @@ import { callerWord } from './workspace-words.mjs';
 // Notice slots and duration share the independent window owner. Caller arguments
 // and language fitting stay in this temporary bridge, outside notice game flow.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { indexedField } from './named-fields.mjs';
 import { windowManagerState } from './windows.mjs';
 import { fitNoticeWindow } from '../data/language.mjs';
 import * as W from '../data/wram.mjs';
@@ -11,7 +11,8 @@ const states = new WeakMap();
 export function noticeState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
+  const field = (name, index = 0) =>
+      indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     argument = (at) => callerWord(mem, at);
   const slots = Array.from({ length: WINDOW_TEXT_FIELDS.noticeWindows.count }, (_, index) =>
     Object.defineProperties(

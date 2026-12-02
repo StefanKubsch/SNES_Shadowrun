@@ -1,23 +1,33 @@
-// Named action rows and selection workspace. The override shares flag row seven;
-// overflow rows and hotkeys retain their original cross-field aliases.
+// Named action rows and selection workspace. The override shares flag row seven.
+// A menu with all eleven actions has more rows than flag words: as in the original,
+// flag rows 8 to 10 continue on the party slots that follow the flags.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
+import { continuedWord } from './continued-fields.mjs';
+import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { navigationState } from './menu.mjs';
 import { fitListWindow, listTextIds } from '../data/menu-layout.mjs';
 import { WRAM_BANK } from '../constants/memory-map.mjs';
-import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { WORD_BITS } from '../constants/bits.mjs';
 export const ACTION_OVERRIDE_ROW = 7;
 const ACTION_MASK_ARGUMENT = 0x65,
   ACTION_WINDOW_ARGUMENT = 0x68;
+const FLAG_SEGMENTS = [
+    [windowsText, WINDOW_TEXT_FIELDS, 'actionFlags'],
+    [combatState, COMBAT_FIELDS, 'groupSlots'],
+  ],
+  HOTKEY_SEGMENTS = [
+    [windowsText, WINDOW_TEXT_FIELDS, 'actionHotkeys'],
+    [windowsText, WINDOW_TEXT_FIELDS, 'actionFlags'],
+  ];
 const states = new WeakMap();
 export function actionMenuState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const raw = workspaceMemory(mem.wram),
-    field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
     rows = new Map();
   state = Object.defineProperties(
     { windows: windowManagerState(mem) },
@@ -28,18 +38,17 @@ export function actionMenuState(mem) {
     },
   );
   state.row = (index) => {
-    const originalIndex = ((index * 2) & WORD_MASK) / 2;
-    let row = rows.get(originalIndex);
+    let row = rows.get(index);
     if (!row) {
       row = Object.defineProperties(
         {},
         {
-          text: field('actionNames', originalIndex),
-          flag: field('actionFlags', originalIndex),
-          hotkey: field('actionHotkeys', originalIndex),
+          text: indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, 'actionNames', index),
+          flag: continuedWord(mem.wram, FLAG_SEGMENTS, index * 2),
+          hotkey: continuedWord(mem.wram, HOTKEY_SEGMENTS, index * 2),
         },
       );
-      rows.set(originalIndex, row);
+      rows.set(index, row);
     }
     return row;
   };

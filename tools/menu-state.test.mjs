@@ -72,7 +72,7 @@ test(`menu state shares drawing/input and rereads live member buffers`, () => {
   assert.equal(state.textAt(0), 0xa537);
 });
 
-test(`action rows retain override, overflow and live menu aliases`, () => {
+test(`action rows retain override, flag overflow and live menu aliases`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     a = { mem, dataBank: 0x80 },
     actions = actionMenuState(mem),
@@ -86,10 +86,11 @@ test(`action rows retain override, overflow and live menu aliases`, () => {
   assert.equal(actions.override, 0x610);
   actions.override = 0x80;
   assert.equal(actions.row(7).flag, 0x80);
-  assert.equal(actions.row(0x8007), actions.row(7));
-  // The first name after the name column aliases the first hotkey.
-  actions.row(12).text = 0x4567;
-  assert.equal(actions.row(0).hotkey, 0x4567);
+  // Flag rows past the eight flag words continue on the party slots.
+  actions.row(8).flag = 0x2000;
+  assert.equal(mem.read16(W.WRAM + W.GROUP_SLOTS), 0x2000);
+  assert.throws(() => actions.row(12), { reason: 'state_index_open' });
+  actions.row(0).hotkey = 0x4567;
   actions.windows.windowArgument = 2;
   actions.configureChoice(a, 1, 8);
   assert.equal(navigation.textAt(0), 0x70d9);
@@ -99,7 +100,7 @@ test(`action rows retain override, overflow and live menu aliases`, () => {
   assert.equal(navigation.textAt(2), 0x707d);
 });
 
-test(`learned-spell list and menu names keep distinct bank aliases`, () => {
+test(`learned-spell list and menu names stop outside their buffers`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     a = { mem, dataBank: 0x80 },
     state = learnedSpellState(mem),
@@ -109,13 +110,12 @@ test(`learned-spell list and menu names keep distinct bank aliases`, () => {
   detachWindowsText(mem.wram);
   detachSceneRoom(mem.wram);
   mem.write16(W.WRAM + W.SPELL_LIST, 0x1234);
-  mem.write16(W.WRAM + W.SPELL_LIST + 0xffff, 0x5678);
   assert.equal(state.readSpell(0), 0x1234);
-  assert.equal(state.readSpell(0xffff), 0x5678, 'learned-list reads cross into full storage');
-  state.header = 0x1234;
-  state.writeName(0, 0x5678);
-  state.writeName(0xffff, 0xabcd);
-  assert.equal(state.header, 0xcd34, 'name writes carry into the low mirror');
+  // Offsets outside the learned list or the name buffer stop the task.
+  assert.throws(() => state.readSpell(0xffff), { reason: 'state_index_open' });
+  assert.throws(() => state.writeName(0xffff, 0xabcd), { reason: 'state_index_open' });
+  state.header = 0xcd34;
+  state.writeName(0, 0x56ab);
   state.window = 0x34;
   state.windows.windowArgument = 2;
   mem.write16Bank0(W.DP_LIST_VALUES, 0x4321);

@@ -3,6 +3,7 @@
 // the original schema. The bridge goes with the remaining legacy state schemas.
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { BYTE_MASK, WORD_MASK, LONG_MASK } from '../constants/bits.mjs';
+import { taskStop } from '../system/task-stop.mjs';
 
 export function stateField(mem, schema, owner, name, index = 0, bankBase = WRAM_BASE) {
   const { base, count, bytes, stride = bytes } = schema[name],
@@ -33,4 +34,13 @@ export function ownedField(wram, owner, name, index = 0) {
       owner(wram)[name][index] = value;
     },
   };
+}
+
+// A named field at a run-time index. An index outside the field stops the task; the
+// original would reach a neighbouring field there, which no reviewed caller does
+// (callers that do reach a neighbour name it, see continued-fields.mjs).
+export function indexedField(wram, schema, owner, name, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= schema[name].count)
+    taskStop('state_index_open', { name, index });
+  return ownedField(wram, owner, name, index);
 }

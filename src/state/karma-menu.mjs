@@ -1,9 +1,9 @@
 // Karma upgrades and menu rows share the named Jake record and window owner.
-// Counts and the selected row are ordinary game values; only saved/window fields
-// still need the temporary schema bridge.
+// Counts and the selected row are ordinary game values; list rows outside the
+// window owner's lists stop the task.
 import { sceneRoomState } from './scene-room.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
 import { jakeState } from './jake.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
@@ -11,7 +11,8 @@ const states = new WeakMap();
 export function karmaMenuState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const window = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
+  const window = (name, index = 0) =>
+      indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     rows = new Map(),
     raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(

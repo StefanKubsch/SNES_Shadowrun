@@ -1,10 +1,10 @@
 // Named text composition workspace. Byte views preserve neighbouring scratch bytes;
-// mask and text buffers retain live overflow aliases through the existing owners.
+// mask and text buffer indexes outside their buffers stop the task.
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { ownedField, indexedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 const DRAWING_SCRATCH = {
@@ -60,7 +60,7 @@ export function textDrawingState(wram) {
     byte = (index) => {
       let field = bytes.get(index);
       if (!field) {
-        field = stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'mask', index);
+        field = indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, 'mask', index);
         bytes.set(index, field);
       }
       return field;

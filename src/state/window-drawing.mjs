@@ -1,9 +1,9 @@
-// Window-list drawing workspace, including live aliases of map writes to scratch.
+// Window-list drawing workspace. Map offsets outside the window map stop the task.
 import { workspaceMemory } from './workspace.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { stateField } from './named-fields.mjs';
+import { indexedField } from './named-fields.mjs';
 const DRAWING_SLOTS = {
   mapRow: 0xc3,
   columns: 0xc6,
@@ -29,7 +29,7 @@ export function windowDrawingState(wram) {
   state.writeMap = (offset, tile) => {
     let field = cells.get(offset);
     if (!field) {
-      field = stateField(mem, WINDOW_TEXT_FIELDS, windowsText, 'map', offset / 2);
+      field = indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, 'map', offset / 2);
       cells.set(offset, field);
     }
     field.set(tile);

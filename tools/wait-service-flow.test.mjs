@@ -48,7 +48,8 @@ for (const [index, operation] of operations.entries())
     put(W.DRAW_LIST_INDEX, 0);
     put(W.DRAW_LIST, 0);
     put(W.WINDOW_ACTIVE, 0xffff);
-    put(0, 1);
+    // Window handles are even row offsets; the text draw takes window 2 here.
+    put(0, 2);
     put(2, 1);
     put(4, 3);
     put(6, 3);
