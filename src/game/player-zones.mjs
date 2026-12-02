@@ -1,7 +1,8 @@
 // Test inclusive room zones, append matching scripts and enter the first exit.
 import { mainLoopState } from '../state/main-loop.mjs';
 import { enterRoomSequence } from './room-entry.mjs';
-import { appendScript } from '../script/task-api.mjs';
+import { appendScriptFrom } from '../script/task-api.mjs';
+import { taskArgumentSource } from '../state/script-calls.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
 
@@ -78,7 +79,7 @@ export function* playerZonesSequence(h, events, zones = {}) {
       }
       // A zone of the first list: append its script task, then go on.
       offset = (offset + 2) & WORD_MASK;
-      yield () => appendScript(a, data);
+      yield () => appendScriptFrom(a, data, taskArgumentSource(a));
     }
   }
   // Both lists tested.

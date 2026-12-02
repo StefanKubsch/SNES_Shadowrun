@@ -36,10 +36,6 @@ function slotOf(task) {
 }
 const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
 
-// The argument words a caller leaves for a new task in the words 7E:0000.. (as the
-// original's caller does for 80:C34A), in the order the script pulls them.
-export const argumentWords = (mem, script) => scriptCallState(mem).forScript(script);
-
 // The task that runs for `task`: a parent that waits for its child task stands for the
 // child (the child sits before it in the task list), down to a task that does not wait
 // for one. A chain longer than the task slots is a cycle, which the original follows
@@ -162,15 +158,6 @@ export function tasksOf(a) {
   return tasks;
 }
 
-// 80:C34A for lifted callers without its JSR frame: the script as a parameter and its
-// arguments in the caller workspace. Resolve the provider and append method before
-// collecting the live arguments. Return the new task independently of caller words,
-// which the compatibility allocator can change. Explicit sources serve compositions
-// whose argument memory and task services are supplied separately.
-export function appendScript(a, script, mem) {
-  return tasksOf(a).append(script, argumentWords(mem ?? a.mem, script));
-}
-
 // Named argument sources serve game compositions without exposing memory to the
 // task API. Resolve the provider and method before asking for the live arguments.
 export function appendScriptFrom(a, script, source) {
@@ -180,10 +167,6 @@ export function appendScriptFrom(a, script, source) {
 // Casting reads the selected script once for the task and again for its signature.
 // Keep those live reads after provider resolution, rather than snapshotting selection
 // before entering the task boundary.
-export function appendSelectedScript(a, selection, mem) {
-  return tasksOf(a).append(selection.script, argumentWords(mem ?? a.mem, selection.script));
-}
-
 export function appendSelectedScriptFrom(a, selection, source) {
   return tasksOf(a).append(selection.script, source.forScript(selection.script));
 }

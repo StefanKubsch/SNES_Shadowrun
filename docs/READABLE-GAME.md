@@ -1558,3 +1558,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Ratchet: 1,152 ROM literals and 1,648 address comments; other ceilings unchanged.
   Final source review also pins collection-method resolution before a signature
   callback, retaining the pre-migration argument API observation order.
+
+- 2026-12-02, phase 3 step 151 (default task-start sources): dialog topic scripts,
+  member spell scripts and zone scripts now pass named argument sources. The default
+  source defers service-memory selection until after append-method resolution and
+  follows later memory changes. All game task starts use the source API; the old
+  memory-parameter append helpers and argumentWords export are removed. Tests pin
+  lazy memory selection, provider receivers and retained source failure ordering.
+  Signature lookup and argument bus copying remain explicit state/data boundaries.

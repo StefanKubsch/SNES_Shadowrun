@@ -9,7 +9,7 @@ import {
   setLeafResult,
   finishLeaf,
 } from '../src/system/native-leaf-support.mjs';
-import { argumentWords, appendScript, appendSelectedScript } from '../src/script/task-api.mjs';
+import { appendScriptFrom, appendSelectedScriptFrom } from '../src/script/task-api.mjs';
 import { ScriptNatives } from '../src/script/natives.mjs';
 import { detachFrontend, FRONTEND_FIELDS } from '../src/state/frontend.mjs';
 import * as V from '../src/vm/layout.mjs';
@@ -68,7 +68,7 @@ test('task arguments capture the count then read each live bus word', () => {
       return second;
     },
   };
-  assert.deepEqual(argumentWords(mem, 0), [0x1234, 0x4568]);
+  assert.deepEqual(scriptCallState(mem).forScript(0), [0x1234, 0x4568]);
   assert.equal(reads, 2);
 });
 
@@ -114,10 +114,10 @@ for (const failure of ['provider', 'method', 'count', 'word', 'append', null])
       };
     if (failure)
       assert.throws(
-        () => appendScript(a, 7, mem),
+        () => appendScriptFrom(a, 7, scriptCallState(mem)),
         (caught) => caught === error,
       );
-    else assert.equal(appendScript(a, 7, mem), 6);
+    else assert.equal(appendScriptFrom(a, 7, scriptCallState(mem)), 6);
     const expected = ['provider', 'provider', 'method', 'count', 0x7e0000, 0x7e0002, 'append'];
     const stop = failure === 'word' ? 0x7e0000 : failure;
     assert.deepEqual(steps, failure ? expected.slice(0, expected.indexOf(stop) + 1) : expected);
@@ -154,7 +154,7 @@ test('selected script append keeps both selection reads after method resolution'
         },
       },
     };
-  assert.equal(appendSelectedScript(a, selection, mem), 8);
+  assert.equal(appendSelectedScriptFrom(a, selection, scriptCallState(mem)), 8);
   assert.deepEqual(steps, ['method', 3, 4, 'signature']);
 });
 
@@ -252,7 +252,7 @@ test('task signature callbacks cannot replace the already resolved collection me
     },
   };
   caller = scriptCallState(mem);
-  assert.deepEqual(argumentWords(mem, 0), [0x1234]);
+  assert.deepEqual(scriptCallState(mem).forScript(0), [0x1234]);
   assert.deepEqual(reads, [0x7e0000]);
-  assert.throws(() => argumentWords(mem, 0), /replacement collection/);
+  assert.throws(() => scriptCallState(mem).forScript(0), /replacement collection/);
 });

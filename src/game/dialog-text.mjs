@@ -16,7 +16,8 @@ import { clearWindowText } from './window-open.mjs';
 import { setTextCursorAt } from './window-text.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { printTextIn } from './text-print.mjs';
-import { appendScript } from '../script/task-api.mjs';
+import { appendScriptFrom } from '../script/task-api.mjs';
+import { taskArgumentSource } from '../state/script-calls.mjs';
 import { scriptVisitSequence } from '../system/script-visit.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { dialogContent, FALLBACK, GREETING, TALK } from '../content/dialogs.mjs';
@@ -89,7 +90,10 @@ export function* startDialogScript(h, events, script) {
     // The partner is the script's argument.
     setLeafWord(h.a, FIRST_ARGUMENT, dialogState(h.a.mem).partner);
   };
-  yield () => appendScript(h.a, script);
+  yield () => {
+    const a = h.a;
+    return appendScriptFrom(a, script, taskArgumentSource(a));
+  };
   yield* scriptVisitSequence(events, 'task_dialog_topic_visit_open', (more) => {
     if (more?.wait?.length) events.values = Object.freeze([...(events.values ?? []), ...more.wait]);
     if (more?.input?.length)

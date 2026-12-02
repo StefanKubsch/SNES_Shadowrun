@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { startDialogScript } from '../src/game/dialog-text.mjs';
 import { spellMenu } from '../src/game/member-spell-menu.mjs';
 import { SPELL_SLOT_FIRST } from '../src/data/native-member-spell-menu.mjs';
-import { JsTasks, tasksOf, argumentWords } from '../src/script/task-api.mjs';
+import { JsTasks, tasksOf } from '../src/script/task-api.mjs';
+import { scriptCallState } from '../src/state/script-calls.mjs';
 import { Scheduler, NONE } from '../src/script/scheduler.mjs';
 import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { WAIT_PAUSED } from '../src/system/native-wait-continuation.mjs';
@@ -97,7 +98,7 @@ for (const js of [false, true])
         put(RECORD + ACTION_OFFSET, script);
         put(DP_OBJECT, OBJECT);
         let visits = 0;
-        const expected = argumentWords(mem, script);
+        const expected = scriptCallState(mem).forScript(script);
         if (expected.length) expected[0] = OBJECT;
         const visit = () => {
           side.unchanged();
@@ -161,7 +162,7 @@ for (const js of [false, true])
           yield () => {
             side.unchanged();
             const script = mem.read16(W.SPELL_MENU_SCRIPTS + 2);
-            checkTask(side, script, argumentWords(mem, script));
+            checkTask(side, script, scriptCallState(mem).forScript(script));
             assert.equal(mem.read16(W.MEMBER_PORTRAIT_REDRAW), 0);
             visits++;
           };
@@ -193,7 +194,7 @@ for (const js of [false, true])
       (error) => error === failure,
     );
     side.unchanged();
-    const args = argumentWords(mem, SCRIPT);
+    const args = scriptCallState(mem).forScript(SCRIPT);
     checkTask(side, SCRIPT, args);
     assert.throws(
       () => runner.run(1),

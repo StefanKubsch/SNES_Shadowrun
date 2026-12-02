@@ -6,7 +6,8 @@ import { memberMenuContent } from '../content/member-menus.mjs';
 import { findRunnerIndex } from '../content/runners.mjs';
 import { objectWord } from '../state/objects.mjs';
 import { scriptVisitSequence } from '../system/script-visit.mjs';
-import { appendScript } from '../script/task-api.mjs';
+import { appendScriptFrom } from '../script/task-api.mjs';
+import { taskArgumentSource } from '../state/script-calls.mjs';
 import { openWindowAt } from './window-open.mjs';
 import { chooseFromList } from './menu-choice.mjs';
 import { releaseWindowAt, releaseNoticeWindowsSequence } from './window-release.mjs';
@@ -105,7 +106,10 @@ export function* spellMenu(h, events, entry = MENU_ENTRY, renderBuffer = drawTex
       script = state.runSpell !== 0;
     };
     if (script) {
-      yield () => appendScript(h.a, spellScript);
+      yield () => {
+        const a = h.a;
+        return appendScriptFrom(a, spellScript, taskArgumentSource(a));
+      };
       yield () => {
         state.redrawPortrait = 0;
       };

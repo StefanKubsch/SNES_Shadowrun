@@ -1,3 +1,4 @@
+import { taskArgumentSource } from '../src/state/script-calls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appendScriptFrom, appendSelectedScriptFrom } from '../src/script/task-api.mjs';
@@ -77,4 +78,49 @@ test('selected task sources retain distinct script observations after method res
     };
   assert.equal(appendSelectedScriptFrom(a, selection, source), 8);
   assert.deepEqual(steps, ['method', 3, 4, 'collect']);
+});
+
+test('default task sources defer memory selection until after append resolution', () => {
+  const steps = [];
+  const memory = (name, value) => ({
+    read8() {
+      steps.push(name + ':count');
+      return 2;
+    },
+    read16() {
+      steps.push(name + ':word');
+      return value;
+    },
+  });
+  const first = memory('first', 0x1234),
+    second = memory('second', 0x5678);
+  let current = first;
+  const tasks = {
+    get append() {
+      steps.push('method');
+      current = second;
+      return function (script, args) {
+        assert.equal(this, tasks);
+        assert.equal(script, 7);
+        assert.deepEqual(args, [0x5678]);
+        return 6;
+      };
+    },
+  };
+  const services = {
+    tasks,
+    get mem() {
+      steps.push('memory');
+      return current;
+    },
+  };
+  const source = taskArgumentSource(services);
+  assert.equal(taskArgumentSource(services), source);
+  assert.deepEqual(steps, []);
+  assert.equal(appendScriptFrom(services, 7, source), 6);
+  assert.deepEqual(steps, ['method', 'memory', 'second:count', 'second:word']);
+  current = first;
+  steps.length = 0;
+  assert.deepEqual(source.forScript(7), [0x1234]);
+  assert.deepEqual(steps, ['memory', 'first:count', 'first:word']);
 });

@@ -6,6 +6,17 @@ import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { scriptCallContent } from '../content/script-calls.mjs';
 const WORD_BYTES = 2;
 const states = new WeakMap();
+const taskSources = new WeakMap();
+// Default game callers resolve their current argument memory only when the task
+// provider has already selected its append method. Creating the source does no I/O.
+export function taskArgumentSource(services) {
+  let source = taskSources.get(services);
+  if (!source) {
+    source = { forScript: (script) => scriptCallState(services.mem).forScript(script) };
+    taskSources.set(services, source);
+  }
+  return source;
+}
 export function scriptCallState(mem) {
   let state = states.get(mem);
   if (state) return state;
