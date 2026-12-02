@@ -16,13 +16,13 @@ import {
   SCENE_COMMAND_REGISTER,
 } from '../data/scene-commands.mjs';
 import { unpackStream } from './unpack.mjs';
+import { paletteSourceByte, sceneListByte } from '../content/scene-lists.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { frameControlState, SCENE_LIST_BUFFER } from '../state/frame-control.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
-const LONG_MASK = 0xffffff,
-  // Single register writes address banks 80 (data bank of 81:ECB7).
-  REGISTER_BANK = 0x800000,
+// Single register writes address banks 80 (data bank of 81:ECB7).
+const REGISTER_BANK = 0x800000,
   REGISTER_SITE = 0x81ecc7;
 // Copy count colours from source (long address) to CGRAM from colour first and to
 // the palette shadow in WRAM (81:ECF2). A count of 0 copies 64 KB of bytes.
@@ -33,7 +33,7 @@ export function copyPalette(mem, video, source, first, count) {
     offset = 0;
   const colours = [];
   do {
-    const value = mem.read8((source + offset) & LONG_MASK);
+    const value = paletteSourceByte(mem, source, offset);
     state.writeSceneColourByte(mem, shadow & WORD_MASK, value);
     colours.push(value);
     shadow++;
@@ -48,10 +48,10 @@ export function runSceneList(mem, video, port, list) {
     table = sceneListCommands(mem),
     v = videoOf(video);
   let at = 0;
-  const byte = () => mem.read8((list + at++) & LONG_MASK),
+  const byte = () => sceneListByte(mem, list, at++),
     word = () => byte() | (byte() << BYTE_BITS);
   for (;;) {
-    const command = mem.read8((list + at) & LONG_MASK);
+    const command = sceneListByte(mem, list, at);
     if (command === 0) return;
     at++;
     const handler = table[command];

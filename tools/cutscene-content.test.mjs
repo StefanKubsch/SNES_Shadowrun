@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cutsceneSceneList } from '../src/content/cutscenes.mjs';
 import { introWindowByte } from '../src/platform/intro-window.mjs';
+import { paletteSourceByte, sceneListByte } from '../src/content/scene-lists.mjs';
+import { usableKind } from '../src/video/object-markers.mjs';
+import { KIND_TABLE, KIND_FLAGS_OFFSET } from '../src/data/kinds.mjs';
+
+let kindFlagsAt = -1;
 
 const recorder = (value = (at) => at & 0xff) => {
   const reads = [];
@@ -18,4 +23,19 @@ test('the intro window table is read byte by byte from its place', () => {
   const { reads, mem } = recorder();
   introWindowByte(mem, 13);
   assert.deepEqual(reads, [0x81d694]);
+});
+
+test('scene list bytes and palette sources wrap their long addresses', () => {
+  const { reads, mem } = recorder();
+  sceneListByte(mem, 0xfffffe, 3);
+  paletteSourceByte(mem, 0x81ffff, 1);
+  assert.deepEqual(reads, [0x000001, 0x820000]);
+});
+
+test('object markers name a kind usable by its name and flags', () => {
+  const memory = { read8: () => 0, read16: (at) => (at === kindFlagsAt ? 0xa000 : 0) };
+  assert.equal(usableKind(memory, 0x10), true);
+  assert.equal(usableKind(memory, 0x18), false);
+  kindFlagsAt = KIND_TABLE + 6 * 0x10 + KIND_FLAGS_OFFSET;
+  assert.equal(usableKind(memory, 0x10), false);
 });

@@ -18,17 +18,15 @@ import { readStateByte } from '../state/objects.mjs';
 // (80:BC67, src/script/native-glove-crosshair-limits.mjs).
 import { objectWordIn } from '../state/objects.mjs';
 import { CAMERA_X, CAMERA_Y, DRAW_LIST, DRAW_LIST_INDEX, GLOVE_KIND } from '../data/wram.mjs';
-import { KIND_TABLE } from '../data/kinds.mjs';
+import { kindFlags, kindName } from '../content/kinds.mjs';
 import { WORD_MASK, BYTE_BITS } from '../constants/bits.mjs';
 import { RGBA_BYTES, SCREEN_HEIGHT, SCREEN_WIDTH } from '../constants/ppu.mjs';
 
 const LIVING = 0xa000,
   LEFT = 0x0600,
   TOP = 0x0c00;
-// Kind table entries (8C:EFB0): six bytes, name word first, flags at +4.
-const KIND_ENTRY_BYTES = 6,
-  KIND_FLAGS = 4,
-  NO_NAME = 0xffff;
+// A kind without a name (src/content/kinds.mjs reads the kind table).
+const NO_NAME = 0xffff;
 const SIGN_BIT = 0x8000;
 // BCBE works in quarter pixels: the distances are shifted right twice.
 const QUARTER_SHIFT = 2;
@@ -64,10 +62,9 @@ export const DOOR_KINDS = new Set([
 
 // A kind the glove names that is not a person, creature or door (see above).
 export function usableKind(memory, kind) {
-  const entry = KIND_TABLE + KIND_ENTRY_BYTES * kind;
   return (
-    memory.read16(entry) !== NO_NAME &&
-    !(memory.read16(entry + KIND_FLAGS) & LIVING) &&
+    kindName(memory, kind) !== NO_NAME &&
+    !(kindFlags(memory, kind) & LIVING) &&
     !DOOR_KINDS.has(kind)
   );
 }

@@ -1826,3 +1826,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   src/content/script-calls.mjs, and the translated status menu takes its row text
   ids from statusMenuTextId in src/content/member-menus.mjs (word reads, as
   before). Neither module names a table address any longer.
+
+- 2026-12-02, phase 3 step 185 (scene lists and object markers): the scene command
+  list interpreter reads command bytes and palette source bytes through
+  src/content/scene-lists.mjs, and the browser's object markers ask the kind
+  view (src/content/kinds.mjs) for a kind's name and flags instead of indexing the
+  kind table themselves (the view keeps the original entry arithmetic).
