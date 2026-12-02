@@ -6,6 +6,7 @@ import { taskStop } from '../system/task-stop.mjs';
 import { VmFault } from '../vm/memory.mjs';
 import { MATRIX_COUNT_TEXT } from '../data/matrix-text-edits.mjs';
 import { longWord, setLongWord } from './matrix-runtime.mjs';
+import { matrixMessageList, matrixMessageWord, matrixTextWord } from '../content/matrix.mjs';
 import { queueVramCopy } from '../platform/matrix-transfers.mjs';
 import { matrixTextWindowState, MATRIX_TEXT_CONTENT } from '../state/matrix-text.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -40,8 +41,7 @@ const INTRO_TEXT_COLUMNS = 0x10,
   TEXT_ROW = 0x7f015a,
   // The fixed source word of the BG3 clear.
   CLEAR_SOURCE = 0x81b258,
-  // Message content: the message list of each system: a count, then text address and bank.
-  MESSAGE_LISTS = 0x81c515,
+  // Message lists (src/content/matrix.mjs): a count, then text address and bank.
   MESSAGE_BANK_OFFSET = 2,
   MESSAGE_ENTRY_BYTES = 3;
 // Text commands below character 20 (from the command table): 1-3 select palette 0-2, 4 starts a
@@ -116,7 +116,7 @@ function readText(mem) {
   const textState = matrixTextWindowState(mem);
   const active = mem.matrixTextState?.active;
   if (!active) {
-    return longWord(mem, textState.address);
+    return matrixTextWord(mem, textState.address);
   }
   if (active.position >= active.bytes.length - 1) throw new VmFault('matrix_edit_stream_required');
   return active.bytes[active.position] | (active.bytes[active.position + 1] << BYTE_BITS);
@@ -173,8 +173,8 @@ export function queueText(m, text, bankWord = text >>> WORD_BITS) {
 export function queueSystemMessages(m) {
   const textState = matrixTextWindowState(m.mem);
   const { mem } = m,
-    list = longWord(mem, MESSAGE_LISTS + (textState.messages << 1)),
-    entry = (offset) => longWord(mem, (MESSAGE_LISTS & ~WORD_MASK) + list + offset);
+    list = matrixMessageList(mem, textState.messages),
+    entry = (offset) => matrixMessageWord(mem, list, offset);
   let count = entry(0) & BYTE_MASK,
     offset = 1;
   // A count of 0 runs the list 65536 times, as the original loop does.

@@ -1814,3 +1814,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   four separate lists; a new owner is registered once. A test proves the owners
   are disjoint from each other and from the object table and that every detaching
   state module is registered.
+
+- 2026-12-02, phase 3 step 183 (Matrix content): Matrix text queueing and the IC
+  count text read the system message lists, the "FOUND X IC!" template and the
+  encoded text words at the text cursor through src/content/matrix.mjs, keeping
+  each word's long carry. The other Matrix word reads are work buffers in banks
+  7E and 7F (map, character tiles, gauges) and stay with the Matrix group.

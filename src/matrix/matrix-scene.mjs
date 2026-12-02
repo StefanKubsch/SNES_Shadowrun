@@ -6,7 +6,8 @@
 import { sceneFrames } from '../system/scene-frames.mjs';
 import { entryOf } from './matrix-tables.mjs';
 import { readJoypad, takePadPresses } from '../system/joypad.mjs';
-import { longWord, matrixRuntime } from './matrix-runtime.mjs';
+import { matrixRuntime } from './matrix-runtime.mjs';
+import { matrixIcTemplateWord } from '../content/matrix.mjs';
 import { sendVramCopies } from '../platform/matrix-transfers.mjs';
 import {
   BG3_MAP_VRAM,
@@ -93,8 +94,7 @@ const BG3_MAP_TABLE = 0x81c101,
   PERSONA_ANIMATION_SPEED = 8,
   DIRECTION_RIGHT = 4,
   GREETING = 0x81c62e,
-  // "FOUND X IC!", copied for the count digit.
-  IC_TEXT_TEMPLATE = 0x81c60d,
+  // "FOUND X IC!" (src/content/matrix.mjs), copied for the count digit.
   IC_TEXT_BYTES = 0x10;
 // Colour math: all layers and the backdrop for the fades, then BG1, BG2 and OBJ on the
 // main screen with BG3 added from the sub screen.
@@ -180,7 +180,7 @@ function* setUpScreen(m, wait) {
     state.textColumns = GAME_TEXT_COLUMNS;
     queueText(m, GREETING);
     for (let n = 0; n < IC_TEXT_BYTES; n += 2)
-      state.writeCountText(n, longWord(mem, IC_TEXT_TEMPLATE + n));
+      state.writeCountText(n, matrixIcTemplateWord(mem, n));
   };
   yield* wait();
   yield () => {
