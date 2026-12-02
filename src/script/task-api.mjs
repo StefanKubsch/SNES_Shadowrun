@@ -19,7 +19,6 @@ import { scriptCallState } from '../state/script-calls.mjs';
 import { compatibilityTaskState, INITIAL_TASK_HEAP_SIZE } from '../state/compatibility-tasks.mjs';
 import { appendScriptTask } from '../game/task-append.mjs';
 import { NONE, TASK_SLOTS, WAIT_FOR_CHILD } from './scheduler.mjs';
-import { scriptArgumentWords } from './tasks.mjs';
 import { SCRIPTS } from '../scripts/index.mjs';
 import { scriptCallContent } from '../content/script-calls.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -39,8 +38,7 @@ const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
 
 // The argument words a caller leaves for a new task in the words 7E:0000.. (as the
 // original's caller does for 80:C34A), in the order the script pulls them.
-export const argumentWords = (mem, script) =>
-  scriptCallState(mem).arguments(scriptArgumentWords(mem, script));
+export const argumentWords = (mem, script) => scriptCallState(mem).forScript(script);
 
 // The task that runs for `task`: a parent that waits for its child task stands for the
 // child (the child sits before it in the task list), down to a task that does not wait
@@ -173,9 +171,19 @@ export function appendScript(a, script, mem) {
   return tasksOf(a).append(script, argumentWords(mem ?? a.mem, script));
 }
 
+// Named argument sources serve game compositions without exposing memory to the
+// task API. Resolve the provider and method before asking for the live arguments.
+export function appendScriptFrom(a, script, source) {
+  return tasksOf(a).append(script, source.forScript(script));
+}
+
 // Casting reads the selected script once for the task and again for its signature.
 // Keep those live reads after provider resolution, rather than snapshotting selection
 // before entering the task boundary.
 export function appendSelectedScript(a, selection, mem) {
   return tasksOf(a).append(selection.script, argumentWords(mem ?? a.mem, selection.script));
+}
+
+export function appendSelectedScriptFrom(a, selection, source) {
+  return tasksOf(a).append(selection.script, source.forScript(selection.script));
 }

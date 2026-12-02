@@ -2,6 +2,7 @@
 // deliberately remain separate access paths until the caller schemas are retired.
 import { workspaceMemory } from './workspace.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
+import { scriptCallContent } from '../content/script-calls.mjs';
 const WORD_BYTES = 2;
 const states = new WeakMap();
 export function scriptCallState(mem) {
@@ -18,6 +19,10 @@ export function scriptCallState(mem) {
       return Array.from({ length: count }, (_, index) =>
         mem.read16(WRAM_BASE + WORD_BYTES * index),
       );
+    },
+    forScript(script) {
+      const count = scriptCallContent(mem).scriptArgumentWords(script);
+      return state.arguments(count);
     },
     publish(args) {
       args.forEach((value, index) => mem.write16(WRAM_BASE + WORD_BYTES * index, value));

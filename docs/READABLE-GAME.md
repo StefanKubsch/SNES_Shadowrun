@@ -1529,3 +1529,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   group/room placement and party addition, including yielded partial requests. Tests
   cover immutable inputs, full tables and published initialization before content
   failure with both object owners; existing creation tests retain binding/draw errors.
+
+- 2026-12-02, phase 3 step 148 (named task argument sources): task creation
+  accepts a source that supplies the arguments for a script, independently of any
+  memory interface. Object creation and selected casting use this interface. The
+  caller boundary owns signature lookup and live bus-word collection; legacy task
+  starts retain their existing adapter. Provider/method resolution precedes argument
+  collection, and casting preserves its two separate script observations. Tests pin
+  each failure stage, method receivers and an immutable memory-free argument source.
+  Bus reads, task argument publication and compatibility allocation remain boundaries.

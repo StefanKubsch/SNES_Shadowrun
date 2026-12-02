@@ -1,7 +1,8 @@
 // Compose initialization, draw publication and optional task creation in source order.
 import { objectCreationState } from '../state/object-creation.mjs';
 import { initializeObject } from './object-initialize.mjs';
-import { appendScript } from '../script/task-api.mjs';
+import { appendScriptFrom } from '../script/task-api.mjs';
+import { scriptCallState } from '../state/script-calls.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Create an object (80:A835) from live caller inputs. The allocated slot stays local;
@@ -16,7 +17,7 @@ export function createObject(mem, a) {
   state.writeDrawObject(mem, a, last, slot);
   const script = state.script;
   if (script & WORD_SIGN) return state.result;
-  const task = appendScript(a, script, mem);
+  const task = appendScriptFrom(a, script, scriptCallState(mem));
   state.bindTask(a, task);
   return state.result;
 }
