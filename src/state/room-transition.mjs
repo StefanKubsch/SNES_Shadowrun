@@ -3,8 +3,8 @@
 // bridges until content and presentation are migrated.
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { stateField } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
@@ -56,7 +56,7 @@ export function roomTransitionState(wram) {
   descriptors.dialogWindow = field(WINDOW_TEXT_FIELDS, windowsText, 'dialogWindow');
   descriptors.deckerRecord = field(MATRIX_FIELDS, matrixState, 'deckerRecord');
   descriptors.deckerHealth = field(MATRIX_FIELDS, matrixState, 'deckerHealth');
-  descriptors.cameraBoxBank = scratchByte(wram, W.CAMERA_BOX_BANK);
+  descriptors.cameraBoxBank = workspaceByte(wram, W.CAMERA_BOX_BANK);
   const options = field(FRONTEND_FIELDS, frontendState, 'options');
   descriptors.restoreMusic = { get: () => (options.get() & W.OPTION_MUSIC_RESTORE) !== 0 };
   const cursor = (at) => {
@@ -64,7 +64,7 @@ export function roomTransitionState(wram) {
       {},
       {
         offset: workspaceWord(raw, at),
-        bank: scratchByte(wram, at + 2),
+        bank: workspaceByte(wram, at + 2),
       },
     );
     Object.defineProperty(pointer, 'address', {

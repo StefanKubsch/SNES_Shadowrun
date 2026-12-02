@@ -1,11 +1,10 @@
 // Camera tracking and room-bound workspace over shared named owners.
 // Projected coordinates and box-copy bytes retain their compatibility aliases.
 import { workspaceMemory } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { stateField } from './named-fields.mjs';
-import { readStateByte, writeStateByte } from './objects.mjs';
 import { BYTE_BITS, WORD_BITS } from '../constants/bits.mjs';
 const CAMERA_SCRATCH = {
   projectedX: 0x0e,
@@ -31,16 +30,19 @@ export function cameraState(wram) {
   for (const [name, at] of Object.entries(CAMERA_SCRATCH))
     descriptors[name] = workspaceWord(mem, at);
   const box = Array.from({ length: BOX_BYTES }, (_, index) =>
-    stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, 'box', index),
-  );
+      stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, 'box', index),
+    ),
+    copiedBox = Array.from({ length: BOX_BYTES }, (_, index) =>
+      workspaceByte(wram, BOX_COPY + index),
+    );
   descriptors.boxSourceHigh = { get: () => box[1].get() | (box[2].get() << BYTE_BITS) };
   descriptors.boxAddress = {
-    get: () => state.boxPointer | (readStateByte(wram, BOX_BANK) << WORD_BITS),
+    get: () => state.boxPointer | (copiedBox[BOX_BANK - BOX_COPY].get() << WORD_BITS),
   };
   state = Object.defineProperties(
     {
       copyBoxSource() {
-        for (let n = 0; n < BOX_BYTES; n++) writeStateByte(wram, BOX_COPY + n, box[n].get());
+        for (let n = 0; n < BOX_BYTES; n++) copiedBox[n].set(box[n].get());
       },
     },
     descriptors,

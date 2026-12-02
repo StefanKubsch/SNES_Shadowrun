@@ -1623,3 +1623,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   own control words. Record layout and ordinary-room overlays remain an explicit
   phase 5 contract. All eight phase 3 groups remain open. Ratchet: 58 WRAM imports;
   other ceilings unchanged.
+
+- 2026-12-02, phase 3 step 159 (transition and camera byte owners): room cursor
+  banks and camera box-copy bytes use their existing shared owners directly.
+  Transition tests also detach the low work fields. A cross-view test covers late
+  detachment, stale raw bytes and a failed second source byte retaining the first
+  publication. Encoded room cursors and camera bounds remain phase 4 content;
+  named accessors alone do not close the room or motion completion groups.

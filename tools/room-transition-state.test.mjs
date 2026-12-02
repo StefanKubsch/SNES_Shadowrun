@@ -8,6 +8,9 @@ import { detachCombat } from '../src/state/combat.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
+import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
+import { cameraMaps } from '../src/state/camera-maps.mjs';
 import {
   requestScene,
   requestRoomChange,
@@ -27,6 +30,8 @@ for (const detached of [false, true]) {
       detachCameraMaps(mem.wram);
       detachFrontend(mem.wram);
       detachMatrix(mem.wram);
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
     }
     const state = roomTransitionState(mem.wram);
     requestScene(mem, 3, 4, 5);
@@ -71,3 +76,31 @@ for (const detached of [false, true]) {
     assert.equal(mem.read16(W.WRAM + W.PLAYER_HIT_FRAMES), 0);
   });
 }
+
+test('room cursor banks and camera copies follow late owners without refreshing raw bytes', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
+    state = roomTransitionState(mem.wram);
+  detachObjectWork(mem.wram);
+  detachScratchSlots(mem.wram);
+  detachCameraMaps(mem.wram);
+  state.header.offset = 0x1234;
+  state.header.bank = 0xab;
+  assert.equal(state.header.address, 0xab1234);
+  assert.equal(mem.wram[0x88], 0);
+  state.cameraBox = 0x5678;
+  state.cameraBoxBank = 0x9a;
+  state.camera.copyBoxSource();
+  assert.equal(state.camera.boxAddress, 0x9a5678);
+  assert.equal(objectWork(mem.wram).streamOffset[0], 0x5678);
+  assert.equal(objectWork(mem.wram).streamBank[0], 0x9a);
+  assert.equal(mem.wram[0x3e], 0);
+  // A failed second source byte keeps the completed low-byte publication.
+  cameraMaps(mem.wram).box = {
+    0: 0xcd,
+    get 1() {
+      throw new Error('box byte failed');
+    },
+  };
+  assert.throws(() => state.camera.copyBoxSource(), /box byte failed/);
+  assert.equal(state.camera.boxAddress, 0x9a56cd);
+});
