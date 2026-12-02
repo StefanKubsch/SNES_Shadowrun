@@ -1928,3 +1928,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   imports 84 to 78, stateField imports 52 to 24. Remaining stateField calls take
   run-time indexes (action rows, formation steps, list rows, tile offsets) whose
   out-of-range aliases need per-caller review.
+
+- 2026-12-02, phase 3 step 203 (camera edges and tile stacks without fallback): a
+  probe of every out-of-range stateField access in the golden traces and the test
+  suite located the reachable aliases. A camera at the right map edge copies the
+  column past the last layer column; camera scrolling now reads on through the named
+  sequence high layer, low layer, first tile stack ids instead of through old
+  addresses, and writes the edge buffers directly. Tile stacks index their tables
+  directly and stop the task outside them; the one reachable alias, the back link
+  of an empty hash chain (FFFF), writes its two bytes into the named wall tiles it
+  reaches in the original (7F:C6A7).
