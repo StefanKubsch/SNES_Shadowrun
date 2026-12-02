@@ -44,7 +44,7 @@ for (const [schema, owner] of [
     wordFields.push({ schema, owner, name, base, count, stride });
   }
 
-export function workspaceWord(mem, at) {
+function ownedWord(mem, at, keepLongFallback) {
   const field = wordFields.find(
       ({ base, count, stride }) =>
         at >= base && at < base + count * stride && Number.isInteger((at - base) / stride),
@@ -55,7 +55,7 @@ export function workspaceWord(mem, at) {
     index = (at - base) / stride;
   // These two providers already used the long-memory fixture path. Retain it;
   // newly migrated callers keep their original bank-zero fallback below.
-  if (schema === OBJECT_WORK_FIELDS || schema === SCRATCH_SLOT_FIELDS)
+  if (keepLongFallback && (schema === OBJECT_WORK_FIELDS || schema === SCRATCH_SLOT_FIELDS))
     return stateField(mem, schema, owner, name, index);
   return {
     enumerable: true,
@@ -69,4 +69,14 @@ export function workspaceWord(mem, at) {
       else fallback.set(value);
     },
   };
+}
+
+export const workspaceWord = (mem, at) => ownedWord(mem, at, true);
+
+// Window/menu caller words historically use the supplied bank-zero methods.
+// Keep that fixture path and their non-enumerable public properties until detached.
+export function callerWord(mem, at) {
+  const field = ownedWord(mem, at, false);
+  field.enumerable = false;
+  return field;
 }

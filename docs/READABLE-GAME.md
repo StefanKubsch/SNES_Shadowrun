@@ -1574,3 +1574,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Jake portrait lookup keeps its separate live service-memory lifetime. Tests pin
   late detachment, shared object-work aliases, stale bytes and old/new views after
   storage replacement. Topic records retain their existing independent ownership.
+
+- 2026-12-02, phase 3 step 153 (window, menu and notice caller owners): opening
+  geometry, navigation arguments, list pointers and notice inputs access complete
+  fields through their existing owners. callerWord preserves the original supplied
+  bank-zero methods for fixtures and non-enumerable argument properties. The menu
+  keeps live data-bank reads and byte-width token-bank reads. Existing UI tests now
+  detach the work owners too, covering overflow, cursor arithmetic and notice errors.
+  A focused test pins the pre-detachment access path and stale bytes afterwards.
+  Encoded lists and text/map buffers remain data/presentation boundaries.

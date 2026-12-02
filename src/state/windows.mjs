@@ -1,3 +1,4 @@
+import { callerWord } from './workspace-words.mjs';
 import * as W from '../data/wram.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 // Named window records over the independent window owner. Handles remain opaque;
@@ -44,12 +45,7 @@ export function windowManagerState(mem) {
   let state = managers.get(mem);
   if (state) return state;
   const field = (name, index = 0) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name, index),
-    raw = (at) => ({
-      get: () => mem.read16Bank0(at),
-      set(value) {
-        mem.write16Bank0(at, value);
-      },
-    }),
+    argument = (at) => callerWord(mem, at),
     fields = {
       firstIndex: 'firstWindow',
       lastIndex: 'lastWindow',
@@ -65,20 +61,20 @@ export function windowManagerState(mem) {
       opening: Object.defineProperties(
         {},
         {
-          left: raw(0),
-          top: raw(2),
-          columns: raw(W.DP_WINDOW_COLUMNS),
-          rows: raw(W.DP_WINDOW_ROWS),
-          attributes: raw(W.DP_WINDOW_ATTRIBUTES),
+          left: argument(0),
+          top: argument(2),
+          columns: argument(W.DP_WINDOW_COLUMNS),
+          rows: argument(W.DP_WINDOW_ROWS),
+          attributes: argument(W.DP_WINDOW_ATTRIBUTES),
         },
       ),
     },
     Object.fromEntries(Object.entries(fields).map(([name, owner]) => [name, field(owner)])),
   );
   Object.defineProperties(state, {
-    windowArgument: raw(0),
-    valueArgument: raw(2),
-    cursorRowArgument: raw(W.DP_CURSOR_ROW),
+    windowArgument: argument(0),
+    valueArgument: argument(2),
+    cursorRowArgument: argument(W.DP_CURSOR_ROW),
   });
   const bytes = new Map(),
     byte = (index) => {

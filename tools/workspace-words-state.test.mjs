@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workspaceWord } from '../src/state/workspace-words.mjs';
+import { workspaceWord, callerWord } from '../src/state/workspace-words.mjs';
 import { detachFrontend, frontendState, FRONTEND_FIELDS } from '../src/state/frontend.mjs';
 import { detachObjectStorage, objectTable } from '../src/state/objects.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
@@ -71,4 +71,38 @@ test('frontend records share detached object and split motion fields after late 
     0x369c,
   );
   assert.equal(mem.wram[W.FRONTEND_FRAME_COUNTER], 0);
+});
+
+test('UI caller words retain bank-zero observations before detachment and hidden properties', () => {
+  const memory = blankMemory(),
+    calls = [];
+  const mem = {
+    wram: memory.wram,
+    read16Bank0(at) {
+      calls.push(['read', at]);
+      return memory.read16Bank0(at);
+    },
+    write16Bank0(at, value) {
+      calls.push(['write', at, value]);
+      memory.write16Bank0(at, value);
+    },
+    read16() {
+      return assert.fail('caller word must retain its bank-zero fixture path');
+    },
+  };
+  const field = Object.defineProperty({}, 'v', callerWord(mem, 0));
+  field.v = 0x1234;
+  assert.equal(field.v, 0x1234);
+  assert.deepEqual(Object.keys(field), []);
+  assert.deepEqual(calls, [
+    ['write', 0, 0x1234],
+    ['read', 0],
+  ]);
+  const owned = detachObjectWork(mem.wram);
+  calls.length = 0;
+  field.v = 0x1abcd;
+  assert.equal(owned.kind[0], 0xabcd);
+  assert.equal(field.v, 0xabcd);
+  assert.deepEqual(calls, []);
+  assert.equal(memory.wram[0], 0x34);
 });

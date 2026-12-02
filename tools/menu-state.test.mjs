@@ -1,3 +1,5 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -22,6 +24,8 @@ for (const detached of [false, true]) {
     state.selection = 6;
     window.columns = 12;
     if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
       detachWindowsText(mem.wram);
       detachFrontend(mem.wram);
     }
@@ -78,7 +82,11 @@ for (const detached of [false, true])
       a = { mem, dataBank: 0x80 },
       actions = actionMenuState(mem),
       navigation = navigationState(a);
-    if (detached) detachWindowsText(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachWindowsText(mem.wram);
+    }
     actions.row(0).text = 0x70d9;
     actions.row(0).hotkey = 0x20;
     actions.row(7).flag = 0x610;
@@ -105,6 +113,8 @@ for (const detached of [false, true])
       state = learnedSpellState(mem),
       navigation = navigationState(a);
     if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
       detachWindowsText(mem.wram);
       detachSceneRoom(mem.wram);
     }

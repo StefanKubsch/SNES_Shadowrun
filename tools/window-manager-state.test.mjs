@@ -1,3 +1,5 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -16,7 +18,11 @@ for (const detached of [false, true]) {
         { mem, h, events } = side,
         manager = windowManagerState(mem),
         record = windowState(mem, 2);
-      if (detached) detachWindowsText(mem.wram);
+      if (detached) {
+        detachObjectWork(mem.wram);
+        detachScratchSlots(mem.wram);
+        detachWindowsText(mem.wram);
+      }
       manager.nextTile = first;
       const sequence = openWindowAt(h, events, [0, 0, 10, 6]);
       sequence.next().value();
@@ -41,7 +47,11 @@ for (const detached of [false, true]) {
   test(`no free window retains the original argument result (${detached ? 'live' : 'fixture'})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
       manager = windowManagerState(mem);
-    if (detached) detachWindowsText(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachWindowsText(mem.wram);
+    }
     manager.lastIndex = 0x1e;
     manager.nextTile = 0x2300;
     const sequence = openWindowAt({ a: { mem } }, {}, [9, 8, 10, 6]);
@@ -54,7 +64,11 @@ for (const detached of [false, true]) {
   test(`releasing the last window skips holes and rewinds to the following allocation (${detached ? 'live' : 'fixture'})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
       manager = windowManagerState(mem);
-    if (detached) detachWindowsText(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachWindowsText(mem.wram);
+    }
     manager.lastIndex = 6;
     manager.windowArgument = 6;
     windowState(mem, 2).active = 1;

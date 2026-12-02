@@ -1,3 +1,5 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -16,7 +18,11 @@ for (const detached of [false, true]) {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
       state = noticeState(mem);
     state.slots[1].frames = 37;
-    if (detached) detachWindowsText(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachWindowsText(mem.wram);
+    }
     state.resetWindows();
     assert.equal(state.slots[1].frames, 37);
     assert.equal(state.chooseSlot(), 3);
@@ -36,7 +42,11 @@ for (const detached of [false, true]) {
   });
   test(`zero notice duration wraps and inactive slots do not count down (${detached ? 'live' : 'fixture'})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) detachWindowsText(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachWindowsText(mem.wram);
+    }
     const state = noticeState(mem);
     state.resetWindows();
     state.slots[0].window = 0;
@@ -53,7 +63,11 @@ for (const detached of [false, true]) {
   });
   test(`notice effect failure retains elapsed time before publishing sound (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) detachWindowsText(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachWindowsText(mem.wram);
+    }
     const state = noticeState(mem),
       sound = soundState(mem.wram);
     state.resetWindows();
@@ -84,7 +98,11 @@ for (const detached of [false, true]) {
   });
   test(`notice fitting captures shape and publishes only size after measurement (${detached})`, () => {
     const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
-    if (detached) detachWindowsText(mem.wram);
+    if (detached) {
+      detachObjectWork(mem.wram);
+      detachScratchSlots(mem.wram);
+      detachWindowsText(mem.wram);
+    }
     const state = noticeState(mem),
       opening = state.opening,
       id = noticeText(mem, 64),

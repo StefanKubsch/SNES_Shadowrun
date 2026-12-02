@@ -1,3 +1,4 @@
+import { callerWord } from './workspace-words.mjs';
 // Shared menu navigation, drawing state and the legacy caller's argument bridge.
 // Texts and numeric values are reread for each row, preserving overlapping lists.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
@@ -23,14 +24,17 @@ export function navigationState(a) {
   if (state) return state;
   const mem = a.mem,
     field = (name) => stateField(mem, WINDOW_TEXT_FIELDS, windowsText, name),
-    raw = (at) => ({
-      get: () => mem.read16Bank0(at),
-      set(value) {
-        mem.write16Bank0(at, value);
-      },
-    }),
+    argument = (at) => callerWord(mem, at),
     windows = windowManagerState(mem),
-    descriptors = {};
+    descriptors = {},
+    pointers = Object.defineProperties(
+      {},
+      {
+        texts: callerWord(mem, W.DP_LIST_TOKENS),
+        values: callerWord(mem, W.DP_LIST_VALUES),
+        bankWord: callerWord(mem, W.DP_LIST_TOKEN_BANK),
+      },
+    );
   for (const name of [
     'pageStart',
     'selection',
@@ -49,7 +53,7 @@ export function navigationState(a) {
     argumentRow: W.DP_MENU_ROW,
     visibleRows: W.DP_MENU_VISIBLE_ROWS,
   }))
-    descriptors[name] = raw(at);
+    descriptors[name] = argument(at);
   for (const [name, argument] of Object.entries({
     window: 'windowArgument',
     argument: 'valueArgument',
@@ -66,11 +70,8 @@ export function navigationState(a) {
   const word = (address) =>
     mem.read8(address & LONG_MASK) | (mem.read8((address + 1) & LONG_MASK) << BYTE_BITS);
   state.textAt = (offset) =>
-    word(
-      (mem.read16Bank0(W.DP_LIST_TOKENS) | (mem.read8(W.DP_LIST_TOKEN_BANK) << WORD_BITS)) + offset,
-    );
-  state.valueAt = (offset) =>
-    word(((dataBankOf(a) << WORD_BITS) | mem.read16Bank0(W.DP_LIST_VALUES)) + offset);
+    word((pointers.texts | (mem.read8(W.DP_LIST_TOKEN_BANK) << WORD_BITS)) + offset);
+  state.valueAt = (offset) => word(((dataBankOf(a) << WORD_BITS) | pointers.values) + offset);
   state.configure = ({ window, column, row, visibleRows, items, values, storage }) => {
     const serialized = storage === 'member' || storage === 'action' || storage === 'spell',
       buffers = serialized ? LIST_STORAGE[storage] : LIST_STORAGE.choice,
@@ -85,14 +86,14 @@ export function navigationState(a) {
     if (values) {
       if (!serialized)
         values.forEach((value, index) => mem.write16Bank0(numbers + 2 * index, value));
-      mem.write16Bank0(W.DP_LIST_VALUES, numbers);
+      pointers.values = numbers;
     }
     state.window = window;
     state.argumentColumn = column;
     state.argumentRow = row;
     state.visibleRows = visibleRows;
-    mem.write16Bank0(W.DP_LIST_TOKENS, texts);
-    mem.write16Bank0(W.DP_LIST_TOKEN_BANK, WRAM_BANK);
+    pointers.texts = texts;
+    pointers.bankWord = WRAM_BANK;
   };
   states.set(a, state);
   return state;
