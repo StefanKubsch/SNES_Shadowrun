@@ -1797,3 +1797,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   depth mode word (0D14). Room transition, frame jobs, scene building, portrait
   loading and the member record reach them through workspace words or the byte
   boundary unchanged. The cursors' content meaning stays a phase 4 dependency.
+
+- 2026-12-02, phase 3 step 181 (raw workspace ratchet): the byte boundary offers
+  observeRawWorkspace, a diagnostic observer of reads and writes that reach the old
+  byte image because no detached owner holds the byte (null in play). Every golden
+  trace test installs it during its replay and fails on any such access, so the
+  ten golden scenarios now prove that live play needs no unowned workspace byte.
+  This is a behavioural signal for the covered routes, not a proof for all paths:
+  about 10,000 workspace bytes still have no owner, and the compatibility
+  projection, save format and recording hashes still read the byte image.

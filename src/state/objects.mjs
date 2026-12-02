@@ -276,12 +276,25 @@ for (const [schema, read, write] of [
         byteReaders[base + index * stride + byte] = read;
         byteWriters[base + index * stride + byte] = write;
       }
+// A diagnostic observer of accesses that reach the old byte image because no owner
+// holds the byte (tests use it to prove live play needs no raw workspace); null in play.
+let rawWorkspaceObserver = null;
+export function observeRawWorkspace(observer) {
+  const previous = rawWorkspaceObserver;
+  rawWorkspaceObserver = observer;
+  return () => {
+    rawWorkspaceObserver = previous;
+  };
+}
 export function readStateByte(wram, at) {
   const field = byteFields[at];
   if (field && detached.has(wram))
     return (tables.get(wram)[field.name][field.index] >>> field.shift) & BYTE_MASK;
-  const read = byteReaders[at];
-  return read ? (read(wram, at) ?? wram[at]) : wram[at];
+  const read = byteReaders[at],
+    value = read ? read(wram, at) : undefined;
+  if (value !== undefined) return value;
+  if (rawWorkspaceObserver !== null) rawWorkspaceObserver(wram, at, false);
+  return wram[at];
 }
 export function writeStateByte(wram, at, value) {
   const field = byteFields[at];
@@ -291,7 +304,10 @@ export function writeStateByte(wram, at, value) {
     values[field.index] = (values[field.index] & ~mask) | ((value & BYTE_MASK) << field.shift);
   } else {
     const write = byteWriters[at];
-    if (!write || !write(wram, at, value)) wram[at] = value;
+    if (!write || !write(wram, at, value)) {
+      if (rawWorkspaceObserver !== null) rawWorkspaceObserver(wram, at, true);
+      wram[at] = value;
+    }
   }
   return value;
 }
