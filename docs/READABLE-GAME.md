@@ -2066,3 +2066,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   traces the largest record offset is 90 (record 45 of 64). An odd offset or one
   past the 64 records stops the task; four fixtures that used FFFF or odd and
   out-of-list offsets now use the empty list or expect the stop.
+
+- 2026-12-02, phase 3 step 217 (object sprites over owners): the object sprite
+  pass reads and writes the scene owner's occlusion masks and tiles, wall map,
+  wall heights and wall tiles by byte offset, and the entered object and its flags
+  by name; it writes sprite and size bytes into the sprite list owner. A part's
+  priority is the occlusion mask three parts before it (picture parts start at
+  part 3). The raw word helpers, the low-mirror guard on the occlusion buffers and
+  the long-bus reads of the wall tables are gone; an offset outside a field stops
+  the task. The next-tile byte keeps the slot list's whole-word guard.

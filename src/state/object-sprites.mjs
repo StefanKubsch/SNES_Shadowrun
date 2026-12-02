@@ -1,12 +1,16 @@
-// Per-object sprite projection and occlusion workspace over shared state owners.
-// Each checked access runs in source order; records introduce no preflight guards.
+// Per-object sprite projection and occlusion workspace over shared state owners:
+// the scene owner's occlusion buffers, wall map, heights and tiles and entered
+// object, and the sprite list. Each access runs in source order; an offset outside
+// its field stops the task.
 import * as W from '../data/wram.mjs';
-import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
-import { readStateByte, readStateWord, writeStateWord } from './objects.mjs';
+import { OBJECT_LIST_FIELDS, objectListWordField, tileEntryInLowMirror } from './object-lists.mjs';
+import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
+import { ownedField } from './named-fields.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
-import { BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const SPRITE_FLAGS = Object.freeze({
   cellBits: W.CELL_BITS,
@@ -58,50 +62,65 @@ const FIELDS = {
     scratch: 107,
     oamOffset: 132,
   },
-  LOW_END = 0x2000;
+  // Picture parts start at part 3; part n's priority is occlusion mask n - 3.
+  FIRST_PART_OFFSET = 6,
+  SPRITE_LIST = SPRITE_FIELDS.x.base,
+  SIZE_TABLE = SPRITE_FIELDS.sizes.base;
 const states = new WeakMap();
 export function objectSpriteState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const { wram } = mem,
     raw = workspaceMemory(wram);
-  const at = (field, index) => {
-    if (field + index + 1 >= LOW_END) taskStop('object_slot_required', { field, index });
-    return field + index;
+  // A scene owner word field at a byte offset.
+  const word = (name, offset) => {
+    const index = offset / 2;
+    if (!Number.isInteger(index) || index < 0 || index >= SCENE_ROOM_FIELDS[name].count)
+      taskStop('state_index_open', { name, index: offset });
+    return index;
   };
-  const checked = (field) => ({
-    enumerable: true,
-    get: () => readStateWord(wram, at(field, 0)),
-    set: (value) => writeStateWord(wram, at(field, 0), value),
+  const buffer = (name) => ({
+    read: (offset) => sceneRoomState(wram)[name][word(name, offset)],
+    write: (offset, value) => {
+      sceneRoomState(wram)[name][word(name, offset)] = value;
+    },
   });
-  const buffer = (base) => ({
-    read: (index) => readStateWord(wram, at(base, index)),
-    write: (index, value) => writeStateWord(wram, at(base, index), value),
-  });
-  const longWord = (address) =>
-    mem.read8(address & LONG_MASK) | (mem.read8((address + 1) & LONG_MASK) << BYTE_BITS);
+  const wall = (name) => (offset) => sceneRoomState(wram)[name][word(name, offset)];
+  // A sprite list byte at its offset in the list or in the size table.
+  const sprite = (at) =>
+    spriteByte(wram, at) ?? taskStop('state_index_open', { name: 'sprites', index: at });
+  const setSprite = (at, value) => {
+    if (!setSpriteByte(wram, at, value))
+      taskStop('state_index_open', { name: 'sprites', index: at });
+  };
+  const masks = buffer('occlusionMasks');
   state = Object.defineProperties(
     {
       camera: cameraState(wram),
-      masks: buffer(W.OCCLUSION_MASKS),
-      tiles: buffer(W.OCCLUSION_TILES),
-      partPriority: (index) => readStateWord(wram, at(W.OCCLUSION_MASKS - 6, index)),
-      nextTile: (index) => readStateByte(wram, at(OBJECT_LIST_FIELDS.nextTile, index)),
-      wallMap: (index) => longWord(W.WALL_MAP + index),
-      wallHeight: (index) => longWord(W.WALL_HEIGHTS + index),
-      wallTile: (index) => longWord(W.WALL_TILES + index),
-      writeSpriteByte: (offset, value) =>
-        mem.write8((W.WRAM + W.OAM_BUFFER + offset) & LONG_MASK, value),
-      readSizeByte: (offset) => mem.read8((W.WRAM + W.OAM_HIGH_TABLE + offset) & LONG_MASK),
-      writeSizeByte: (offset, value) =>
-        mem.write8((W.WRAM + W.OAM_HIGH_TABLE + offset) & LONG_MASK, value),
+      masks,
+      tiles: buffer('occlusionTiles'),
+      partPriority: (offset) => masks.read(offset - FIRST_PART_OFFSET),
+      // The next VRAM tile of the slot chain: the low byte of its list word, with the
+      // list's whole-word guard.
+      nextTile(offset) {
+        const field = OBJECT_LIST_FIELDS.nextTile;
+        if (!tileEntryInLowMirror(field, offset))
+          taskStop('object_slot_required', { field, index: offset });
+        return objectListWordField(wram, field + offset).get() & BYTE_MASK;
+      },
+      wallMap: wall('wallMap'),
+      wallHeight: wall('wallHeights'),
+      wallTile: wall('wallTiles'),
+      writeSpriteByte: (offset, value) => setSprite(SPRITE_LIST + offset, value),
+      readSizeByte: (offset) => sprite(SIZE_TABLE + offset),
+      writeSizeByte: (offset, value) => setSprite(SIZE_TABLE + offset, value),
     },
     {
       ...Object.fromEntries(
         Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
       ),
-      enteredObject: checked(W.ENTERED_OBJECT),
-      enteredFlags: checked(W.ENTERED_OBJECT_FLAGS),
+      enteredObject: ownedField(wram, sceneRoomState, 'enteredObject'),
+      enteredFlags: ownedField(wram, sceneRoomState, 'enteredFlags'),
       pictureBankByte: workspaceByte(wram, FIELDS.pictureBank),
       screenXHigh: workspaceByte(wram, FIELDS.screenXHigh),
       tileByte: workspaceByte(wram, FIELDS.tile),

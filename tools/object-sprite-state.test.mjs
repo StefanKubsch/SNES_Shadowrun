@@ -41,21 +41,25 @@ for (const depthOrder of [0, 1])
     assert.equal(state.pictureBank, 0x349c);
     assert.equal(state.pictureBankByte, 0x9c);
   });
-test(`object sprite preserves occlusion access guard ordering`, () => {
+test(`object sprite occlusion buffers stop outside the scene owner's fields`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachSceneRoom(mem.wram);
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
   const state = objectSpriteState(mem),
-    last = 0x2000 - W.OCCLUSION_MASKS - 2;
+    last = W.OCCLUSION_TILES - W.OCCLUSION_MASKS - 2;
   state.masks.write(last, 0xabcd);
   assert.equal(state.masks.read(last), 0xabcd);
-  assert.throws(() => state.masks.write(last + 1, 0x1234), {
-    reason: 'object_slot_required',
-    field: W.OCCLUSION_MASKS,
-    index: last + 1,
-  });
+  assert.equal(mem.read16(W.WRAM + W.OCCLUSION_MASKS + last), 0xabcd);
+  for (const offset of [last + 1, last + 2, -2])
+    assert.throws(() => state.masks.write(offset, 0x1234), {
+      reason: 'state_index_open',
+      name: 'occlusionMasks',
+      index: offset,
+    });
   assert.equal(state.masks.read(last), 0xabcd);
+  // A part's priority is the mask three parts before it (parts start at 3).
+  assert.equal(state.partPriority(last + 6), 0xabcd);
   state.depth = 0xabcd;
   state.priorityByte = 0x20;
   assert.equal(state.depth, 0xab20);
