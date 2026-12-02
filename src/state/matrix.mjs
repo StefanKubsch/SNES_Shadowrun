@@ -4,6 +4,8 @@
 // overlay these same fields in ordinary rooms. No duplicated matrix byte store.
 import * as W from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 const field = (base, count = 1, bytes = 2, stride = bytes) =>
   Object.freeze({ base, count, bytes, stride });
 export const MATRIX_FIELDS = Object.freeze({
@@ -68,3 +70,35 @@ export const matrixState = owner.table,
   detachMatrix = owner.detach,
   matrixByte = owner.byte,
   setMatrixByte = owner.setByte;
+
+// Outside the Matrix the frame's VRAM upload records (animation.mjs queues them,
+// frame-jobs.mjs sends them) use these fields' storage: one word per record in each
+// of three lists, source bank, source address and VRAM word address. One owner holds
+// both uses in turn. A record index is a word offset; outside the lists, or on a byte
+// no Matrix field holds, the task stops.
+const UPLOAD_RECORD_LISTS = Object.freeze({
+    banks: W.VRAM_UPLOAD_BANKS,
+    sources: W.VRAM_UPLOAD_SOURCES,
+    addresses: W.VRAM_UPLOAD_ADDRESSES,
+  }),
+  UPLOAD_RECORD_BYTES = W.VRAM_UPLOAD_SOURCES - W.VRAM_UPLOAD_BANKS;
+function uploadRecordAt(list, offset) {
+  if (!Number.isInteger(offset) || offset < 0 || offset >= UPLOAD_RECORD_BYTES || offset % 2)
+    taskStop('state_index_open', { name: list + 'UploadRecords', index: offset });
+  return UPLOAD_RECORD_LISTS[list] + offset;
+}
+function recordByte(wram, at) {
+  return owner.byte(wram, at) ?? taskStop('state_index_open', { name: 'uploadRecords', index: at });
+}
+export function uploadRecordWord(wram, list, offset) {
+  const at = uploadRecordAt(list, offset);
+  return recordByte(wram, at) | (recordByte(wram, at + 1) << BYTE_BITS);
+}
+export function setUploadRecordWord(wram, list, offset, value) {
+  const at = uploadRecordAt(list, offset);
+  if (
+    !owner.setByte(wram, at, value & BYTE_MASK) ||
+    !owner.setByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK)
+  )
+    taskStop('state_index_open', { name: 'uploadRecords', index: at });
+}

@@ -23,7 +23,7 @@ import {
   tileEntryInLowMirror,
 } from '../src/state/object-lists.mjs';
 
-test('cached draw and upload views share late-detached owners and retain odd word aliases', () => {
+test('cached draw and upload views share late-detached owners and stop at odd records', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     animation = animationState(mem.wram),
     frame = frameJobsState(mem.wram),
@@ -51,10 +51,10 @@ test('cached draw and upload views share late-detached owners and retain odd wor
     job[field] = value;
     assert.equal(frame[read](0), value);
   }
-  animation.job(1).source = 0xabcd;
-  assert.equal(frame.pictureSource(1), 0xabcd);
-  assert.equal(job.source, 0xcd34);
-  assert.equal(matrixState(mem.wram).uploadSourcesHead[0], 0xcd34);
+  assert.equal(matrixState(mem.wram).uploadSourcesHead[0], 0x1234);
+  // An odd record offset (unreachable: the empty index is FFFE) stops the task.
+  assert.throws(() => (animation.job(1).source = 0xabcd), { reason: 'state_index_open' });
+  assert.throws(() => frame.pictureSource(1), { reason: 'state_index_open' });
   for (const at of [
     W.DRAW_LIST_INDEX,
     W.NMI_JOB_LISTS,

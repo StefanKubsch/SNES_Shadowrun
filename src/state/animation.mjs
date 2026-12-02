@@ -3,6 +3,7 @@
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { uploadRecordWord, setUploadRecordWord } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import {
@@ -24,11 +25,8 @@ const ANIMATION_FIELDS = [
   'reloadTiles',
 ];
 const POINTERS = ['pointer', 'picture', 'stream', 'reloadPicture'];
-const JOB_FIELDS = {
-  source: W.VRAM_UPLOAD_SOURCES,
-  bank: W.VRAM_UPLOAD_BANKS,
-  address: W.VRAM_UPLOAD_ADDRESSES,
-};
+// A queued VRAM upload record's words (matrix.mjs, uploadRecordWord).
+const JOB_FIELDS = { source: 'sources', bank: 'banks', address: 'addresses' };
 const states = new WeakMap();
 export function animationState(wram) {
   let state = states.get(wram);
@@ -74,13 +72,13 @@ export function animationState(wram) {
           job = Object.defineProperties(
             {},
             Object.fromEntries(
-              Object.entries(JOB_FIELDS).map(([name, base]) => [
+              Object.entries(JOB_FIELDS).map(([name, list]) => [
                 name,
                 {
                   enumerable: true,
-                  get: () => objectListWordField(wram, guarded(base, index)).get(),
+                  get: () => uploadRecordWord(wram, list, index),
                   set(value) {
-                    objectListWordField(wram, guarded(base, index)).set(value);
+                    setUploadRecordWord(wram, list, index, value);
                   },
                 },
               ]),

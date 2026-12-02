@@ -88,7 +88,7 @@ for (const operation of [reloadObjectTiles, closeDialog]) {
     { tiles: 0 },
     { tiles: 1 },
     { tiles: 1, upload: 0x4c },
-    { tiles: 1, upload: 0xffff },
+    { tiles: 1, upload: 0xfffe },
     { pending: true },
     { tiles: 0, jobs: 0xffff },
   ])

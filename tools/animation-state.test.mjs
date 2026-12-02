@@ -53,18 +53,18 @@ test(`animation end and upload guard preserve live aliases and partial writes`, 
   assert.equal(readStateByte(mem.wram, 0x38), 0x45);
   assert.equal(objectWork(mem.wram).pictureBank[0], 0x9b);
   assert.equal(mem.wram[0x37], 0);
-  const index = 0x2000 - W.VRAM_UPLOAD_ADDRESSES - 1;
-  const job = state.job(index);
+  // The last of the 64 upload records; the records use the Matrix owner's storage.
+  const job = state.job(126);
   job.source = 0x1234;
   job.bank = 0x8e;
-  assert.throws(
-    () => {
-      job.address = 0x5678;
-    },
-    { taskBoundary: true, reason: 'object_slot_required', field: W.VRAM_UPLOAD_ADDRESSES, index },
-  );
-  assert.equal(mem.read16(W.WRAM + W.VRAM_UPLOAD_SOURCES + index), 0x1234);
-  assert.equal(mem.read16(W.WRAM + W.VRAM_UPLOAD_BANKS + index), 0x8e);
+  job.address = 0x5678;
+  assert.equal(mem.read16(W.WRAM + W.VRAM_UPLOAD_SOURCES + 126), 0x1234);
+  assert.equal(mem.read16(W.WRAM + W.VRAM_UPLOAD_BANKS + 126), 0x8e);
+  assert.equal(mem.read16(W.WRAM + W.VRAM_UPLOAD_ADDRESSES + 126), 0x5678);
+  // Past the records, or at an odd offset, the task stops.
+  const stop = { reason: 'state_index_open' };
+  assert.throws(() => (state.job(128).source = 1), stop);
+  assert.throws(() => (state.job(1).source = 1), stop);
 });
 
 test('picture reload draw reads keep byte access and captured caller bank with index carry', () => {

@@ -99,7 +99,7 @@ test('frame queue retains reverse order and partial writes on failure', () => {
   state.uploadIndex = 0x2000 - W.VRAM_UPLOAD_SOURCES - 1;
   assert.throws(
     () => uploadVramRecords(wram, { video }),
-    (error) => error.reason === 'nmi_list_required',
+    (error) => error.reason === 'state_index_open',
   );
   assert.equal(state.uploadIndex, 0x2000 - W.VRAM_UPLOAD_SOURCES - 1);
 });

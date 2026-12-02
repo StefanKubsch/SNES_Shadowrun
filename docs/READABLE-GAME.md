@@ -2053,3 +2053,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   tileCompose bytes. A cache byte outside the owner's fields or a composed offset
   past the 32 bytes stops the task; the fixture's bank-crossing data read now
   expects that stop.
+
+- 2026-12-02, phase 3 step 216 (frame jobs over named owners): outside the
+  Matrix the frame's VRAM upload records (64 words each of source bank, source
+  address and VRAM word address) use the Matrix owner's storage. matrix.mjs names
+  that use (uploadRecordWord and its setter, by list and word offset); the
+  animation queue and the NMI upload read and write through it. The NMI palette
+  jobs read the scene owner through paletteState: the object palette upload list
+  with its named continuation (step 209), the scene palette list and the low byte
+  of a cycle's direction word. frame-jobs.mjs imports no raw state helper. The
+  empty upload index is FFFE, so records start at offset 0; across the golden
+  traces the largest record offset is 90 (record 45 of 64). An odd offset or one
+  past the 64 records stops the task; four fixtures that used FFFF or odd and
+  out-of-list offsets now use the empty list or expect the stop.
