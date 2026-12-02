@@ -67,7 +67,7 @@ export const SCENE_ROOM_FIELDS = Object.freeze({
   topics: field(W.TOPIC_LIST, W.TOPIC_FLAGS - W.TOPIC_LIST, 1),
   topicFlags: field(W.TOPIC_FLAGS, W.OAM_BUFFER - W.TOPIC_FLAGS, 1),
 });
-const owner = workOwner(SCENE_ROOM_FIELDS, { resident: true });
+const owner = workOwner(SCENE_ROOM_FIELDS);
 export const sceneRoomState = owner.table,
   detachSceneRoom = owner.detach,
   sceneRoomByte = owner.byte,

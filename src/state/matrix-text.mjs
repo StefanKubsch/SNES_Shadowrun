@@ -45,14 +45,12 @@ function queueField(raw, name) {
   };
   return {
     read(offset) {
-      const values = matrixState(raw.wram)?.[name],
-        index = indexOf(offset);
-      return values && index !== -1 ? values[index] : raw.read16Bank0(base + offset);
+      const index = indexOf(offset);
+      return index !== -1 ? matrixState(raw.wram)[name][index] : raw.read16Bank0(base + offset);
     },
     write(offset, value) {
-      const values = matrixState(raw.wram)?.[name],
-        index = indexOf(offset);
-      if (values && index !== -1) values[index] = value;
+      const index = indexOf(offset);
+      if (index !== -1) matrixState(raw.wram)[name][index] = value;
       else raw.write16Bank0(base + offset, value);
     },
   };

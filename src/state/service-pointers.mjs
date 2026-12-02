@@ -22,7 +22,7 @@ export const SERVICE_POINTER_FIELDS = Object.freeze({
   sightBank: byte(SIGHT + 2),
   graphicDepthMode: word(0x0d14),
 });
-const owner = workOwner(SERVICE_POINTER_FIELDS, { resident: true });
+const owner = workOwner(SERVICE_POINTER_FIELDS);
 export const servicePointers = owner.table,
   detachServicePointers = owner.detach,
   servicePointerByte = owner.byte,

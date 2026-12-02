@@ -63,7 +63,7 @@ export const MATRIX_FIELDS = Object.freeze({
   deckerDownloads: field(W.DECKER_DOWNLOAD_BITS, 1, 1),
   deckerData: field(W.DECKER_DATA_BITS, 1, 1),
 });
-const owner = workOwner(MATRIX_FIELDS, { resident: true });
+const owner = workOwner(MATRIX_FIELDS);
 export const matrixState = owner.table,
   detachMatrix = owner.detach,
   matrixByte = owner.byte,

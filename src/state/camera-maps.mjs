@@ -64,7 +64,7 @@ export const CAMERA_MAP_FIELDS = Object.freeze({
   stackFree: words(TILE_STACK_FREE, (TILE_STACK_LAST + 2) / 2),
   stackHeads: words(TILE_STACK_HEADS - 0x7e0000, (TILE_STACK_HEAD_LAST + 2) / 2),
 });
-const owner = workOwner(CAMERA_MAP_FIELDS, { resident: true });
+const owner = workOwner(CAMERA_MAP_FIELDS);
 export const cameraMaps = owner.table,
   detachCameraMaps = owner.detach,
   cameraMapByte = owner.byte,

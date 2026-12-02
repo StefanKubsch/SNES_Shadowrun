@@ -1,13 +1,13 @@
 // An independent owner for named workspace fields: typed arrays plus the byte accessors
 // that the byte boundary (objects.mjs) routes each owned byte to. A schema field is
 // { base, count, bytes, stride }; fields of one owner must not overlap.
-// A resident owner (resident: true) holds its fields for every store from the first
-// access on, importing the store's bytes once at that moment, so its bytes never take
-// the old byte image path; the others still import only when the live game detaches
-// them (detach). Owners move to resident one by one while their fixtures migrate.
+// An owner is resident: it holds its fields for every store from the first access on,
+// importing the store's bytes once at that moment, so its bytes never take the old
+// byte image path. detach names that moment explicitly (the live game calls it at
+// construction); table is the same function.
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
-export function workOwner(schema, { resident = false } = {}) {
+export function workOwner(schema) {
   const tables = new WeakMap(),
     byteFields = [];
   for (const [name, { base, count, bytes, stride = bytes }] of Object.entries(schema))
@@ -30,7 +30,7 @@ export function workOwner(schema, { resident = false } = {}) {
     }
     return table;
   }
-  const table = resident ? detach : (wram) => tables.get(wram);
+  const table = detach;
   return Object.freeze({
     schema,
     table,

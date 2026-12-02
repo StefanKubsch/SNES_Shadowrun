@@ -19,7 +19,7 @@ export const UNPACKING_FIELDS = Object.freeze({
   bitsLeft: word(0xef),
   bits: word(0xf1),
 });
-const owner = workOwner(UNPACKING_FIELDS, { resident: true });
+const owner = workOwner(UNPACKING_FIELDS);
 export const unpackingWork = owner.table,
   detachUnpackingWork = owner.detach,
   unpackingWorkByte = owner.byte,

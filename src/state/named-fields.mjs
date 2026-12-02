@@ -12,13 +12,11 @@ export function stateField(mem, schema, owner, name, index = 0, bankBase = WRAM_
   return {
     enumerable: true,
     get() {
-      const values = owner(mem.wram)?.[name];
-      if (values && inRange) return values[index];
+      if (inRange) return owner(mem.wram)[name][index];
       return bytes === 1 ? mem.read8(address) : mem.read16(address);
     },
     set(value) {
-      const values = owner(mem.wram)?.[name];
-      if (values && inRange) values[index] = value & mask;
+      if (inRange) owner(mem.wram)[name][index] = value & mask;
       else if (bytes === 1) mem.write8(address, value & mask);
       else mem.write16(address, value & mask);
     },

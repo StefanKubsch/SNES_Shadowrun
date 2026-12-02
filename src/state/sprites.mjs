@@ -27,7 +27,7 @@ export const SPRITE_FIELDS = Object.freeze({
   attributes: field(OAM_BUFFER + OAM_ATTRIBUTE_BYTE, OBJECT_COUNT, OAM_ENTRY_BYTES),
   sizes: field(OAM_HIGH_TABLE, OAM_HIGH_TABLE_BYTES),
 });
-const owner = workOwner(SPRITE_FIELDS, { resident: true });
+const owner = workOwner(SPRITE_FIELDS);
 export const spriteTable = owner.table,
   detachSprites = owner.detach,
   spriteByte = owner.byte,

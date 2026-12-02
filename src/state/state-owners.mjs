@@ -1,9 +1,9 @@
 // The registry of independent state owners over the old workspace layout. Each owner
 // holds named fields (schema: { base, count, bytes, stride }) in its own typed arrays
-// once detached. The byte boundary (objects.mjs) routes owned bytes here, workspace
-// words resolve to these arrays, the live game detaches every owner and the
-// diagnostic projection (tools/to-wram.mjs) writes them back to their layout. A new
-// owner is added here only; owners must not overlap (the object table is separate).
+// from the first access to a store on (work-owner.mjs). The byte boundary (objects.mjs)
+// routes owned bytes here, workspace words resolve to these arrays, and the diagnostic
+// projection (tools/to-wram.mjs) writes them back to their layout. A new owner is added
+// here only; owners must not overlap (the object table is separate).
 import {
   COLLISION_FIELDS,
   collisionTable,

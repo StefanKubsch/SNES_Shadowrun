@@ -43,7 +43,7 @@ for (const [name, { base, count, bytes, stride }] of Object.entries(SCRATCH_SLOT
 export const isScratchSlot = (at) => slotAt[at] !== undefined;
 // The run and index of the slot at a direct page address; services name slots by it.
 export const scratchSlot = (at) => slotAt[at] ?? taskStop('scratch_slot_required', { at });
-const owner = workOwner(SCRATCH_SLOT_FIELDS, { resident: true });
+const owner = workOwner(SCRATCH_SLOT_FIELDS);
 export const scratchSlots = owner.table,
   detachScratchSlots = owner.detach,
   scratchSlotByte = owner.byte,

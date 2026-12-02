@@ -1842,3 +1842,32 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   live play's last unowned bytes owners, prove it in every golden replay,
   register owners once and isolate further content reads; all eight phase 3
   groups remain open.
+
+- 2026-12-02, phase 3 step 187 (test watchdog): every test runner preloads
+  tools/test-watchdog.mjs. A synchronous endless loop in a fixture (two fixtures
+  looped once owners held bytes that their raw reads expected) ended a test
+  process only through the watchdog, which reports the file as failed after five
+  minutes of a blocked main thread instead of stalling the run.
+
+- 2026-12-02, phase 3 step 188 (one owner implementation): the nine owners that
+  copied the table, detach and byte accessor code use workOwner(schema) like the
+  four newer ones.
+
+- 2026-12-02, phase 3 steps 189 to 193 (resident owners): owner by owner (audio,
+  service pointers, unpacking, collision; Matrix, sprites, frontend; combat, scene
+  room; object work, scratch slots, camera maps; windows and text), an owner holds
+  its fields in every store from the first access on and imports the store's bytes
+  once at that moment. Fixtures that wrote or read the raw image after that moment
+  now go through the byte boundary or the projection (tools/to-wram.mjs); reference
+  and live pairs that compared a raw run with a detached run assert expected values
+  or compare projections. The decompiled script comparison reaches script fields
+  through the byte boundary so that both sides log the same accesses. Two shared
+  caller harnesses carried most of the windows and text fixtures.
+
+- 2026-12-02, phase 3 step 194 (no raw fallback for owned bytes): workOwner has no
+  non-resident mode, and the script, saved game, Matrix text and named field
+  accessors drop their branches for a missing owner table. An owned workspace byte
+  never takes the old byte image path in play or in tests; the raw image remains
+  for unowned bytes and for the object table, which is still a view on the image
+  until the live game detaches it. Workspace words keep their fallback for that
+  table. Next: make the object table resident the same way.

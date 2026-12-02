@@ -27,7 +27,7 @@ export const FRONTEND_FIELDS = Object.freeze({
     1,
   ),
 });
-const owner = workOwner(FRONTEND_FIELDS, { resident: true });
+const owner = workOwner(FRONTEND_FIELDS);
 export const frontendState = owner.table,
   detachFrontend = owner.detach,
   frontendByte = owner.byte,
