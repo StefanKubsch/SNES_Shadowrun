@@ -1945,3 +1945,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   store outside these buffers in the 165 original scenes; an offset outside (the
   escaping upper border corner of a synthetic shape, unaligned or past-the-end
   fixture writes) now stops the task instead of reaching the next table.
+
+- 2026-12-02, phase 3 step 205 (runner and party rows without fallback): runner
+  records index the combat owner for the thirteen runners; the take-off search's
+  row past them (row 13) reads and writes the magic point bytes it lies on, and any
+  other row stops the task. src/state/continued-fields.mjs adds continuedWord, a
+  word that runs past a named field into the named fields the original lays out
+  after it. Party member rows use it: removing the last of four members copies the
+  row after the table, and the Matrix entry searches the party from the decker's
+  runner row downwards, so rows 4 to 12 are reachable and continue through the
+  following group columns, actor records and fight list. A row before the table
+  stops the task.

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import * as W from '../src/data/wram.mjs';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
@@ -163,4 +164,19 @@ test('actor record queries use only two live bytes, including full address carry
     (error) => error === failure,
   );
   assert.deepEqual(visits, [0x8db027, 0x8db028]);
+});
+
+test(`the equipment row past the thirteen runners lies on the magic points`, () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+  detachCombat(mem.wram);
+  const past = runnerState(mem, 13);
+  mem.write16(W.WRAM + W.MAGIC_POINTS, 0x1234);
+  mem.write8(W.WRAM + W.MAGIC_POINTS + 7, 0x56);
+  assert.equal(past.armour.object, 0x1234);
+  assert.equal(past.weapon.range, 0x56);
+  past.weapon.object = 0xabcd;
+  assert.equal(mem.read16(W.WRAM + W.MAGIC_POINTS + 3), 0xabcd);
+  assert.equal(runnerState(mem, 3).magicPoints, 0xcd);
+  assert.throws(() => past.magicPoints, { reason: 'runner_row_open' });
+  assert.throws(() => runnerState(mem, 14), { reason: 'runner_row_open' });
 });

@@ -173,10 +173,9 @@ test(`member selection shares scripts and late detached owners`, () => {
   assert.equal(scriptState(mem).menu.memberIndex, 4);
   state.resources.magicPoints = 0x123;
   assert.equal(mem.read8(W.WRAM + W.MAGIC_POINTS + 2), 0x23);
-  // Odd legacy member indices select an equipment row between regular runners.
+  // Member indices are even; an odd one selects no runner row and stops the task.
   mem.write16(W.WRAM + W.MEMBER_INDEX, 1);
-  mem.write16(W.WRAM + W.RUNNER_WEAPON + 4, 0x1357);
-  assert.equal(state.equipment.weapon.object, 0x1357);
+  assert.throws(() => state.equipment, { reason: 'runner_row_open' });
   for (const [index, runner] of runnerContent(mem).entries()) {
     assert.equal(findRunnerIndex(mem, runner.object), index);
     state.runnerIndex = index;
