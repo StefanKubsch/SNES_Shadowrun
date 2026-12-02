@@ -1485,3 +1485,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   it as well. The encoded stream pointers the words hold remain data-phase content.
   Tests cover the storage contract and the published results in the live layout.
   Golden references are unchanged.
+
+- 2026-12-02, phase 3 step 143 (complete low workspace ownership): scratch slots
+  also own the remaining gaps and third bytes below the unpacker. Object work and
+  scratch storage cover every byte exactly once; split words retain the byte path.
+  Diagnostic restore respects byte-sized fields. Tests cover exhaustive low-byte
+  ownership, late detachment, cross-owner words and byte-field snapshot round trips.
+  This completes storage coverage, not the removal of caller aliases or phase 3.

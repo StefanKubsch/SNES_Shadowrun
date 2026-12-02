@@ -3,17 +3,18 @@
 // building, glove, player control, text and window drawing, shooting, hits,
 // velocity and others. Each service names its own use of a slot; the slot word has
 // this one independent owner. Grid slots already owned by the object work arguments
-// stay there, so the slots form runs. Third bytes and odd byte views stay on the
-// byte boundary, which routes owned bytes here, so word accesses across slot edges
-// keep their original aliases.
+// stay there, so the slots form runs. Remaining gaps and third bytes belong here
+// as well. Odd and split words use the byte boundary, preserving every alias.
 import { taskStop } from '../system/task-stop.mjs';
 import { stateField } from './named-fields.mjs';
 import { workOwner } from './work-owner.mjs';
 
 const SLOT_BYTES = 3;
 const run = (base, count) => Object.freeze({ base, count, bytes: 2, stride: SLOT_BYTES });
+const tails = (base, count = 1) => Object.freeze({ base, count, bytes: 1, stride: SLOT_BYTES });
 // Each run is named by its first slot's direct page address.
 export const SCRATCH_SLOT_FIELDS = Object.freeze({
+  word0c: run(0x0c, 1),
   run0e: run(0x0e, 1),
   run1a: run(0x1a, 2),
   run23: run(0x23, 2),
@@ -21,11 +22,24 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   run38: run(0x38, 1),
   run47: run(0x47, 20),
   runAe: run(0xae, 15),
+  // Complete the gaps and slot tails without duplicating any object-work byte.
+  tail10: tails(0x10),
+  tail16: tails(0x16),
+  tails19: tails(0x19, 4),
+  tails25: tails(0x25, 6),
+  tail3a: tails(0x3a),
+  tail3d: tails(0x3d),
+  tail46: tails(0x46),
+  tails49: tails(0x49, 19),
+  words84: Object.freeze({ base: 0x84, count: 15, bytes: 2, stride: 2 }),
+  tailsA4: tails(0xa4, 19),
 });
 const slotAt = [];
-for (const [name, { base, count }] of Object.entries(SCRATCH_SLOT_FIELDS))
+for (const [name, { base, count, bytes, stride }] of Object.entries(SCRATCH_SLOT_FIELDS)) {
+  if (bytes !== 2) continue;
   for (let index = 0; index < count; index++)
-    slotAt[base + index * SLOT_BYTES] = Object.freeze({ name, index });
+    slotAt[base + index * stride] = Object.freeze({ name, index });
+}
 export const isScratchSlot = (at) => slotAt[at] !== undefined;
 // The run and index of the slot at a direct page address; services name slots by it.
 export const scratchSlot = (at) => slotAt[at] ?? taskStop('scratch_slot_required', { at });

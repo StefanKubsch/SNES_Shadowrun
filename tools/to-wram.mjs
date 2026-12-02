@@ -92,9 +92,11 @@ export function restoreWram(memory, bytes) {
   wram.set(bytes);
   for (const [schema, table] of owned)
     if (table)
-      for (const [name, { base, count, stride }] of Object.entries(schema))
+      for (const [name, { base, count, bytes: width, stride }] of Object.entries(schema))
         for (let i = 0; i < count; i++)
-          table[name][i] = bytes[base + i * stride] | (bytes[base + i * stride + 1] << BYTE_BITS);
+          table[name][i] =
+            bytes[base + i * stride] |
+            (width === 2 ? bytes[base + i * stride + 1] << BYTE_BITS : 0);
   const work = objectWork(wram);
   if (work)
     for (const [name, { base, bytes: width }] of Object.entries(OBJECT_WORK_FIELDS))

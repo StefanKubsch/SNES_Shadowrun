@@ -127,6 +127,33 @@ test('workspace words resolve their owner and keep the byte path elsewhere', () 
   assert.equal(wram[0x81], 0);
 });
 
+test('all low workspace bytes have one owner, including tails and split words', () => {
+  const mem = blankMemory(),
+    raw = workspaceMemory(mem.wram),
+    occupied = new Set();
+  for (const schema of [OBJECT_WORK_FIELDS, SCRATCH_SLOT_FIELDS])
+    for (const { base, count, bytes, stride } of Object.values(schema))
+      for (let i = 0; i < count; i++)
+        for (let b = 0; b < bytes; b++) {
+          const at = base + i * stride + b;
+          assert.equal(occupied.has(at), false);
+          occupied.add(at);
+        }
+  for (let at = 0; at < 0xdb; at++) assert.ok(occupied.has(at), at.toString(16));
+  // Descriptors created before detachment must follow the new owners.
+  const split = Object.defineProperty({}, 'v', workspaceWord(raw, 0x16)),
+    gap = Object.defineProperty({}, 'v', workspaceWord(raw, 0xa0));
+  const work = detachObjectWork(mem.wram),
+    slots = detachScratchSlots(mem.wram);
+  split.v = 0xabcd;
+  assert.equal(slots.tail16[0], 0xcd);
+  assert.equal(work.slotChange[0], 0xab);
+  gap.v = 0x5678;
+  assert.equal(slots.words84[14], 0x5678);
+  assert.equal(mem.wram[0x16], 0);
+  assert.equal(mem.wram[0xa0], 0);
+});
+
 test('unpacking work imports once, owns disjoint words and serves the published results', () => {
   storageContract(UNPACKING_FIELDS, detachUnpackingWork, [
     FRONTEND_FIELDS,
