@@ -1,7 +1,8 @@
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 // Matrix world, persona and object state over the shared independent owners.
 // Object/node offsets and sprite bytes remain compatibility bridges.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_RULES = Object.freeze({
   animating: W.MATRIX_OBJECT_ANIMATING,
@@ -64,7 +65,7 @@ export function matrixWorldState(mem) {
     nodes = new Map();
   const fields = (layout, offset = 0) =>
     Object.fromEntries(
-      Object.entries(layout).map(([name, at]) => [name, scratchWord(raw, at + offset)]),
+      Object.entries(layout).map(([name, at]) => [name, workspaceWord(raw, at + offset)]),
     );
   const object = (offset) => {
     let value = objects.get(offset);
@@ -102,7 +103,7 @@ export function matrixWorldState(mem) {
         mem.write8((W.MATRIX_IC_TEXT_COUNT + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
       },
     },
-    { ...fields(FIELDS), computerSkill: scratchByte(mem.wram, W.DECKER_COMPUTER_SKILL) },
+    { ...fields(FIELDS), computerSkill: workspaceByte(mem.wram, W.DECKER_COMPUTER_SKILL) },
   );
   states.set(mem, state);
   return state;

@@ -1583,3 +1583,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   detach the work owners too, covering overflow, cursor arithmetic and notice errors.
   A focused test pins the pre-detachment access path and stale bytes afterwards.
   Encoded lists and text/map buffers remain data/presentation boundaries.
+
+- 2026-12-02, phase 3 step 154 (Matrix field ownership): Matrix world/object/node
+  views and scene/text state read complete words and individual bytes directly from
+  the existing owners. workspaceByte shares the schema ranges with workspaceWord;
+  it preserves word halves, strided tails and late detachment without a byte-sized
+  lookup table. Tests connect world, scene and text with stale raw bytes, including
+  odd object offsets and byte/word aliases. Encoded text queues, sprite output,
+  count-text bus writes and ordinary-room transition aliases remain explicit
+  migration boundaries. All eight phase 3 completion groups remain open.
+  Ratchet: 165 direct page names and 1,645 address comments; other ceilings unchanged.

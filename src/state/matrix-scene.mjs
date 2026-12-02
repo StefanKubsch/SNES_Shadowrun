@@ -1,7 +1,8 @@
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 // Matrix scene lifecycle, scrolling and frame callback state.
 // Byte-only decker/results and the extra-node word retain their original widths.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_SCENE = Object.freeze({
   jackOutButton: W.PAD_X,
@@ -74,8 +75,10 @@ export function matrixSceneState(mem) {
       },
     },
     {
-      ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, scratchWord(raw, at)])),
-      ...Object.fromEntries(Object.entries(BYTES).map(([n, at]) => [n, scratchByte(mem.wram, at)])),
+      ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
+      ...Object.fromEntries(
+        Object.entries(BYTES).map(([n, at]) => [n, workspaceByte(mem.wram, at)]),
+      ),
     },
   );
   states.set(mem, state);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workspaceWord, callerWord } from '../src/state/workspace-words.mjs';
+import { workspaceWord, callerWord, workspaceByte } from '../src/state/workspace-words.mjs';
 import { detachFrontend, frontendState, FRONTEND_FIELDS } from '../src/state/frontend.mjs';
 import { detachObjectStorage, objectTable } from '../src/state/objects.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
@@ -105,4 +105,34 @@ test('UI caller words retain bank-zero observations before detachment and hidden
   assert.equal(field.v, 0xabcd);
   assert.deepEqual(calls, []);
   assert.equal(memory.wram[0], 0x34);
+});
+
+test('byte owner views preserve word halves and strided slot tails after late detachment', () => {
+  const mem = blankMemory(),
+    { wram } = mem;
+  mem.write16(WRAM + 2, 0x1234);
+  mem.write16(WRAM + 0x0e, 0x5678);
+  const low = workspaceByte(wram, 2),
+    high = workspaceByte(wram, 3),
+    slotHigh = workspaceByte(wram, 0x0f),
+    tail = workspaceByte(wram, 0x10);
+  detachObjectWork(wram);
+  detachScratchSlots(wram);
+  high.set(0x1ab);
+  low.set(0x1cd);
+  assert.equal(objectWork(wram).x[0], 0xabcd);
+  assert.equal(high.get(), 0xab);
+  assert.equal(low.get(), 0xcd);
+  slotHigh.set(0x99);
+  tail.set(0x1ef);
+  assert.equal(mem.read16(WRAM + 0x0e), 0x9978);
+  assert.equal(mem.read8(WRAM + 0x10), 0xef);
+  assert.equal(wram[2], 0x34);
+  assert.equal(wram[3], 0x12);
+  assert.equal(wram[0x0f], 0x56);
+  assert.equal(wram[0x10], 0);
+  const unowned = workspaceByte(wram, 0x1ffff);
+  unowned.set(0x142);
+  assert.equal(unowned.get(), 0x42);
+  assert.equal(wram[0x1ffff], 0x42);
 });

@@ -13,8 +13,9 @@ import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { COLLISION_FIELDS, collisionTable } from './collision.mjs';
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
 import { OBJECT_FIELDS, OBJECT_SLOTS, objectTable, hasDetachedObjects } from './objects.mjs';
-import { scratchWord } from './workspace.mjs';
+import { scratchWord, scratchByte } from './workspace.mjs';
 import { stateField } from './named-fields.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 const objectSchema = Object.fromEntries(
   Object.entries(OBJECT_FIELDS).map(([name, base]) => [
@@ -24,7 +25,7 @@ const objectSchema = Object.fromEntries(
 );
 // Resolve only when constructing a cached descriptor. Retain one range per field,
 // rather than allocating a lookup entry for every word in the large map buffers.
-const wordFields = [];
+const ownedFields = [];
 for (const [schema, owner] of [
   [OBJECT_WORK_FIELDS, objectWork],
   [SCRATCH_SLOT_FIELDS, scratchSlots],
@@ -40,14 +41,16 @@ for (const [schema, owner] of [
   [objectSchema, (wram) => (hasDetachedObjects(wram) ? objectTable(wram) : undefined)],
 ])
   for (const [name, { base, count, bytes, stride = bytes }] of Object.entries(schema)) {
-    if (bytes !== 2) continue;
-    wordFields.push({ schema, owner, name, base, count, stride });
+    ownedFields.push({ schema, owner, name, base, count, bytes, stride });
   }
 
 function ownedWord(mem, at, keepLongFallback) {
-  const field = wordFields.find(
-      ({ base, count, stride }) =>
-        at >= base && at < base + count * stride && Number.isInteger((at - base) / stride),
+  const field = ownedFields.find(
+      ({ base, count, bytes, stride }) =>
+        bytes === 2 &&
+        at >= base &&
+        at < base + count * stride &&
+        Number.isInteger((at - base) / stride),
     ),
     fallback = scratchWord(mem, at);
   if (!field) return fallback;
@@ -79,4 +82,38 @@ export function callerWord(mem, at) {
   const field = ownedWord(mem, at, false);
   field.enumerable = false;
   return field;
+}
+
+// Byte views share the same owner as complete words, preserving the other byte
+// of a word and the holes of strided fields. Construction selects the store, as
+// scratchByte did; the descriptor follows owners installed on that store later.
+export function workspaceByte(wram, at) {
+  const field = ownedFields.find(({ base, count, bytes, stride }) => {
+      const offset = at - base;
+      return (
+        Number.isInteger(offset) &&
+        offset >= 0 &&
+        offset < count * stride &&
+        offset % stride < bytes
+      );
+    }),
+    fallback = scratchByte(wram, at);
+  if (!field) return fallback;
+  const { owner, name, base, stride } = field,
+    offset = at - base,
+    index = Math.floor(offset / stride),
+    shift = (offset % stride) * BYTE_BITS,
+    mask = BYTE_MASK << shift;
+  return {
+    enumerable: true,
+    get() {
+      const values = owner(wram)?.[name];
+      return values ? (values[index] >>> shift) & BYTE_MASK : fallback.get();
+    },
+    set(value) {
+      const values = owner(wram)?.[name];
+      if (values) values[index] = (values[index] & ~mask) | ((value & BYTE_MASK) << shift);
+      else fallback.set(value);
+    },
+  };
 }
