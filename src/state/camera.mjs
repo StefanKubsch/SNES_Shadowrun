@@ -2,9 +2,9 @@
 // Projected coordinates and box-copy bytes retain their compatibility aliases.
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
+import { cameraMaps } from './camera-maps.mjs';
 import { sceneRoomState } from './scene-room.mjs';
-import { stateField, ownedField } from './named-fields.mjs';
+import { ownedField } from './named-fields.mjs';
 import { BYTE_BITS, WORD_BITS } from '../constants/bits.mjs';
 const CAMERA_SCRATCH = {
   projectedX: 0x0e,
@@ -32,7 +32,7 @@ export function cameraState(wram) {
   for (const [name, at] of Object.entries(CAMERA_SCRATCH))
     descriptors[name] = workspaceWord(mem, at);
   const box = Array.from({ length: BOX_BYTES }, (_, index) =>
-      stateField(mem, CAMERA_MAP_FIELDS, cameraMaps, 'box', index),
+      ownedField(mem.wram, cameraMaps, 'box', index),
     ),
     copiedBox = Array.from({ length: BOX_BYTES }, (_, index) =>
       workspaceByte(wram, BOX_COPY + index),

@@ -5,7 +5,7 @@ import { dataBankOf } from '../system/data-bank.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
 import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
-import { stateField } from './named-fields.mjs';
+import { ownedField } from './named-fields.mjs';
 
 // Room draw order, tile chains and picture jobs share the Matrix overlay owner.
 // Resolve complete named words directly. Odd, split and out-of-span aliases keep
@@ -24,7 +24,7 @@ export function objectListWordField(wram, at) {
     const location = matrixWords[at],
       raw = workspaceMemory(wram);
     field = location
-      ? stateField(raw, MATRIX_FIELDS, matrixState, location.name, location.index)
+      ? ownedField(wram, matrixState, location.name, location.index)
       : scratchWord(raw, at);
     fields.set(at, field);
   }

@@ -1919,3 +1919,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   menu, karma and funds) use ownedField; party resources drop stateField. The
   remaining stateField calls take run-time indexes whose out-of-range aliases need
   per-caller review.
+
+- 2026-12-02, phase 3 step 202 (workspace words without fallback): with every
+  owner resident, a workspace word or byte that lands on an owned field reads
+  the owner directly; the descriptors lose their fallback branches and the long
+  memory special case for object work and scratch slots. Object list words and
+  the camera box use ownedField. Batch 195 to 202: providers with legacy helper
+  imports 84 to 78, stateField imports 52 to 24. Remaining stateField calls take
+  run-time indexes (action rows, formation steps, list rows, tile offsets) whose
+  out-of-range aliases need per-caller review.
