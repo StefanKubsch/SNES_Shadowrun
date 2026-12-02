@@ -8,7 +8,7 @@ import { continuedWord } from './continued-fields.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Two original paths index the four member rows past their end: removing the last
-// of four members copies the row after it (80:A2B5, src/game/group-members.mjs), and
+// of four members copies the row after it (src/game/group-members.mjs), and
 // the Matrix entry searches the party from the decker's runner row downwards
 // (src/game/matrix-enter.mjs). Those rows continue in the fields laid out after each
 // member field.

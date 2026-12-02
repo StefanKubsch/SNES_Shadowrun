@@ -5,13 +5,14 @@ import { continuedByte } from './continued-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { actorRecordField } from './actor-record-schema.mjs';
-import { NO_TASK } from '../data/wram.mjs';
+import { OBJECT_FIELD_RULES } from './object-records.mjs';
 
-const RECORDS = SCENE_ROOM_FIELDS.actorRecords;
+const RECORDS = SCENE_ROOM_FIELDS.actorRecords,
+  NO_TASK = OBJECT_FIELD_RULES.noTask;
 // A hit on an object without a record or with its count used up stores the count
 // word on the object's task as a record (src/game/object-hit.mjs). An object without a
-// task holds NO_TASK (FFFF) there, and the original's indexed store reaches 7F:0001
-// and on: record byte n is wall map byte n - 1. Its first byte (7E:FFFF) stops the task.
+// task holds NO_TASK (FFFF) there, and the original's indexed store reaches the
+// following bank: record byte n is wall map byte n - 1. Its first byte stops the task.
 const NO_TASK_WALL_MAP = [[sceneRoomState, SCENE_ROOM_FIELDS, 'wallMap']],
   NO_TASK_FIRST_WALL_BYTE = 1;
 

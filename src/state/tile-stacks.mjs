@@ -2,12 +2,11 @@
 // byte offsets of the original tables; an offset outside a table stops the task, except
 // the back link of an empty chain (see EMPTY_CHAIN_LINK).
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
-import { sceneRoomState } from './scene-room.mjs';
+import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
-import { WRAM, WALL_TILES, TILE_STACK_PREVIOUS } from '../data/wram.mjs';
 export const TILE_STACK_LAYOUT = Object.freeze({
   lastOffset: (CAMERA_MAP_FIELDS.stackFirst.count - 1) * 2,
   lastBucket: (CAMERA_MAP_FIELDS.stackHeads.count - 1) * 2,
@@ -23,10 +22,11 @@ const STACK_FIELDS = {
 };
 const BYTES_PER_WORD = 2;
 // Interning into an empty chain stores the new entry as the back link of the chain
-// end FFFF (81:8E57). The original's indexed store reaches 7F:C6A7, the high byte of
-// one wall tile word and the low byte of the next; the wall tiles keep those bytes.
+// end FFFF. The original's indexed store reaches past the link table into the wall
+// tiles, the high byte of one wall tile word and the low byte of the next.
 const EMPTY_CHAIN_END = WORD_MASK,
-  EMPTY_CHAIN_LINK = TILE_STACK_PREVIOUS + EMPTY_CHAIN_END - (WALL_TILES - WRAM),
+  EMPTY_CHAIN_LINK =
+    CAMERA_MAP_FIELDS.stackPrevious.base + EMPTY_CHAIN_END - SCENE_ROOM_FIELDS.wallTiles.base,
   EMPTY_CHAIN_WORD = (EMPTY_CHAIN_LINK - 1) / BYTES_PER_WORD;
 function writeEmptyChainLink(wram, value) {
   const tiles = sceneRoomState(wram).wallTiles;
