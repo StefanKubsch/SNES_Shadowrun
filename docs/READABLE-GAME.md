@@ -1638,3 +1638,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   table carry, byte versus word query methods, deferred fields, bank carry and
   read failures. Content remains live and encoded until phase 4; no eager room
   catalogue replaces the existing source or its failure behaviour.
+
+- 2026-12-02, phase 3 step 161 (room placement content boundary): group and room
+  placement read live actor metadata through a field-only content view. Room rows
+  use ordinary indices with decoded coordinates and height; their header location
+  is captured, while final list publication still uses the live header offset.
+  The runner-number search is isolated too, preserving its full wrapped byte-read
+  search and frontier while returning an ordinary runner index. Tests cover row
+  read failures, late metadata, address carry and the whole missing-runner search;
+  existing placement tests retain staged requests and failed script publication.
+  Cached actor/runner catalogues remain separate phase 4 paths.

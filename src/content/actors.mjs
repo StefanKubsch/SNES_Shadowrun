@@ -24,6 +24,28 @@ export function actorRecordReference(mem, number) {
 }
 export const actorKindReference = (mem, number) =>
   mem.read16((ACTOR_TABLE + ACTOR_KIND + number) & LONG_MASK);
+// Placement reads only its requested field, with two byte reads for every word.
+// The cached catalogue and the script kind query retain their separate lifetimes.
+export function actorPlacementContent(mem, number) {
+  const at = ACTOR_TABLE + number,
+    word = (offset) =>
+      mem.read8((at + offset) & LONG_MASK) |
+      (mem.read8((at + offset + 1) & LONG_MASK) << BYTE_BITS);
+  return {
+    get flags() {
+      return mem.read8(at & LONG_MASK);
+    },
+    get record() {
+      return actorRecordReference(mem, number);
+    },
+    get kind() {
+      return word(ACTOR_KIND);
+    },
+    get script() {
+      return word(ACTOR_SCRIPT);
+    },
+  };
+}
 export function actorContent(mem) {
   let content = states.get(mem);
   if (!content) {

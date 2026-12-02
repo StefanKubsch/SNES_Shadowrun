@@ -1,0 +1,54 @@
+// Room placement content: captured header rows and the live runner-number search.
+// Encoded row sizes and wrapped search offsets remain a phase 4 boundary.
+import { ROOM_HEADER_ACTOR_COUNT } from '../data/rooms.mjs';
+import { RUNNER_LAST_INDEX, RUNNER_OBJECT_NUMBERS } from '../data/runners.mjs';
+import { BYTE_BITS, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+
+const COORDINATE_MASK = 0x7ff,
+  HEIGHT_SHIFT = 11,
+  Y_HEIGHT_SHIFT = 5,
+  ROW_WORD_BYTES = 2,
+  ROW_WORDS = 3,
+  ROW_BYTES = ROW_WORDS * ROW_WORD_BYTES,
+  FIRST_ROW = ROOM_HEADER_ACTOR_COUNT + 1,
+  RUNNER_BANK = 0x80,
+  INDEX_WORDS = 0x8000;
+const readWord = (mem, at) =>
+  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+
+export function roomActorList(mem, header) {
+  return {
+    get count() {
+      return mem.read8((header + ROOM_HEADER_ACTOR_COUNT) & LONG_MASK);
+    },
+    at(index) {
+      const at = header + FIRST_ROW + index * ROW_BYTES,
+        x = readWord(mem, at),
+        y = readWord(mem, at + ROW_WORD_BYTES),
+        number = readWord(mem, at + 2 * ROW_WORD_BYTES);
+      return {
+        x: x & COORDINATE_MASK,
+        y: y & COORDINATE_MASK,
+        height: (x >>> HEIGHT_SHIFT) | ((y >>> HEIGHT_SHIFT) << Y_HEIGHT_SHIFT),
+        number,
+      };
+    },
+    after(count) {
+      return FIRST_ROW + count * ROW_BYTES;
+    },
+  };
+}
+
+// Return an ordinary runner index. The unbounded source search is stopped only
+// after every even word offset has been read, including the next-bank carry.
+export function placementRunnerIndex(mem, number) {
+  for (
+    let n = 0, offset = RUNNER_LAST_INDEX;
+    n < INDEX_WORDS;
+    n++, offset = (offset - 2) & WORD_MASK
+  )
+    if (readWord(mem, (RUNNER_BANK << WORD_BITS) + RUNNER_OBJECT_NUMBERS + offset) === number)
+      return offset / 2;
+  return taskStop('group_runner_required', { number });
+}
