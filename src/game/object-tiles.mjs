@@ -10,9 +10,9 @@ import { BYTE_BITS, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mj
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
 import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
+import { PICTURE_BANK } from '../content/pictures.mjs';
 
 const FRAME_BANK = 0x8c,
-  PICTURE_BANK = 0x9b,
   HIGH_PICTURE = WORD_SIGN,
   // The stream's word before the frame offset is the picture shown.
   FRAME_STEP = 2,

@@ -9,13 +9,13 @@ import {
 } from '../state/objects.mjs';
 import { sendEvents, tasksOf } from '../script/task-api.mjs';
 import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
+import { pictureBankOf } from '../content/pictures.mjs';
 import {
   BYTE_BITS,
   BYTE_MASK,
   BYTE_SIGN,
   HIGH_BYTE_MASK,
   LONG_MASK,
-  WORD_BITS,
   WORD_MASK,
   WORD_SIGN,
 } from '../constants/bits.mjs';
@@ -25,9 +25,8 @@ const RESTART = WORD_MASK,
   // The frame count: bit 7 plays the stream once.
   PLAYS_ONCE = 0x80,
   COUNT_MASK = 0x7f,
-  // The direction tables and frame streams lie in bank 8C, the pictures in 9B and 9C.
+  // The direction tables and frame streams lie in bank 8C (pictures: src/content/pictures.mjs).
   FRAME_BANK = 0x8c,
-  PICTURE_BANK = 0x9b,
   HIGH_PICTURE = WORD_SIGN,
   // The selection's bit and the task event when an animation ends.
   ENDED = WORD_SIGN,
@@ -113,7 +112,7 @@ export function stepAnimationInPlace(h, slot) {
   state.pointer.offset = picture;
   const bit = (picture & HIGH_PICTURE) ^ HIGH_PICTURE;
   state.pictureBit = bit;
-  const bank = PICTURE_BANK + (picture >>> (WORD_BITS - 1));
+  const bank = pictureBankOf(picture);
   state.pointer.bankWord = bank;
   state.picture.bankWord = bank;
   const start = picture | HIGH_PICTURE;

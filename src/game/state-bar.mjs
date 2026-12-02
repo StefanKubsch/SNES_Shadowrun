@@ -4,7 +4,9 @@ import { jakeState } from '../state/jake.mjs';
 import { partyState } from '../state/party.mjs';
 import { stateBarState } from '../state/state-bar.mjs';
 import { WRDIVL, WRDIVB, RDDIVL, RDMPYL } from '../constants/hardware-registers.mjs';
-import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { stateBarValueOffset } from '../content/state-bar.mjs';
+import { partialTile } from '../platform/state-bar-tiles.mjs';
 
 // Positions in the window map buffer: the caps of the right end and the rightmost
 // segment column of the top, middle and bottom row.
@@ -31,10 +33,6 @@ const SEGMENT_POINTS = 20,
   // entries further in the table.
   SMALL_VALUE = 11,
   SMALL_VALUE_TABLE_BIAS = 11;
-// The ROM word that locates the current value (at 7E:0002 plus it), and the
-// partial tiles.
-const VALUE_POINTER = 0x8db8d2,
-  PARTIAL_TILES = 0x81b026;
 // Original instructions of the divider accesses, the sites of the device model.
 const FRAME_DIVISION = [0x81af32, 0x81af39],
   MAXIMUM_DIVISION = [0x81afab, 0x81afb2],
@@ -46,8 +44,6 @@ const FRAME_DIVISION = [0x81af32, 0x81af39],
   VALUE_QUOTIENT_SITE = 0x81afec,
   SMALL_REMAINDER_SITE = 0x81b009,
   REMAINDER_SITE = 0x81b016;
-
-const readWord = (mem, at) => mem.read8(at) | (mem.read8(at + 1) << BYTE_BITS);
 
 // Start the division of dividend by 20 on the hardware divider.
 function divide(port, dividend, [dividendSite, divisorSite]) {
@@ -84,7 +80,7 @@ export function drawJakeStateBar({ mem, wram, port }) {
   // The maximum is divided again (its byte read again: a frame of 65536 segments
   // overwrites it), then the current value s rounded up.
   divide(port, jakeState(mem).maxHealth, MAXIMUM_DIVISION);
-  const value = state.readValue(readWord(mem, VALUE_POINTER));
+  const value = state.readValue(stateBarValueOffset(mem));
   state.value = value;
   const maximumSegments = port.read(RDDIVL, 2, MAXIMUM_QUOTIENT_SITE);
   state.maximumSegments = maximumSegments;
@@ -106,5 +102,5 @@ export function drawJakeStateBar({ mem, wram, port }) {
     entry = (rest + SMALL_VALUE_TABLE_BIAS) & WORD_MASK;
   } else entry = port.read(RDMPYL, 2, REMAINDER_SITE);
   // The table offset is the entry doubled.
-  state.writeTile(MIDDLE_ROW + x, readWord(mem, PARTIAL_TILES + ((entry * 2) & WORD_MASK)));
+  state.writeTile(MIDDLE_ROW + x, partialTile(mem, entry));
 }

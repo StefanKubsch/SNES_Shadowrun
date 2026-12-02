@@ -1732,3 +1732,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   original entry arithmetic and borrow). The static grid reads object definitions
   through the scene content view. The list cursors stay in room state and remain
   phase 4 dependencies. Ratchet: 1,133 ROM literals.
+
+- 2026-12-02, phase 3 step 173 (pictures and state bar sources): sprite entry
+  reads the picture anchor, size and part bytes through src/content/pictures.mjs
+  (bank 9B or 9C by bit 15, each byte with the long carry); animation and tile
+  reload take the picture bank from it. The OAM high table patterns moved to
+  src/platform/sprite-high-bits.mjs, the state bar's partial tiles to
+  src/platform/state-bar-tiles.mjs (phase 5 presentation contracts) and its value
+  pointer to src/content/state-bar.mjs. Ratchet: 1,130 ROM literals.

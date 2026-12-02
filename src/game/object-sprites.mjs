@@ -17,18 +17,17 @@ import {
   BYTE_MASK,
   BYTE_SIGN,
   HEX_RADIX,
-  LONG_MASK,
   NIBBLE_BITS,
   NIBBLE_MASK,
-  WORD_BITS,
   WORD_MASK,
   WORD_SIGN,
 } from '../constants/bits.mjs';
 import { lowObjectWord, setLowObjectWord } from '../state/objects.mjs';
+import { pictureBankOf, pictureByte, pictureWord } from '../content/pictures.mjs';
+import { highXBits, smallSpriteBits } from '../platform/sprite-high-bits.mjs';
 
-// The picture: banks 9B and 9C, the size byte and the parts; an empty part.
-const PICTURE_BANK = 0x9b,
-  HIGH_PICTURE = WORD_SIGN,
+// The picture (src/content/pictures.mjs): the size byte and the parts; an empty part.
+const HIGH_PICTURE = WORD_SIGN,
   PICTURE_SIZE = 2,
   PICTURE_PARTS = 3,
   ROWS_MASK = 0xf0,
@@ -62,9 +61,6 @@ const CELL_ALIGN = 0xfff8,
 // The occlusion grids: a part covers two cells down (four bytes) and two columns across.
 const PART_CELL_BYTES = 4,
   PART_COLUMN_BYTES = 2 * OCCLUSION_LAYOUT.columnBytes;
-// The high table bytes: X bit 8 of a part (ORA) and the small size of a wall sprite (AND).
-const HIGH_X_BITS = 0x80b85e,
-  SMALL_SPRITE_BITS = 0x80b18a;
 // The occlusion grids by alignment: A (neither column nor row aligned), B (row aligned),
 // C (column aligned), D (both). The cells tested (byte offsets of 1872 and 1A72), and
 // the steps between the wall sprites: a cell's sprite, the hidden flag, the first and
@@ -138,8 +134,6 @@ const GRIDS = {
     steps: ['c0', 'hide', 'first', 'c2', 'nextOnly', 'c22', 'top', 'c20'],
   },
 };
-const longByte = (mem, at) => mem.read8(at & LONG_MASK);
-const longWord = (mem, at) => longByte(mem, at) | (longByte(mem, at + 1) << BYTE_BITS);
 // A word shifted right twice with its sign (SEC; ROR twice) or without.
 const quarter = (value) =>
   value & WORD_SIGN
@@ -159,7 +153,7 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
   // The high table byte of the OAM entry before offset (the original's X after it).
   const highBits = (offset, table, or) => {
     const index = ((offset >>> QUARTER_SHIFT) - 1) & WORD_MASK,
-      bits = longByte(mem, table + index);
+      bits = table(mem, index);
     state.scratchByte = bits;
     const x = (index & ~BYTE_MASK) | ((index & BYTE_MASK) >>> QUARTER_SHIFT);
     state.writeSizeByte(x, or ? bits | state.readSizeByte(x) : bits & state.readSizeByte(x));
@@ -183,11 +177,10 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
   state.enteredObject = slot;
   state.enteredFlags = 0;
   state.picture = picture | HIGH_PICTURE;
-  state.pictureBank = PICTURE_BANK + (picture >>> (WORD_BITS - 1));
-  const pictureAt = (offset) =>
-    ((state.pictureBankByte << WORD_BITS) + state.picture + offset) & LONG_MASK;
-  state.anchorX = longByte(mem, pictureAt(0)) << 1;
-  state.anchorY = longByte(mem, pictureAt(1)) << 1;
+  state.pictureBank = pictureBankOf(picture);
+  const pictureAt = (offset) => pictureByte(mem, state.pictureBankByte, state.picture, offset);
+  state.anchorX = pictureAt(0) << 1;
+  state.anchorY = pictureAt(1) << 1;
   setLowObjectWord(
     wram,
     'flags',
@@ -228,7 +221,7 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
   state.tile = lowObjectWord(wram, 'vramSlotHead', slot);
   state.depthOrder = lowObjectWord(wram, 'depthOrder', slot);
   // The size: rows of parts (high nibble) and columns; entirely above or left: hidden.
-  const size = longWord(mem, pictureAt(PICTURE_SIZE)),
+  const size = pictureWord(mem, state.pictureBankByte, state.picture, PICTURE_SIZE),
     height = size & ROWS_MASK;
   state.scratch = height;
   if ((height + top + CELL_SIZE) & WORD_SIGN) return hide();
@@ -439,7 +432,7 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
           oam(offset + OAM_Y_BYTE, (row - 1) & BYTE_MASK);
           offset = (offset + OAM_ENTRY_BYTES) & WORD_MASK;
           state.oamOffset = offset;
-          highBits(offset, SMALL_SPRITE_BITS, false);
+          highBits(offset, smallSpriteBits, false);
         }
       }
     }
@@ -455,7 +448,7 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
         visible =
           (screenX >= EDGE_MIN || screenX < VISIBLE_WIDTH) &&
           (screenY >= EDGE_MIN || screenY < VISIBLE_HEIGHT),
-        byte = longByte(mem, pictureAt(part));
+        byte = pictureAt(part);
       let next = !(byte & PART_EMPTY);
       if (visible && next) {
         x = (part << 1) & WORD_MASK;
@@ -472,7 +465,7 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
           );
           x = (x + OAM_ENTRY_BYTES) & WORD_MASK;
           state.oamOffset = x;
-          if (state.screenXHigh & BYTE_SIGN) x = highBits(x, HIGH_X_BITS, true);
+          if (state.screenXHigh & BYTE_SIGN) x = highBits(x, highXBits, true);
         }
       }
       if (next) {
