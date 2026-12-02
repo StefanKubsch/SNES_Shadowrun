@@ -1520,3 +1520,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   aliases and late installation. Encoded tile data, unwrapped cache reads and
   caller-bank operations stay bounded compatibility paths. All eight phase 3
   completion groups remain open; the inventory has no unclassified consumers.
+
+- 2026-12-02, phase 3 step 147 (creation input and completion boundary): object
+  initialization receives a read-only live request and an explicit completion
+  publisher. It never writes request fields. The creation boundary publishes the
+  allocated slot and doubled kind before content reads, retaining task-copy aliases.
+  Reviewed callers include native creation, actor items, all swarm/effect creators,
+  group/room placement and party addition, including yielded partial requests. Tests
+  cover immutable inputs, full tables and published initialization before content
+  failure with both object owners; existing creation tests retain binding/draw errors.

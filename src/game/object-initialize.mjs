@@ -15,11 +15,11 @@ const readWord = (mem, at) =>
 
 // Initialize the last free slot. Read each live input at its original boundary;
 // publish the allocated slot before the kind-content read. No task is started here.
-export function initializeObject(mem, state) {
+export function initializeObject(mem, request, publish) {
   const object = findFreeObject(mem.wram);
   if (!object) return;
   const slot = object.slot,
-    kind = state.kind;
+    kind = request.kind;
   object.kind = kind;
   for (const name of [
     'velocityX',
@@ -38,12 +38,12 @@ export function initializeObject(mem, state) {
     'picture',
   ])
     object[name] = 0;
-  const x = (state.x << POSITION_SHIFT) & WORD_MASK,
-    y = (state.y << POSITION_SHIFT) & WORD_MASK;
+  const x = (request.x << POSITION_SHIFT) & WORD_MASK,
+    y = (request.y << POSITION_SHIFT) & WORD_MASK;
   object.x = x;
   object.y = y;
   object.diagonal = ((x + y) & WORD_MASK) >>> 1;
-  object.height = state.height << POSITION_SHIFT;
+  object.height = request.height << POSITION_SHIFT;
   for (const name of [
     'actionDirections',
     'vramSlotCount',
@@ -57,11 +57,10 @@ export function initializeObject(mem, state) {
   object.number = WORD_MASK;
   object.animationClock = CREATION_CLOCK_START;
   object.frameRepeats = 1;
-  state.kind = slot;
   // kind * 6 as kind * 4 + kind * 2, with the bit shifted out of kind * 2 as carry.
   const twice = (kind << KIND_SHIFT) & WORD_MASK,
     entry = ((twice << KIND_SHIFT) + twice + (twice >>> (WORD_BITS - 1))) & WORD_MASK;
-  state.x = twice;
+  publish(slot, twice);
   object.flags = readWord(mem, KIND_TABLE + KIND_FLAGS_OFFSET + entry);
   return slot;
 }
