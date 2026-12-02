@@ -50,18 +50,23 @@ import {
   WORD_SIGN,
 } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+import {
+  MENU_FONT_STREAM,
+  PROLOGUE_FONT_STREAM,
+  PROLOGUE_SCENE_LIST,
+  PROLOGUE_TEXT_STREAM,
+  TITLE_PAN_LIST,
+  TITLE_SCROLL_LIST,
+} from '../content/frontend.mjs';
 
 const LONG_MASK = 0xffffff,
   // Sources in bank 7E given by their address word.
   WRAM_SOURCE = (TITLE_RESOURCES.sourceBase >>> WORD_BITS) << WORD_BITS;
-// The prologue: font and text (packed in bank 81) into bank 7E, its scene list, 980
+// The prologue: font and text (src/content/frontend.mjs) into bank 7E, its scene list, 980
 // frames; after 120 frames the title song starts at volume 0 and fades in. The text
 // scrolls one line every three frames; every eight lines a new text line is centred
 // in the tile row below the screen, and after the last one the scroll waits.
-const PROLOGUE_FONT_PACKED = 0x81f803,
-  PROLOGUE_TEXT_PACKED = 0x81f5ce,
-  PROLOGUE_LIST = 0x81f768,
-  PROLOGUE_FRAMES = 980,
+const PROLOGUE_FRAMES = 980,
   PROLOGUE_MUSIC_FRAME = 860,
   PROLOGUE_SCROLL_DELAY = 2,
   PROLOGUE_LINE_MASK = 7,
@@ -97,9 +102,6 @@ const TITLE_PAN_WAIT = 0x34,
   // Scrolls by a quarter or an eighth of the position.
   QUARTER_SHIFT = 2,
   EIGHTH_SHIFT = 3,
-  TITLE_PAN_LIST = 0x81f6df,
-  TITLE_SCROLL_LIST = 0x81f6e5,
-  MENU_FONT_PACKED = 0x84daf2,
   TITLE_SCROLL_COLOURS_BYTES = 0x60;
 // The music beat polls (LDA 2142 / BNE) of the title, by the site of their LDA.
 const BEAT_BEFORE_FADE_IN = 0x81d6ba,
@@ -421,7 +423,7 @@ export function* playTitle(h, events) {
   while (position() !== TITLE_PAN_END) if (yield* frames(() => true)) return yield* finish(true);
   yield () => {
     const { mem, wram, video, port } = m;
-    unpackStream(mem, MENU_FONT_PACKED, TITLE_RESOURCES.menuFont & WORD_MASK);
+    unpackStream(mem, MENU_FONT_STREAM, TITLE_RESOURCES.menuFont & WORD_MASK);
     disableNmi(wram, port);
     runSceneList(mem, video, port, TITLE_SCROLL_LIST);
     state.speedTarget = TITLE_SCROLL_SPEED;
@@ -479,9 +481,9 @@ export function* playTitle(h, events) {
       try {
         startSceneScreen(wram, video, port);
         setSceneScreen(video);
-        unpackStream(mem, PROLOGUE_FONT_PACKED, TITLE_RESOURCES.prologueFont & WORD_MASK);
-        unpackStream(mem, PROLOGUE_TEXT_PACKED, TITLE_RESOURCES.prologueText);
-        runSceneList(mem, video, port, PROLOGUE_LIST);
+        unpackStream(mem, PROLOGUE_FONT_STREAM, TITLE_RESOURCES.prologueFont & WORD_MASK);
+        unpackStream(mem, PROLOGUE_TEXT_STREAM, TITLE_RESOURCES.prologueText);
+        runSceneList(mem, video, port, PROLOGUE_SCENE_LIST);
       } finally {
         endPackedTextEdit(h.a.mem, snapshot);
       }

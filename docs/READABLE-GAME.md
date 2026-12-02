@@ -1772,3 +1772,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   window edge table through src/platform/intro-window.mjs (a phase 5 presentation
   contract). The cutscene animation's remaining reads are work buffers in bank
   7E and stay with the frontend group. Ratchet: 1,125 ROM literals.
+
+- 2026-12-02, phase 3 step 178 (frontend content): the start menu reads its
+  fifteen texts by name through src/content/frontend.mjs (menuTextByte keeps the
+  in-bank offset wrap), and the title takes the prologue font, text and scene
+  list, the pan and scroll lists and the menu font from the same view. The
+  title's other reads are work buffers in bank 7E. Steps 171 to 178 isolate
+  content and presentation reads; all eight phase 3 groups remain open.

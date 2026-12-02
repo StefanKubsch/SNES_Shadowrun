@@ -49,25 +49,10 @@ import {
   WORD_SIGN,
 } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+import { MENU_TEXTS, menuTextByte } from '../content/frontend.mjs';
 
 const LONG_MASK = 0xffffff,
   FRONTEND_BANK = 0x81;
-// Menu texts of bank 81 (src/data/menu-texts.mjs).
-const TEXT_COPYRIGHT = 0x81d582,
-  TEXT_START_NEW_GAME = 0x81e3b2,
-  TEXT_START_SAVED_GAME = 0x81e3c1,
-  TEXT_OPTIONS = 0x81e3d2,
-  TEXT_RESUME_GAME_1 = 0x81e425,
-  TEXT_RESUME_GAME_2 = 0x81e433,
-  TEXT_EXIT = 0x81e441,
-  TEXT_STEREOPHONIC = 0x81e4a1,
-  TEXT_MONOPHONIC = 0x81e4ae,
-  TEXT_CONTROL_TYPE_A = 0x81e4b9,
-  TEXT_CONTROL_TYPE_B = 0x81e4c8,
-  TEXT_OPTIONS_EXIT = 0x81e4d7,
-  TEXT_MUSIC_FULL = 0x81e4dc,
-  TEXT_MUSIC_EVENT = 0x81e4ec,
-  TEXT_MUSIC_OFF = 0x81e4fd;
 // Characters: the font word of c is at START_MENU_RESOURCES.font + 2 (c - 20), shown with priority
 // and palette 1 and XORed with the text palette mask (a disabled row XORs palette 1 back to
 // 0); the highlight swaps palettes 1 and 2. The font draws the arrow for '#'.
@@ -211,11 +196,8 @@ export function drawMenuText(mem, x, text) {
   const xor = state.textXor,
     translated = languageMenuText(mem, text);
   if (translated) x = (x + translated.shift) & WORD_MASK;
-  const bank = text & ~WORD_MASK;
   for (let i = 0; ; i++) {
-    const c = translated
-      ? (translated.codes[i] ?? 0) & BYTE_MASK
-      : mem.read8(bank | ((text + i) & WORD_MASK));
+    const c = translated ? (translated.codes[i] ?? 0) & BYTE_MASK : menuTextByte(mem, text, i);
     if (c === 0) return;
     const glyph = (((c - FONT_FIRST_CODE) & WORD_MASK) << 1) & WORD_MASK;
     writeLongWord(
@@ -233,7 +215,7 @@ export function clearMenuTilemap(mem) {
   for (let at = START_MENU_RESOURCES.mapBytes - 2; at >= 0; at -= 2)
     writeLongWord(mem, START_MENU_RESOURCES.map + at, MENU_TEXT_ATTRIBUTES);
   state.textXor = 0;
-  drawMenuText(mem, COPYRIGHT_POSITION, TEXT_COPYRIGHT);
+  drawMenuText(mem, COPYRIGHT_POSITION, MENU_TEXTS.copyright);
   state.enableRows();
 }
 // The menu tilemap to VRAM.
@@ -287,7 +269,7 @@ export function toggleMenuHighlight(mem) {
 export function drawStartMenu(m) {
   const { mem } = m;
   clearMenuTilemap(mem);
-  [TEXT_START_NEW_GAME, TEXT_START_SAVED_GAME, TEXT_OPTIONS].forEach((text, row) =>
+  [MENU_TEXTS.startNewGame, MENU_TEXTS.startSavedGame, MENU_TEXTS.options].forEach((text, row) =>
     drawMenuText(mem, menuRow(row), text),
   );
   if (m.h.a.vm?.startMenuCredits) {
@@ -314,20 +296,20 @@ export function drawResumeMenu(m, slots, valid) {
   for (let slot = 0; slot < slots; slot++) {
     state.textXor = state.disabled(slot * 2);
     const x = menuRow(slot);
-    drawMenuText(mem, x, slot === 1 ? TEXT_RESUME_GAME_2 : TEXT_RESUME_GAME_1);
+    drawMenuText(mem, x, slot === 1 ? MENU_TEXTS.resumeGame2 : MENU_TEXTS.resumeGame1);
     if (slot < 2) continue;
     const digit = SLOT_DIGIT + slot,
       tile =
         (readLongWord(mem, START_MENU_RESOURCES.font + (digit - FONT_FIRST_CODE) * 2) |
           MENU_TEXT_ATTRIBUTES) ^
         state.textXor,
-      translated = languageMenuText(mem, TEXT_RESUME_GAME_1),
+      translated = languageMenuText(mem, MENU_TEXTS.resumeGame1),
       index = translated?.slotIndex ?? translated?.codes.indexOf(SLOT_DIGIT),
       at = translated ? x + translated.shift + 2 * index : x + SLOT_DIGIT_OFFSET;
     if (!translated || index >= 0) writeLongWord(mem, START_MENU_RESOURCES.map + at, tile);
   }
   state.textXor = 0;
-  drawMenuText(mem, menuRow(slots), TEXT_EXIT);
+  drawMenuText(mem, menuRow(slots), MENU_TEXTS.exit);
 }
 // Whether the save slot passes its checksum: the save code's 81:B1AB, called from
 // 81:E3E5 (saveSlotValid of src/game/save-slots.mjs, with its direct page writes).
@@ -342,23 +324,25 @@ export function drawOptionsMenu(m) {
   drawMenuText(
     mem,
     menuRow(1),
-    settings.stereo & START_MENU_RULES.stereoOn ? TEXT_STEREOPHONIC : TEXT_MONOPHONIC,
+    settings.stereo & START_MENU_RULES.stereoOn ? MENU_TEXTS.stereophonic : MENU_TEXTS.monophonic,
   );
   drawMenuText(
     mem,
     menuRow(0),
-    settings.control & START_MENU_RULES.controlA ? TEXT_CONTROL_TYPE_A : TEXT_CONTROL_TYPE_B,
+    settings.control & START_MENU_RULES.controlA
+      ? MENU_TEXTS.controlTypeA
+      : MENU_TEXTS.controlTypeB,
   );
   drawMenuText(
     mem,
     menuRow(2),
     music === 0
-      ? TEXT_MUSIC_OFF
+      ? MENU_TEXTS.musicOff
       : music === START_MENU_RULES.musicEvent
-        ? TEXT_MUSIC_EVENT
-        : TEXT_MUSIC_FULL,
+        ? MENU_TEXTS.musicEvent
+        : MENU_TEXTS.musicFull,
   );
-  drawMenuText(mem, menuRow(OPTIONS_ROWS - 1), TEXT_OPTIONS_EXIT);
+  drawMenuText(mem, menuRow(OPTIONS_ROWS - 1), MENU_TEXTS.optionsExit);
 }
 
 // The graphics source of an animation frame in bank 7F (81:E684 small, 81:E699 large).
