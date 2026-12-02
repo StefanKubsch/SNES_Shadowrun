@@ -22,7 +22,8 @@
 import { taskStop } from '../system/task-stop.mjs';
 import { createTask, finishCall, stepTask, EXIT_END, CALL_SCRIPT } from './tasks.mjs';
 import { SCRIPTS } from '../scripts/index.mjs';
-import { NATIVE_POINTERS } from '../vm/layout.mjs';
+import { scriptCallContent } from '../content/script-calls.mjs';
+import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
 import { BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 export const TASK_SLOTS = 48;
@@ -39,13 +40,13 @@ export const RESUME_CHILD = 'child';
 export const RESUME_WAIT = 'wait';
 
 // Native C401 suspends the task until its wait mask is met.
-const WAIT_NATIVE = 0xc401;
+const WAIT_NATIVE = CODE_BANK_BASE | 0xc401;
 // A ready check that leaves the task suspended.
 const NOT_READY = -1;
 // Cyclic task lists hang the original; stop instead.
 const LOOP_LIMIT = 0x10000;
 
-const isWaitNative = (mem, id) => mem.read16(NATIVE_POINTERS + 2 * id) === WAIT_NATIVE;
+const isWaitNative = (mem, id) => scriptCallContent(mem).nativeTarget(id) === WAIT_NATIVE;
 
 // A pending native call: resume() continues it and returns true once it has returned,
 // with its result word in `result`.

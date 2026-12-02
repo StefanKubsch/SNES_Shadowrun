@@ -1,4 +1,4 @@
-import { memberMenuContent } from '../content/member-menus.mjs';
+import { memberMenuContent, statusMenuTextId } from '../content/member-menus.mjs';
 import { STATUS_LAYOUT } from '../data/native-member-spell-menu.mjs';
 
 import { languageTextWidth } from '../data/language.mjs';
@@ -79,14 +79,10 @@ const MENU_TILE_PIXELS = 8,
   MENU_BORDER_COLUMNS = 2,
   MENU_TEXT_COLUMN = 1;
 
-// The menu's text ids are the words of the ROM table 80:ED1E (read as words, whatever
-// the accumulator width; user decision 2026-11-17).
-const STATUS_MENU_TEXTS = 0x80ed1e;
 export function translatedMenuWindow(memory) {
   if (!memory?.language) return MENU_WINDOW;
   const ids = [];
-  for (let row = 0; row < MENU_WINDOW.visibleRows; row++)
-    ids.push(memory.read16(STATUS_MENU_TEXTS + row * 2));
+  for (let row = 0; row < MENU_WINDOW.visibleRows; row++) ids.push(statusMenuTextId(memory, row));
   return translatedListWindow(memory, MENU_WINDOW, ids, { column: MENU_TEXT_COLUMN });
 }
 

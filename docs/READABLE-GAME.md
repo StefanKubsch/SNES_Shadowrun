@@ -1820,3 +1820,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   encoded text words at the text cursor through src/content/matrix.mjs, keeping
   each word's long carry. The other Matrix word reads are work buffers in banks
   7E and 7F (map, character tiles, gauges) and stay with the Matrix group.
+
+- 2026-12-02, phase 3 step 184 (script call and status menu content): the
+  scheduler recognises the wait native through the native target of
+  src/content/script-calls.mjs, and the translated status menu takes its row text
+  ids from statusMenuTextId in src/content/member-menus.mjs (word reads, as
+  before). Neither module names a table address any longer.

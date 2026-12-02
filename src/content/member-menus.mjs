@@ -80,3 +80,8 @@ export function memberMenuContent(mem) {
   }
   return content;
 }
+
+// The status menu's text id of a row: the words of the table 80:ED1E (read as words,
+// whatever the accumulator width; user decision 2026-11-17).
+const STATUS_MENU_TEXTS = 0x80ed1e;
+export const statusMenuTextId = (mem, row) => mem.read16(STATUS_MENU_TEXTS + row * 2);
