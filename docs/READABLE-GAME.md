@@ -1492,3 +1492,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Diagnostic restore respects byte-sized fields. Tests cover exhaustive low-byte
   ownership, late detachment, cross-owner words and byte-field snapshot round trips.
   This completes storage coverage, not the removal of caller aliases or phase 3.
+
+- 2026-12-02, phase 3 step 144 (frontend owner access): the shared word resolver
+  now recognizes complete fields in every existing state owner, including object
+  records. Frontend title, intro, cutscene, startup, random and frame-control views
+  use those arrays directly. Split words and encoded presentation buffers retain
+  their compatibility paths; the resolver preserves each pre-detachment access path.
+  Tests pin late installation, caller-method observations, word normalization,
+  shared motion tails and intro/object aliases with stale compatibility bytes.
+  Callback tokens, content sources and presentation output remain boundaries.

@@ -2,7 +2,8 @@
 // Packed fonts, maps, palette and sprite sources remain presentation bridges.
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { readStateByte, writeStateByte, fillStateBytes } from './objects.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 export const TITLE_RESOURCES = Object.freeze({
@@ -53,7 +54,7 @@ export function titleState(wram) {
         fillStateBytes(wram, 0, start, start + W.PROLOGUE_TILEMAP_BYTES);
       },
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, scratchWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
   );
   states.set(wram, state);
   return state;

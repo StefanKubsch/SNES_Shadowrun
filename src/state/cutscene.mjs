@@ -2,7 +2,8 @@
 // Encoded buffers and sprite output remain compatibility boundaries.
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 export const CUTSCENE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
   picture: W.WRAM + W.SCENE_LAYER_HIGH,
@@ -52,7 +53,7 @@ export function cutsceneState(wram) {
       writeSizes: (value) => raw.write16Bank0(W.OAM_SHADOW_HIGH, value),
     },
     {
-      ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, scratchWord(raw, at)])),
+      ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
       ...Object.fromEntries(Object.entries(BYTES).map(([n, at]) => [n, scratchByte(wram, at)])),
     },
   );

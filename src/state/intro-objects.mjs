@@ -1,7 +1,8 @@
 // Intro/title object lists share their existing owners and adjacent-slot aliases.
 // Sprite output remains a byte/word compatibility view until presentation migrates.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { readStateByte, writeStateByte, fillStateBytes } from './objects.mjs';
 import { OAM_HIGH_TABLE_BYTES } from '../constants/ppu.mjs';
 export const INTRO_SPRITE_SOURCE = W.WRAM + W.OAM_SHADOW;
@@ -25,7 +26,7 @@ export function introObjectState(wram) {
           slot = Object.defineProperties(
             {},
             Object.fromEntries(
-              Object.entries(layout).map(([n, base]) => [n, scratchWord(raw, base + index * 2)]),
+              Object.entries(layout).map(([n, base]) => [n, workspaceWord(raw, base + index * 2)]),
             ),
           );
           slots.set(index, slot);
@@ -45,7 +46,7 @@ export function introObjectState(wram) {
       clearSizes: () =>
         fillStateBytes(wram, 0, W.OAM_SHADOW_HIGH, W.OAM_SHADOW_HIGH + OAM_HIGH_TABLE_BYTES),
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, scratchWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
   );
   states.set(wram, state);
   return state;

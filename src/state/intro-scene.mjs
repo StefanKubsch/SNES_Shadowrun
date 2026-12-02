@@ -1,7 +1,8 @@
 // Intro scene state composes shared object/title fields and the existing sound owner.
 // Map/window storage stays a compatibility view for the current presentation.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { writeStateByte } from './objects.mjs';
 import { introObjectState } from './intro-objects.mjs';
 import { titleState } from './title.mjs';
@@ -30,7 +31,7 @@ export function introSceneState(wram) {
       writeMap: (offset, value) => raw.write16Bank0(map + offset, value),
       writeWindowByte: (offset, value) => writeStateByte(wram, window + offset, value),
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, scratchWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
   );
   states.set(wram, state);
   return state;

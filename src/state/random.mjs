@@ -3,7 +3,8 @@
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
 import { stateField } from './named-fields.mjs';
 import { frameControlState } from './frame-control.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 const DRAW_ARGUMENT = 0,
   RANGE_ARGUMENT = 2,
   MASK_ARGUMENT = 4;
@@ -16,9 +17,9 @@ export function randomState(wram) {
     { frame: frameControlState(wram) },
     {
       lastByte: stateField(raw, FRONTEND_FIELDS, frontendState, 'randomByte'),
-      draw: scratchWord(raw, DRAW_ARGUMENT),
-      range: scratchWord(raw, RANGE_ARGUMENT),
-      mask: scratchWord(raw, MASK_ARGUMENT),
+      draw: workspaceWord(raw, DRAW_ARGUMENT),
+      range: workspaceWord(raw, RANGE_ARGUMENT),
+      mask: workspaceWord(raw, MASK_ARGUMENT),
     },
   );
   states.set(wram, state);

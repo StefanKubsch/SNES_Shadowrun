@@ -2,7 +2,8 @@
 // The callback stays an opaque compatibility token. Its two bus read paths retain
 // their original access widths; scene sprite bytes keep their shared aliases.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
 export const SCENE_SPRITE_BUFFER = W.WRAM + W.OAM_SHADOW;
@@ -15,7 +16,7 @@ export function frameControlState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const raw = workspaceMemory(wram),
-    pointer = scratchWord(raw, W.NMI_CALLBACK),
+    pointer = workspaceWord(raw, W.NMI_CALLBACK),
     bank = scratchByte(wram, W.NMI_CALLBACK_BANK);
   state = Object.defineProperties(
     {
@@ -41,12 +42,12 @@ export function frameControlState(wram) {
       },
       interruptMask: scratchByte(wram, W.NMITIMEN_SHADOW),
       callbackOffset: pointer,
-      callbackBankWord: scratchWord(raw, W.NMI_CALLBACK_BANK),
-      counter: scratchWord(raw, W.RANDOM_STATE),
+      callbackBankWord: workspaceWord(raw, W.NMI_CALLBACK_BANK),
+      counter: workspaceWord(raw, W.RANDOM_STATE),
       counterByte: scratchByte(wram, W.RANDOM_STATE),
       counterHigh: scratchByte(wram, W.RANDOM_STATE_HIGH),
-      clearColour: scratchWord(raw, W.CLEAR_COLOUR),
-      clearedSceneWord: scratchWord(raw, CLEARED_SCENE_WORD),
+      clearColour: workspaceWord(raw, W.CLEAR_COLOUR),
+      clearedSceneWord: workspaceWord(raw, CLEARED_SCENE_WORD),
     },
   );
   states.set(wram, state);

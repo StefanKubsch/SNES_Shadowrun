@@ -3,7 +3,8 @@
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { stateField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { savedScriptVariables } from './saved-script-variables.mjs';
 import { partyResourcesState } from './party-resources.mjs';
 import { roomTransitionState } from './room-transition.mjs';
@@ -27,10 +28,10 @@ export function gameStartupState(wram) {
       },
     },
     {
-      choice: scratchWord(raw, 0),
+      choice: workspaceWord(raw, 0),
       musicOptions: stateField(raw, FRONTEND_FIELDS, frontendState, 'options'),
       timer: stateField(raw, SCENE_ROOM_FIELDS, sceneRoomState, 'timer'),
-      topicsStart: scratchWord(raw, SCENE_ROOM_FIELDS.topics.base),
+      topicsStart: workspaceWord(raw, SCENE_ROOM_FIELDS.topics.base),
       selectedSpellScript: stateField(raw, COMBAT_FIELDS, combatState, 'spellScript'),
       selectedSpellName: stateField(raw, COMBAT_FIELDS, combatState, 'spellName'),
     },
