@@ -32,8 +32,14 @@ import {
   TILE_STACK_LAST,
   TILE_STACK_HEADS,
   TILE_STACK_HEAD_LAST,
+  PROLOGUE_TILEMAP,
+  INTRO_MAP,
+  INTRO_WINDOW_HDMA,
+  WRAM,
 } from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 const words = (base, count = 1) => Object.freeze({ base, count, bytes: 2 });
 export const CAMERA_MAP_FIELDS = Object.freeze({
@@ -69,3 +75,36 @@ export const cameraMaps = owner.table,
   detachCameraMaps = owner.detach,
   cameraMapByte = owner.byte,
   setCameraMapByte = owner.setByte;
+
+// The title, prologue and intro keep their buffers in the scene layer storage, which a
+// room builds only later: the prologue map in the high layer, the intro map and the
+// intro window table in the low layer. One owner holds both uses in turn. A buffer
+// byte is its layer word's low or high byte; past the layer the task stops.
+const FRONTEND_BUFFERS = Object.freeze({
+  prologueMap: { layer: 'layerHigh', start: PROLOGUE_TILEMAP - WRAM - SCENE_LAYER_HIGH },
+  introMap: { layer: 'layerLow', start: INTRO_MAP - WRAM - SCENE_LAYER_LOW },
+  introWindow: { layer: 'layerLow', start: INTRO_WINDOW_HDMA - WRAM - SCENE_LAYER_LOW },
+});
+function bufferAt(buffer, offset) {
+  const { layer, start } = FRONTEND_BUFFERS[buffer],
+    at = start + offset;
+  if (!Number.isInteger(offset) || offset < 0 || at >= SCENE_LAYER_BYTES)
+    taskStop('state_index_open', { name: buffer, index: offset });
+  return { layer, index: at >>> 1, shift: (at & 1) * BYTE_BITS };
+}
+export function frontendBufferByte(wram, buffer, offset) {
+  const { layer, index, shift } = bufferAt(buffer, offset);
+  return (owner.table(wram)[layer][index] >>> shift) & BYTE_MASK;
+}
+export function setFrontendBufferByte(wram, buffer, offset, value) {
+  const { layer, index, shift } = bufferAt(buffer, offset),
+    words = owner.table(wram)[layer];
+  words[index] = (words[index] & ~(BYTE_MASK << shift)) | ((value & BYTE_MASK) << shift);
+}
+export const frontendBufferWord = (wram, buffer, offset) =>
+  frontendBufferByte(wram, buffer, offset) |
+  (frontendBufferByte(wram, buffer, offset + 1) << BYTE_BITS);
+export function setFrontendBufferWord(wram, buffer, offset, value) {
+  setFrontendBufferByte(wram, buffer, offset, value);
+  setFrontendBufferByte(wram, buffer, offset + 1, value >>> BYTE_BITS);
+}

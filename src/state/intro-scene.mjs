@@ -1,9 +1,13 @@
 // Intro scene state composes shared object/title fields and the existing sound owner.
-// Map/window storage stays a compatibility view for the current presentation.
+// The intro map and window table are frontend buffers of the camera map owner.
 import * as W from '../data/wram.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
-import { writeStateByte } from './objects.mjs';
+import {
+  frontendBufferWord,
+  setFrontendBufferWord,
+  setFrontendBufferByte,
+} from './camera-maps.mjs';
 import { introObjectState } from './intro-objects.mjs';
 import { titleState } from './title.mjs';
 export const INTRO_RESOURCES = Object.freeze({
@@ -20,16 +24,14 @@ const states = new WeakMap();
 export function introSceneState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    map = W.INTRO_MAP - W.WRAM,
-    window = W.INTRO_WINDOW_HDMA - W.WRAM;
+  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
       objects: introObjectState(wram),
       title: titleState(wram),
-      readMap: (offset) => raw.read16Bank0(map + offset),
-      writeMap: (offset, value) => raw.write16Bank0(map + offset, value),
-      writeWindowByte: (offset, value) => writeStateByte(wram, window + offset, value),
+      readMap: (offset) => frontendBufferWord(wram, 'introMap', offset),
+      writeMap: (offset, value) => setFrontendBufferWord(wram, 'introMap', offset, value),
+      writeWindowByte: (offset, value) => setFrontendBufferByte(wram, 'introWindow', offset, value),
     },
     Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
   );

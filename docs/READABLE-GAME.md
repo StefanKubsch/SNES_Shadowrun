@@ -2075,3 +2075,21 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   part 3). The raw word helpers, the low-mirror guard on the occlusion buffers and
   the long-bus reads of the wall tables are gone; an offset outside a field stops
   the task. The next-tile byte keeps the slot list's whole-word guard.
+
+- 2026-12-02, phase 3 step 218 (frontend buffers as a named union of the camera
+  map owner): the title, prologue and intro keep their buffers in the scene layer
+  storage that a room builds only later: the prologue map in the high layer, the
+  intro map and the intro window table in the low layer. camera-maps.mjs names
+  these buffers (frontendBufferByte and frontendBufferWord with their setters);
+  the intro scene's map and window writes, the title's window narrowing and the
+  prologue map clear use them instead of raw state bytes. Past the layer the task
+  stops.
+
+- Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
+  gone after an all-room capacity audit). Four shared-storage unions are named in
+  their owner: the tile cache in the collision owner, the VRAM upload records in
+  the Matrix owner, the frontend buffers in the camera map owner and the
+  no-object word in the object owner. Providers with legacy helper imports 68 to
+  65; raw state byte and word helpers left frame jobs, formation, motion
+  collision, moving grid, object sprites, party display, state bar, text decoding,
+  scene tile cache, title and intro scene.

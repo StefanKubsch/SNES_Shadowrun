@@ -2,7 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VmMemory, ROM_SIZE } from '../src/vm/memory.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps, detachCameraMaps } from '../src/state/camera-maps.mjs';
+import {
+  CAMERA_MAP_FIELDS,
+  cameraMaps,
+  detachCameraMaps,
+  frontendBufferByte,
+  frontendBufferWord,
+  setFrontendBufferByte,
+  setFrontendBufferWord,
+} from '../src/state/camera-maps.mjs';
 import { readStateByte, writeStateByte, fillStateBytes } from '../src/state/objects.mjs';
 import { COLLISION_FIELDS } from '../src/state/collision.mjs';
 import { OBJECT_FIELDS, OBJECT_SLOTS } from '../src/state/objects.mjs';
@@ -148,4 +156,20 @@ test('fixtures and the live loop keep camera and tile maps resident', () => {
   cameraMaps(game.memory.wram).x[0] = VALUE;
   assert.equal(game.memory.read16(WRAM + CAMERA_X), VALUE);
   assert.equal(game.memory.wram[CAMERA_X], 0);
+});
+
+test('frontend buffers use the scene layer storage and stop past the layer', () => {
+  const mem = new VmMemory(new Uint8Array(ROM_SIZE));
+  setFrontendBufferByte(mem.wram, 'introWindow', 1, 0x12);
+  setFrontendBufferWord(mem.wram, 'introMap', 2, 0x3456);
+  setFrontendBufferByte(mem.wram, 'prologueMap', 0x7ff, 0x78);
+  assert.equal(mem.read8(0x7e8ea9), 0x12);
+  assert.equal(mem.read16(0x7e76aa), 0x3456);
+  assert.equal(mem.read8(0x7e4ea8 + 0x7ff), 0x78);
+  assert.equal(frontendBufferByte(mem.wram, 'introWindow', 1), 0x12);
+  assert.equal(frontendBufferWord(mem.wram, 'introMap', 2), 0x3456);
+  // The intro window table starts 0x1800 bytes into the 0x3000-byte low layer.
+  const stop = { reason: 'state_index_open' };
+  assert.throws(() => frontendBufferByte(mem.wram, 'introWindow', 0x1800), stop);
+  assert.throws(() => setFrontendBufferByte(mem.wram, 'introMap', -1, 0), stop);
 });

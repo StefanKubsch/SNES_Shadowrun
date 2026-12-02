@@ -4,7 +4,7 @@ import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
-import { readStateByte, writeStateByte, fillStateBytes } from './objects.mjs';
+import { frontendBufferByte, setFrontendBufferByte } from './camera-maps.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 export const TITLE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
@@ -34,24 +34,22 @@ export function titleState(wram) {
   const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
+      // The window table's first entry shrinks by one line down to 1; the second and
+      // third entries both take the second's count plus one.
       narrowWindow() {
-        const first = W.INTRO_WINDOW_HDMA - W.WRAM,
-          second = first + W.INTRO_WINDOW_ENTRY_BYTES;
-        if (readStateByte(wram, first) === 1) return;
-        writeStateByte(wram, first, (readStateByte(wram, first) - 1) & BYTE_MASK);
-        writeStateByte(
-          wram,
-          second,
-          writeStateByte(
-            wram,
-            second + W.INTRO_WINDOW_ENTRY_BYTES,
-            (readStateByte(wram, second) + 1) & BYTE_MASK,
-          ),
-        );
+        const byte = (offset) => frontendBufferByte(wram, 'introWindow', offset),
+          setByte = (offset, value) => setFrontendBufferByte(wram, 'introWindow', offset, value),
+          second = W.INTRO_WINDOW_ENTRY_BYTES,
+          third = 2 * W.INTRO_WINDOW_ENTRY_BYTES;
+        if (byte(0) === 1) return;
+        setByte(0, (byte(0) - 1) & BYTE_MASK);
+        const grown = (byte(second) + 1) & BYTE_MASK;
+        setByte(third, grown);
+        setByte(second, grown);
       },
       clearPrologueMap() {
-        const start = W.PROLOGUE_TILEMAP - W.WRAM;
-        fillStateBytes(wram, 0, start, start + W.PROLOGUE_TILEMAP_BYTES);
+        for (let offset = 0; offset < W.PROLOGUE_TILEMAP_BYTES; offset++)
+          setFrontendBufferByte(wram, 'prologueMap', offset, 0);
       },
     },
     Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
