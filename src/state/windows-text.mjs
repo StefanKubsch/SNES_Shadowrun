@@ -161,7 +161,7 @@ export const WINDOW_TEXT_FIELDS = Object.freeze({
   topicChoices: field(0x154, (DIALOG_RECORD_FLAGS - 0x154) / 2),
   spellChoices: field(SPELL_CHOICE_HEADER, (TIMER_FRAMES - SPELL_CHOICE_HEADER) / 2),
 });
-const owner = workOwner(WINDOW_TEXT_FIELDS);
+const owner = workOwner(WINDOW_TEXT_FIELDS, { resident: true });
 export const windowsText = owner.table,
   detachWindowsText = owner.detach,
   windowTextByte = owner.byte,

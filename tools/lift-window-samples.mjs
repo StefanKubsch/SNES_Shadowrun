@@ -23,6 +23,7 @@ import {
 import { NMITIMEN_NMI_ENABLE } from '../src/constants/hardware-registers.mjs';
 const HEX = 16;
 import { LagFreeFrames } from '../src/vm/frame-events.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 
 // Function comparisons isolate drawing/allocation from the NMI. Service only the
 // reached upload boundary; route comparisons retain real NMIs and device writes.
@@ -54,10 +55,10 @@ export function windowMapSource(wram, mem) {
         (mem.read8(WINDOW_STYLE_0 + STYLE_COLOURS + 1) << 8)) +
         STYLE_COLOUR_BYTES) &
       0xffff;
-  wram[WINDOW_MAP_SOURCE_BANK] = bank;
-  wram[WINDOW_MAP_SOURCE_BANK + 1] = 0;
-  wram[WINDOW_MAP_SOURCE] = at & 0xff;
-  wram[WINDOW_MAP_SOURCE + 1] = at >>> 8;
+  writeStateByte(wram, WINDOW_MAP_SOURCE_BANK, bank);
+  writeStateByte(wram, WINDOW_MAP_SOURCE_BANK + 1, 0);
+  writeStateByte(wram, WINDOW_MAP_SOURCE, at & 0xff);
+  writeStateByte(wram, WINDOW_MAP_SOURCE + 1, at >>> 8);
 }
 const UPLOAD_POLLS = 6;
 export const uploadEvents = () => ({
@@ -77,8 +78,8 @@ export const uploadEvents = () => ({
 // ranges, some inactive or below the first index; or none.
 export function windowTables(wram, rnd, pick) {
   const put = (at, value) => {
-    wram[at] = value & 0xff;
-    wram[at + 1] = (value >>> 8) & 0xff;
+    writeStateByte(wram, at, value & 0xff);
+    writeStateByte(wram, at + 1, (value >>> 8) & 0xff);
   };
   put(WINDOW_LAST_INDEX, pick([0xffff, 2 * rnd(8)]));
   put(WINDOW_FIRST_INDEX, pick([0, 0, 2 * rnd(4)]));
@@ -95,7 +96,8 @@ export function windowTables(wram, rnd, pick) {
   }
   // The windows the entry releases: the glove's name window (with a target or none)
   // and the notice slots (used or not), the last window often among them.
-  const last = wram[WINDOW_LAST_INDEX] | (wram[WINDOW_LAST_INDEX + 1] << 8),
+  const last =
+      readStateByte(wram, WINDOW_LAST_INDEX) | (readStateByte(wram, WINDOW_LAST_INDEX + 1) << 8),
     window = () => pick([2 * rnd(8), last & 0xe]);
   put(GLOVE_TARGET_TAG, pick([0xffff, rnd(0x8000), 0x8000 | rnd(0x8000)]));
   put(GLOVE_NAME_WINDOW, window());

@@ -15,6 +15,8 @@ import * as W from '../src/data/wram.mjs';
 import { WORD_MASK } from '../src/constants/bits.mjs';
 import { memberPortraitSequence } from './register-forms/member-portrait.mjs';
 import { unpackPortraitRoutine } from './register-forms/portrait-routines.mjs';
+import { readStateByte } from '../src/state/objects.mjs';
+import { toWram } from './to-wram.mjs';
 const MENU_SOUND_INDEX = 0x4c,
   PORTRAIT_STACK_TOP = 0x1eef,
   PORTRAIT_STACK_START = 0x1e80,
@@ -92,11 +94,11 @@ export function compareRun(
 export function configureMemberPortrait({ h, mem, events, put, routines, bind, calls }) {
   h.ctx.s = PORTRAIT_STACK_TOP;
   const snapshot = () => [
-    mem.wram[W.HDMAEN_SHADOW],
+    readStateByte(mem.wram, W.HDMAEN_SHADOW),
     mem.read16(W.TMW_SHADOW),
-    mem.wram.slice(W.PORTRAIT_HDMA_TABLE, W.PORTRAIT_HDMA_TABLE + HDMA_TABLE_BYTES),
-    mem.wram[W.PORTRAIT_WINDOW_LEFT],
-    mem.wram[W.PORTRAIT_WINDOW_RIGHT],
+    toWram(mem).slice(W.PORTRAIT_HDMA_TABLE, W.PORTRAIT_HDMA_TABLE + HDMA_TABLE_BYTES),
+    readStateByte(mem.wram, W.PORTRAIT_WINDOW_LEFT),
+    readStateByte(mem.wram, W.PORTRAIT_WINDOW_RIGHT),
   ];
   const service = events.interrupts.textWait;
   let openingFrames = 0;
@@ -108,7 +110,7 @@ export function configureMemberPortrait({ h, mem, events, put, routines, bind, c
         'portrait upload',
         mem.read16(W.PORTRAIT_DMA_REQUEST),
         mem.read16(W.PORTRAIT_PALETTE_START),
-        mem.wram.slice(PORTRAIT_TILES_START, PORTRAIT_TILES_END),
+        toWram(mem).slice(PORTRAIT_TILES_START, PORTRAIT_TILES_END),
       ]);
       put(W.PORTRAIT_DMA_REQUEST, mem.read16(W.PORTRAIT_DMA_REQUEST) | REQUEST_COMPLETE);
       return true;

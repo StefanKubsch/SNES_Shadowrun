@@ -168,12 +168,12 @@ test('text bit refills and exhaustion read independent decoder state', () => {
   );
 });
 
-test('only the normal live loop detaches windows, text and menus', () => {
+test('fixtures and the live loop keep windows, text and menus resident', () => {
   const mem = memory();
-  assert.equal(windowsText(mem.wram), undefined);
   mem.write16(WRAM + W.WINDOW_COLUMNS, 0x1234);
-  assert.equal(mem.wram[W.WINDOW_COLUMNS], 0x34);
-  assert.deepEqual(toWram(mem), mem.wram);
+  assert.equal(windowsText(mem.wram).columns[0], 0x1234);
+  assert.equal(mem.wram[W.WINDOW_COLUMNS], 0);
+  assert.equal(toWram(mem)[W.WINDOW_COLUMNS], 0x34);
   const game = new LiveGame(new Uint8Array(ROM_SIZE));
   windowsText(game.memory.wram).columns[0] = 0x1234;
   assert.equal(game.memory.read16(WRAM + W.WINDOW_COLUMNS), 0x1234);

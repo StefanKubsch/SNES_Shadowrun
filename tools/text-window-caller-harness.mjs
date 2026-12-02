@@ -1,4 +1,4 @@
-import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../src/constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK } from '../src/constants/bits.mjs';
 import {
   WRMPYA,
   WRMPYB,
@@ -23,6 +23,8 @@ import {
   WINDOW_LAST_INDEX,
   WINDOW_NEXT_TILE,
 } from '../src/data/wram.mjs';
+import { readStateWord, fillStateBytes } from '../src/state/objects.mjs';
+import { toWram } from './to-wram.mjs';
 
 const HEX_RADIX = 16,
   FIXTURE_SEED = 17,
@@ -75,11 +77,7 @@ export function textWindowSide() {
   windowMapSource(mem.wram, mem);
   for (const [at, value] of DEFAULT_WINDOW_FIELDS) {
     put(at, value);
-    assert.equal(
-      mem.wram[at] | (mem.wram[at + 1] << BYTE_BITS),
-      value,
-      'fixture initializes WRAM window fields',
-    );
+    assert.equal(readStateWord(mem.wram, at), value, 'fixture initializes WRAM window fields');
   }
   let multiplier = 0,
     product = 0,
@@ -112,8 +110,9 @@ export function textWindowSide() {
       UPLOAD_REQUESTS.has(pc),
       `only known text/window upload branches: ${pc.toString(HEX_RADIX)}`,
     );
-    uploads.push([pc, mem.wram.slice(GAME_STATE_START)]);
-    if (pc === 0x81accc) mem.wram.fill(0, TEXT_MASK_BUFFER, TEXT_MASK_BUFFER + MASK_BYTES);
+    uploads.push([pc, toWram(mem).slice(GAME_STATE_START)]);
+    if (pc === 0x81accc)
+      fillStateBytes(mem.wram, 0, TEXT_MASK_BUFFER, TEXT_MASK_BUFFER + MASK_BYTES);
     put(UPLOAD_REQUESTS.get(pc), 0);
     return true;
   };
@@ -133,7 +132,7 @@ export function textWindowSide() {
       calls.push([
         'text',
         TEXT_DATA_BANK,
-        mem.wram.slice(TEXT_BUFFER, TEXT_BUFFER + CAPTURE_BYTES),
+        toWram(mem).slice(TEXT_BUFFER, TEXT_BUFFER + CAPTURE_BYTES),
       ]);
   };
   return side;
@@ -163,18 +162,19 @@ export function finishTextWindow(side, sequence, budget) {
   const { a, h, mem } = side;
   h.push(CALLER_RETURN, 2);
   const continuation = new NativeCallContinuation(a, sequence),
-    before = mem.wram.slice();
+    before = toWram(mem);
   assert.equal(continuation.run(0), WAIT_PAUSED);
-  assert.deepEqual(mem.wram, before);
+  assert.deepEqual(toWram(mem), before);
   let steps = 0;
   while (continuation.run(budget) === WAIT_PAUSED)
     assert.ok(++steps < STEP_LIMIT, 'bounded caller');
-  mem.wram.fill(0, CPU_STACK_START, CPU_STACK_END);
-  mem.wram.fill(0, SAVED_REGISTERS_START, SAVED_REGISTERS_END);
+  fillStateBytes(mem.wram, 0, CPU_STACK_START, CPU_STACK_END);
+  fillStateBytes(mem.wram, 0, SAVED_REGISTERS_START, SAVED_REGISTERS_END);
   const picture = pictureState(side.picture);
   pictures.set(picture, side.picture);
+  // The projection: owned fields at their old offsets, for comparisons between runs.
   return {
-    wram: mem.wram,
+    wram: toWram(mem),
     calls: side.calls,
     uploads: side.uploads,
     writes: side.writes,

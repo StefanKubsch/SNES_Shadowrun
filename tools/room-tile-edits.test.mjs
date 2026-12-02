@@ -15,6 +15,8 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { unpackLong, UNPACK_FIXED_7E } from '../src/system/unpack.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { SHAPE_GRID, SHAPE_GRID_BYTES } from '../src/data/wram.mjs';
+import { fillStateBytes } from '../src/state/objects.mjs';
+import { toWram } from './to-wram.mjs';
 
 const baseline = JSON.parse(readFileSync('assets/vm-tiles.json', 'utf8'));
 const sheets = baseline.sheets.map((file) => readBmp(readFileSync(`assets/${file}`)).pixels);
@@ -161,12 +163,13 @@ test('native 9E7E produces edited pixels with intact destination neighbors and s
     const target = image();
     apply(target, [entry]);
     const mem = new VmMemory(target.rom, new Uint8Array(0x20000), null, target.present);
-    mem.wram.fill(0x5a, 0x1fff, 0x2081);
+    fillStateBytes(mem.wram, 0x5a, 0x1fff, 0x2081);
     const pointer = cpuOf(entry) - 2;
     unpackLong(mem, pointer & 0xffff, pointer >>> 16, 0x2000, UNPACK_FIXED_7E);
-    assert.deepEqual(mem.wram.slice(0x2000, 0x2080), decoded(target.rom, entry).data);
-    assert.equal(mem.wram[0x1fff], 0x5a);
-    assert.equal(mem.wram[0x2080], 0x5a);
+    const projected = toWram(mem);
+    assert.deepEqual(projected.slice(0x2000, 0x2080), decoded(target.rom, entry).data);
+    assert.equal(projected[0x1fff], 0x5a);
+    assert.equal(projected[0x2080], 0x5a);
   }
 });
 
@@ -191,8 +194,8 @@ test(
     assert.equal(changed.loop.ownsGame, true);
     const grid = SHAPE_GRID - 0x7e0000;
     assert.deepEqual(
-      changed.memory.wram.slice(grid, grid + SHAPE_GRID_BYTES),
-      base.memory.wram.slice(grid, grid + SHAPE_GRID_BYTES),
+      toWram(changed.memory).slice(grid, grid + SHAPE_GRID_BYTES),
+      toWram(base.memory).slice(grid, grid + SHAPE_GRID_BYTES),
       'scene collision grid stays unchanged',
     );
     assert.deepEqual(changed.screen.cgram, base.screen.cgram, 'palettes stay unchanged');
