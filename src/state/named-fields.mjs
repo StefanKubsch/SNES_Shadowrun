@@ -1,31 +1,9 @@
-// Temporary bridge from named records to the existing state owners. Live records
-// share their typed arrays; diagnostic fixtures and out-of-range aliases still use
-// the original schema. The bridge goes with the remaining legacy state schemas.
-import { WRAM_BASE } from '../constants/memory-map.mjs';
-import { BYTE_MASK, WORD_MASK, LONG_MASK } from '../constants/bits.mjs';
+// Named fields of the independent state owners. A field at a fixed valid index needs
+// no bounds check; a field at a run-time index stops the task outside its span.
 import { taskStop } from '../system/task-stop.mjs';
 
-export function stateField(mem, schema, owner, name, index = 0, bankBase = WRAM_BASE) {
-  const { base, count, bytes, stride = bytes } = schema[name],
-    address = (bankBase + base + index * stride) & LONG_MASK,
-    inRange = Number.isInteger(index) && index >= 0 && index < count,
-    mask = bytes === 1 ? BYTE_MASK : WORD_MASK;
-  return {
-    enumerable: true,
-    get() {
-      if (inRange) return owner(mem.wram)[name][index];
-      return bytes === 1 ? mem.read8(address) : mem.read16(address);
-    },
-    set(value) {
-      if (inRange) owner(mem.wram)[name][index] = value & mask;
-      else if (bytes === 1) mem.write8(address, value & mask);
-      else mem.write16(address, value & mask);
-    },
-  };
-}
-
 // A named field at a fixed, valid index. It needs no fallback: the owner holds the
-// field for every store, and typed array stores wrap values like the masked path.
+// field for every store, and typed array stores wrap values to the field width.
 export function ownedField(wram, owner, name, index = 0) {
   return {
     enumerable: true,

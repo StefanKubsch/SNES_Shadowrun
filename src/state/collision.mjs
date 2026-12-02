@@ -21,6 +21,8 @@ import {
   STATIC_NODE_END,
 } from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
+import { WRAM_BASE } from '../constants/memory-map.mjs';
+import { WORD_MASK, LONG_MASK } from '../constants/bits.mjs';
 
 const BOXES = (COLLISION_NODE_BOX - COLLISION_BOX_X0) / COLLISION_BOX_BYTES,
   NODES = (COLLISION_NODE_NEXT - COLLISION_NODE_BOX) / 2;
@@ -45,3 +47,22 @@ export const collisionTable = owner.table,
   detachCollisionStorage = owner.detach,
   collisionByte = owner.byte,
   setCollisionByte = owner.setByte;
+
+// A collision field at a run-time box, node or cell index. Static boxes and nodes come
+// from room content without a capacity check, and no audit bounds them over all rooms
+// yet: outside its span the field keeps the original byte alias through the memory's
+// byte boundary (mem: read16/write16 at long addresses). The only remaining layout
+// bridge of this kind; collision-query.mjs and static-grid.mjs use it.
+export function collisionLayoutField(mem, name, index) {
+  const { base, count, stride } = COLLISION_FIELDS[name],
+    inRange = Number.isInteger(index) && index >= 0 && index < count,
+    address = (WRAM_BASE + base + index * stride) & LONG_MASK;
+  return {
+    enumerable: true,
+    get: () => (inRange ? collisionTable(mem.wram)[name][index] : mem.read16(address)),
+    set(value) {
+      if (inRange) collisionTable(mem.wram)[name][index] = value;
+      else mem.write16(address, value & WORD_MASK);
+    },
+  };
+}

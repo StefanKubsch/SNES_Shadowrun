@@ -1,7 +1,6 @@
 // Static collision boxes, linked nodes and cells over the independent collision
 // owner. Byte offsets, unaligned fields and overflow aliases remain in this bridge.
-import { COLLISION_FIELDS, collisionTable } from './collision.mjs';
-import { stateField } from './named-fields.mjs';
+import { COLLISION_FIELDS, collisionLayoutField } from './collision.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
@@ -41,7 +40,7 @@ export function staticGridState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const raw = workspaceMemory(wram),
-    field = (name, index = 0) => stateField(raw, COLLISION_FIELDS, collisionTable, name, index),
+    field = (name, index = 0) => collisionLayoutField(raw, name, index),
     boxes = new Map(),
     nodes = new Map(),
     heads = new Map();

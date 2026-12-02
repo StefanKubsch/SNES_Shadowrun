@@ -20,7 +20,7 @@ const BRIDGE_IMPORTS = new Set([
   'workspaceMemory',
   'scratchWord',
   'scratchByte',
-  'stateField',
+  'collisionLayoutField',
   'dataBankWord',
   'readBankListWord',
   'writeBankListWord',

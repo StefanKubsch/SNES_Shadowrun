@@ -1993,3 +1993,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   by the 165-scene audit). The object palette upload list is assigned without a
   capacity check in the original, so entries past its eight words continue by name
   on the object palette slots after it; the old low-mirror guard is gone.
+
+- 2026-12-02, phase 3 step 210 (no generic schema bridge): stateField is gone from
+  src/state/named-fields.mjs, which keeps ownedField and indexedField. The only
+  remaining run-time layout fallback is collisionLayoutField in
+  src/state/collision.mjs, used by the collision query and the static grid: static
+  boxes and nodes come from room lists without a capacity check, and no audit
+  bounds them over all rooms yet. Batch 203 to 210: providers with legacy helper
+  imports 78 to 68; stateField imports 24 to 0. Next: an audit of static boxes and
+  nodes over every room, then collision indexes through the owner.
