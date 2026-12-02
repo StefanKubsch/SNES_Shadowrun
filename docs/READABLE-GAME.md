@@ -1893,3 +1893,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   index or index 0 use it, so 23 providers lose stateField and five lose their
   workspace memory facade. Providers with legacy helper imports: 84 to 79;
   stateField imports: 52 to 29.
+
+- 2026-12-02, phase 3 step 198 (semantic owner fields by name): eight accessors
+  that named an owned field by its old address (Matrix transfer queue, Matrix
+  messages and computer skill, current music, random state, camera box bank,
+  dialog window) use ownedField with the owner's field name. A resolver found
+  26 more constant addresses, but they land on layout-named scratch slots or on
+  object work fields that the old workspace shares between unrelated callers
+  (for example the clear colour on the free object count); they stay until those
+  caller arguments get semantic owners.

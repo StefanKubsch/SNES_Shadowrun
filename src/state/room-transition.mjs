@@ -1,6 +1,7 @@
 // Room/scene transitions over the existing saved, camera and display owners.
 // Encoded room-list cursors and shared start/camera scratch remain compatibility
 // bridges until content and presentation are migrated.
+import { cameraMaps } from './camera-maps.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { workspaceMemory } from './workspace.mjs';
@@ -56,7 +57,7 @@ export function roomTransitionState(wram) {
   descriptors.dialogWindow = field(WINDOW_TEXT_FIELDS, windowsText, 'dialogWindow');
   descriptors.deckerRecord = field(MATRIX_FIELDS, matrixState, 'deckerRecord');
   descriptors.deckerHealth = field(MATRIX_FIELDS, matrixState, 'deckerHealth');
-  descriptors.cameraBoxBank = workspaceByte(wram, W.CAMERA_BOX_BANK);
+  descriptors.cameraBoxBank = ownedField(wram, cameraMaps, 'box', 2);
   const options = field(FRONTEND_FIELDS, frontendState, 'options');
   descriptors.restoreMusic = { get: () => (options.get() & W.OPTION_MUSIC_RESTORE) !== 0 };
   const cursor = (at) => {

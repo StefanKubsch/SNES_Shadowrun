@@ -1,6 +1,8 @@
 // Frame callback, interrupt control and scene-screen workspace.
 // The callback stays an opaque compatibility token. Its two bus read paths retain
 // their original access widths; scene sprite bytes keep their shared aliases.
+import { ownedField } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
@@ -43,7 +45,7 @@ export function frameControlState(wram) {
       interruptMask: scratchByte(wram, W.NMITIMEN_SHADOW),
       callbackOffset: pointer,
       callbackBankWord: workspaceWord(raw, W.NMI_CALLBACK_BANK),
-      counter: workspaceWord(raw, W.RANDOM_STATE),
+      counter: ownedField(wram, frontendState, 'randomState'),
       counterByte: scratchByte(wram, W.RANDOM_STATE),
       counterHigh: scratchByte(wram, W.RANDOM_STATE_HIGH),
       clearColour: workspaceWord(raw, W.CLEAR_COLOUR),

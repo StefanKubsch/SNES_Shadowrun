@@ -1,4 +1,6 @@
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { ownedField } from './named-fields.mjs';
+import { matrixState } from './matrix.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 // Matrix world, persona and object state over the shared independent owners.
 // Object/node offsets and sprite bytes remain compatibility bridges.
 import * as W from '../data/wram.mjs';
@@ -103,7 +105,7 @@ export function matrixWorldState(mem) {
         mem.write8((W.MATRIX_IC_TEXT_COUNT + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
       },
     },
-    { ...fields(FIELDS), computerSkill: workspaceByte(mem.wram, W.DECKER_COMPUTER_SKILL) },
+    { ...fields(FIELDS), computerSkill: ownedField(mem.wram, matrixState, 'computerSkill') },
   );
   states.set(mem, state);
   return state;

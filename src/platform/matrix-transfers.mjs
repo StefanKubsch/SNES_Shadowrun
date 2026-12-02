@@ -1,9 +1,9 @@
 // Matrix picture transfers are an encoded presentation queue for phase 5.
 // Control words resolve to the shared Matrix owner. Record offsets, partial
 // writes and object overlays remain explicit until the presentation format goes.
+import { ownedField } from '../state/named-fields.mjs';
+import { matrixState } from '../state/matrix.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
-import { workspaceWord } from '../state/workspace-words.mjs';
 import {
   DMA_RECORD_BANK,
   DMA_RECORD_BYTES,
@@ -11,8 +11,6 @@ import {
   DMA_RECORD_SOURCE,
   DMA_RECORD_VMAINC,
   DMA_RECORD_VRAM,
-  MATRIX_DMA_END,
-  MATRIX_DMA_RECORDS,
 } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { VMAINC_INCREMENT_AFTER_HIGH } from '../constants/ppu.mjs';
@@ -21,12 +19,11 @@ const controls = new WeakMap();
 function queueControl(wram) {
   let control = controls.get(wram);
   if (!control) {
-    const raw = workspaceMemory(wram);
     control = Object.defineProperties(
       {},
       {
-        end: workspaceWord(raw, MATRIX_DMA_END),
-        pending: workspaceWord(raw, MATRIX_DMA_RECORDS),
+        end: ownedField(wram, matrixState, 'dmaEnd'),
+        pending: ownedField(wram, matrixState, 'dmaRecords'),
       },
     );
     controls.set(wram, control);

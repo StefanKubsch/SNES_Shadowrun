@@ -1,3 +1,4 @@
+import { audioWork } from './audio-work.mjs';
 import { soundState } from './sound.mjs';
 // Fight lifecycle and list state over the shared combat/scene owners. List offsets
 // retain their caller bridge; overflow entries preserve the original low-bank alias.
@@ -6,7 +7,6 @@ import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { frontendState } from './frontend.mjs';
 import { stateField, ownedField } from './named-fields.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
 import { noticeState } from './notices.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
@@ -19,8 +19,7 @@ const states = new WeakMap();
 export function fightState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    field = (name) => ownedField(mem.wram, combatState, name),
+  const field = (name) => ownedField(mem.wram, combatState, name),
     options = ownedField(mem.wram, frontendState, 'options'),
     entries = new Map();
   state = Object.defineProperties(
@@ -35,7 +34,7 @@ export function fightState(mem) {
       karmaAtStart: field('fightKarma'),
       firstRemoval: field('firstRemoval'),
       karma: ownedField(mem.wram, sceneRoomState, 'karma'),
-      currentMusic: scratchWord(raw, W.MUSIC),
+      currentMusic: ownedField(mem.wram, audioWork, 'music'),
       musicEnabled: { get: () => (options.get() & W.OPTION_MUSIC) !== 0 },
       restoreMusic: { get: () => (options.get() & W.OPTION_MUSIC_RESTORE) !== 0 },
     },
