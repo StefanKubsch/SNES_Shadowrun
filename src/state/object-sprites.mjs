@@ -1,7 +1,7 @@
 // Per-object sprite projection and occlusion workspace over shared state owners:
 // the scene owner's occlusion buffers, wall map, heights and tiles and entered
 // object, and the sprite list. Each access runs in source order; an offset outside
-// its field stops the task.
+// its field stops the task, except for the wall tables (see wall below).
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS, objectListWordField, tileEntryInLowMirror } from './object-lists.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
@@ -83,7 +83,25 @@ export function objectSpriteState(mem) {
       sceneRoomState(wram)[name][word(name, offset)] = value;
     },
   });
-  const wall = (name) => (offset) => sceneRoomState(wram)[name][word(name, offset)];
+  // A wall table word. The original reads it long in bank 7F at the table plus the
+  // 16-bit offset, so an object above or left of the map reaches the end of bank 7F
+  // (offset FFF6: 7F:FFF6) and the wrapped offset comes back to the table's start.
+  // Words inside the table read its owner; any other word reads whatever owns that
+  // bank 7F address. Only the last byte of bank 7F has no following byte there.
+  const wall = (name) => {
+    const { base, count } = SCENE_ROOM_FIELDS[name],
+      outside = new Map();
+    return (offset) => {
+      const index = offset / 2;
+      if (Number.isInteger(index) && index >= 0 && index < count)
+        return sceneRoomState(wram)[name][index];
+      const at = base + offset;
+      if (at + 1 >= wram.length) taskStop('state_index_open', { name, index: offset });
+      let field = outside.get(offset);
+      if (!field) outside.set(offset, (field = workspaceWord(wram, at)));
+      return field.get();
+    };
+  };
   // A sprite list byte at its offset in the list or in the size table.
   const sprite = (at) =>
     spriteByte(wram, at) ?? taskStop('state_index_open', { name: 'sprites', index: at });

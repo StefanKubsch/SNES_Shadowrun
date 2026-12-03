@@ -2243,3 +2243,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   named uses of their owners' storage. Fixed state fields that land on a complete
   owner field are named by owner instead of address everywhere except the Matrix
   object lists that run on across owners.
+
+- 2026-12-03, phase 3 step 234 (wall tables past their end, regression fix): step
+  217 made a wall table read outside its field stop the task. A user recording
+  (new game, German) reached it: an object above the map made the occlusion pass
+  read the wall map at offset FFF6. The original reads long in bank 7F at the
+  table plus the 16-bit offset, so that word is 7F:FFF6, and the wrapped offset
+  returns to the table start. Wall map, height and tile reads inside their table
+  use the scene owner as before; other offsets read the word that owns that bank
+  7F address. Only a word at 7F:FFFF, whose high byte lies past bank 7F, stops.
+  tools/object-sprite-state.test.mjs pins both reads; the recording now replays
+  past the fault.

@@ -85,3 +85,18 @@ test('sprite work shares cross-owner words and byte aliases through resident own
   assert.equal(mem.wram[17], 0);
   assert.equal(mem.wram[53], 0);
 });
+
+// Recording 2026-12-03 (new game, German): an object above the map made the occlusion
+// pass read the wall map at offset FFF6, which stopped the task. The original reads
+// the word at 7F:FFF6 there, and inside the table its own word.
+test('wall map words outside the table read the bank 7F word the original reads', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
+  detachSceneRoom(mem.wram);
+  const state = objectSpriteState(mem),
+    lastWord = 0xfff6;
+  mem.write16(W.WALL_MAP + lastWord, 0x8123);
+  mem.write16(W.WALL_MAP + 2, 0x4567);
+  assert.equal(state.wallMap(lastWord), 0x8123);
+  assert.equal(state.wallMap(2), 0x4567);
+  assert.throws(() => state.wallMap(0xffff), { reason: 'state_index_open' });
+});
