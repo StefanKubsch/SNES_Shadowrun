@@ -2254,3 +2254,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   7F address. Only a word at 7F:FFFF, whose high byte lies past bank 7F, stops.
   tools/object-sprite-state.test.mjs pins both reads; the recording now replays
   past the fault.
+
+- 2026-12-03, phase 3 step 235 (review of the new field stops): after the wall
+  table regression (step 234) the other run-time offsets that now stop outside a
+  field were checked for reachable original aliases. Scene layer cells (step 225)
+  and the wall tables are written only by the scene build, which the collision
+  capacity audit runs for all 189 room headers. The occlusion masks and tiles (step 217) take at most 11 cell columns of 0x20 bytes and 11 rows for the largest
+  picture (5 by 5 parts), so the last word is 0x154 of 0x200. Upload records (step 216) stay below 0x50 bytes or start from an empty queue; the largest picture (23
+  tiles) then ends at offset 90 of 128, as in the golden traces. Every picture has
+  at least one tile, so none counts down from 0. The tile cache and the frontend
+  buffers have fixed sizes. tools/object-picture-capacity-audit.test.mjs pins the
+  picture bounds, so an edited picture past them fails the test instead of
+  stopping the game.
