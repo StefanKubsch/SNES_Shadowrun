@@ -28,7 +28,7 @@ export function actionMenuState(mem) {
   if (state) return state;
   const rows = new Map();
   state = Object.defineProperties(
-    { windows: windowManagerState(mem) },
+    { windows: windowManagerState(mem.wram) },
     {
       accepted: workspaceWord(mem.wram, ACTION_MASK_ARGUMENT),
       window: workspaceWord(mem.wram, ACTION_WINDOW_ARGUMENT),

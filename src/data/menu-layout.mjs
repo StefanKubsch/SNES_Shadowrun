@@ -1,6 +1,5 @@
 import { languageTextWidth } from './language.mjs';
 import { windowManagerState } from '../state/windows.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 
 const TILE_PIXELS = 8,
   BORDER_COLUMNS = 2,
@@ -35,7 +34,7 @@ export function listTextIds(memory, pointer, count) {
 // the original shape; only left and columns are published after all labels succeed.
 export function fitListWindow(memory, ids, options) {
   if (!memory?.language) return;
-  const opening = windowManagerState(workspaceMemory(memory.wram)).opening,
+  const opening = windowManagerState(memory.wram).opening,
     shape = translatedListWindow(
       memory,
       {

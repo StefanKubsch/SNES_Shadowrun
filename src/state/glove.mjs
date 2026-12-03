@@ -38,7 +38,7 @@ export function gloveState(mem) {
           Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
         ),
       ),
-      windows: windowManagerState(mem),
+      windows: windowManagerState(mem.wram),
       decoding: textDecodingState(mem.wram),
       search: Object.defineProperties(
         {},

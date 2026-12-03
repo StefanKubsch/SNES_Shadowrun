@@ -2113,6 +2113,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   writes its words through objectListWordField instead of bank-zero words.
   Providers with legacy helper imports 41 to 31.
 
+- 2026-12-03, phase 3 step 222 (window manager on the store): the window manager
+  state is built and cached per WRAM store instead of per memory object; it only
+  read the store's window and text owner and caller words. Its callers (menus,
+  confirmation, decimal text, party and status display, text decoding and drawing,
+  menu layout and their tests) pass the store; six providers drop a raw workspace
+  memory they built only for it. Providers with legacy helper imports 31 to 25.
+
 - Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
   gone after an all-room capacity audit). Four shared-storage unions are named in
   their owner: the tile cache in the collision owner, the VRAM upload records in

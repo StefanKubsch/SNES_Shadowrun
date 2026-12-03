@@ -23,7 +23,7 @@ export function learnedSpellState(mem) {
   };
   state = Object.defineProperties(
     {
-      windows: windowManagerState(mem),
+      windows: windowManagerState(mem.wram),
       readSpell: (offset) =>
         field(spells, offset, SCENE_ROOM_FIELDS, sceneRoomState, 'spells').get(),
       writeSpell: (offset, value) =>

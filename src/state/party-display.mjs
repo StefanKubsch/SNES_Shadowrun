@@ -1,6 +1,5 @@
 // Party rows share the text arguments, member cursor and maximum-magic workspace.
 // A member's health is the count byte of its object's actor record.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { objectWord } from './objects.mjs';
 import { actorRecordState } from './actor-records.mjs';
@@ -10,10 +9,9 @@ const states = new WeakMap();
 export function partyDisplayState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
     {
-      text: windowManagerState(raw),
+      text: windowManagerState(mem.wram),
       readHealth(slot) {
         return actorRecordState(mem, objectWord(mem, 'record', slot)).count;
       },

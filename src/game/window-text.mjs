@@ -25,7 +25,7 @@ const ROW_SITE = 0x80fab8,
   QUOTIENT_SITE = 0x80fda7;
 export function setTextCursor(h) {
   const { mem, port } = sceneRuntime(h),
-    state = windowManagerState(mem),
+    state = windowManagerState(mem.wram),
     record = windowState(mem, state.windowArgument);
   port.write(WRMPYA, state.cursorRowArgument & BYTE_MASK, 1, ROW_SITE);
   port.write(WRMPYB, ((record.columns & BYTE_MASK) - BORDER_COLUMNS) & BYTE_MASK, 1, COLUMNS_SITE);
@@ -37,7 +37,7 @@ export function setTextCursor(h) {
 }
 export function* printNumber(h, events, renderBuffer = drawTextBuffer) {
   const { mem, port } = sceneRuntime(h),
-    state = windowManagerState(mem);
+    state = windowManagerState(mem.wram);
   yield () => {
     state.writeTextWord(DIGITS, 0);
     let index = DIGITS,
@@ -63,7 +63,7 @@ export function* printNumber(h, events, renderBuffer = drawTextBuffer) {
   yield* renderTextBuffer(h, events, renderBuffer);
 }
 export function setTextCursorAt(h, window, column = 0, row = 0) {
-  const state = windowManagerState(h.a.mem);
+  const state = windowManagerState(h.a.mem.wram);
   state.windowArgument = window;
   state.valueArgument = column;
   state.cursorRowArgument = row;

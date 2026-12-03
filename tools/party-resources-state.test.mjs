@@ -67,7 +67,7 @@ test(`magic spending reads only the low cost byte and keeps notice argument orde
   failed.next().value();
   assert.equal(menu.resources.magicPoints, 2);
   const raw = workspaceMemory(mem.wram),
-    opening = windowManagerState(raw).opening,
+    opening = windowManagerState(mem.wram).opening,
     notice = noticeState(raw);
   assert.deepEqual(
     ['left', 'top', 'columns', 'rows', 'attributes'].map((name) => opening[name]),

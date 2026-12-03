@@ -52,7 +52,7 @@ export function textDrawingState(wram) {
     descriptors[name] = ownedField(mem.wram, windowsText, field);
   state = Object.defineProperties(
     {
-      buffer: windowManagerState(mem),
+      buffer: windowManagerState(wram),
       record: (handle) => windowState(mem, handle),
     },
     descriptors,

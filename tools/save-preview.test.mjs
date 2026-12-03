@@ -64,7 +64,7 @@ test(`preview follows live named room, window and glove changes`, () => {
     preview = new SavePreview();
   const raw = workspaceMemory(game.memory.wram),
     room = roomTransitionState(game.memory.wram),
-    windows = windowManagerState(raw),
+    windows = windowManagerState(game.memory.wram),
     glove = gloveState(raw);
   detachSceneRoom(game.memory.wram);
   detachCombat(game.memory.wram);

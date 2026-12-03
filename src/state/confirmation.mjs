@@ -1,6 +1,5 @@
 // Confirmation windows retain their shared caller arguments and saved handle.
 // The answer is held by the question sequence while window release uses them.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 const FIELDS = {
@@ -16,9 +15,8 @@ const states = new WeakMap();
 export function confirmationState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
-    { opening: windowManagerState(raw).opening },
+    { opening: windowManagerState(mem.wram).opening },
     Object.fromEntries(
       Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
     ),

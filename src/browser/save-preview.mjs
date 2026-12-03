@@ -39,7 +39,7 @@ export class SavePreview {
     if (
       key === null ||
       !saveAnywhereReachable(game) ||
-      !(windowManagerState(workspaceMemory(wram)).lastIndex & WORD_SIGN) ||
+      !(windowManagerState(wram).lastIndex & WORD_SIGN) ||
       gloveState(workspaceMemory(wram)).kind
     )
       return;

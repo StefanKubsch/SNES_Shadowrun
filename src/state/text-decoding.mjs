@@ -26,7 +26,7 @@ export function textDecodingState(wram) {
   for (const name of ['bitsRemaining', 'bitBuffer'])
     descriptors[name] = ownedField(mem.wram, windowsText, name);
   descriptors.sourceBank = workspaceByte(wram, SOURCE_BANK);
-  state = Object.defineProperties({ buffer: windowManagerState(mem) }, descriptors);
+  state = Object.defineProperties({ buffer: windowManagerState(wram) }, descriptors);
   states.set(wram, state);
   return state;
 }

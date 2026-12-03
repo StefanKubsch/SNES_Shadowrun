@@ -41,11 +41,11 @@ export function windowState(mem, handle) {
 }
 
 const managers = new WeakMap();
-export function windowManagerState(mem) {
-  let state = managers.get(mem);
+export function windowManagerState(wram) {
+  let state = managers.get(wram);
   if (state) return state;
-  const field = (name) => ownedField(mem.wram, windowsText, name),
-    argument = (at) => callerWord(mem.wram, at),
+  const field = (name) => ownedField(wram, windowsText, name),
+    argument = (at) => callerWord(wram, at),
     fields = {
       firstIndex: 'firstWindow',
       lastIndex: 'lastWindow',
@@ -80,7 +80,7 @@ export function windowManagerState(mem) {
     byte = (index) => {
       let access = bytes.get(index);
       if (!access) {
-        access = indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, 'text', index);
+        access = indexedField(wram, WINDOW_TEXT_FIELDS, windowsText, 'text', index);
         bytes.set(index, access);
       }
       return access;
@@ -91,6 +91,6 @@ export function windowManagerState(mem) {
     byte(index).set(value);
     byte(index + 1).set(value >>> BYTE_BITS);
   };
-  managers.set(mem, state);
+  managers.set(wram, state);
   return state;
 }

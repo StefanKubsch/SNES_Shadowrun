@@ -9,7 +9,7 @@ const fixture = () => {
   const wram = new Uint8Array(0x20000);
   detachWindowsText(wram);
   const raw = workspaceMemory(wram),
-    opening = windowManagerState(raw).opening;
+    opening = windowManagerState(wram).opening;
   Object.assign(opening, { left: 20, top: 3, columns: 8, rows: 4, attributes: 0xabcd });
   const mem = {
     wram,

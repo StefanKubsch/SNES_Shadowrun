@@ -85,7 +85,7 @@ export function drawWindow(wram, x) {
 // Request the text map upload and wait until the NMI takes it (81:ACB5/81:ACAF).
 // The request word and frame jobs govern progress; no CPU frame is created.
 function* requestUploadSequence(h, events) {
-  const state = windowManagerState(h.a.mem);
+  const state = windowManagerState(h.a.mem.wram);
   yield () => {
     state.mapUploadRequest++;
   };
@@ -112,7 +112,7 @@ export function* drawWindowListSequence(h, events) {
 // dialog window as the list's first argument, then its redraw and optional RTS.
 export function* redrawDialogWindowListSequence(h, events) {
   const mem = h.a.mem,
-    manager = windowManagerState(mem),
+    manager = windowManagerState(mem.wram),
     dialogWindow = ownedField(mem.wram, windowsText, 'dialogWindow');
   yield () => {
     manager.windowArgument = dialogWindow.get();
@@ -123,7 +123,7 @@ export function* redrawDialogWindowListSequence(h, events) {
 // 81:AEB0: redraw from the first window after clearing the first index.
 export function* resetWindowList(h, events) {
   yield () => {
-    windowManagerState(h.a.mem).firstIndex = 0;
+    windowManagerState(h.a.mem.wram).firstIndex = 0;
   };
   yield* drawWindowListSequence(h, events);
 }

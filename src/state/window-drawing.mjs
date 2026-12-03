@@ -20,7 +20,7 @@ export function windowDrawingState(wram) {
     fields = scratchSlotFields(wram, DRAWING_SLOTS);
   state = Object.defineProperties(
     {
-      manager: windowManagerState(mem),
+      manager: windowManagerState(wram),
       record: (handle) => windowState(mem, handle),
     },
     fields,

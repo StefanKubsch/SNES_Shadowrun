@@ -5,7 +5,6 @@ import { frontendState } from './frontend.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { runnerState } from './runners.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { runnerMetadata } from '../content/runners.mjs';
@@ -20,7 +19,6 @@ export function memberMenuState(mem) {
   const field = (name, index = 0) =>
       indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     selected = field('memberIndex'),
-    raw = workspaceMemory(mem.wram),
     descriptors = { argument: workspaceWord(mem.wram, 0) };
   for (const [name, owner] of Object.entries({
     number: 'memberNumber',
@@ -47,7 +45,7 @@ export function memberMenuState(mem) {
       selected.set(value * 2);
     },
   };
-  state = Object.defineProperties({ text: windowManagerState(raw) }, descriptors);
+  state = Object.defineProperties({ text: windowManagerState(mem.wram) }, descriptors);
   const pressed = ownedField(mem.wram, frontendState, 'padPressed');
   const notices = Array.from({ length: 4 }, (_, index) => field('noticeWindows', index));
   Object.defineProperties(state, {

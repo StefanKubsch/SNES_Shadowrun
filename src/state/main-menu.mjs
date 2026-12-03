@@ -4,7 +4,6 @@ import { WINDOW_TEXT_FIELDS } from './windows-text.mjs';
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { windowManagerState } from './windows.mjs';
 import { hitState } from './hits.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
 const FIELDS = { argument: 0, value: 2, row: 4, visibleRows: 6, list: 8, listBank: 0x0a };
@@ -15,11 +14,10 @@ const states = new WeakMap(),
 export function mainMenuState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    windowAddress = CODE_BANK_BASE + WINDOW_TEXT_FIELDS.mainWindow.base;
+  const windowAddress = CODE_BANK_BASE + WINDOW_TEXT_FIELDS.mainWindow.base;
   state = Object.defineProperties(
     {
-      opening: windowManagerState(raw).opening,
+      opening: windowManagerState(mem.wram).opening,
       sound: hitState(mem).sound,
     },
     {

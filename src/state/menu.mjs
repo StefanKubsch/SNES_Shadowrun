@@ -25,7 +25,7 @@ export function navigationState(a) {
   const mem = a.mem,
     field = (name) => ownedField(mem.wram, windowsText, name),
     argument = (at) => callerWord(mem.wram, at),
-    windows = windowManagerState(mem),
+    windows = windowManagerState(mem.wram),
     descriptors = {},
     pointers = Object.defineProperties(
       {},

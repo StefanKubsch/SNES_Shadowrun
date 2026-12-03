@@ -41,7 +41,7 @@ export function fightState(mem) {
     entries = new Map();
   state = Object.defineProperties(
     {
-      windows: windowManagerState(mem),
+      windows: windowManagerState(mem.wram),
       notices: noticeState(mem),
       sound: soundState(mem.wram),
     },

@@ -15,7 +15,7 @@ test(`allocation preserves clamping, tile wrap and cursor arithmetic`, () => {
   for (const first of [0x2070, 0x23f0]) {
     const side = textWindowSide(),
       { mem, h, events } = side,
-      manager = windowManagerState(mem),
+      manager = windowManagerState(mem.wram),
       record = windowState(mem, 2);
     detachObjectWork(mem.wram);
     detachScratchSlots(mem.wram);
@@ -43,7 +43,7 @@ test(`allocation preserves clamping, tile wrap and cursor arithmetic`, () => {
 });
 test(`no free window retains the original argument result`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
-    manager = windowManagerState(mem);
+    manager = windowManagerState(mem.wram);
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
   detachWindowsText(mem.wram);
@@ -58,7 +58,7 @@ test(`no free window retains the original argument result`, () => {
 });
 test(`releasing the last window skips holes and rewinds to the following allocation`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
-    manager = windowManagerState(mem);
+    manager = windowManagerState(mem.wram);
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
   detachWindowsText(mem.wram);

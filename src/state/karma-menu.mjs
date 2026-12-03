@@ -16,7 +16,7 @@ export function karmaMenuState(mem) {
     rows = new Map(),
     raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
-    { rowCount: 0, previousRowCount: -1, selectedRow: 0, text: windowManagerState(raw) },
+    { rowCount: 0, previousRowCount: -1, selectedRow: 0, text: windowManagerState(mem.wram) },
     {
       balance: ownedField(mem.wram, sceneRoomState, 'karma'),
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),

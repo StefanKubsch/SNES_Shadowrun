@@ -1,6 +1,5 @@
 // Equipment display arguments share the text/window workspace. The player query
 // keeps its caller-bank bus access; the selected spell uses its combat owner.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { scriptServiceState } from './script-services.mjs';
@@ -25,11 +24,10 @@ const states = new WeakMap();
 export function statusDisplayState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
     {
-      text: windowManagerState(raw),
-      opening: windowManagerState(raw).opening,
+      text: windowManagerState(mem.wram),
+      opening: windowManagerState(mem.wram).opening,
       readHealth(object) {
         const record = objectWord(mem, 'record', object);
         return mem.read16((WRAM_BASE + STATE_COUNT + record) & LONG_MASK) & BYTE_MASK;

@@ -28,7 +28,7 @@ export function noticeState(mem) {
       textNumber: argument(W.DP_NOTICE_TEXT),
     },
   );
-  state.windows = windowManagerState(mem);
+  state.windows = windowManagerState(mem.wram);
   state.opening = state.windows.opening;
   for (const [name, owner, key] of [
     ['window', state.windows, 'windowArgument'],

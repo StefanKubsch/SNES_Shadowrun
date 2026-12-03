@@ -35,7 +35,7 @@ function clamp(args, position, extent, limit) {
   if (last < args[position]) args[position] = last;
 }
 function allocateTiles({ mem, port }, handle) {
-  const state = windowManagerState(mem),
+  const state = windowManagerState(mem.wram),
     record = windowState(mem, handle);
   port.write(
     M7A,
@@ -65,10 +65,10 @@ function allocateTiles({ mem, port }, handle) {
   return first;
 }
 export const requestTileClear = (h, events) =>
-  clearTiles(h, events, windowManagerState(h.a.mem).windowArgument);
+  clearTiles(h, events, windowManagerState(h.a.mem.wram).windowArgument);
 function* clearTiles(h, events, handle) {
   const { mem } = h.a,
-    state = windowManagerState(mem),
+    state = windowManagerState(mem.wram),
     record = windowState(mem, handle);
   yield () => {
     const start = record.firstTile,
@@ -91,7 +91,7 @@ function* clearTiles(h, events, handle) {
 export function* openWindow(h, events) {
   const runtime = sceneRuntime(h),
     { mem, wram } = runtime,
-    state = windowManagerState(mem);
+    state = windowManagerState(mem.wram);
   let handle;
   yield () => {
     handle = (state.lastIndex + 2) & WORD_MASK;
@@ -120,7 +120,7 @@ export function* openWindow(h, events) {
   yield* requestUploadCall(h, events);
 }
 export function* openWindowAt(h, events, [left, top, columns, rows], attributes = 0) {
-  const state = windowManagerState(h.a.mem);
+  const state = windowManagerState(h.a.mem.wram);
   yield () => {
     Object.assign(state.opening, { left, top, columns, rows, attributes });
   };
@@ -128,7 +128,7 @@ export function* openWindowAt(h, events, [left, top, columns, rows], attributes 
   return state.windowArgument;
 }
 export function* clearWindowText(h, events, window) {
-  const state = windowManagerState(h.a.mem);
+  const state = windowManagerState(h.a.mem.wram);
   yield () => {
     state.windowArgument = window;
   };

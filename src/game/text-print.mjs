@@ -94,7 +94,7 @@ export function* printText(h, events, renderBuffer = drawTextBuffer) {
 // Print a text into a window at its cursor.
 export function* printTextIn(h, events, renderBuffer, window, text) {
   yield () => {
-    const state = windowManagerState(h.a.mem);
+    const state = windowManagerState(h.a.mem.wram);
     state.windowArgument = window;
     state.valueArgument = text;
   };

@@ -28,7 +28,7 @@ export function hitState(mem) {
   descriptors.player = ownedField(mem.wram, sceneRoomState, 'playerObject');
   state = Object.defineProperties(
     {
-      windows: windowManagerState(mem),
+      windows: windowManagerState(mem.wram),
       sound: soundState(mem.wram),
     },
     descriptors,

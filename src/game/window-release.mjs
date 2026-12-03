@@ -7,7 +7,7 @@ import { drawWindowListSequence } from './window-list.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 export function* releaseWindowSequence(h, events) {
   const { mem } = h.a,
-    state = windowManagerState(mem);
+    state = windowManagerState(mem.wram);
   yield () => {
     let handle = state.windowArgument;
     windowState(mem, handle).active = 0;
@@ -33,7 +33,7 @@ export function* releaseNoticeWindowsSequence(h, events) {
     };
   }
   yield () => {
-    windowManagerState(mem).firstIndex = 0;
+    windowManagerState(mem.wram).firstIndex = 0;
   };
 }
 export function* putGloveAwaySequence(h, events) {
@@ -47,7 +47,7 @@ export function* putGloveAwaySequence(h, events) {
 export function* releaseGloveNameWindowSequence(h, events) {
   const { mem } = h.a,
     glove = gloveState(mem),
-    state = windowManagerState(mem);
+    state = windowManagerState(mem.wram);
   yield () => {
     state.windowArgument = glove.nameWindow;
   };
@@ -62,7 +62,7 @@ export function* releaseNoticeWindowsCallSequence(h, events) {
 }
 export function* releaseWindowAt(h, events, window) {
   yield () => {
-    windowManagerState(h.a.mem).windowArgument = window;
+    windowManagerState(h.a.mem.wram).windowArgument = window;
   };
   yield* releaseWindowSequence(h, events);
 }

@@ -13,7 +13,7 @@ export function windowScreenState(wram) {
   const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
-      manager: windowManagerState(raw),
+      manager: windowManagerState(wram),
       slots: Array.from({ length: WINDOW_TEXT_FIELDS.active.count }, (_, index) =>
         windowState(raw, index * 2),
       ),
