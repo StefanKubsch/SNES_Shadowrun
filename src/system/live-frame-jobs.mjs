@@ -35,6 +35,6 @@ export function runFrameJobs(a, carry) {
     target = state.readCallback(mem),
     run = FRAME_JOBS.get(target);
   if (!run) taskStop('live_frame_callback_frontier', { target });
-  state.advanceCounter(mem);
+  state.advanceCounter();
   run({ a }, carry);
 }

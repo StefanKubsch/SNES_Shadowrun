@@ -81,7 +81,7 @@ test('scene screen keeps sprite fields and reads clear colour after output', () 
   assert.deepEqual(calls, [1, 1]);
   assert.deepEqual([state.clearColour, state.clearedSceneWord], [0, 0]);
 });
-test('frame dispatch captures callback before counter update and retains long bus accesses', () => {
+test('frame dispatch reads the callback over the bus and steps the counter in its owner', () => {
   const { wram, raw, state } = fixture(),
     reads = [];
   state.callback = 0x81e839;
@@ -90,16 +90,11 @@ test('frame dispatch captures callback before counter update and retains long bu
     wram,
     read16(address) {
       reads.push(['word', address]);
-      if (address === W.WRAM + W.RANDOM_STATE) state.callback = 0;
       return raw.read16(address);
     },
     read8(address) {
       reads.push(['byte', address]);
       return raw.read8(address);
-    },
-    write16(address, value) {
-      reads.push(['store', address, value]);
-      raw.write16(address, value);
     },
   };
   runFrameJobs({ mem }, 1);
@@ -107,12 +102,11 @@ test('frame dispatch captures callback before counter update and retains long bu
   assert.deepEqual(reads, [
     ['word', W.WRAM + W.NMI_CALLBACK],
     ['byte', W.WRAM + W.NMI_CALLBACK_BANK],
-    ['word', W.WRAM + W.RANDOM_STATE],
-    ['store', W.WRAM + W.RANDOM_STATE, 0],
   ]);
+  state.callback = 0;
   assert.throws(
     () => runFrameJobs({ mem }, 0),
     (error) => error.reason === 'live_frame_callback_frontier' && error.target === 0,
   );
-  assert.equal(state.counter, 0);
+  assert.equal(state.counter, 0, 'an unknown callback stops before the counter steps');
 });

@@ -3,6 +3,7 @@
 // their original access widths; scene sprites go to the front end's sprite buffer.
 import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
+import { clearColourWord } from './object-work.mjs';
 import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
@@ -26,8 +27,9 @@ export function frameControlState(wram) {
         (mem.read8(W.WRAM + W.NMI_CALLBACK_BANK) << WORD_BITS),
       readCallbackBankZero: (mem) =>
         mem.read16Bank0(W.NMI_CALLBACK) | (mem.read8(W.NMI_CALLBACK_BANK) << WORD_BITS),
-      advanceCounter(mem) {
-        mem.write16(W.WRAM + W.RANDOM_STATE, (mem.read16(W.WRAM + W.RANDOM_STATE) + 1) & WORD_MASK);
+      // The frame counter (the random state word) steps once per frame job.
+      advanceCounter() {
+        frontendState(wram).randomState[0] = frontendState(wram).randomState[0] + 1;
       },
       writeSceneSpriteWord: (offset, value) =>
         setFrontendSpriteWord(wram, 'entries', offset, value),
@@ -48,7 +50,7 @@ export function frameControlState(wram) {
       counter: ownedField(wram, frontendState, 'randomState'),
       counterByte: workspaceByte(wram, W.RANDOM_STATE),
       counterHigh: workspaceByte(wram, W.RANDOM_STATE_HIGH),
-      clearColour: workspaceWord(wram, W.CLEAR_COLOUR),
+      clearColour: clearColourWord(wram),
       clearedSceneWord: workspaceWord(wram, CLEARED_SCENE_WORD),
     },
   );

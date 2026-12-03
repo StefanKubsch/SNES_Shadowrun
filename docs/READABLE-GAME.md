@@ -2266,3 +2266,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   buffers have fixed sizes. tools/object-picture-capacity-audit.test.mjs pins the
   picture bounds, so an edited picture past them fails the test instead of
   stopping the game.
+
+- 2026-12-03, phase 3 step 236 (frame control by owner): the frame job dispatch steps
+  the frame counter in the frontend owner's random state instead of a long bus
+  read and write; the callback stays an opaque token read over the bus, before the
+  counter steps. Scene screens keep their clear colour in object work's free
+  object count word; object-work.mjs names that use (clearColourWord), one of the
+  shared caller words step 198 left for a semantic owner. The dispatch fixture
+  asserts the two callback bus reads and the counter wrap.
