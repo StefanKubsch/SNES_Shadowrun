@@ -39,8 +39,8 @@ export function textDrawingState(wram) {
   const mem = workspaceMemory(wram),
     descriptors = {};
   for (const [name, at] of Object.entries(DRAWING_SCRATCH))
-    descriptors[name] = workspaceWord(mem, at);
-  Object.assign(descriptors, scratchSlotFields(mem, SLOT_SCRATCH));
+    descriptors[name] = workspaceWord(wram, at);
+  Object.assign(descriptors, scratchSlotFields(wram, SLOT_SCRATCH));
   for (const [name, at] of Object.entries(BYTE_SCRATCH)) descriptors[name] = scratchByte(wram, at);
   for (const [name, field] of Object.entries({
     readbackRequest: 'bufferReadback',

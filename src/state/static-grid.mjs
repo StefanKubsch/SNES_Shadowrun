@@ -1,7 +1,7 @@
 // Static collision boxes, linked nodes and cells over the independent collision
 // owner, addressed by the original byte offsets (bounded over all rooms).
 import { collisionField } from './collision.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { COLLISION_BOX_BYTES, COLLISION_CELLS, CELL_COORDINATE_MASK } from '../data/wram.mjs';
@@ -34,8 +34,7 @@ const states = new WeakMap();
 export function staticGridState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    boxes = new Map(),
+  const boxes = new Map(),
     nodes = new Map(),
     heads = new Map();
   const at = (name, offset) => collisionField(wram, name, offset);
@@ -50,7 +49,7 @@ export function staticGridState(wram) {
   const pointer = (at) => {
     const cursor = Object.defineProperties(
       {},
-      { offset: workspaceWord(raw, at), bank: scratchByte(wram, at + 2) },
+      { offset: workspaceWord(wram, at), bank: scratchByte(wram, at + 2) },
     );
     Object.defineProperty(cursor, 'address', {
       get: () => cursor.offset | (cursor.bank << WORD_BITS),
@@ -92,7 +91,7 @@ export function staticGridState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(GRID_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(GRID_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       boxEnd: at('staticBoxEnd', 0),
       nodeEnd: at('staticNodeEnd', 0),

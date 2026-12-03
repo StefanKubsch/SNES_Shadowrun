@@ -35,7 +35,7 @@ export function runnerLifecycleState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       recordBank: scratchByte(wram, RECORD_BANK),
       resourceBank: scratchByte(wram, RESOURCE_BANK),

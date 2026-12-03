@@ -3,7 +3,6 @@ import { dialogTopics } from './topics.mjs';
 // Dialog fields resolve directly to their shared owners. Each returned view retains
 // the storage selected at construction; Jake's alternate portrait keeps its existing
 // live service lookup. Topic records retain their separate ownership.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import {
   DIALOG_END,
@@ -39,9 +38,8 @@ const stores = new WeakMap();
 function dialogFields(wram) {
   let fields = stores.get(wram);
   if (!fields) {
-    const raw = workspaceMemory(wram);
     fields = Object.fromEntries(
-      Object.entries(layouts).map(([name, at]) => [name, workspaceWord(raw, at)]),
+      Object.entries(layouts).map(([name, at]) => [name, workspaceWord(wram, at)]),
     );
     stores.set(wram, fields);
   }

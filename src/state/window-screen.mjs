@@ -23,7 +23,7 @@ export function windowScreenState(wram) {
     {
       source: ownedField(wram, windowsText, 'mapSource'),
       sourceBank: ownedField(wram, windowsText, 'mapSourceBank'),
-      styleArgument: scratchSlotField(raw, STYLE_ARGUMENT),
+      styleArgument: scratchSlotField(wram, STYLE_ARGUMENT),
     },
   );
   states.set(wram, state);

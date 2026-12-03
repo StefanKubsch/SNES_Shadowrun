@@ -19,7 +19,9 @@ export function confirmationState(mem) {
   const raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
     { opening: windowManagerState(raw).opening },
-    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)])),
+    Object.fromEntries(
+      Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
+    ),
   );
   states.set(mem, state);
   return state;

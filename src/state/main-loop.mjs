@@ -2,7 +2,6 @@
 // Zone positions are captured by the caller; list/count aliases stay live.
 import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { noticeState } from './notices.mjs';
@@ -13,7 +12,6 @@ const states = new WeakMap();
 export function mainLoopState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram);
   state = {
     room: roomTransitionState(mem.wram),
     notices: noticeState(mem),
@@ -29,7 +27,7 @@ export function mainLoopState(mem) {
     zone: Object.defineProperties(
       {},
       Object.fromEntries(
-        Object.entries(ZONE_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(ZONE_FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
       ),
     ),
   };

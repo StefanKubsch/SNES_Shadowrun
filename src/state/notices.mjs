@@ -13,7 +13,7 @@ export function noticeState(mem) {
   if (state) return state;
   const field = (name, index = 0) =>
       indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
-    argument = (at) => callerWord(mem, at);
+    argument = (at) => callerWord(mem.wram, at);
   const slots = Array.from({ length: WINDOW_TEXT_FIELDS.noticeWindows.count }, (_, index) =>
     Object.defineProperties(
       { index },

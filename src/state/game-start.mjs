@@ -28,10 +28,10 @@ export function gameStartupState(wram) {
       },
     },
     {
-      choice: workspaceWord(raw, 0),
+      choice: workspaceWord(wram, 0),
       musicOptions: ownedField(wram, frontendState, 'options'),
       timer: ownedField(wram, sceneRoomState, 'timer'),
-      topicsStart: workspaceWord(raw, SCENE_ROOM_FIELDS.topics.base),
+      topicsStart: workspaceWord(wram, SCENE_ROOM_FIELDS.topics.base),
       selectedSpellScript: ownedField(wram, combatState, 'spellScript'),
       selectedSpellName: ownedField(wram, combatState, 'spellName'),
     },

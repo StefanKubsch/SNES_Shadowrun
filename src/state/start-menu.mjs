@@ -85,7 +85,7 @@ export function startMenuState(mem) {
       setSpriteSizes: (value) => setFrontendSpriteWord(wram, 'sizes', 0, value),
     },
     {
-      ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
+      ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
       frameByte: scratchByte(wram, W.FRONTEND_FRAME_COUNTER),
       randomLow: longField(W.FRONTEND_RANDOM),
       randomHigh: longField(W.FRONTEND_RANDOM_HIGH),

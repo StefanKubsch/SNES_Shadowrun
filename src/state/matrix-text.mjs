@@ -71,7 +71,7 @@ export function matrixTextWindowState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
       ),
       messages: ownedField(mem.wram, matrixState, 'messages'),
       pointerBankByte: workspaceByte(mem.wram, FIELDS.pointerBank),

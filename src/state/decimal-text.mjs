@@ -14,7 +14,7 @@ export function decimalTextState(wram) {
     { text: windowManagerState(raw) },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       lastDigit: scratchByte(wram, LOW_BYTE),
     },

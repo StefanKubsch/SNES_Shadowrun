@@ -26,7 +26,7 @@ test('workspace words reach a resident owner without the caller path', () => {
     },
   };
   const at = FRONTEND_FIELDS.padHeld.base;
-  const field = Object.defineProperty({}, 'v', workspaceWord(mem, at));
+  const field = Object.defineProperty({}, 'v', workspaceWord(mem.wram, at));
   const owner = frontendState(mem.wram);
   field.v = 0x1abcd;
   assert.equal(owner.padHeld[0], 0xabcd);
@@ -83,7 +83,7 @@ test('UI caller words reach the resident owner without the bank-zero path and st
       return assert.fail('caller word must retain its bank-zero fixture path');
     },
   };
-  const field = Object.defineProperty({}, 'v', callerWord(mem, 0));
+  const field = Object.defineProperty({}, 'v', callerWord(mem.wram, 0));
   assert.deepEqual(Object.keys(field), []);
   const owned = objectWork(mem.wram);
   field.v = 0x1abcd;

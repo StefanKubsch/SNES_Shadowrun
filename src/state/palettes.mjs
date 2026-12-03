@@ -6,7 +6,6 @@
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { continuedWord } from './continued-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 export const PALETTE_CAPACITY = Object.freeze({
   scene: SCENE_ROOM_FIELDS.paletteSlots.count,
@@ -40,8 +39,8 @@ const states = new WeakMap();
 export function paletteState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    field = (name, index = 0) => indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
+  const field = (name, index = 0) =>
+      indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
     cycles = new Map(),
     accesses = new Map(),
     end = ownedField(wram, sceneRoomState, 'paletteEnd');
@@ -88,7 +87,7 @@ export function paletteState(wram) {
         Object.entries(PALETTE_FIELDS).map(([name, source]) => [name, field(source)]),
       ),
       ...Object.fromEntries(
-        Object.entries(PALETTE_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(PALETTE_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       cycleCount: {
         get: () => end.get() / 2,

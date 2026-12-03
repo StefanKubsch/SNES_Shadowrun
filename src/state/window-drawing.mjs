@@ -17,7 +17,7 @@ export function windowDrawingState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const mem = workspaceMemory(wram),
-    fields = scratchSlotFields(mem, DRAWING_SLOTS);
+    fields = scratchSlotFields(wram, DRAWING_SLOTS);
   state = Object.defineProperties(
     {
       manager: windowManagerState(mem),

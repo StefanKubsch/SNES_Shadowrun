@@ -1,7 +1,6 @@
 // Intro scene state composes shared object/title fields and the existing sound owner.
 // The intro map and window table are frontend buffers of the camera map owner.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import {
   frontendBufferWord,
@@ -24,7 +23,6 @@ const states = new WeakMap();
 export function introSceneState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
       objects: introObjectState(wram),
@@ -33,7 +31,7 @@ export function introSceneState(wram) {
       writeMap: (offset, value) => setFrontendBufferWord(wram, 'introMap', offset, value),
       writeWindowByte: (offset, value) => setFrontendBufferByte(wram, 'introWindow', offset, value),
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
   );
   states.set(wram, state);
   return state;

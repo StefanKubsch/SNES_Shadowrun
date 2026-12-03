@@ -18,7 +18,7 @@ export function stateBarState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       dialogWindow: ownedField(wram, windowsText, 'dialogWindow'),
     },

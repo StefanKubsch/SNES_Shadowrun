@@ -6,7 +6,6 @@ import { frontendSpriteWord, setFrontendSpriteWord } from './objects.mjs';
 // Object/node offsets remain compatibility bridges; sprites use the front end's
 // sprite buffer in the object owner.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_RULES = Object.freeze({
   animating: W.MATRIX_OBJECT_ANIMATING,
@@ -64,12 +63,11 @@ const states = new WeakMap();
 export function matrixWorldState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    objects = new Map(),
+  const objects = new Map(),
     nodes = new Map();
   const fields = (layout, offset = 0) =>
     Object.fromEntries(
-      Object.entries(layout).map(([name, at]) => [name, workspaceWord(raw, at + offset)]),
+      Object.entries(layout).map(([name, at]) => [name, workspaceWord(mem.wram, at + offset)]),
     );
   const object = (offset) => {
     let value = objects.get(offset);

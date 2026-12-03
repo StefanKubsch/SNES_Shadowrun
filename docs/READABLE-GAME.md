@@ -2096,6 +2096,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   bank-zero words. Past the 544 bytes the task stops. The sprite transfer still
   takes the buffer's bus address (phase 5).
 
+- 2026-12-03, phase 3 step 220 (workspace words on the store): workspaceWord,
+  callerWord and the scratch slot views take the WRAM store instead of the raw
+  workspace memory. A complete word reads its owner's field as before; an odd or
+  split word now joins two byte views, each on the owner of its byte, instead of
+  the bank-zero word path. A constructor-time resolver over all state factories
+  found 33 such split words and no word without an owner. 24 providers no longer
+  build a raw workspace memory only to name their caller arguments; providers with
+  legacy helper imports 65 to 41.
+
 - Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
   gone after an all-room capacity audit). Four shared-storage unions are named in
   their owner: the tile cache in the collision owner, the VRAM upload records in

@@ -4,7 +4,6 @@
 import { cameraMaps } from './camera-maps.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { ownedField } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
@@ -35,10 +34,10 @@ const states = new WeakMap();
 export function roomTransitionState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    descriptors = {},
+  const descriptors = {},
     field = (schema, owner, name) => ownedField(wram, owner, name);
-  for (const [name, at] of Object.entries(ROOM_SCRATCH)) descriptors[name] = workspaceWord(raw, at);
+  for (const [name, at] of Object.entries(ROOM_SCRATCH))
+    descriptors[name] = workspaceWord(wram, at);
   for (const name of [
     'room',
     'storyStage',
@@ -64,7 +63,7 @@ export function roomTransitionState(wram) {
     const pointer = Object.defineProperties(
       {},
       {
-        offset: workspaceWord(raw, at),
+        offset: workspaceWord(wram, at),
         bank: workspaceByte(wram, at + 2),
       },
     );

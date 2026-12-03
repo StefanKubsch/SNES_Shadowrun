@@ -1,7 +1,6 @@
 // Intro/title object lists share their existing owners and adjacent-slot aliases.
 // Sprite output goes to the front end's sprite buffer in the object owner.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
@@ -21,7 +20,6 @@ const states = new WeakMap();
 export function introObjectState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   const list = (layout) => {
     const slots = new Map();
     return {
@@ -31,7 +29,7 @@ export function introObjectState(wram) {
           slot = Object.defineProperties(
             {},
             Object.fromEntries(
-              Object.entries(layout).map(([n, base]) => [n, workspaceWord(raw, base + index * 2)]),
+              Object.entries(layout).map(([n, base]) => [n, workspaceWord(wram, base + index * 2)]),
             ),
           );
           slots.set(index, slot);
@@ -50,7 +48,7 @@ export function introObjectState(wram) {
       writeSizeByte: (offset, value) => setFrontendSpriteByte(wram, 'sizes', offset, value),
       clearSizes: () => clearFrontendSpriteSizes(wram),
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
   );
   states.set(wram, state);
   return state;

@@ -3,7 +3,6 @@
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { navigationState } from './menu.mjs';
@@ -12,8 +11,7 @@ const states = new WeakMap();
 export function learnedSpellState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    spells = new Map(),
+  const spells = new Map(),
     names = new Map();
   const field = (cache, offset, schema, owner, name) => {
     let value = cache.get(offset);
@@ -34,7 +32,7 @@ export function learnedSpellState(mem) {
         field(names, offset + 2, WINDOW_TEXT_FIELDS, windowsText, 'spellChoices').set(value),
     },
     {
-      window: workspaceWord(raw, SPELL_WINDOW_ARGUMENT),
+      window: workspaceWord(mem.wram, SPELL_WINDOW_ARGUMENT),
       header: ownedField(mem.wram, windowsText, 'spellChoices'),
     },
   );

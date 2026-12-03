@@ -3,7 +3,6 @@
 import { frontendState } from './frontend.mjs';
 import { ownedField } from './named-fields.mjs';
 import { frameControlState } from './frame-control.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 const DRAW_ARGUMENT = 0,
   RANGE_ARGUMENT = 2,
@@ -12,14 +11,13 @@ const states = new WeakMap();
 export function randomState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     { frame: frameControlState(wram) },
     {
       lastByte: ownedField(wram, frontendState, 'randomByte'),
-      draw: workspaceWord(raw, DRAW_ARGUMENT),
-      range: workspaceWord(raw, RANGE_ARGUMENT),
-      mask: workspaceWord(raw, MASK_ARGUMENT),
+      draw: workspaceWord(wram, DRAW_ARGUMENT),
+      range: workspaceWord(wram, RANGE_ARGUMENT),
+      mask: workspaceWord(wram, MASK_ARGUMENT),
     },
   );
   states.set(wram, state);

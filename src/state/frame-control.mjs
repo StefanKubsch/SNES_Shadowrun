@@ -5,7 +5,7 @@ import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
@@ -18,8 +18,7 @@ const states = new WeakMap();
 export function frameControlState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    pointer = workspaceWord(raw, W.NMI_CALLBACK),
+  const pointer = workspaceWord(wram, W.NMI_CALLBACK),
     bank = scratchByte(wram, W.NMI_CALLBACK_BANK);
   state = Object.defineProperties(
     {
@@ -46,12 +45,12 @@ export function frameControlState(wram) {
       },
       interruptMask: scratchByte(wram, W.NMITIMEN_SHADOW),
       callbackOffset: pointer,
-      callbackBankWord: workspaceWord(raw, W.NMI_CALLBACK_BANK),
+      callbackBankWord: workspaceWord(wram, W.NMI_CALLBACK_BANK),
       counter: ownedField(wram, frontendState, 'randomState'),
       counterByte: scratchByte(wram, W.RANDOM_STATE),
       counterHigh: scratchByte(wram, W.RANDOM_STATE_HIGH),
-      clearColour: workspaceWord(raw, W.CLEAR_COLOUR),
-      clearedSceneWord: workspaceWord(raw, CLEARED_SCENE_WORD),
+      clearColour: workspaceWord(wram, W.CLEAR_COLOUR),
+      clearedSceneWord: workspaceWord(wram, CLEARED_SCENE_WORD),
     },
   );
   states.set(wram, state);

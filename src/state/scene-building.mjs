@@ -86,13 +86,13 @@ export function sceneBuildingState(wram) {
   const raw = workspaceMemory(wram),
     fields = (layout) =>
       Object.fromEntries(
-        Object.entries(layout).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(layout).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
     buffer = (schema, owner, name) => wordBuffer(wram, schema, owner, name),
     grid = buffer(SCENE_ROOM_FIELDS, sceneRoomState, 'shapeGrid');
   const record = Object.defineProperties(
     {},
-    { offset: workspaceWord(raw, RECORD_CURSOR), bank: scratchByte(wram, RECORD_CURSOR + 2) },
+    { offset: workspaceWord(wram, RECORD_CURSOR), bank: scratchByte(wram, RECORD_CURSOR + 2) },
   );
   Object.defineProperty(record, 'address', {
     get: () => record.offset | (record.bank << WORD_BITS),
@@ -101,9 +101,9 @@ export function sceneBuildingState(wram) {
     const value = Object.defineProperties(
       {},
       {
-        offset: workspaceWord(raw, at),
+        offset: workspaceWord(wram, at),
         bank: scratchByte(wram, at + 2),
-        bankWord: workspaceWord(raw, at + 2),
+        bankWord: workspaceWord(wram, at + 2),
       },
     );
     Object.defineProperty(value, 'address', {

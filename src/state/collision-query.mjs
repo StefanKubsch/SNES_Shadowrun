@@ -48,7 +48,7 @@ export function collisionQueryState(mem) {
   const pointer = (at) => {
     const value = Object.defineProperties(
       {},
-      { offset: workspaceWord(mem, at), bankWord: workspaceWord(mem, at + 2) },
+      { offset: workspaceWord(mem.wram, at), bankWord: workspaceWord(mem.wram, at + 2) },
     );
     Object.defineProperty(value, 'address', {
       get: () => value.offset | (mem.read8(at + 2) << WORD_BITS),
@@ -86,7 +86,7 @@ export function collisionQueryState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(QUERY_FIELDS).map(([name, at]) => [name, workspaceWord(mem, at)]),
+        Object.entries(QUERY_FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
       ),
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
     },

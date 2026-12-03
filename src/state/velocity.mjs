@@ -2,7 +2,6 @@
 // The room point cursor remains live until the caller captures its address.
 // Arguments and distances share the object work words; the signs, divisor and
 // target point use the shared scratch slots.
-import { workspaceMemory } from './workspace.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { objectWork } from './object-work.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -27,7 +26,6 @@ const states = new WeakMap();
 export function velocityState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     { pointList: roomTransitionState(wram).points },
     {
@@ -37,7 +35,7 @@ export function velocityState(wram) {
           ownedField(wram, objectWork, field),
         ]),
       ),
-      ...scratchSlotFields(raw, SLOT_FIELDS),
+      ...scratchSlotFields(wram, SLOT_FIELDS),
     },
   );
   states.set(wram, state);

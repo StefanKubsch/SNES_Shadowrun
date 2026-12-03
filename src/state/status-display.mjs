@@ -37,9 +37,9 @@ export function statusDisplayState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(ARGUMENTS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(ARGUMENTS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
       ),
-      kindIndex: workspaceWord(raw, KIND_SCRATCH),
+      kindIndex: workspaceWord(mem.wram, KIND_SCRATCH),
       spellName: ownedField(mem.wram, combatState, 'spellName'),
       player: { get: () => scriptServiceState(mem).player },
       targetTag: { get: () => scriptServiceState(mem).targetTag },

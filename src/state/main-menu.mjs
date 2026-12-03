@@ -24,7 +24,7 @@ export function mainMenuState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
       ),
       window: {
         get: () => mem.read16(windowAddress),
@@ -41,11 +41,10 @@ export function mainMenuState(mem) {
 export function saveDiagnosticsState(wram) {
   let state = diagnostics.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {},
     {
-      slot: workspaceWord(raw, SAVE_SLOT),
+      slot: workspaceWord(wram, SAVE_SLOT),
       ...Object.fromEntries(
         Object.entries(DIAGNOSTIC_BYTES).map(([name, at]) => [name, scratchByte(wram, at)]),
       ),

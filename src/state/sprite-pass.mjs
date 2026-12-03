@@ -34,7 +34,7 @@ export function spritePassState(wram) {
     ys = new Map(),
     fields = (layout) =>
       Object.fromEntries(
-        Object.entries(layout).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(layout).map(([name, at]) => [name, workspaceWord(wram, at)]),
       );
   const y = (index) => {
     let value = ys.get(index);

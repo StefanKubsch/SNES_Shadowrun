@@ -5,7 +5,6 @@ import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { navigationState } from './menu.mjs';
@@ -27,13 +26,12 @@ const states = new WeakMap();
 export function actionMenuState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    rows = new Map();
+  const rows = new Map();
   state = Object.defineProperties(
     { windows: windowManagerState(mem) },
     {
-      accepted: workspaceWord(raw, ACTION_MASK_ARGUMENT),
-      window: workspaceWord(raw, ACTION_WINDOW_ARGUMENT),
+      accepted: workspaceWord(mem.wram, ACTION_MASK_ARGUMENT),
+      window: workspaceWord(mem.wram, ACTION_WINDOW_ARGUMENT),
       override: ownedField(mem.wram, windowsText, 'actionFlags', ACTION_OVERRIDE_ROW),
     },
   );

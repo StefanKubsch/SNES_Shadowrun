@@ -3,7 +3,6 @@
 import { gloveState } from './glove.mjs';
 import { combatState } from './combat.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 const FACING_SCRATCH = {
   gloveX: 0x1a,
@@ -18,8 +17,7 @@ const states = new WeakMap();
 export function playerControlState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    descriptors = {};
+  const descriptors = {};
   for (const [name, field] of Object.entries({
     idle: 'playerIdle',
     aimingWeapon: 'aimingWeapon',
@@ -30,14 +28,14 @@ export function playerControlState(mem) {
   }))
     descriptors[name] = ownedField(mem.wram, combatState, field);
   for (const [name, at] of Object.entries(CONTROL_ARGUMENTS))
-    descriptors[name] = workspaceWord(raw, at);
+    descriptors[name] = workspaceWord(mem.wram, at);
   state = Object.defineProperties(
     {
       glove: gloveState(mem),
       facing: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(FACING_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
+          Object.entries(FACING_SCRATCH).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
         ),
       ),
     },

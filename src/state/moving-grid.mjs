@@ -4,7 +4,6 @@
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS, objectDrawList, drawEntryInLowMirror } from './object-lists.mjs';
 import { collisionField } from './collision.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const MOVING_GRID_LAYOUT = Object.freeze({
@@ -38,8 +37,7 @@ const states = new WeakMap();
 export function movingGridState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    field = (name, offset) => collisionField(wram, name, offset),
+  const field = (name, offset) => collisionField(wram, name, offset),
     boxes = new Map(),
     nodes = new Map();
   state = Object.defineProperties(
@@ -79,7 +77,7 @@ export function movingGridState(wram) {
       },
     },
     Object.fromEntries(
-      Object.entries(MOTION_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+      Object.entries(MOTION_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
     ),
   );
   states.set(wram, state);

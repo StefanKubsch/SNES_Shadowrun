@@ -30,7 +30,7 @@ export function cameraState(wram) {
     descriptors[name] = ownedField(mem.wram, cameraMaps, name);
   descriptors.player = ownedField(mem.wram, sceneRoomState, 'playerObject');
   for (const [name, at] of Object.entries(CAMERA_SCRATCH))
-    descriptors[name] = workspaceWord(mem, at);
+    descriptors[name] = workspaceWord(wram, at);
   const box = Array.from({ length: BOX_BYTES }, (_, index) =>
       ownedField(mem.wram, cameraMaps, 'box', index),
     ),

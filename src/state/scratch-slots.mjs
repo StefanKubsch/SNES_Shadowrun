@@ -49,12 +49,13 @@ export const scratchSlots = owner.table,
   scratchSlotByte = owner.byte,
   setScratchSlotByte = owner.setByte;
 
-// A service's named view of the slot at direct page address at (mem: a memory with
-// read16/write16 for fixtures that have not detached the owner).
-export function scratchSlotField(mem, at) {
+// A service's named view of the slot at direct page address at.
+export function scratchSlotField(wram, at) {
   const { name, index } = scratchSlot(at);
-  return ownedField(mem.wram, scratchSlots, name, index);
+  return ownedField(wram, scratchSlots, name, index);
 }
 // Name a service's slot uses: { name: address } to property descriptors.
-export const scratchSlotFields = (mem, layout) =>
-  Object.fromEntries(Object.entries(layout).map(([name, at]) => [name, scratchSlotField(mem, at)]));
+export const scratchSlotFields = (wram, layout) =>
+  Object.fromEntries(
+    Object.entries(layout).map(([name, at]) => [name, scratchSlotField(wram, at)]),
+  );

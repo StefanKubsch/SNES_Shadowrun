@@ -45,7 +45,7 @@ export function windowManagerState(mem) {
   let state = managers.get(mem);
   if (state) return state;
   const field = (name) => ownedField(mem.wram, windowsText, name),
-    argument = (at) => callerWord(mem, at),
+    argument = (at) => callerWord(mem.wram, at),
     fields = {
       firstIndex: 'firstWindow',
       lastIndex: 'lastWindow',

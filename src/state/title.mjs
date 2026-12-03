@@ -3,7 +3,6 @@
 import * as W from '../data/wram.mjs';
 import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { frontendBufferByte, setFrontendBufferByte } from './camera-maps.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
@@ -32,7 +31,6 @@ const states = new WeakMap();
 export function titleState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
       // The window table's first entry shrinks by one line down to 1; the second and
@@ -53,7 +51,7 @@ export function titleState(wram) {
           setFrontendBufferByte(wram, 'prologueMap', offset, 0);
       },
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
+    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
   );
   states.set(wram, state);
   return state;

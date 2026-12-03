@@ -21,7 +21,7 @@ export function memberMenuState(mem) {
       indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     selected = field('memberIndex'),
     raw = workspaceMemory(mem.wram),
-    descriptors = { argument: workspaceWord(raw, 0) };
+    descriptors = { argument: workspaceWord(mem.wram, 0) };
   for (const [name, owner] of Object.entries({
     number: 'memberNumber',
     object: 'memberObject',

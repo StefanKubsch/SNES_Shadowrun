@@ -7,7 +7,6 @@ import { OBJECT_LIST_FIELDS, objectListWordField, tileEntryInLowMirror } from '.
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
@@ -70,8 +69,7 @@ const states = new WeakMap();
 export function objectSpriteState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const { wram } = mem,
-    raw = workspaceMemory(wram);
+  const { wram } = mem;
   // A scene owner word field at a byte offset.
   const word = (name, offset) => {
     const index = offset / 2;
@@ -117,7 +115,7 @@ export function objectSpriteState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       enteredObject: ownedField(wram, sceneRoomState, 'enteredObject'),
       enteredFlags: ownedField(wram, sceneRoomState, 'enteredFlags'),

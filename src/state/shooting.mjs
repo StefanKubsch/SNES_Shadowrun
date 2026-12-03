@@ -44,7 +44,7 @@ export function shootingState(mem) {
           ownedField(mem.wram, objectWork, field),
         ]),
       ),
-      ...scratchSlotFields(raw, SLOT_FIELDS),
+      ...scratchSlotFields(mem.wram, SLOT_FIELDS),
       recordBank: scratchWord(raw, RECORD_BANK),
     },
   );

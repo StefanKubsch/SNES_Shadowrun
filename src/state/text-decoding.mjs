@@ -21,8 +21,8 @@ export function textDecodingState(wram) {
   const mem = workspaceMemory(wram),
     descriptors = {};
   for (const [name, at] of Object.entries(DECODER_SCRATCH))
-    descriptors[name] = workspaceWord(mem, at);
-  Object.assign(descriptors, scratchSlotFields(mem, SLOT_SCRATCH));
+    descriptors[name] = workspaceWord(wram, at);
+  Object.assign(descriptors, scratchSlotFields(wram, SLOT_SCRATCH));
   for (const name of ['bitsRemaining', 'bitBuffer'])
     descriptors[name] = ownedField(mem.wram, windowsText, name);
   descriptors.sourceBank = workspaceByte(wram, SOURCE_BANK);

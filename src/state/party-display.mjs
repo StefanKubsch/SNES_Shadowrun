@@ -18,7 +18,9 @@ export function partyDisplayState(mem) {
         return actorRecordState(mem, objectWord(mem, 'record', slot)).count;
       },
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)])),
+    Object.fromEntries(
+      Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
+    ),
   );
   states.set(mem, state);
   return state;

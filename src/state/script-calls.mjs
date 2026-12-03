@@ -1,6 +1,5 @@
 // Shared native/task caller arguments and result. Raw leaf words and full bus words
 // deliberately remain separate access paths until the caller schemas are retired.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { scriptCallContent } from '../content/script-calls.mjs';
@@ -29,7 +28,7 @@ export function scriptCallState(mem) {
     if (!fields) stores.set(wram, (fields = new Map()));
     let field = fields.get(offset);
     if (!field) {
-      field = workspaceWord(workspaceMemory(wram), offset);
+      field = workspaceWord(wram, offset);
       fields.set(offset, field);
     }
     return field;

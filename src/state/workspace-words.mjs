@@ -1,9 +1,9 @@
 // Resolve a shared workspace word to its existing named owner. Complete words
-// access the owner's array directly; odd, split and unowned words retain the
-// caller's byte path.
+// access the owner's array directly; odd and split words join two byte views, each
+// on the owner of its byte. Only a byte no owner holds keeps the old byte image.
 import { STATE_OWNERS } from './state-owners.mjs';
 import { OBJECT_SCHEMA, objectTable } from './objects.mjs';
-import { scratchWord, scratchByte } from './workspace.mjs';
+import { scratchByte } from './workspace.mjs';
 import { ownedField } from './named-fields.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
@@ -18,7 +18,7 @@ for (const [schema, owner] of [
     ownedFields.push({ owner, name, base, count, bytes, stride });
   }
 
-export function workspaceWord(mem, at) {
+export function workspaceWord(wram, at) {
   const field = ownedFields.find(
     ({ base, count, bytes, stride }) =>
       bytes === 2 &&
@@ -26,14 +26,25 @@ export function workspaceWord(mem, at) {
       at < base + count * stride &&
       Number.isInteger((at - base) / stride),
   );
-  if (!field) return scratchWord(mem, at);
-  const { owner, name, base, stride } = field;
-  return ownedField(mem.wram, owner, name, (at - base) / stride);
+  if (field) {
+    const { owner, name, base, stride } = field;
+    return ownedField(wram, owner, name, (at - base) / stride);
+  }
+  const low = workspaceByte(wram, at),
+    high = workspaceByte(wram, at + 1);
+  return {
+    enumerable: true,
+    get: () => low.get() | (high.get() << BYTE_BITS),
+    set(value) {
+      low.set(value & BYTE_MASK);
+      high.set((value >>> BYTE_BITS) & BYTE_MASK);
+    },
+  };
 }
 
 // Window and menu caller words keep their non-enumerable public properties.
-export function callerWord(mem, at) {
-  const field = workspaceWord(mem, at);
+export function callerWord(wram, at) {
+  const field = workspaceWord(wram, at);
   field.enumerable = false;
   return field;
 }

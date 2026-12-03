@@ -5,7 +5,7 @@ import { ACTION_OVERRIDE_ROW } from './action-menu.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { noticeState } from './notices.mjs';
 import { frontendState } from './frontend.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
 import { windowManagerState } from './windows.mjs';
@@ -28,7 +28,6 @@ const states = new WeakMap();
 export function gloveState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram);
   const field = (name) => ownedField(mem.wram, combatState, name);
   state = Object.defineProperties(
     {
@@ -37,7 +36,7 @@ export function gloveState(mem) {
       place: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
+          Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
         ),
       ),
       windows: windowManagerState(mem),
@@ -45,7 +44,7 @@ export function gloveState(mem) {
       search: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(SEARCH_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
+          Object.entries(SEARCH_SCRATCH).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
         ),
       ),
       drawObject(offset) {
@@ -55,7 +54,10 @@ export function gloveState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(INTERACTION_SCRATCH).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(INTERACTION_SCRATCH).map(([name, at]) => [
+          name,
+          workspaceWord(mem.wram, at),
+        ]),
       ),
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
       memberMenuActive: ownedField(mem.wram, windowsText, 'memberActive'),

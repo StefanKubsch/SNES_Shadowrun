@@ -24,15 +24,15 @@ export function navigationState(a) {
   if (state) return state;
   const mem = a.mem,
     field = (name) => ownedField(mem.wram, windowsText, name),
-    argument = (at) => callerWord(mem, at),
+    argument = (at) => callerWord(mem.wram, at),
     windows = windowManagerState(mem),
     descriptors = {},
     pointers = Object.defineProperties(
       {},
       {
-        texts: callerWord(mem, W.DP_LIST_TOKENS),
-        values: callerWord(mem, W.DP_LIST_VALUES),
-        bankWord: callerWord(mem, W.DP_LIST_TOKEN_BANK),
+        texts: callerWord(mem.wram, W.DP_LIST_TOKENS),
+        values: callerWord(mem.wram, W.DP_LIST_VALUES),
+        bankWord: callerWord(mem.wram, W.DP_LIST_TOKEN_BANK),
       },
     );
   for (const name of [

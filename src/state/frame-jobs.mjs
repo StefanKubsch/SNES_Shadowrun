@@ -3,7 +3,6 @@
 // acknowledgement stays with its caller, after output. Presentation buffers and
 // encoded pointers remain bridges.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { paletteState } from './palettes.mjs';
 import { uploadRecordWord } from './matrix.mjs';
@@ -54,8 +53,7 @@ const states = new WeakMap();
 export function frameJobsState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    palettes = paletteState(wram);
+  const palettes = paletteState(wram);
   state = Object.defineProperties(
     {
       // Palette list entries at word offsets; a cycle step's colour is the low byte
@@ -72,7 +70,7 @@ export function frameJobsState(wram) {
       jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
       uploadIndex: ownedField(wram, objectWork, 'uploadIndex'),
       ...Object.fromEntries(
-        Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       ...Object.fromEntries(
         Object.entries(BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),

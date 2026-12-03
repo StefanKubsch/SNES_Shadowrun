@@ -2,7 +2,6 @@
 // the caller's bank remain here until the remaining native adapters are removed.
 import { objectWork } from './object-work.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { PLAYER_OBJECT } from '../data/wram.mjs';
@@ -12,8 +11,7 @@ const states = new WeakMap();
 export function sceneAdditionState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    address = (a, at) => ((dataBankOf(a) << WORD_BITS) + at) & LONG_MASK;
+  const address = (a, at) => ((dataBankOf(a) << WORD_BITS) + at) & LONG_MASK;
   state = Object.defineProperties(
     {
       setPlayer(a, slot) {
@@ -24,7 +22,7 @@ export function sceneAdditionState(wram) {
       kindArgument: ownedField(wram, objectWork, 'kind'),
       directionArgument: ownedField(wram, objectWork, 'script'),
       ...Object.fromEntries(
-        Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
     },
   );

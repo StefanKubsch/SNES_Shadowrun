@@ -1,7 +1,7 @@
 // Pad-boundary options share the saved player and active matrix state. Raw access
 // preserves byte-only decker writes and the callback's short-circuit bank check.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { BYTE_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const JAKE_STATE_RECORD = 0x33dc;
@@ -24,14 +24,13 @@ const states = new WeakMap();
 export function playOptionsState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    callback = workspaceWord(raw, W.NMI_CALLBACK),
+  const callback = workspaceWord(wram, W.NMI_CALLBACK),
     bank = scratchByte(wram, W.NMI_CALLBACK_BANK);
   state = Object.defineProperties(
     {},
     {
       ...Object.fromEntries(
-        Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       ...Object.fromEntries(
         Object.entries(BYTES).map(([name, at]) => [name, scratchByte(wram, at)]),

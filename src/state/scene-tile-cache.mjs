@@ -4,7 +4,6 @@
 import * as W from '../data/wram.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { tileCacheByte, tileCacheWord, setTileCacheWord } from './collision.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -15,8 +14,7 @@ const states = new WeakMap();
 export function sceneTileCacheState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    entries = new Map();
+  const entries = new Map();
   // A cache table word at an entry's byte offset, resolved at each access.
   const cacheWord = (table, offset) => ({
     enumerable: true,
@@ -59,7 +57,7 @@ export function sceneTileCacheState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(CACHE_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+        Object.entries(CACHE_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       quarter: ownedField(wram, sceneRoomState, 'tileQuarter'),
       output: { get: () => (state.dataOffset + W.TILE_CACHE_DATA) & WORD_MASK },

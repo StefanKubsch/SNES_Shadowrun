@@ -92,7 +92,7 @@ export function tileStacksState(wram) {
       },
     },
     Object.fromEntries(
-      Object.entries(PENDING_FIELDS).map(([name, at]) => [name, workspaceWord(raw, at)]),
+      Object.entries(PENDING_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
     ),
   );
   states.set(wram, state);

@@ -3,7 +3,6 @@ import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 // Byte-only decker/results and the extra-node word retain their original widths.
 import * as W from '../data/wram.mjs';
 import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_SCENE = Object.freeze({
   jackOutButton: W.PAD_X,
@@ -66,7 +65,6 @@ const states = new WeakMap();
 export function matrixSceneState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
     {
       writeCountText(offset, value) {
@@ -76,7 +74,9 @@ export function matrixSceneState(mem) {
       },
     },
     {
-      ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
+      ...Object.fromEntries(
+        Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(mem.wram, at)]),
+      ),
       ...Object.fromEntries(
         Object.entries(BYTES).map(([n, at]) => [n, workspaceByte(mem.wram, at)]),
       ),

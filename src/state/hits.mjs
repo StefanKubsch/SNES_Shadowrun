@@ -7,7 +7,7 @@ import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 import { objectWork } from './object-work.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { scratchByte } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
 export const DAMAGE_FLAGS = Object.freeze({
   damageable: W.OBJECT_DAMAGEABLE,
@@ -18,9 +18,8 @@ const states = new WeakMap();
 export function hitState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    descriptors = {};
-  Object.assign(descriptors, scratchSlotFields(raw, HIT_SLOTS));
+  const descriptors = {};
+  Object.assign(descriptors, scratchSlotFields(mem.wram, HIT_SLOTS));
   descriptors.argument = ownedField(mem.wram, objectWork, 'kind');
   descriptors.damageLow = scratchByte(mem.wram, 0);
   descriptors.harmlessHits = ownedField(mem.wram, combatState, 'harmlessHits');
