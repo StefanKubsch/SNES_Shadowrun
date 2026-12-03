@@ -120,7 +120,9 @@ consumer findings and completion-group status. Its test rejects new raw helper
 imports/re-exports, explicit byte-image indexing and bank-zero methods in game,
 browser, frontend, intro, Matrix and script consumers. Recording hashes and screen
 transfer setup are individually classified remaining boundaries.
-State providers and other layers require their own migration review. The scan is
+State providers that import a workspace bridge are listed with a reason and
+destination in PROVIDER_BOUNDARIES; other layers require their own migration review.
+The scan is
 not a data-flow proof: arbitrary aliases, indirect calls and ambiguous content or
 presentation bus reads remain outside its automatic classification. Its helper
 **import** count differs from the baseline's lexical helper-name count.
@@ -2320,3 +2322,19 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   all state factories finds no fixed state word or byte named by an address that
   lands on an owner field, apart from caller arguments in scratch slots and object
   work and the NMI callback bank word.
+
+- 2026-12-03, phase 3 step 241 (provider boundaries and script queries by owner): the
+  phase 3 review starts with the exit criterion that every remaining legacy-layout
+  dependency names a contract and destination. tools/game-state-inventory.mjs now
+  lists each state provider that imports a workspace bridge in PROVIDER_BOUNDARIES
+  with its reason and destination (a completion group or a later phase); a new bridge
+  import or a stale entry fails its test, as for the consumers. Nine providers remain:
+  out-of-range object, list and text queue indexes that the original resolves through
+  its data bank (objects, object lifecycle, swarm, Matrix text queue), the topic
+  buffer path, the window map buffer (state bar, window screen; phase 5), caller
+  argument bytes in scratch slots and the compatibility view itself. Script queries
+  (buttons, player object, glove target and the glove's screen bytes) and the facing
+  queries' player object now read their named owners instead of data-bank words
+  that mirror the same fields; the coordinate queries keep only the byte, so the
+  neighbouring byte the original also reads is never observed. Their fixtures count
+  player reads at the scene owner.

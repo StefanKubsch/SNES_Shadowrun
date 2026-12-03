@@ -49,18 +49,13 @@ test(`script queries share live input, player, targets and frame coordinates`, (
   jobs.gloveY = 0x98;
   assert.deepEqual(
     [state.gloveX, state.gloveY, gloveScreenX(mem), gloveScreenY(mem)],
-    [0xab76, 0xcd98, 0x76, 0x98],
+    [0x76, 0x98, 0x76, 0x98],
   );
-  const reads = [];
-  mem.read16 = (at) => {
-    reads.push(at);
-    return 0xfedc;
-  };
-  assert.deepEqual([state.targetTag, state.targetObject], [0xfedc, 0xfedc]);
-  assert.deepEqual(reads, [0x800000 + W.GLOVE_TARGET_TAG, 0x800000 + W.GLOVE_TARGET_OBJECT]);
+  mem.read16 = () => assert.fail('script queries read their owners, not the bus');
+  assert.deepEqual([state.targetTag, state.targetObject], [0xabcd, 0x4321]);
 });
 
-test(`script services retain carried variable bytes and word-wide queries`, () => {
+test(`script services retain carried variable bytes and owner-backed queries`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachSceneRoom(mem.wram);
   const writes = [],
@@ -78,20 +73,20 @@ test(`script services retain carried variable bytes and word-wide queries`, () =
   setVariableBits(mem, 0xffff, 0x8001);
   keepVariableBits(mem, 0xffff, 0x80ff);
   assert.equal(scriptVariable(mem, 0xffff), 0x8035);
-  const reads = [];
-  mem.read16 = (at) => {
-    reads.push(at);
-    return 0x1234;
-  };
+  detachFrontend(mem.wram);
+  detachCombat(mem.wram);
+  for (const [at, value] of [
+    [W.PAD_HELD, 0x1234],
+    [W.PAD_PRESSED, 0x2345],
+    [W.PLAYER_OBJECT, 0x3456],
+    [W.GLOVE_SCREEN_X - 1, 0x4567],
+    [W.GLOVE_SCREEN_Y - 1, 0x5678],
+  ])
+    mem.write16(W.WRAM + at, value);
+  mem.read16 = () => assert.fail('script queries read their owners, not the bus');
   assert.deepEqual(
     [padHeld(mem), padPressed(mem), playerObject(mem), gloveScreenX(mem), gloveScreenY(mem)],
-    [0x1234, 0x1234, 0x1234, 0x34, 0x34],
-  );
-  assert.deepEqual(
-    reads,
-    [W.PAD_HELD, W.PAD_PRESSED, W.PLAYER_OBJECT, W.GLOVE_SCREEN_X, W.GLOVE_SCREEN_Y].map(
-      (at) => 0x800000 + at,
-    ),
+    [0x1234, 0x2345, 0x3456, 0x45, 0x56],
   );
 });
 

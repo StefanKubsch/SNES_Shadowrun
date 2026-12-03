@@ -5,18 +5,17 @@ import { detachObjectStorage, setObjectWord } from '../src/state/objects.mjs';
 import { objectFacingState } from '../src/state/object-facing.mjs';
 import { getDirectionToPlayer, turnTowardsObject } from '../src/game/object-facing.mjs';
 import { objectDistance, distanceToPlayer } from '../src/game/object-distance.mjs';
-import { PLAYER_OBJECT } from '../src/data/wram.mjs';
+import { sceneRoomState } from '../src/state/scene-room.mjs';
 test(`object facing keeps wrapped signs, player-read order and no-target exit`, () => {
   const { mem } = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
   detachObjectStorage(mem.wram);
-  const state = objectFacingState(mem),
-    read = mem.read16.bind(mem);
-  mem.read16 = (at) => {
-    if (at === 0x800000 + PLAYER_OBJECT) {
+  const state = objectFacingState(mem);
+  // The player read comes after the object argument read; it changes the argument.
+  sceneRoomState(mem.wram).playerObject = {
+    get 0() {
       state.objectArgument = 4;
       return 2;
-    }
-    return read(at);
+    },
   };
   setObjectWord(mem, 'x', 0, 100);
   setObjectWord(mem, 'y', 0, 100);

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   scanStateConsumer,
   auditConsumerFindings,
+  auditProviders,
   gameStateInventory,
 } from './game-state-inventory.mjs';
 
@@ -78,6 +79,8 @@ test('live consumer boundaries and the phase 3 completion plan are explicit', ()
   const inventory = gameStateInventory();
   assert.deepEqual(inventory.unclassified, []);
   assert.deepEqual(inventory.unusedBoundaries, []);
+  assert.deepEqual(inventory.unclassifiedProviders, []);
+  assert.deepEqual(inventory.unusedProviderBoundaries, []);
   const plan = JSON.parse(
     readFileSync(new URL('../docs/PROJECT-STATUS.json', import.meta.url), 'utf8'),
   ).phase3_completion;
@@ -89,4 +92,22 @@ test('live consumer boundaries and the phase 3 completion plan are explicit', ()
   }
   assert.ok(plan.exit_criteria.length > 0);
   assert.ok(inventory.stateModules >= inventory.providersWithLegacyHelperImports.length);
+});
+
+test('provider boundaries reject new bridge imports and stale entries', () => {
+  const boundaries = { 'state/example.mjs': { helpers: ['dataBankWord'], phase: '3:objects' } };
+  assert.deepEqual(
+    auditProviders([{ file: 'state/example.mjs', helpers: ['dataBankWord'] }], boundaries),
+    { unclassifiedProviders: [], unusedProviderBoundaries: [] },
+  );
+  assert.deepEqual(
+    auditProviders(
+      [{ file: 'state/example.mjs', helpers: ['dataBankWord', 'workspaceMemory'] }],
+      boundaries,
+    ).unclassifiedProviders,
+    ['state/example.mjs:workspaceMemory'],
+  );
+  assert.deepEqual(auditProviders([], boundaries).unusedProviderBoundaries, [
+    'state/example.mjs:dataBankWord',
+  ]);
 });

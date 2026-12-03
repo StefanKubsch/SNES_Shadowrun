@@ -40,6 +40,73 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
     reason: 'Screen setup still initializes the old transfer-channel workspace.',
   },
 });
+// State providers that still import a workspace bridge. Each names its contract and
+// the completion group or later phase that removes it; the rules match the consumer
+// boundaries (a new import or a stale entry fails the inventory).
+export const PROVIDER_BOUNDARIES = Object.freeze({
+  'state/matrix-text.mjs': {
+    helpers: ['workspaceMemory'],
+    phase: '3:matrix',
+    reason:
+      'Text queue entries past the Matrix owner field keep the original word alias over the neighbouring owners.',
+  },
+  'state/object-lifecycle.mjs': {
+    helpers: ['readBankListWord', 'writeBankListWord'],
+    phase: '3:objects',
+    reason:
+      'Removal reads and writes the draw/tile lists through the data bank with full index carry, as the original.',
+  },
+  'state/objects.mjs': {
+    helpers: ['dataBankWord'],
+    phase: '3:objects',
+    reason:
+      'A script object index outside the table (such as none, FFFF) reads the word the original reaches through its data bank.',
+  },
+  'state/state-bar.mjs': {
+    helpers: ['workspaceMemory'],
+    phase: '5:presentation',
+    reason: 'Status bar tiles go into the window map buffer at an unwrapped run-time offset.',
+  },
+  'state/swarm.mjs': {
+    helpers: ['dataBankWord'],
+    phase: '3:motion',
+    reason:
+      'Swarm member and circle follower lists keep their data-bank accesses with index carry.',
+  },
+  'state/topics.mjs': {
+    helpers: ['workspaceMemory'],
+    phase: '3:interface',
+    reason:
+      'Dialog topic and topic flag bytes keep the unwrapped buffer path a topic index past the list reaches.',
+  },
+  'state/window-screen.mjs': {
+    helpers: ['workspaceMemory'],
+    phase: '5:presentation',
+    reason: 'Window map composition reads and writes the map buffer at unwrapped run-time offsets.',
+  },
+  'state/workspace-words.mjs': {
+    helpers: ['scratchByte'],
+    phase: '3:state-boundaries',
+    reason: 'Caller argument bytes in scratch slots that no owner field holds.',
+  },
+  'state/workspace.mjs': {
+    helpers: ['readStateByte', 'writeStateByte'],
+    phase: '3:state-boundaries',
+    reason: 'The address-resolving compatibility view itself, over the owner dispatch.',
+  },
+});
+export function auditProviders(providers, boundaries = PROVIDER_BOUNDARIES) {
+  const seen = new Map(providers.map(({ file, helpers }) => [file, helpers]));
+  const unclassified = providers.flatMap(({ file, helpers }) =>
+    helpers
+      .filter((helper) => !boundaries[file]?.helpers.includes(helper))
+      .map((helper) => `${file}:${helper}`),
+  );
+  const unused = Object.entries(boundaries).flatMap(([file, { helpers }]) =>
+    helpers.filter((helper) => !seen.get(file)?.includes(helper)).map((h) => `${file}:${h}`),
+  );
+  return { unclassifiedProviders: unclassified, unusedProviderBoundaries: unused };
+}
 const list = (directory) =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
@@ -139,6 +206,7 @@ export function gameStateInventory(root = ROOT) {
     providersWithLegacyHelperImports: providers,
     consumerFindings: findings,
     ...auditConsumerFindings(findings),
+    ...auditProviders(providers),
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -148,13 +216,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       {
         completionAreas: inventory.completionAreas,
         stateModules: inventory.stateModules,
-        providersWithLegacyHelperImports: inventory.providersWithLegacyHelperImports.length,
+        providers: inventory.providersWithLegacyHelperImports.map(({ file, helpers }) => ({
+          file,
+          helpers,
+          phase: PROVIDER_BOUNDARIES[file]?.phase,
+        })),
         consumerFindings: inventory.consumerFindings.map((finding) => ({
           ...finding,
           boundary: CONSUMER_BOUNDARIES[finding.file],
         })),
         unclassified: inventory.unclassified,
         unusedBoundaries: inventory.unusedBoundaries,
+        unclassifiedProviders: inventory.unclassifiedProviders,
+        unusedProviderBoundaries: inventory.unusedProviderBoundaries,
         limits:
           'Static import/member checks only; arbitrary aliases, indirect calls and content/presentation bus reads require manual review. No completion percentage.',
       },
@@ -162,5 +236,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       2,
     ),
   );
-  if (inventory.unclassified.length || inventory.unusedBoundaries.length) process.exitCode = 1;
+  if (
+    inventory.unclassified.length ||
+    inventory.unusedBoundaries.length ||
+    inventory.unclassifiedProviders.length ||
+    inventory.unusedProviderBoundaries.length
+  )
+    process.exitCode = 1;
 }

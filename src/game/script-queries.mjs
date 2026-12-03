@@ -1,4 +1,4 @@
-// Values exposed to scripts retain their original bus access widths.
+// Values exposed to scripts, read from their named owners.
 import { scriptServiceState } from '../state/script-services.mjs';
 import { BYTE_MASK, WORD_SIGN } from '../constants/bits.mjs';
 

@@ -6,7 +6,6 @@ import * as W from '../data/wram.mjs';
 import { paletteState } from './palettes.mjs';
 import { uploadRecordWord } from './matrix.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
 import { objectListWordField } from './object-lists.mjs';
 import { objectWork } from './object-work.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
@@ -45,13 +44,6 @@ const OWNED = {
   bufferBytes: [windowsText, 'bufferBytes'],
   bufferAddress: [windowsText, 'bufferAddress'],
 };
-const BYTES = {
-  gloveX: W.GLOVE_SCREEN_X,
-  gloveY: W.GLOVE_SCREEN_Y,
-  portraitColour: W.PORTRAIT_PALETTE_START,
-};
-// Script queries read a full bus word before keeping the coordinate byte.
-export const readGloveScreenWord = (mem, axis) => dataBankWord(mem, BYTES[axis]);
 const states = new WeakMap();
 export function frameJobsState(wram) {
   let state = states.get(wram);

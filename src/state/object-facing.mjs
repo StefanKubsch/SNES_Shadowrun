@@ -1,8 +1,8 @@
 // Direction queries share movement distances and turn arguments.
-// Player reads retain the original code-bank access through the actual memory bus.
+// The player object is the scene owner's named field.
 import { movementState } from './movement.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
-import { PLAYER_OBJECT } from '../data/wram.mjs';
+import { ownedField } from './named-fields.mjs';
+import { sceneRoomState } from './scene-room.mjs';
 const states = new WeakMap();
 export function objectFacingState(mem) {
   let state = states.get(mem);
@@ -31,7 +31,7 @@ export function objectFacingState(mem) {
           },
         ]),
       ),
-      player: { get: () => dataBankWord(mem, PLAYER_OBJECT) },
+      player: { ...ownedField(mem.wram, sceneRoomState, 'playerObject'), enumerable: false },
     },
   );
   states.set(mem, state);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
 import { detachObjectStorage, setObjectWord, objectWord } from '../src/state/objects.mjs';
 import { roomTransitionState } from '../src/state/room-transition.mjs';
+import { sceneRoomState } from '../src/state/scene-room.mjs';
 import { objectActionState } from '../src/state/object-actions.mjs';
 import {
   moveToWaypoint,
@@ -19,7 +20,6 @@ test(`motion requests keep unused height reads and live waypoint cursors`, () =>
   points.offset = 0x8000;
   points.bank = 0x90;
   const read8 = mem.read8.bind(mem),
-    read16 = mem.read16.bind(mem),
     accesses = [];
   // Each waypoint word: the low byte counts the words, the high byte 40 is scaled away.
   mem.read8 = (at) => {
@@ -30,7 +30,7 @@ test(`motion requests keep unused height reads and live waypoint cursors`, () =>
     }
     return read8(at);
   };
-  mem.read16 = (at) => (at === 0x800cc2 ? 6 : read16(at));
+  sceneRoomState(mem.wram).playerObject[0] = 6;
   moveToWaypoint(mem, 0, 0);
   assert.deepEqual(accesses, [0x908001, 0x908002, 0x909003, 0x909004, 0x909005, 0x909006]);
   assert.equal(objectWord(mem, 'motionX', 0), 4);

@@ -8,7 +8,7 @@ import { statusDisplayState } from '../src/state/status-display.mjs';
 import { jakeState } from '../src/state/jake.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
-import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachSceneRoom, sceneRoomState } from '../src/state/scene-room.mjs';
 import * as W from '../src/data/wram.mjs';
 import { actorKindReference } from '../src/content/actors.mjs';
 import { kindName } from '../src/content/kinds.mjs';
@@ -36,9 +36,12 @@ test(`equipment captures rows and rereads the leader`, () => {
   menu.equipment.weapon.object = 0xffff;
   menu.equipment.armour.rating = 255;
   jakeState(mem).dermalArmour = 1;
-  const read = mem.read16.bind(mem);
   let leaders = 0;
-  mem.read16 = (at) => (at === 0x800000 + W.PLAYER_OBJECT ? (++leaders === 1 ? 4 : 2) : read(at));
+  sceneRoomState(mem.wram).playerObject = {
+    get 0() {
+      return ++leaders === 1 ? 4 : 2;
+    },
+  };
   const texts = [];
   function* render() {
     yield () => {

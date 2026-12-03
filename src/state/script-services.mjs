@@ -1,15 +1,18 @@
-// Script queries share named field definitions and retain full bus-word reads.
-import { FRONTEND_FIELDS } from './frontend.mjs';
-import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
-import { COMBAT_FIELDS } from './combat.mjs';
-import { readGloveScreenWord } from './frame-jobs.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+// Script queries over the named owners: buttons in the frontend owner, the player
+// object in the scene owner, the glove target and the glove's screen coordinates (the
+// high bytes of its fixed-point position) in the combat owner. The original reads
+// whole words through its data bank, which mirrors these low workspace fields; the
+// coordinate queries keep only the byte, so the neighbouring byte is never observed.
+import { ownedField, ownedByte } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { combatState } from './combat.mjs';
 const FIELDS = {
-  held: FRONTEND_FIELDS.padHeld.base,
-  pressed: FRONTEND_FIELDS.padPressed.base,
-  player: SCENE_ROOM_FIELDS.playerObject.base,
-  targetTag: COMBAT_FIELDS.gloveTarget.base,
-  targetObject: COMBAT_FIELDS.gloveObject.base,
+  held: [frontendState, 'padHeld'],
+  pressed: [frontendState, 'padPressed'],
+  player: [sceneRoomState, 'playerObject'],
+  targetTag: [combatState, 'gloveTarget'],
+  targetObject: [combatState, 'gloveObject'],
 };
 const states = new WeakMap();
 export function scriptServiceState(mem) {
@@ -18,15 +21,12 @@ export function scriptServiceState(mem) {
   state = Object.defineProperties(
     {},
     {
-      gloveX: { enumerable: true, get: () => readGloveScreenWord(mem, 'gloveX') },
-      gloveY: { enumerable: true, get: () => readGloveScreenWord(mem, 'gloveY') },
+      gloveX: ownedByte(mem.wram, combatState, 'gloveX', 0, 1),
+      gloveY: ownedByte(mem.wram, combatState, 'gloveY', 0, 1),
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [
+        Object.entries(FIELDS).map(([name, [owner, field]]) => [
           name,
-          {
-            enumerable: true,
-            get: () => dataBankWord(mem, at),
-          },
+          ownedField(mem.wram, owner, field),
         ]),
       ),
     },
