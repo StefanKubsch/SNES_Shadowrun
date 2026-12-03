@@ -83,8 +83,10 @@ larger size zoom the whole view out, reversing the control's visible effect;
 fitting the whole tube made the 100% picture too small. While the bezel is
 shown, `bezel.limits` gives the sizes at which the picture reaches the opening
 (a linear estimate from the centred reference; curved edges recede, so it stays
-inside). The size sliders end there; without the bezel they end at the usable
-screen.
+inside). The size sliders end there. Without the bezel the picture takes the
+largest sizes (the usable screen) and the size sliders are fixed (user direction,
+2026-12-03); the chosen sizes stay stored and apply again with the bezel. The
+settings heading greys out with the controls when the CRT picture is off.
 These positions fit this artwork; they are not hardware calibration values.
 CSS clipping keeps hidden canvas padding under the cabinet from receiving
 pointer input. The pixel-style matte is binary (alpha 0 or 255); the test's

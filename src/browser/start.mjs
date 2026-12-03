@@ -124,6 +124,11 @@ const crt = await createCrtAsync(canvas, {
   enabled: readStored(CRT_KEY) !== 'off',
   controls: parseControls(readStored(CRT_CONTROLS_KEY), CRT_DEFAULTS),
 });
+// The chosen controls, as stored. The applied H.SIZE/V.SIZE follow from them and
+// the surround: inside the bezel opening while it is shown, else the largest
+// picture (user, 2026-12-03); the choice returns with the bezel.
+let preferred = { ...crt.controls };
+const SIZE_CONTROLS = ['horizontalSize', 'verticalSize'];
 canvas.crt = crt;
 const BEZEL_KEY = 'shadowrun.crt.bezel.1';
 const bezel = createBezel(
@@ -143,13 +148,18 @@ const bezel = createBezel(
 function showCrt() {
   canvas.dataset.crt = crt.enabled ? 'on' : 'off';
   bezel.sync(crt);
-  // Size sliders end where the picture fills what is visible: the bezel
-  // opening while it is shown, else the usable screen. Larger stored values
-  // apply only up to that edge; the stored preference itself stays unchanged.
+  // With the bezel shown the chosen sizes apply up to its opening (the sliders
+  // end there); without it the picture takes the largest sizes and the size
+  // sliders are fixed. The stored choice itself stays unchanged.
   const visible = bezel.limits,
+    largest = crt.enabled && !visible,
     sizes = {};
-  for (const name of ['horizontalSize', 'verticalSize'])
-    if (visible && crt.controls[name] > visible[name]) sizes[name] = visible[name];
+  for (const name of SIZE_CONTROLS) {
+    const size = largest
+      ? crt.limits[name][1]
+      : Math.min(preferred[name], visible?.[name] ?? Infinity);
+    if (crt.controls[name] !== size) sizes[name] = size;
+  }
   if (Object.keys(sizes).length) {
     crt.setControls(sizes);
     bezel.sync(crt);
@@ -159,6 +169,14 @@ function showCrt() {
   crtButton.textContent = t('crt', { state: stateText(crt.enabled) });
   crtSettings.hidden = !crt.available;
   crtSettings.querySelector('fieldset').disabled = !crt.enabled;
+  // The heading greys out with the controls; without the bezel the sizes are fixed.
+  crtSettings.querySelector('h3').toggleAttribute('data-disabled', !crt.enabled);
+  for (const name of SIZE_CONTROLS) {
+    const slider = crtSliders.find((input) => input.name === name);
+    slider.disabled = largest;
+    slider.closest('label').toggleAttribute('data-disabled', largest);
+    document.querySelector('#' + slider.id + '-help').toggleAttribute('data-disabled', largest);
+  }
   for (const slider of crtSliders) {
     const name = slider.name,
       scale = Number(slider.dataset.scale),
@@ -187,12 +205,15 @@ crtButton.addEventListener('click', () => {
 });
 for (const slider of crtSliders)
   slider.addEventListener('input', () => {
-    crt.setControls({ [slider.name]: Number(slider.value) / Number(slider.dataset.scale) });
-    writeStored(CRT_CONTROLS_KEY, JSON.stringify(crt.controls));
+    const value = Number(slider.value) / Number(slider.dataset.scale);
+    preferred = { ...preferred, [slider.name]: value };
+    crt.setControls({ [slider.name]: value });
+    writeStored(CRT_CONTROLS_KEY, JSON.stringify(preferred));
     showCrt();
   });
 document.querySelector('#crt-reset').addEventListener('click', () => {
-  crt.setControls(parseControls(null, CRT_DEFAULTS));
+  preferred = parseControls(null, CRT_DEFAULTS);
+  crt.setControls(preferred);
   writeStored(CRT_CONTROLS_KEY, null);
   showCrt();
 });

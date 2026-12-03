@@ -544,6 +544,8 @@
   accent-color: var(--ui-phosphor);
 }
 #crt-settings fieldset:disabled,
+#crt-settings h3[data-disabled],
+#crt-settings fieldset:enabled [data-disabled],
 #audio-settings .audio-profile-list:disabled,
 #tribute-volume-controls:disabled,
 #audio-settings .audio-frequency-chart[aria-disabled='true'] {

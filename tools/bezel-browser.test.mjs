@@ -253,6 +253,41 @@ test(
       assert.deepEqual(toggled.failed, { visible: 'off', crt: true, disabled: true });
       assert.deepEqual(toggled.unavailable, { visible: 'off', hidden: true });
 
+      // Without the bezel the picture takes the largest sizes and the size sliders are
+      // fixed; the chosen sizes return with the bezel. The heading greys out with the
+      // controls when the CRT picture is off (user, 2026-12-03).
+      const sizing = await evalJs(`(async()=>{
+      const crt=document.querySelector('#screen').crt,button=document.querySelector('#bezel'),
+        heading=document.querySelector('#crt-settings h3'),
+        height=document.querySelector('#crt-vertical-size'),width=document.querySelector('#crt-horizontal-size');
+      const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
+      height.value=height.min;height.dispatchEvent(new Event('input',{bubbles:true}));
+      const chosen=crt.controls.verticalSize;
+      button.click();await settle();
+      const off={height:crt.controls.verticalSize,width:crt.controls.horizontalSize,
+        largest:[crt.limits.verticalSize[1],crt.limits.horizontalSize[1]],
+        disabled:[height.disabled,width.disabled],marked:height.closest('label').hasAttribute('data-disabled')};
+      button.click();await settle();
+      const on={height:crt.controls.verticalSize,disabled:height.disabled,
+        stored:JSON.parse(localStorage.getItem('shadowrun.crt.controls.1')).verticalSize};
+      dispatchEvent(new KeyboardEvent('keydown',{code:'F9'}));
+      const crtOff=heading.hasAttribute('data-disabled');
+      dispatchEvent(new KeyboardEvent('keydown',{code:'F9'}));
+      const crtOn=heading.hasAttribute('data-disabled');
+      document.querySelector('#crt-reset').click();
+      return {chosen,off,on,crtOff,crtOn};})()`);
+      assert.deepEqual([sizing.off.height, sizing.off.width], sizing.off.largest);
+      assert.deepEqual(sizing.off.disabled, [true, true]);
+      assert.equal(sizing.off.marked, true);
+      assert.ok(sizing.chosen < sizing.off.largest[0], JSON.stringify(sizing));
+      assert.deepEqual(sizing.on, {
+        height: sizing.chosen,
+        disabled: false,
+        stored: sizing.chosen,
+      });
+      assert.equal(sizing.crtOff, true);
+      assert.equal(sizing.crtOn, false);
+
       await cdp.call('Runtime.evaluate', {
         expression: "document.querySelector('#fullscreen').click()",
         userGesture: true,
