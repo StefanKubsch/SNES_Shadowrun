@@ -2219,5 +2219,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   music from the audio owner and the options from the frontend owner; its two
   windows and partner stay caller arguments. The scene build names the graphic
   depth mode in the service pointer owner and the runner lifecycle names the
-  player object in the scene owner. No state module names a complete owner field
-  by address any more (a constructor-time resolver over all state factories).
+  player object in the scene owner.
+
+- 2026-12-03, phase 3 step 232 (remaining fixed owner words): frame jobs name the
+  portrait source pointer and bank, and room transitions the point and sight list
+  cursors, in the service pointer owner; play options name the high funds word in
+  the scene owner, and the moving grid takes the draw list's last index from the
+  object list owner. A constructor-time resolver over all state factories finds no
+  fixed state field named by its address that lands on a complete owner field;
+  the only such words left are Matrix object list words at run-time offsets, whose
+  x and speed lists run on across owners.

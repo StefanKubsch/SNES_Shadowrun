@@ -3,7 +3,12 @@
 // pass words resolve to their owners or the scratch slots.
 import { ownedField } from './named-fields.mjs';
 import * as W from '../data/wram.mjs';
-import { OBJECT_LIST_FIELDS, objectDrawList, drawEntryInLowMirror } from './object-lists.mjs';
+import {
+  OBJECT_LIST_FIELDS,
+  objectDrawList,
+  objectListWordField,
+  drawEntryInLowMirror,
+} from './object-lists.mjs';
 import { collisionField, collisionTable } from './collision.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -30,7 +35,6 @@ const MOTION_FIELDS = {
   cell10: 0x56,
   cell01: 0x59,
   nextNode: 0xa0,
-  lastIndex: OBJECT_LIST_FIELDS.lastDraw,
 };
 const BOX_FIELDS = ['x0', 'x1', 'y0', 'y1', 'bottom', 'top'];
 // Owner fields of MOTION_FIELDS by name: [owner, field, index].
@@ -90,6 +94,8 @@ export function movingGridState(wram) {
           ownedField(wram, owner, field, index),
         ]),
       ),
+      // The draw list's last index (object-lists.mjs names its owner).
+      lastIndex: objectListWordField(wram, OBJECT_LIST_FIELDS.lastDraw),
     },
   );
   states.set(wram, state);

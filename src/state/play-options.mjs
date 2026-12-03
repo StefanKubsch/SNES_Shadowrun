@@ -8,9 +8,6 @@ import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { BYTE_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const JAKE_STATE_RECORD = 0x33dc;
 const MATRIX_CALLBACK = 0x81bec3;
-const WORDS = {
-  fundsHigh: W.NUYEN + 2,
-};
 const BYTES = {
   health: JAKE_STATE_RECORD + W.RECORD_COUNT,
 };
@@ -18,6 +15,7 @@ const BYTES = {
 const OWNED_WORDS = {
   storyStage: [sceneRoomState, 'storyStage'],
   fundsLow: [sceneRoomState, 'funds'],
+  fundsHigh: [sceneRoomState, 'funds', 1],
   sceneRequest: [sceneRoomState, 'request'],
   timer: [sceneRoomState, 'timer'],
   deckerRecord: [matrixState, 'deckerRecord'],
@@ -37,9 +35,6 @@ export function playOptionsState(wram) {
   state = Object.defineProperties(
     {},
     {
-      ...Object.fromEntries(
-        Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
       ...Object.fromEntries(
         Object.entries(OWNED_WORDS).map(([name, [owner, field, index = 0]]) => [
           name,

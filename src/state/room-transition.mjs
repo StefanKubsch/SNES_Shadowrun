@@ -2,6 +2,7 @@
 // Encoded room-list cursors and shared start/camera scratch remain compatibility
 // bridges until content and presentation are migrated.
 import { cameraMaps } from './camera-maps.mjs';
+import { servicePointers } from './service-pointers.mjs';
 import { audioWork } from './audio-work.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -28,7 +29,7 @@ const ROOM_SCRATCH = {
   cameraBox: W.CAMERA_BOX,
   cameraBoxHigh: W.CAMERA_BOX_HIGH,
 };
-const ROOM_CURSORS = { header: 0x86, actorsEnd: 0x9a, scriptList: 0x9d, points: 0xf3, sight: 0xfc };
+const ROOM_CURSORS = { header: 0x86, actorsEnd: 0x9a, scriptList: 0x9d };
 const states = new WeakMap();
 export function roomTransitionState(wram) {
   let state = states.get(wram);
@@ -73,14 +74,28 @@ export function roomTransitionState(wram) {
     });
     return pointer;
   };
+  // The point and sight list cursors of the service pointer owner.
+  const servicePointer = (name) => {
+    const pointer = Object.defineProperties(
+      {},
+      {
+        offset: ownedField(wram, servicePointers, name + 'Offset'),
+        bank: ownedField(wram, servicePointers, name + 'Bank'),
+      },
+    );
+    Object.defineProperty(pointer, 'address', {
+      get: () => pointer.offset | (pointer.bank << WORD_BITS),
+    });
+    return pointer;
+  };
   state = Object.defineProperties(
     {
       camera: cameraState(wram),
       header: cursor(ROOM_CURSORS.header),
       actorsEnd: cursor(ROOM_CURSORS.actorsEnd),
       scriptList: cursor(ROOM_CURSORS.scriptList),
-      points: cursor(ROOM_CURSORS.points),
-      sight: cursor(ROOM_CURSORS.sight),
+      points: servicePointer('points'),
+      sight: servicePointer('sight'),
     },
     descriptors,
   );
