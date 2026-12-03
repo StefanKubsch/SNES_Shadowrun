@@ -2204,3 +2204,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   find the owner. They now list [owner, field, index] and build the fields with
   ownedField. Caller arguments in scratch slots and object work, split words and
   object lists keep the per-word resolver.
+
+- 2026-12-03, phase 3 step 230 (scripted motion words by name): the 38 swarm,
+  orbit, path and bob words are named entries of the frontend owner's
+  scriptedMotion field (scriptedMotionWord in frontend.mjs; names may share a
+  word, as members and orbit phases do). The swarm state reads them from the
+  owner instead of through bus words in data bank 80; its member and follower
+  lists keep the bus with full index carry. The circle-order fixture observes the
+  named phase getter instead of the bus read. Room transitions read the current
+  music and the map upload hold by owner field.

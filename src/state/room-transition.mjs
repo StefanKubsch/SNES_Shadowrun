@@ -2,6 +2,7 @@
 // Encoded room-list cursors and shared start/camera scratch remain compatibility
 // bridges until content and presentation are migrated.
 import { cameraMaps } from './camera-maps.mjs';
+import { audioWork } from './audio-work.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
@@ -26,8 +27,6 @@ const ROOM_SCRATCH = {
   startHeight: 0x1a,
   cameraBox: W.CAMERA_BOX,
   cameraBoxHigh: W.CAMERA_BOX_HIGH,
-  currentMusic: W.MUSIC,
-  mapUploadHeld: W.MAP_UPLOAD_HELD,
 };
 const ROOM_CURSORS = { header: 0x86, actorsEnd: 0x9a, scriptList: 0x9d, points: 0xf3, sight: 0xfc };
 const states = new WeakMap();
@@ -57,6 +56,8 @@ export function roomTransitionState(wram) {
   descriptors.deckerRecord = field(MATRIX_FIELDS, matrixState, 'deckerRecord');
   descriptors.deckerHealth = field(MATRIX_FIELDS, matrixState, 'deckerHealth');
   descriptors.cameraBoxBank = ownedField(wram, cameraMaps, 'box', 2);
+  descriptors.currentMusic = ownedField(wram, audioWork, 'music');
+  descriptors.mapUploadHeld = ownedField(wram, cameraMaps, 'uploadHeld');
   const options = field(FRONTEND_FIELDS, frontendState, 'options');
   descriptors.restoreMusic = { get: () => (options.get() & W.OPTION_MUSIC_RESTORE) !== 0 };
   const cursor = (at) => {

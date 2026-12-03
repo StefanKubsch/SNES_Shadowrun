@@ -10,7 +10,6 @@ import { WAVE_TABLE } from '../src/game/object-bob.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LAST_CREATION_SLOT } from '../src/state/object-creation.mjs';
-import { CIRCLE_PHASE } from '../src/data/wram.mjs';
 import {
   startPathSwarm as nativePath,
   startWaveSwarm as nativeWave,
@@ -30,17 +29,20 @@ for (const fails of [false, true])
       setObjectWord(mem, 'selection', slot, 0xffff);
     }
     creation.kind = 0x7788;
-    const read = mem.read16.bind(mem),
+    const phase = Object.getOwnPropertyDescriptor(state, 'circlePhase'),
       failure = new Error('phase unavailable');
     let phaseReads = 0;
-    mem.read16 = (at) => {
-      if (at === 0x800000 + CIRCLE_PHASE && ++phaseReads === 4) {
-        assert.equal(creation.kind, 2);
-        if (fails) throw failure;
-        creation.kind = 4;
-      }
-      return read(at);
-    };
+    Object.defineProperty(state, 'circlePhase', {
+      ...phase,
+      get() {
+        if (++phaseReads === 4) {
+          assert.equal(creation.kind, 2);
+          if (fails) throw failure;
+          creation.kind = 4;
+        }
+        return phase.get();
+      },
+    });
     if (fails) {
       assert.throws(
         () => circleSwarmLeader(mem, { mem }),
