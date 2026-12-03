@@ -67,12 +67,6 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     phase: '5:presentation',
     reason: 'Status bar tiles go into the window map buffer at an unwrapped run-time offset.',
   },
-  'state/swarm.mjs': {
-    helpers: ['dataBankWord'],
-    phase: '3:motion',
-    reason:
-      'Swarm member and circle follower lists keep their data-bank accesses with index carry.',
-  },
   'state/topics.mjs': {
     helpers: ['workspaceMemory'],
     phase: '3:interface',

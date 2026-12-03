@@ -122,10 +122,9 @@ browser, frontend, intro, Matrix and script consumers. Recording hashes and scre
 transfer setup are individually classified remaining boundaries.
 State providers that import a workspace bridge are listed with a reason and
 destination in PROVIDER_BOUNDARIES; other layers require their own migration review.
-The scan is
-not a data-flow proof: arbitrary aliases, indirect calls and ambiguous content or
-presentation bus reads remain outside its automatic classification. Its helper
-**import** count differs from the baseline's lexical helper-name count.
+The scan is not a data-flow proof: arbitrary aliases, indirect calls and ambiguous
+content or presentation bus reads remain outside its automatic classification. Its
+helper **import** count differs from the baseline's lexical helper-name count.
 
 ## Open decisions
 
@@ -2338,3 +2337,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   that mirror the same fields; the coordinate queries keep only the byte, so the
   neighbouring byte the original also reads is never observed. Their fixtures count
   player reads at the scene owner.
+
+- 2026-12-03, phase 3 step 242 (swarm lists by owner): the swarm member slots (also
+  the orbit phases) and the circle follower slots are entries of the frontend owner's
+  scripted motion words at a byte offset (members from its start, followers 16 bytes
+  later) instead of data-bank words. Every caller uses fixed, even offsets inside the
+  field (four or twelve members, sixteen orbit phases, eight followers, the orbit
+  entry points for slots 0 to 14), so an offset outside it or between words stops
+  the task. The swarm provider leaves PROVIDER_BOUNDARIES.

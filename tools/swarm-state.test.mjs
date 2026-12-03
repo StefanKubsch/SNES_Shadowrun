@@ -30,8 +30,12 @@ test(`swarm reset retains shared phase aliases and bob/orbit wrapping`, () => {
   assert.equal(state.readMember(0), 6);
   assert.equal(objectWord(mem, 'height', 6), 0x1f4);
   assert.equal(objectWord(mem, 'x', 6), 0x688);
-  const accesses = [];
-  mem.write16 = (at, value) => accesses.push([at, value]);
-  state.writeMember(0xffff, 0x12345);
-  assert.deepEqual(accesses, [[0x811cee, 0x2345]]);
+  // Members and followers are scripted motion entries; the orbit slots are fixed
+  // entries 0 to 14, so an offset outside the field or between words stops.
+  state.writeFollower(0x0e, 0x12345);
+  assert.equal(state.readMember(0x1e), 0x2345);
+  const stop = { reason: 'state_index_open' };
+  assert.throws(() => state.writeMember(0xffff, 1), stop);
+  assert.throws(() => state.readMember(1), stop);
+  assert.throws(() => state.readMember(0x6c), stop);
 });
