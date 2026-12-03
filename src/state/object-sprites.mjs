@@ -85,7 +85,8 @@ export function objectSpriteState(mem) {
   });
   // A wall table word. The original reads it long in bank 7F at the table plus the
   // 16-bit offset, so an object above or left of the map reaches the end of bank 7F
-  // (offset FFF6: 7F:FFF6) and the wrapped offset comes back to the table's start.
+  // (offset FFF6 reaches its last words) and the wrapped offset comes back to the
+  // table's start.
   // Words inside the table read its owner; any other word reads whatever owns that
   // bank 7F address. Only the last byte of bank 7F has no following byte there.
   const wall = (name) => {

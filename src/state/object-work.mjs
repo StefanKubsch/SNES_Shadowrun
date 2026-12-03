@@ -39,8 +39,9 @@ export const objectWork = owner.table,
   objectWorkByte = owner.byte,
   setObjectWorkByte = owner.setByte;
 
-// Scene screens (81:EB97 and the screens that set it) keep their clear colour in the
-// free object count word: no object lists are kept while a scene screen starts.
+// Scene screens (the scene screen start and the screens that set it) keep their
+// clear colour in the free object count word: no object lists are kept while a
+// scene screen starts.
 export function clearColourWord(wram) {
   return {
     enumerable: true,
