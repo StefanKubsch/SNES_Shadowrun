@@ -4,8 +4,7 @@ import { sceneRoomState } from './scene-room.mjs';
 import { matrixState } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
 import { actorRecordState } from './actor-records.mjs';
-import * as W from '../data/wram.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { frontendState } from './frontend.mjs';
 import { BYTE_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const JAKE_STATE_RECORD = 0x33dc;
 const MATRIX_CALLBACK = 0x81bec3;
@@ -28,8 +27,8 @@ const states = new WeakMap();
 export function playOptionsState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const callback = workspaceWord(wram, W.NMI_CALLBACK),
-    bank = workspaceByte(wram, W.NMI_CALLBACK_BANK);
+  const callback = ownedField(wram, frontendState, 'nmiCallback'),
+    bank = ownedField(wram, frontendState, 'nmiCallbackBank');
   state = Object.defineProperties(
     {},
     {

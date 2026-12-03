@@ -2345,3 +2345,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   field (four or twelve members, sixteen orbit phases, eight followers, the orbit
   entry points for slots 0 to 14), so an offset outside it or between words stops
   the task. The swarm provider leaves PROVIDER_BOUNDARIES.
+
+- 2026-12-03, phase 3 step 243 (address-named owner fields found at run time): the
+  address resolver was instrumented for one run to log every fixed address it
+  resolves onto an owner other than the scratch slots and object work, over all ten
+  golden traces and the 103 state test files. Three fixed names remained and are now
+  named by owner: play options read the NMI callback through the frontend owner's
+  nmiCallback and nmiCallbackBank fields; the four title animation frames are one
+  list across the object table's last frame count word and first three picture
+  change words (the title has no objects); Matrix node columns and rows are the
+  Matrix owner's nodeColumns and nodeRows, a column past its list running on into
+  the rows. Left are the NMI callback bank word (step 240) and run-time offsets that
+  carry past a field in the script argument and object list tests, as the original.

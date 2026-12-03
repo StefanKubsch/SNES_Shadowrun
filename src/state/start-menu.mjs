@@ -1,10 +1,15 @@
 // Start-menu choice, animation clocks, disabled rows and random sequence state.
 // Word arguments and low-byte frame increments stay distinct; the random sequence
-// words lie in the scene owner's wall map.
+// words lie in the scene owner's wall map. The four title animation frames use the
+// object table while the title has no objects: the last frame count word and the
+// first three picture change words, named as one list across those fields.
 import * as W from '../data/wram.mjs';
+import { continuedWord } from './continued-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
+  OBJECT_SCHEMA,
+  objectTable,
   enableMenuRows,
   frontendWorkByte,
   frontendWorkWord,
@@ -47,6 +52,11 @@ const FIELDS = {
   titleColour: 0x0e,
   titleBaseColour: 0x1e,
 };
+const TITLE_FRAME_SEGMENTS = Object.freeze([
+    [objectTable, OBJECT_SCHEMA, 'frameCount'],
+    [objectTable, OBJECT_SCHEMA, 'pictureChange'],
+  ]),
+  TITLE_FRAMES_START = W.TITLE_ANIMATION_FRAMES - OBJECT_SCHEMA.frameCount.base;
 const states = new WeakMap();
 export function startMenuState(mem) {
   let state = states.get(mem);
@@ -60,7 +70,7 @@ export function startMenuState(mem) {
         if (!value) {
           value = Object.defineProperties(
             {},
-            { value: workspaceWord(wram, W.TITLE_ANIMATION_FRAMES + offset) },
+            { value: continuedWord(wram, TITLE_FRAME_SEGMENTS, TITLE_FRAMES_START + offset) },
           );
           frames.set(offset, value);
         }

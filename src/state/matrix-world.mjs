@@ -2,7 +2,6 @@ import { ownedField } from './named-fields.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { frontendState } from './frontend.mjs';
-import { workspaceWord } from './workspace-words.mjs';
 import {
   OBJECT_SCHEMA,
   frontendSpriteWord,
@@ -89,16 +88,18 @@ export function matrixObjectListWord(wram, name, offset) {
   const { segments, start } = OBJECT_LIST_SEGMENTS[name];
   return continuedWord(wram, segments, start + offset);
 }
+// Node columns and rows by node offset; a column past its list runs on into the rows,
+// which the original lays out after it.
+const NODE_SEGMENTS = Object.freeze({
+  column: [matrixSegment('nodeColumns'), matrixSegment('nodeRows')],
+  row: [matrixSegment('nodeRows')],
+});
 const states = new WeakMap();
 export function matrixWorldState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const objects = new Map(),
     nodes = new Map();
-  const fields = (layout, offset = 0) =>
-    Object.fromEntries(
-      Object.entries(layout).map(([name, at]) => [name, workspaceWord(mem.wram, at + offset)]),
-    );
   // A Matrix object list word, resolved at its first access: an odd or out-of-list
   // offset stops the task only when that list is used.
   const listWord = (list, offset) => {
@@ -140,7 +141,12 @@ export function matrixWorldState(mem) {
         if (!value) {
           value = Object.defineProperties(
             {},
-            fields({ column: W.MATRIX_NODE_COLUMNS, row: W.MATRIX_NODE_ROWS }, offset),
+            Object.fromEntries(
+              Object.entries(NODE_SEGMENTS).map(([name, segments]) => [
+                name,
+                continuedWord(mem.wram, segments, offset),
+              ]),
+            ),
           );
           nodes.set(offset, value);
         }
