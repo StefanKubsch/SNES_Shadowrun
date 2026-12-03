@@ -3,7 +3,6 @@
 // the back link of an empty chain (see EMPTY_CHAIN_LINK).
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
@@ -51,8 +50,8 @@ const states = new WeakMap();
 export function tileStacksState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    entries = new Map();
+  const entries = new Map(),
+    pendingWords = new Map();
   const entryFields = (index) =>
     Object.fromEntries(
       Object.entries(STACK_FIELDS).map(([name, field]) => [
@@ -88,7 +87,10 @@ export function tileStacksState(wram) {
         cameraMaps(wram).stackHeads[tableIndex('stackHeads', offset)] = value;
       },
       writePending(offset, value) {
-        raw.write16Bank0(PENDING_FIELDS.first + offset, value);
+        let field = pendingWords.get(offset);
+        if (!field)
+          pendingWords.set(offset, (field = workspaceWord(wram, PENDING_FIELDS.first + offset)));
+        field.set(value);
       },
     },
     Object.fromEntries(

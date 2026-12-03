@@ -1,11 +1,12 @@
 // Start-menu choice, animation clocks, disabled rows and random sequence state.
 // Word arguments, low-byte frame increments and actual bus random accesses stay distinct.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
-  fillStateBytes,
+  enableMenuRows,
+  menuRowDisabled,
+  setMenuRowDisabled,
   setFrontendSpriteByte,
   setFrontendSpriteWord,
 } from './objects.mjs';
@@ -49,7 +50,6 @@ export function startMenuState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const { wram } = mem,
-    raw = workspaceMemory(wram),
     frames = new Map();
   const longField = (at) => ({
     enumerable: true,
@@ -72,15 +72,9 @@ export function startMenuState(mem) {
         }
         return value;
       },
-      disabled: (offset) => raw.read16Bank0(W.MENU_ROW_DISABLED + offset),
-      setDisabled: (offset, value) => raw.write16Bank0(W.MENU_ROW_DISABLED + offset, value),
-      enableRows: () =>
-        fillStateBytes(
-          wram,
-          0,
-          W.MENU_ROW_DISABLED,
-          W.MENU_ROW_DISABLED + W.MENU_ROW_DISABLED_BYTES,
-        ),
+      disabled: (offset) => menuRowDisabled(wram, offset),
+      setDisabled: (offset, value) => setMenuRowDisabled(wram, offset, value),
+      enableRows: () => enableMenuRows(wram),
       writeSpriteByte: (offset, value) => setFrontendSpriteByte(wram, 'entries', offset, value),
       setSpriteSizes: (value) => setFrontendSpriteWord(wram, 'sizes', 0, value),
     },

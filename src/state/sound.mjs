@@ -3,9 +3,8 @@
 // transport fields (music, cached set and voices, token, mode and pair) are the audio
 // work owner (src/state/audio-work.mjs).
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import * as W from '../data/wram.mjs';
-import { WORD_BITS } from '../constants/bits.mjs';
+import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { cameraState } from './camera.mjs';
 import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -14,7 +13,9 @@ const states = new WeakMap();
 export function soundState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
+  // The audio upload source: a word and its bank byte.
+  const uploadSource = workspaceWord(wram, W.AUDIO_BLOCK_LIST_POINTER),
+    uploadSourceBank = workspaceByte(wram, W.AUDIO_BLOCK_LIST_POINTER + 2);
   const directory = Object.defineProperties(
     {},
     {
@@ -30,11 +31,11 @@ export function soundState(wram) {
       camera: cameraState(wram),
       directory,
       setDirectoryByte(index, value) {
-        raw.write8(W.WRAM + W.AUDIO_DIRECTORY_POINTER + index, value);
+        workspaceByte(wram, W.AUDIO_DIRECTORY_POINTER + index).set(value);
       },
       setUploadSource(value) {
-        raw.write16Bank0(W.AUDIO_BLOCK_LIST_POINTER, value);
-        raw.write8(W.WRAM + W.AUDIO_BLOCK_LIST_POINTER + 2, value >>> WORD_BITS);
+        uploadSource.set(value & WORD_MASK);
+        uploadSourceBank.set(value >>> WORD_BITS);
       },
     },
     {

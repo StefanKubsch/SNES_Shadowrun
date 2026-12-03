@@ -2130,6 +2130,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   pin original aliases before the map and through a zero maximum. Providers with
   legacy helper imports 25 to 19.
 
+- 2026-12-03, phase 3 step 224 (menu rows, audio pointers and pending tiles):
+  the start menu keeps its 16 disabled-row words in the object table's storage
+  (direction entries 6 to 21); objects.mjs names that use (menuRowDisabled, its
+  setter and enableMenuRows; an odd offset or one past the 16 words stops the task).
+  The sound state writes the audio directory and upload source through owner byte
+  and word views, the tile stacks write their pending tiles through cached
+  workspace words, and text drawing drops a raw memory it only used for its store.
+  The dialog topic list keeps its unwrapped byte path (the keyword overflow in
+  BUGFIXES.md). Providers with legacy helper imports 19 to 15.
+
 - Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
   gone after an all-room capacity audit). Four shared-storage unions are named in
   their owner: the tile cache in the collision owner, the VRAM upload records in

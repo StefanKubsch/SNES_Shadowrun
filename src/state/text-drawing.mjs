@@ -1,6 +1,5 @@
 // Named text composition workspace. Byte views preserve neighbouring scratch bytes;
 // mask and text buffer indexes outside their buffers stop the task.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
@@ -36,8 +35,7 @@ const states = new WeakMap();
 export function textDrawingState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const mem = workspaceMemory(wram),
-    descriptors = {};
+  const descriptors = {};
   for (const [name, at] of Object.entries(DRAWING_SCRATCH))
     descriptors[name] = workspaceWord(wram, at);
   Object.assign(descriptors, scratchSlotFields(wram, SLOT_SCRATCH));
@@ -49,7 +47,7 @@ export function textDrawingState(wram) {
     uploadAddress: 'bufferAddress',
     uploadBytes: 'bufferBytes',
   }))
-    descriptors[name] = ownedField(mem.wram, windowsText, field);
+    descriptors[name] = ownedField(wram, windowsText, field);
   state = Object.defineProperties(
     {
       buffer: windowManagerState(wram),
@@ -61,7 +59,7 @@ export function textDrawingState(wram) {
     byte = (index) => {
       let field = bytes.get(index);
       if (!field) {
-        field = indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, 'mask', index);
+        field = indexedField(wram, WINDOW_TEXT_FIELDS, windowsText, 'mask', index);
         bytes.set(index, field);
       }
       return field;

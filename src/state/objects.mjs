@@ -63,6 +63,8 @@ import {
   OBJECT_Y,
   OAM_SHADOW,
   OAM_SHADOW_HIGH,
+  MENU_ROW_DISABLED,
+  MENU_ROW_DISABLED_BYTES,
   WRAM,
 } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -194,6 +196,22 @@ export function setFrontendSpriteWord(wram, table, offset, value) {
 export function clearFrontendSpriteSizes(wram) {
   for (let offset = 0; offset < OAM_HIGH_TABLE_BYTES; offset++)
     setFrontendSpriteByte(wram, 'sizes', offset, 0);
+}
+// The start menu's disabled-row words (16, by byte offset), likewise in the object
+// table's storage (direction entries 6 to 21). An odd offset or one past the 16 words
+// stops the task.
+function menuRowIndex(offset) {
+  if (!Number.isInteger(offset) || offset < 0 || offset >= MENU_ROW_DISABLED_BYTES || offset & 1)
+    taskStop('state_index_open', { name: 'menuRowDisabled', index: offset });
+  return (MENU_ROW_DISABLED - OBJECT_DIRECTION + offset) / SLOT_BYTES;
+}
+export const menuRowDisabled = (wram, offset) => objectTable(wram).direction[menuRowIndex(offset)];
+export function setMenuRowDisabled(wram, offset, value) {
+  objectTable(wram).direction[menuRowIndex(offset)] = value;
+}
+export function enableMenuRows(wram) {
+  for (let offset = 0; offset < MENU_ROW_DISABLED_BYTES; offset += SLOT_BYTES)
+    setMenuRowDisabled(wram, offset, 0);
 }
 
 // The entry number of a slot; anything but a slot of the table stops the task. For loops
