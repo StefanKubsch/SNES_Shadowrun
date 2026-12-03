@@ -2227,5 +2227,6 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the scene owner, and the moving grid takes the draw list's last index from the
   object list owner. A constructor-time resolver over all state factories finds no
   fixed state field named by its address that lands on a complete owner field;
-  the only such words left are Matrix object list words at run-time offsets, whose
-  x and speed lists run on across owners.
+  the only such words left are words of the Matrix object lists that run on
+  across owners (x and x speed: the scene reads their first entries, the world
+  reads them and the y, speed y and animation lists at run-time offsets).
