@@ -2230,3 +2230,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the only such words left are words of the Matrix object lists that run on
   across owners (x and x speed: the scene reads their first entries, the world
   reads them and the y, speed y and animation lists at run-time offsets).
+
+- 2026-12-03, phase 3 step 233 (start menu random by name): the start menu's two
+  random sequence words (7F:0000 and 0002) lie in the first two words of the scene
+  owner's wall map, which no room uses while the menu runs. scene-room.mjs names
+  that use (startMenuRandomWord); the start menu reads and writes them there
+  instead of through long bus bytes.
+
+- Batch 227 to 233 (with the bezel shift): the frontend work (intro lists, scene
+  words, frame counter), the Matrix work (colour cycles, text window words, five
+  object lists), the scripted motion words and the start menu random words are
+  named uses of their owners' storage. Fixed state fields that land on a complete
+  owner field are named by owner instead of address everywhere except the Matrix
+  object lists that run on across owners.

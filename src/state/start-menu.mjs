@@ -1,5 +1,6 @@
 // Start-menu choice, animation clocks, disabled rows and random sequence state.
-// Word arguments, low-byte frame increments and actual bus random accesses stay distinct.
+// Word arguments and low-byte frame increments stay distinct; the random sequence
+// words lie in the scene owner's wall map.
 import * as W from '../data/wram.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import {
@@ -12,9 +13,9 @@ import {
   setFrontendSpriteByte,
   setFrontendSpriteWord,
 } from './objects.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
+import { startMenuRandomWord } from './scene-room.mjs';
 export const START_MENU_RESOURCES = Object.freeze({
   font: W.MENU_FONT_TILES,
   map: W.MENU_TILEMAP,
@@ -52,14 +53,6 @@ export function startMenuState(mem) {
   if (state) return state;
   const { wram } = mem,
     frames = new Map();
-  const longField = (at) => ({
-    enumerable: true,
-    get: () => mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS),
-    set: (value) => {
-      mem.write8(at & LONG_MASK, value & BYTE_MASK);
-      mem.write8((at + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
-    },
-  });
   state = Object.defineProperties(
     {
       frame(offset) {
@@ -85,8 +78,8 @@ export function startMenuState(mem) {
       frameByte: frontendWorkByte(wram, 'frameCounter', 0),
       held: ownedField(wram, frontendState, 'padHeld'),
       pressed: ownedField(wram, frontendState, 'padPressed'),
-      randomLow: longField(W.FRONTEND_RANDOM),
-      randomHigh: longField(W.FRONTEND_RANDOM_HIGH),
+      randomLow: startMenuRandomWord(wram, 'low'),
+      randomHigh: startMenuRandomWord(wram, 'high'),
     },
   );
   states.set(mem, state);

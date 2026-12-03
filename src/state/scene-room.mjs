@@ -72,3 +72,17 @@ export const sceneRoomState = owner.table,
   detachSceneRoom = owner.detach,
   sceneRoomByte = owner.byte,
   setSceneRoomByte = owner.setByte;
+
+// The start menu keeps its two random sequence words in the first two wall map
+// words; no room is built while it runs.
+const START_MENU_RANDOM = Object.freeze({ low: 0, high: 1 });
+export function startMenuRandomWord(wram, part) {
+  const index = START_MENU_RANDOM[part];
+  return {
+    enumerable: true,
+    get: () => sceneRoomState(wram).wallMap[index],
+    set(value) {
+      sceneRoomState(wram).wallMap[index] = value;
+    },
+  };
+}
