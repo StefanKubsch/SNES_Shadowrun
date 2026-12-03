@@ -119,7 +119,9 @@ const frameAt = (t, offset, list = 'frames') => {
 // Free every slot and restart the spawn lists and the frame counter.
 export function clearIntroObjects(wram) {
   const state = introObjectState(wram);
-  for (let slot = 0; slot < SLOTS * 2; slot++) state.near.slot(slot).animation = FREE;
+  // The original clears 16 words from the near list on: the near, then the far list.
+  for (const list of [state.near, state.far])
+    for (let slot = 0; slot < SLOTS; slot++) list.slot(slot).animation = FREE;
   for (const name of ['nearEvent', 'farEvent', 'frame']) state[name] = 0;
 }
 
@@ -212,20 +214,22 @@ export function drawIntroObjects(m) {
   const animate = (state.frame & ANIMATION_PERIOD_MASK) === 0;
   let at = 0;
   for (let slot = DRAWN_SLOTS - 1; slot >= 0; slot--) {
-    const animation = state.near.slot(slot).animation;
+    // Slot 8 is the first far slot.
+    const entry = slot < SLOTS ? state.near.slot(slot) : state.far.slot(slot - SLOTS),
+      animation = entry.animation;
     if (animation & WORD_SIGN) continue;
     at = drawSpriteGrid(
       m,
       frameAt(t, animation),
-      state.near.slot(slot).x,
-      state.near.slot(slot).y,
+      entry.x,
+      entry.y,
       slot === LIT_SLOT ? LIT_ATTRIBUTES : NEAR_ATTRIBUTES,
       at,
     );
     if (!animate) continue;
     const next = (animation + FRAME_STEP) & WORD_MASK,
       frame = frameAt(t, next);
-    state.near.slot(slot).animation = !(frame & WORD_SIGN)
+    entry.animation = !(frame & WORD_SIGN)
       ? next
       : frame === FRAME_RESTART_WORD
         ? INTRO_FRAME_RESTART

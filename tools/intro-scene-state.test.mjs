@@ -41,6 +41,6 @@ test(`intro window retains source/copy/mode order and shared title fields`, () =
   assert.deepEqual(order, ['source', 'mode,target,bank', 'enable', 'areas', 'layers', 'logic']);
   state.title.position = 0xabcd;
   assert.equal(state.title.prologueScroll, 0xabcd);
-  state.objects.near.slot(8).animation = 0x1234;
-  assert.equal(state.objects.far.slot(0).animation, 0x1234);
+  // The lists are named; a slot past the near list stops instead of reaching far slot 0.
+  assert.throws(() => state.objects.near.slot(8), { reason: 'state_index_open' });
 });

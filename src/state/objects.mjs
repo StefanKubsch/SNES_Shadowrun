@@ -65,6 +65,19 @@ import {
   OAM_SHADOW_HIGH,
   MENU_ROW_DISABLED,
   MENU_ROW_DISABLED_BYTES,
+  INTRO_NEAR_ANIMATIONS,
+  INTRO_FAR_ANIMATIONS,
+  INTRO_NEAR_X,
+  INTRO_FAR_X,
+  INTRO_NEAR_Y,
+  INTRO_FAR_Y,
+  INTRO_NEAR_EVENT,
+  INTRO_FAR_EVENT,
+  SCENE_ARGUMENT,
+  SCENE_ARGUMENT_MOVED,
+  SCENE_ANIMATION_STEP,
+  SCENE_COUNTER,
+  FRONTEND_FRAME_COUNTER,
   WRAM,
 } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -212,6 +225,64 @@ export function setMenuRowDisabled(wram, offset, value) {
 export function enableMenuRows(wram) {
   for (let offset = 0; offset < MENU_ROW_DISABLED_BYTES; offset += SLOT_BYTES)
     setMenuRowDisabled(wram, offset, 0);
+}
+// The intro's object lists and the frontend scene words, by name, likewise in the
+// object table's storage between the sprite buffer and the menu rows. The scenes
+// that use them never run together, so names may share words: the cutscene argument
+// is the intro's first near x, the intro events are the cutscene's animation step
+// and counter, and the scene brightness target and brightness are the two bytes of
+// the frame counter. A word index past a list stops the task.
+const INTRO_LIST_WORDS = 8;
+const frontendWord = (base, count = 1) => Object.freeze({ base, count });
+export const FRONTEND_WORK = Object.freeze({
+  introNearAnimations: frontendWord(INTRO_NEAR_ANIMATIONS, INTRO_LIST_WORDS),
+  introFarAnimations: frontendWord(INTRO_FAR_ANIMATIONS, INTRO_LIST_WORDS),
+  introNearX: frontendWord(INTRO_NEAR_X, INTRO_LIST_WORDS),
+  introFarX: frontendWord(INTRO_FAR_X, INTRO_LIST_WORDS),
+  introNearY: frontendWord(INTRO_NEAR_Y, INTRO_LIST_WORDS),
+  introFarY: frontendWord(INTRO_FAR_Y, INTRO_LIST_WORDS),
+  introNearEvent: frontendWord(INTRO_NEAR_EVENT),
+  introFarEvent: frontendWord(INTRO_FAR_EVENT),
+  sceneArgument: frontendWord(SCENE_ARGUMENT),
+  sceneArgumentMoved: frontendWord(SCENE_ARGUMENT_MOVED),
+  sceneAnimationStep: frontendWord(SCENE_ANIMATION_STEP),
+  sceneCounter: frontendWord(SCENE_COUNTER),
+  frameCounter: frontendWord(FRONTEND_FRAME_COUNTER),
+});
+// The object field entry that holds a frontend word.
+function frontendWorkEntry(name, index) {
+  const { base, count } = FRONTEND_WORK[name];
+  if (!Number.isInteger(index) || index < 0 || index >= count)
+    taskStop('state_index_open', { name, index });
+  const at = base + index * SLOT_BYTES,
+    field = Object.keys(FIELDS).find(
+      (key) => at >= FIELDS[key] && at < FIELDS[key] + OBJECT_SLOTS * SLOT_BYTES,
+    );
+  return { field, entry: (at - FIELDS[field]) / SLOT_BYTES };
+}
+// A frontend word as a property descriptor.
+export function frontendWorkWord(wram, name, index = 0) {
+  const { field, entry } = frontendWorkEntry(name, index);
+  return {
+    enumerable: true,
+    get: () => objectTable(wram)[field][entry],
+    set(value) {
+      objectTable(wram)[field][entry] = value;
+    },
+  };
+}
+// One byte (0 low, 1 high) of a frontend word as a property descriptor.
+export function frontendWorkByte(wram, name, byte, index = 0) {
+  const { field, entry } = frontendWorkEntry(name, index),
+    shift = byte * BYTE_BITS;
+  return {
+    enumerable: true,
+    get: () => (objectTable(wram)[field][entry] >>> shift) & BYTE_MASK,
+    set(value) {
+      const words = objectTable(wram)[field];
+      words[entry] = (words[entry] & ~(BYTE_MASK << shift)) | ((value & BYTE_MASK) << shift);
+    },
+  };
 }
 
 // The entry number of a slot; anything but a slot of the table stops the task. For loops

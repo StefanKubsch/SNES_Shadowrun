@@ -1,16 +1,20 @@
 // Start-menu choice, animation clocks, disabled rows and random sequence state.
 // Word arguments, low-byte frame increments and actual bus random accesses stay distinct.
 import * as W from '../data/wram.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
   enableMenuRows,
+  frontendWorkByte,
+  frontendWorkWord,
   menuRowDisabled,
   setMenuRowDisabled,
   setFrontendSpriteByte,
   setFrontendSpriteWord,
 } from './objects.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
+import { ownedField } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
 export const START_MENU_RESOURCES = Object.freeze({
   font: W.MENU_FONT_TILES,
   map: W.MENU_TILEMAP,
@@ -39,9 +43,6 @@ const FIELDS = {
   text: W.DP_MENU_TEXT,
   textXor: W.DP_MENU_TEXT_XOR,
   timeout: W.DP_MENU_TIMEOUT,
-  frameCounter: W.FRONTEND_FRAME_COUNTER,
-  held: W.PAD_HELD,
-  pressed: W.PAD_PRESSED,
   titleColour: 0x0e,
   titleBaseColour: 0x1e,
 };
@@ -80,7 +81,10 @@ export function startMenuState(mem) {
     },
     {
       ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
-      frameByte: workspaceByte(wram, W.FRONTEND_FRAME_COUNTER),
+      frameCounter: frontendWorkWord(wram, 'frameCounter'),
+      frameByte: frontendWorkByte(wram, 'frameCounter', 0),
+      held: ownedField(wram, frontendState, 'padHeld'),
+      pressed: ownedField(wram, frontendState, 'padPressed'),
       randomLow: longField(W.FRONTEND_RANDOM),
       randomHigh: longField(W.FRONTEND_RANDOM_HIGH),
     },

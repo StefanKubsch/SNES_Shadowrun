@@ -3,7 +3,15 @@
 // sprite buffer in the object owner.
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
-import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
+import {
+  FRONTEND_SPRITE_SOURCE,
+  frontendWorkByte,
+  frontendWorkWord,
+  setFrontendSpriteWord,
+} from './objects.mjs';
+import { ownedField } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
+import { audioWork } from './audio-work.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 export const CUTSCENE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
@@ -17,9 +25,6 @@ export const CUTSCENE_RESOURCES = Object.freeze({
 });
 export const CUTSCENE_SKIP_BUTTONS = W.PAD_B | W.PAD_START;
 const WORDS = {
-    loadedSoundSet: W.SOUND_LOADED_SET,
-    soundVoices: W.SOUND_VOICE_MASK,
-    music: W.MUSIC,
     tileSlots: OBJECT_LIST_FIELDS.freeCount,
     scene: W.DP_CUTSCENE_SCENE,
     position: W.DP_CUTSCENE_POSITION,
@@ -27,21 +32,25 @@ const WORDS = {
     speed: W.DP_CUTSCENE_SPEED,
     speedStep: W.DP_CUTSCENE_SPEED_STEP,
     speedTarget: W.DP_CUTSCENE_SPEED_TARGET,
-    argument: W.SCENE_ARGUMENT,
-    argumentMoved: W.SCENE_ARGUMENT_MOVED,
-    animationStep: W.SCENE_ANIMATION_STEP,
-    counter: W.SCENE_COUNTER,
-    held: W.PAD_HELD,
-    random: W.RANDOM_STATE,
   },
   BYTES = {
-    brightness: W.SCENE_BRIGHTNESS,
-    brightnessTarget: W.SCENE_BRIGHTNESS_TARGET,
     scrollLow: W.DP_CUTSCENE_SCROLL_Y,
     scrollHigh: W.DP_CUTSCENE_SCROLL_Y + 1,
-    argumentByte: W.SCENE_ARGUMENT,
-    animationByte: W.SCENE_ANIMATION_STEP,
-    counterByte: W.SCENE_COUNTER,
+  },
+  // Scene words of the frontend work in the object owner, and their low bytes; the
+  // brightness target and brightness are the frame counter's two bytes.
+  SCENE_WORDS = {
+    argument: 'sceneArgument',
+    argumentMoved: 'sceneArgumentMoved',
+    animationStep: 'sceneAnimationStep',
+    counter: 'sceneCounter',
+  },
+  SCENE_BYTES = {
+    argumentByte: ['sceneArgument', 0],
+    animationByte: ['sceneAnimationStep', 0],
+    counterByte: ['sceneCounter', 0],
+    brightnessTarget: ['frameCounter', 0],
+    brightness: ['frameCounter', 1],
   };
 const states = new WeakMap();
 export function cutsceneState(wram) {
@@ -55,6 +64,20 @@ export function cutsceneState(wram) {
     {
       ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
       ...Object.fromEntries(Object.entries(BYTES).map(([n, at]) => [n, workspaceByte(wram, at)])),
+      ...Object.fromEntries(
+        Object.entries(SCENE_WORDS).map(([n, name]) => [n, frontendWorkWord(wram, name)]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(SCENE_BYTES).map(([n, [name, byte]]) => [
+          n,
+          frontendWorkByte(wram, name, byte),
+        ]),
+      ),
+      held: ownedField(wram, frontendState, 'padHeld'),
+      random: ownedField(wram, frontendState, 'randomState'),
+      music: ownedField(wram, audioWork, 'music'),
+      loadedSoundSet: ownedField(wram, audioWork, 'loadedSet'),
+      soundVoices: ownedField(wram, audioWork, 'voiceMask'),
     },
   );
   states.set(wram, state);

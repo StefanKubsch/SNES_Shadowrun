@@ -1,21 +1,17 @@
-// Intro/title object lists share their existing owners and adjacent-slot aliases.
+// Intro/title object lists and events are frontend work words of the object owner.
 // Sprite output goes to the front end's sprite buffer in the object owner.
-import * as W from '../data/wram.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { ownedField } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
   clearFrontendSpriteSizes,
+  frontendWorkWord,
   frontendSpriteByte,
   setFrontendSpriteByte,
   setFrontendSpriteWord,
 } from './objects.mjs';
 export const INTRO_SPRITE_SOURCE = FRONTEND_SPRITE_SOURCE;
-const FIELDS = {
-  nearEvent: W.INTRO_NEAR_EVENT,
-  farEvent: W.INTRO_FAR_EVENT,
-  frame: W.FRONTEND_FRAME_COUNTER,
-  held: W.PAD_HELD,
-};
+const FIELDS = { nearEvent: 'introNearEvent', farEvent: 'introFarEvent', frame: 'frameCounter' };
 const states = new WeakMap();
 export function introObjectState(wram) {
   let state = states.get(wram);
@@ -29,7 +25,7 @@ export function introObjectState(wram) {
           slot = Object.defineProperties(
             {},
             Object.fromEntries(
-              Object.entries(layout).map(([n, base]) => [n, workspaceWord(wram, base + index * 2)]),
+              Object.entries(layout).map(([n, name]) => [n, frontendWorkWord(wram, name, index)]),
             ),
           );
           slots.set(index, slot);
@@ -40,15 +36,20 @@ export function introObjectState(wram) {
   };
   state = Object.defineProperties(
     {
-      near: list({ animation: W.INTRO_NEAR_ANIMATIONS, x: W.INTRO_NEAR_X, y: W.INTRO_NEAR_Y }),
-      far: list({ animation: W.INTRO_FAR_ANIMATIONS, x: W.INTRO_FAR_X, y: W.INTRO_FAR_Y }),
+      near: list({ animation: 'introNearAnimations', x: 'introNearX', y: 'introNearY' }),
+      far: list({ animation: 'introFarAnimations', x: 'introFarX', y: 'introFarY' }),
       writeSpriteWord: (offset, value) => setFrontendSpriteWord(wram, 'entries', offset, value),
       writeSpriteByte: (offset, value) => setFrontendSpriteByte(wram, 'entries', offset, value),
       readSizeByte: (offset) => frontendSpriteByte(wram, 'sizes', offset),
       writeSizeByte: (offset, value) => setFrontendSpriteByte(wram, 'sizes', offset, value),
       clearSizes: () => clearFrontendSpriteSizes(wram),
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
+    {
+      ...Object.fromEntries(
+        Object.entries(FIELDS).map(([n, name]) => [n, frontendWorkWord(wram, name)]),
+      ),
+      held: ownedField(wram, frontendState, 'padHeld'),
+    },
   );
   states.set(wram, state);
   return state;

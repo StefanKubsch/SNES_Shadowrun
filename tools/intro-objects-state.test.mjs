@@ -31,8 +31,8 @@ test(`intro lists retain last-free allocation, adjacent slots and departure frac
   startFarObject(m, 40, 50);
   assert.equal(state.near.slot(7).animation, 0);
   assert.equal(state.far.slot(7).animation, 0x28);
-  assert.equal(state.near.slot(15).x, 40);
-  assert.equal(state.near.slot(15).y, 50);
+  assert.equal(state.far.slot(7).x, 40);
+  assert.equal(state.far.slot(7).y, 50);
   state.frame = 100;
   state.far.slot(0).x = 0;
   state.far.slot(0).y = 4;

@@ -4,6 +4,8 @@ import * as W from '../data/wram.mjs';
 import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { workspaceWord } from './workspace-words.mjs';
+import { ownedField } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
 import { frontendBufferByte, setFrontendBufferByte } from './camera-maps.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 export const TITLE_RESOURCES = Object.freeze({
@@ -24,7 +26,6 @@ const FIELDS = {
   speed: W.DP_TITLE_SPEED,
   speedTarget: W.DP_TITLE_SPEED_TARGET,
   upload: W.DP_TITLE_UPLOAD,
-  held: W.PAD_HELD,
   tileSlots: OBJECT_LIST_FIELDS.freeCount,
 };
 const states = new WeakMap();
@@ -51,7 +52,10 @@ export function titleState(wram) {
           setFrontendBufferByte(wram, 'prologueMap', offset, 0);
       },
     },
-    Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
+    {
+      ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
+      held: ownedField(wram, frontendState, 'padHeld'),
+    },
   );
   states.set(wram, state);
   return state;

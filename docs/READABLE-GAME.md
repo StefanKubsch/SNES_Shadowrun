@@ -2173,3 +2173,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   services, swarm), bank list words (object lifecycle), the Matrix text ring's
   damaged cursors, the dialog topics (keyword overflow), the window screen map
   and status bar aliases, and the workspace word boundary itself.
+
+- 2026-12-03, phase 3 step 227 (frontend work by name): the intro's six object
+  lists, its two event words and the scene words (cutscene argument and its moved
+  copy, animation step, counter, frame counter with brightness and brightness
+  target as its two bytes) are named frontend work in the object owner
+  (FRONTEND_WORK, frontendWorkWord and frontendWorkByte in objects.mjs), next to
+  the sprite buffer and the menu rows. The intro objects, intro scene, cutscene,
+  title and start menu read them by name, and their pad, random and audio
+  transport fields by owner field instead of address. Two original adjacencies are
+  now explicit: clearing the intro objects clears the near, then the far list, and
+  the intro's ninth drawn object is the first far slot. A slot past a list stops
+  the task; two fixtures that reached the far list through the near list use the
+  far list or expect the stop.
