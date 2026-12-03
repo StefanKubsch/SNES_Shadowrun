@@ -29,6 +29,19 @@ export function ownedByte(wram, owner, name, index, byte) {
   };
 }
 
+// A word the original reads and writes whole over two byte fields (or entries):
+// low and high are byte descriptors, such as ownedField over byte fields.
+export function joinedWord(low, high) {
+  return {
+    enumerable: true,
+    get: () => low.get() | (high.get() << BYTE_BITS),
+    set(value) {
+      low.set(value & BYTE_MASK);
+      high.set((value >>> BYTE_BITS) & BYTE_MASK);
+    },
+  };
+}
+
 // A named field at a run-time index. An index outside the field stops the task; the
 // original would reach a neighbouring field there, which no reviewed caller does
 // (callers that do reach a neighbour name it, see continued-fields.mjs).

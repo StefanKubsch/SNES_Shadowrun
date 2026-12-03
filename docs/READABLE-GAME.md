@@ -2304,3 +2304,19 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   resolver over all state factories then finds address-named bytes only in caller
   arguments (scratch slots, object work) and in split words. The interrupt mask (DP 30) stays a shared alias: collision queries, the object sprite pass and the scene
   build use the word at DP 2F as scratch and so overwrite it, as in the original.
+
+- 2026-12-03, phase 3 step 240 (whole words over byte fields): named-fields.mjs gains
+  joinedWord, a word over two byte descriptors. The game start writes the first two
+  topic bytes as one word, room transitions read the camera box pointer as words
+  from its first and second byte, and the Matrix scene reads the extra node byte
+  with the system byte after it; all three now join named owner bytes instead of
+  resolving split words by address. The NMI callback bank word stays a split word:
+  its high byte is the first byte of the scratch run at DP 71.
+
+- Batch 234 to 240 (with the CRT settings change 7a6da71): the wall table
+  regression is fixed and the remaining field stops are audited against all rooms
+  and pictures. Frame control, the NMI callback, the clear colour, the Matrix object
+  lists and the owner bytes and joined words are named by owner. A resolver over
+  all state factories finds no fixed state word or byte named by an address that
+  lands on an owner field, apart from caller arguments in scratch slots and object
+  work and the NMI callback bank word.

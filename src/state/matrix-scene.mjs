@@ -1,6 +1,6 @@
 import { matrixState } from './matrix.mjs';
 import { frontendState } from './frontend.mjs';
-import { ownedField, ownedByte } from './named-fields.mjs';
+import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 // Matrix scene lifecycle, scrolling and frame callback state.
 // Byte-only decker/results and the extra-node word retain their original widths.
@@ -12,9 +12,7 @@ export const MATRIX_SCENE = Object.freeze({
   jackOutButton: W.PAD_X,
   spriteSource: FRONTEND_SPRITE_SOURCE,
 });
-const WORDS = {
-    extraNodes: W.MATRIX_EXTRA_NODES,
-  },
+const WORDS = {},
   // Low bytes of Matrix owner words.
   LOW_BYTES = { healthByte: 'health', dataBitsByte: 'dataBits', downloadBitsByte: 'downloadBits' };
 const MATRIX_WORDS = {
@@ -89,6 +87,11 @@ export function matrixSceneState(mem) {
           name,
           ownedField(mem.wram, owner, field, index),
         ]),
+      ),
+      // The extra nodes byte and the system byte after it, read as one word.
+      extraNodes: joinedWord(
+        ownedField(mem.wram, matrixState, 'extraNodes'),
+        ownedField(mem.wram, matrixState, 'system'),
       ),
       // The persona's x and x speed: the first words of the Matrix object lists.
       personaX: matrixObjectListWord(mem.wram, 'x', 0),

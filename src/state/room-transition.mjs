@@ -7,7 +7,7 @@ import { audioWork } from './audio-work.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
-import { ownedField } from './named-fields.mjs';
+import { ownedField, joinedWord } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
@@ -26,8 +26,6 @@ const ROOM_SCRATCH = {
   startX: 0x14,
   startY: 0x17,
   startHeight: 0x1a,
-  cameraBox: W.CAMERA_BOX,
-  cameraBoxHigh: W.CAMERA_BOX_HIGH,
 };
 const ROOM_CURSORS = { header: 0x86, actorsEnd: 0x9a, scriptList: 0x9d };
 const states = new WeakMap();
@@ -56,7 +54,11 @@ export function roomTransitionState(wram) {
   descriptors.dialogWindow = field(WINDOW_TEXT_FIELDS, windowsText, 'dialogWindow');
   descriptors.deckerRecord = field(MATRIX_FIELDS, matrixState, 'deckerRecord');
   descriptors.deckerHealth = field(MATRIX_FIELDS, matrixState, 'deckerHealth');
-  descriptors.cameraBoxBank = ownedField(wram, cameraMaps, 'box', 2);
+  // The camera box pointer's three bytes, read as words from its first and second.
+  const box = (index) => ownedField(wram, cameraMaps, 'box', index);
+  descriptors.cameraBox = joinedWord(box(0), box(1));
+  descriptors.cameraBoxHigh = joinedWord(box(1), box(2));
+  descriptors.cameraBoxBank = box(2);
   descriptors.currentMusic = ownedField(wram, audioWork, 'music');
   descriptors.mapUploadHeld = ownedField(wram, cameraMaps, 'uploadHeld');
   const options = field(FRONTEND_FIELDS, frontendState, 'options');

@@ -1,8 +1,8 @@
 // New-game fields share the saved owners. Clears retain ascending byte writes;
 // the startup choice and the two initial topic bytes keep their caller aliases.
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { sceneRoomState } from './scene-room.mjs';
 import { combatState } from './combat.mjs';
-import { ownedField } from './named-fields.mjs';
+import { ownedField, joinedWord } from './named-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { clearScriptVariableWords } from './saved-script-variables.mjs';
 import { roomTransitionState } from './room-transition.mjs';
@@ -36,7 +36,11 @@ export function gameStartupState(wram) {
       choice: workspaceWord(wram, 0),
       musicOptions: ownedField(wram, frontendState, 'options'),
       timer: ownedField(wram, sceneRoomState, 'timer'),
-      topicsStart: workspaceWord(wram, SCENE_ROOM_FIELDS.topics.base),
+      // The first two topic bytes, written as one word.
+      topicsStart: joinedWord(
+        ownedField(wram, sceneRoomState, 'topics', 0),
+        ownedField(wram, sceneRoomState, 'topics', 1),
+      ),
       selectedSpellScript: ownedField(wram, combatState, 'spellScript'),
       selectedSpellName: ownedField(wram, combatState, 'spellName'),
     },
