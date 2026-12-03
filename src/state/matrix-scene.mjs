@@ -2,7 +2,7 @@ import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 // Matrix scene lifecycle, scrolling and frame callback state.
 // Byte-only decker/results and the extra-node word retain their original widths.
 import * as W from '../data/wram.mjs';
-import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
+import { FRONTEND_SPRITE_SOURCE, matrixWorkWord } from './objects.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_SCENE = Object.freeze({
   jackOutButton: W.PAD_X,
@@ -13,12 +13,9 @@ const WORDS = {
     animationClock: W.MATRIX_ANIMATION_CLOCK,
     animationSpeed: W.MATRIX_ANIMATION_SPEED,
     animationStep: W.MATRIX_ANIMATION_STEP,
-    colourCycleA: W.MATRIX_COLOUR_CYCLE_A,
-    colourCycleB: W.MATRIX_COLOUR_CYCLE_B,
     cpuBits: W.MATRIX_CPU_BITS,
     dataBits: W.MATRIX_DATA_BITS,
     deathCounter: W.MATRIX_DEATH_COUNTER,
-    direction: W.MATRIX_DIRECTION,
     dmaEnd: W.MATRIX_DMA_END,
     dmaRecords: W.MATRIX_DMA_RECORDS,
     downloadBits: W.MATRIX_DOWNLOAD_BITS,
@@ -31,7 +28,6 @@ const WORDS = {
     memory: W.MATRIX_MEMORY,
     memoryLimit: W.MATRIX_MEMORY_LIMIT,
     memoryShown: W.MATRIX_MEMORY_SHOWN,
-    objectType: W.MATRIX_OBJECT_TYPE,
     personaX: W.MATRIX_PERSONA_X,
     personaY: W.MATRIX_PERSONA_Y,
     scrollX: W.MATRIX_SCROLL_X,
@@ -41,11 +37,6 @@ const WORDS = {
     state: W.MATRIX_STATE,
     stateClock: W.MATRIX_STATE_CLOCK,
     stateFrames: W.MATRIX_STATE_FRAMES,
-    textColumns: W.MATRIX_TEXT_COLUMNS,
-    textCursor: W.MATRIX_TEXT_CURSOR,
-    textCursorShown: W.MATRIX_TEXT_CURSOR_SHOWN,
-    textLines: W.MATRIX_TEXT_LINES,
-    textScroll: W.MATRIX_TEXT_SCROLL,
     padHeld: W.PAD_HELD,
     padPressed: W.PAD_PRESSED,
     randomState: W.RANDOM_STATE,
@@ -61,6 +52,17 @@ const WORDS = {
     dataBitsByte: W.MATRIX_DATA_BITS,
     downloadBitsByte: W.MATRIX_DOWNLOAD_BITS,
   };
+const MATRIX_WORDS = {
+  colourCycleA: 'colourCycleA',
+  colourCycleB: 'colourCycleB',
+  direction: 'directions',
+  objectType: 'objectKinds',
+  textColumns: 'textColumns',
+  textCursor: 'textCursor',
+  textCursorShown: 'textCursorShown',
+  textLines: 'textLines',
+  textScroll: 'textScroll',
+};
 const states = new WeakMap();
 export function matrixSceneState(mem) {
   let state = states.get(mem);
@@ -76,6 +78,9 @@ export function matrixSceneState(mem) {
     {
       ...Object.fromEntries(
         Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(mem.wram, at)]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(MATRIX_WORDS).map(([n, name]) => [n, matrixWorkWord(mem.wram, name)]),
       ),
       ...Object.fromEntries(
         Object.entries(BYTES).map(([n, at]) => [n, workspaceByte(mem.wram, at)]),

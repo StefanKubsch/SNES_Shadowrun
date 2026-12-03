@@ -78,6 +78,24 @@ import {
   SCENE_ANIMATION_STEP,
   SCENE_COUNTER,
   FRONTEND_FRAME_COUNTER,
+  MATRIX_COLOUR_CYCLE_A,
+  MATRIX_COLOUR_CYCLE_B,
+  MATRIX_TEXT_COLUMNS,
+  MATRIX_TEXT_COUNT,
+  MATRIX_TEXT_PALETTE,
+  MATRIX_TEXT_FILL,
+  MATRIX_TEXT_LINE,
+  MATRIX_TEXT_LINES,
+  MATRIX_TEXT_SCROLL,
+  MATRIX_TEXT_CURSOR,
+  MATRIX_TEXT_CURSOR_SHOWN,
+  MATRIX_TEXT_DELAY,
+  MATRIX_OBJECT_END,
+  MATRIX_OBJECT_TYPE,
+  MATRIX_OBJECT_FLAGS,
+  MATRIX_OBJECT_PICTURE,
+  MATRIX_DIRECTION,
+  MATRIX_TURN_TARGET,
   WRAM,
 } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -249,20 +267,43 @@ export const FRONTEND_WORK = Object.freeze({
   sceneCounter: frontendWord(SCENE_COUNTER),
   frameCounter: frontendWord(FRONTEND_FRAME_COUNTER),
 });
-// The object field entry that holds a frontend word.
-function frontendWorkEntry(name, index) {
-  const { base, count } = FRONTEND_WORK[name];
+// The Matrix keeps its colour cycles, text window words and five of its object
+// lists (33 words each, by object) in the object table's storage, likewise named.
+// Its x and x speed lists run on into the Matrix owner and resolve per word.
+const MATRIX_OBJECTS = MATRIX_OBJECT_END / SLOT_BYTES;
+export const MATRIX_WORK = Object.freeze({
+  colourCycleA: frontendWord(MATRIX_COLOUR_CYCLE_A),
+  colourCycleB: frontendWord(MATRIX_COLOUR_CYCLE_B),
+  textColumns: frontendWord(MATRIX_TEXT_COLUMNS),
+  textCount: frontendWord(MATRIX_TEXT_COUNT),
+  textPalette: frontendWord(MATRIX_TEXT_PALETTE),
+  textFill: frontendWord(MATRIX_TEXT_FILL),
+  textLine: frontendWord(MATRIX_TEXT_LINE),
+  textLines: frontendWord(MATRIX_TEXT_LINES),
+  textScroll: frontendWord(MATRIX_TEXT_SCROLL),
+  textCursor: frontendWord(MATRIX_TEXT_CURSOR),
+  textCursorShown: frontendWord(MATRIX_TEXT_CURSOR_SHOWN),
+  textDelay: frontendWord(MATRIX_TEXT_DELAY),
+  objectKinds: frontendWord(MATRIX_OBJECT_TYPE, MATRIX_OBJECTS),
+  objectFlags: frontendWord(MATRIX_OBJECT_FLAGS, MATRIX_OBJECTS),
+  objectPictures: frontendWord(MATRIX_OBJECT_PICTURE, MATRIX_OBJECTS),
+  directions: frontendWord(MATRIX_DIRECTION, MATRIX_OBJECTS),
+  turnTargets: frontendWord(MATRIX_TURN_TARGET, MATRIX_OBJECTS),
+});
+// The object field entry that holds a named word of a union table.
+function unionEntry(table, name, index) {
+  const { base, count } = table[name];
   if (!Number.isInteger(index) || index < 0 || index >= count)
     taskStop('state_index_open', { name, index });
   const at = base + index * SLOT_BYTES,
     field = Object.keys(FIELDS).find(
       (key) => at >= FIELDS[key] && at < FIELDS[key] + OBJECT_SLOTS * SLOT_BYTES,
     );
+  if (!field) taskStop('state_index_open', { name, index });
   return { field, entry: (at - FIELDS[field]) / SLOT_BYTES };
 }
-// A frontend word as a property descriptor.
-export function frontendWorkWord(wram, name, index = 0) {
-  const { field, entry } = frontendWorkEntry(name, index);
+function unionWord(wram, table, name, index) {
+  const { field, entry } = unionEntry(table, name, index);
   return {
     enumerable: true,
     get: () => objectTable(wram)[field][entry],
@@ -271,9 +312,14 @@ export function frontendWorkWord(wram, name, index = 0) {
     },
   };
 }
+// A Matrix word as a property descriptor.
+export const matrixWorkWord = (wram, name, index = 0) => unionWord(wram, MATRIX_WORK, name, index);
+// A frontend word as a property descriptor.
+export const frontendWorkWord = (wram, name, index = 0) =>
+  unionWord(wram, FRONTEND_WORK, name, index);
 // One byte (0 low, 1 high) of a frontend word as a property descriptor.
 export function frontendWorkByte(wram, name, byte, index = 0) {
-  const { field, entry } = frontendWorkEntry(name, index),
+  const { field, entry } = unionEntry(FRONTEND_WORK, name, index),
     shift = byte * BYTE_BITS;
   return {
     enumerable: true,

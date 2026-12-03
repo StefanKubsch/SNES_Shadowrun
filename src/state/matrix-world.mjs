@@ -1,7 +1,7 @@
 import { ownedField } from './named-fields.mjs';
 import { matrixState } from './matrix.mjs';
 import { workspaceWord } from './workspace-words.mjs';
-import { frontendSpriteWord, setFrontendSpriteWord } from './objects.mjs';
+import { frontendSpriteWord, matrixWorkWord, setFrontendSpriteWord } from './objects.mjs';
 // Matrix world, persona and object state over the shared independent owners.
 // Object/node offsets remain compatibility bridges; sprites use the front end's
 // sprite buffer in the object owner.
@@ -49,15 +49,18 @@ const FIELDS = {
     y: W.MATRIX_PERSONA_Y,
     speedX: W.MATRIX_SPEED_X,
     speedY: W.MATRIX_SPEED_Y,
-    kind: W.MATRIX_OBJECT_TYPE,
-    flags: W.MATRIX_OBJECT_FLAGS,
-    picture: W.MATRIX_OBJECT_PICTURE,
     animation: W.MATRIX_ANIMATION,
     animationStep: W.MATRIX_ANIMATION_STEP,
     animationSpeed: W.MATRIX_ANIMATION_SPEED,
     animationClock: W.MATRIX_ANIMATION_CLOCK,
-    direction: W.MATRIX_DIRECTION,
-    turnTarget: W.MATRIX_TURN_TARGET,
+  },
+  // Object lists of the Matrix work in the object owner.
+  OBJECT_LISTS = {
+    kind: 'objectKinds',
+    flags: 'objectFlags',
+    picture: 'objectPictures',
+    direction: 'directions',
+    turnTarget: 'turnTargets',
   };
 const states = new WeakMap();
 export function matrixWorldState(mem) {
@@ -69,10 +72,29 @@ export function matrixWorldState(mem) {
     Object.fromEntries(
       Object.entries(layout).map(([name, at]) => [name, workspaceWord(mem.wram, at + offset)]),
     );
+  // A Matrix object list word, resolved at its first access: an odd or out-of-list
+  // offset stops the task only when that list is used.
+  const listWord = (list, offset) => {
+    let word;
+    const resolved = () => (word ??= matrixWorkWord(mem.wram, list, offset / 2));
+    return {
+      enumerable: true,
+      get: () => resolved().get(),
+      set: (value) => resolved().set(value),
+    };
+  };
   const object = (offset) => {
     let value = objects.get(offset);
     if (!value) {
-      value = Object.defineProperties({}, fields(OBJECT_FIELDS, offset));
+      value = Object.defineProperties(
+        {},
+        {
+          ...fields(OBJECT_FIELDS, offset),
+          ...Object.fromEntries(
+            Object.entries(OBJECT_LISTS).map(([n, list]) => [n, listWord(list, offset)]),
+          ),
+        },
+      );
       objects.set(offset, value);
     }
     return value;

@@ -2186,3 +2186,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the intro's ninth drawn object is the first far slot. A slot past a list stops
   the task; two fixtures that reached the far list through the near list use the
   far list or expect the stop.
+
+- 2026-12-03, phase 3 step 228 (Matrix work by name): the Matrix's two colour
+  cycle words, ten text window words and five object lists (kinds, flags,
+  pictures, directions, turn targets; 33 words each) lie in the object table's
+  storage and are named there (MATRIX_WORK and matrixWorkWord in objects.mjs, over
+  a union lookup shared with the frontend work). The Matrix scene, text window and
+  world read them by name. The x and x speed lists run on from the object fields
+  into the Matrix owner and keep the per-word owner lookup. A world object's list
+  words resolve at first use, so an odd object offset stops the task only when one
+  of these lists is read; a union word outside the object fields stops it as well.
