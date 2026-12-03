@@ -1,8 +1,15 @@
 import { ownedField } from './named-fields.mjs';
-import { matrixState } from './matrix.mjs';
+import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
+import { continuedWord } from './continued-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { workspaceWord } from './workspace-words.mjs';
-import { frontendSpriteWord, matrixWorkWord, setFrontendSpriteWord } from './objects.mjs';
+import {
+  OBJECT_SCHEMA,
+  frontendSpriteWord,
+  matrixWorkWord,
+  objectTable,
+  setFrontendSpriteWord,
+} from './objects.mjs';
 // Matrix world, persona and object state over the shared independent owners.
 // Object/node offsets remain compatibility bridges; sprites use the front end's
 // sprite buffer in the object owner.
@@ -47,16 +54,6 @@ const FIELDS = {
     dmaRecords: [matrixState, 'dmaRecords'],
     computerSkill: [matrixState, 'computerSkill'],
   },
-  OBJECT_FIELDS = {
-    x: W.MATRIX_PERSONA_X,
-    y: W.MATRIX_PERSONA_Y,
-    speedX: W.MATRIX_SPEED_X,
-    speedY: W.MATRIX_SPEED_Y,
-    animation: W.MATRIX_ANIMATION,
-    animationStep: W.MATRIX_ANIMATION_STEP,
-    animationSpeed: W.MATRIX_ANIMATION_SPEED,
-    animationClock: W.MATRIX_ANIMATION_CLOCK,
-  },
   // Object lists of the Matrix work in the object owner.
   OBJECT_LISTS = {
     kind: 'objectKinds',
@@ -65,6 +62,33 @@ const FIELDS = {
     direction: 'directions',
     turnTarget: 'turnTargets',
   };
+// The Matrix object lists by object offset (33 words each). Three run on across
+// owners in the order the original lays them out: x from the object numbers into
+// the Matrix owner, x speed from the object flags into it, and y speed from it into
+// the object numbers. An odd offset joins two bytes of the list.
+const objectSegment = (name) => [objectTable, OBJECT_SCHEMA, name],
+  matrixSegment = (name) => [matrixState, MATRIX_FIELDS, name],
+  list = (segments, start = 0) => Object.freeze({ segments, start });
+const OBJECT_LIST_SEGMENTS = Object.freeze({
+  x: list(
+    [objectSegment('number'), matrixSegment('personaXTail')],
+    W.MATRIX_PERSONA_X - OBJECT_SCHEMA.number.base,
+  ),
+  y: list([matrixSegment('personaY')]),
+  speedX: list(
+    [objectSegment('flags'), matrixSegment('speedXTail')],
+    W.MATRIX_SPEED_X - OBJECT_SCHEMA.flags.base,
+  ),
+  speedY: list([matrixSegment('speedYHead'), objectSegment('number')]),
+  animation: list([matrixSegment('animation')]),
+  animationStep: list([matrixSegment('animationStep')]),
+  animationSpeed: list([matrixSegment('animationSpeed')]),
+  animationClock: list([matrixSegment('animationClock')]),
+});
+export function matrixObjectListWord(wram, name, offset) {
+  const { segments, start } = OBJECT_LIST_SEGMENTS[name];
+  return continuedWord(wram, segments, start + offset);
+}
 const states = new WeakMap();
 export function matrixWorldState(mem) {
   let state = states.get(mem);
@@ -92,7 +116,12 @@ export function matrixWorldState(mem) {
       value = Object.defineProperties(
         {},
         {
-          ...fields(OBJECT_FIELDS, offset),
+          ...Object.fromEntries(
+            Object.keys(OBJECT_LIST_SEGMENTS).map((n) => [
+              n,
+              matrixObjectListWord(mem.wram, n, offset),
+            ]),
+          ),
           ...Object.fromEntries(
             Object.entries(OBJECT_LISTS).map(([n, list]) => [n, listWord(list, offset)]),
           ),

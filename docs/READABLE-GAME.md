@@ -2274,3 +2274,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   object count word; object-work.mjs names that use (clearColourWord), one of the
   shared caller words step 198 left for a semantic owner. The dispatch fixture
   asserts the two callback bus reads and the counter wrap.
+
+- 2026-12-03, phase 3 step 237 (Matrix object lists across owners): the eight Matrix
+  object lists are named by segments (matrixObjectListWord in matrix-world.mjs, over
+  continued-fields.mjs): x runs from the object numbers (entry 13 on) into the
+  Matrix owner's persona x tail, x speed from the object flags (entry 36 on) into
+  the speed x tail, y speed from the speed y head into the object numbers; y and
+  the four animation lists lie in the Matrix owner. Each list has 33 words. The
+  Matrix world and scene read them by list name instead of the address resolver;
+  an odd object offset still joins two list bytes. With this no state factory names
+  a fixed field by an address that lands on a complete owner field.

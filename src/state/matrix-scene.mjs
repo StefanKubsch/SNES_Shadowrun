@@ -6,6 +6,7 @@ import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 // Byte-only decker/results and the extra-node word retain their original widths.
 import * as W from '../data/wram.mjs';
 import { FRONTEND_SPRITE_SOURCE, matrixWorkWord } from './objects.mjs';
+import { matrixObjectListWord } from './matrix-world.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_SCENE = Object.freeze({
   jackOutButton: W.PAD_X,
@@ -13,8 +14,6 @@ export const MATRIX_SCENE = Object.freeze({
 });
 const WORDS = {
     extraNodes: W.MATRIX_EXTRA_NODES,
-    personaX: W.MATRIX_PERSONA_X,
-    speedX: W.MATRIX_SPEED_X,
   },
   BYTES = {
     healthByte: W.MATRIX_HEALTH,
@@ -94,6 +93,9 @@ export function matrixSceneState(mem) {
           ownedField(mem.wram, owner, field, index),
         ]),
       ),
+      // The persona's x and x speed: the first words of the Matrix object lists.
+      personaX: matrixObjectListWord(mem.wram, 'x', 0),
+      speedX: matrixObjectListWord(mem.wram, 'speedX', 0),
       ...Object.fromEntries(
         Object.entries(MATRIX_WORDS).map(([n, name]) => [n, matrixWorkWord(mem.wram, name)]),
       ),
