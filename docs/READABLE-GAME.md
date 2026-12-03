@@ -2365,3 +2365,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   object work). Each golden trace now also fails when a state factory or caller
   names such a field by address; the only listed exception is the NMI callback bank
   word (step 240).
+
+- 2026-12-03, phase 3 step 245 (group review and bus-keyed consumers): the eight
+  completion groups were reviewed against their criteria; PROJECT-STATUS.json
+  records the evidence (phase3_completion.review) and each group's remaining items.
+  No group closes yet. The consumer inventory now also flags workspaceMemory: nine
+  game and browser modules build a memory bus over the workspace view only because
+  the glove, hit, notice, spell, record and saved variable factories are keyed by a
+  bus. They are classified (state boundaries; the game screen with its phase 5
+  transfer setup) until those factories take the state store directly. Original
+  out-of-range aliases through the data bank are an open decision: permanent
+  compatibility contracts or phase 3 work.

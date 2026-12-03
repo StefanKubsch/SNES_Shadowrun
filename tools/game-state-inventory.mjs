@@ -9,6 +9,7 @@ const { parse } = createRequire(import.meta.resolve('eslint'))('espree');
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CONSUMER_ROOTS = ['browser', 'game', 'frontend', 'intro', 'matrix', 'script', 'scripts'];
 const RAW_IMPORTS = new Set([
+  'workspaceMemory',
   'readStateByte',
   'writeStateByte',
   'readStateWord',
@@ -25,6 +26,8 @@ const BRIDGE_IMPORTS = new Set([
   'writeBankListWord',
 ]);
 const BANK_METHODS = new Set(['read16Bank0', 'write16Bank0']);
+const BUS_KEYED =
+  'State factories are keyed by a memory bus; this wram-only caller builds one over the workspace view.';
 // Each exception names a real remaining boundary. Adding another requires review;
 // deleting its last use requires deleting the exception, too.
 export const CONSUMER_BOUNDARIES = Object.freeze({
@@ -35,9 +38,50 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
       'Existing recording format hashes the projected byte image; replace through a compatible recording serializer.',
   },
   'game/game-screen.mjs': {
-    imports: ['writeStateByte'],
+    imports: ['workspaceMemory', 'writeStateByte'],
     phase: '5:presentation',
-    reason: 'Screen setup still initializes the old transfer-channel workspace.',
+    reason:
+      'Screen setup still initializes the old transfer-channel workspace; its glove state is keyed by a workspace bus.',
+  },
+  'browser/debug-room.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
+  },
+  'browser/mouse-control.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
+  },
+  'browser/save-preview.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
+  },
+  'game/glove-target.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
+  },
+  'game/magic-points.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
+  },
+  'game/player-hit.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
+  },
+  'game/script-records.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
+  },
+  'game/spell-choice.mjs': {
+    imports: ['workspaceMemory'],
+    phase: '3:state-boundaries',
+    reason: BUS_KEYED,
   },
 });
 // State providers that still import a workspace bridge. Each names its contract and

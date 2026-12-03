@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-03",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: eight open areas in phase3_completion. Batch 234 to 240 left only caller arguments named by address (READABLE-GAME.md). Next: close completion groups against their criteria.",
+  "next_step": "Phase 3: the group review (phase3_completion.review, each group's remaining list, 2026-12-03) names the remaining items. Next: decide on original out-of-range aliases, then work through remaining items group by group.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -78,49 +78,79 @@
         "id": "objects",
         "status": "open",
         "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
-        "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases."
+        "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
+        "remaining": [
+          "objects.mjs: an out-of-table object index reads through the data bank (provider boundary).",
+          "object-lifecycle.mjs: draw and tile lists through the data bank with index carry (provider boundary).",
+          "Caller arguments in object work are bound by direct page address in about 30 state modules (shared argument owner)."
+        ]
       },
       {
         "id": "motion",
         "status": "open",
         "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
-        "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic."
+        "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic.",
+        "remaining": [
+          "Swarm lists named by owner (step 242). Collision, grid and camera arguments are scratch slot or object work words bound by address."
+        ]
       },
       {
         "id": "interface",
         "status": "open",
         "scope": "Windows, text, menus, notices, glove, mouse controls and save previews.",
-        "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts."
+        "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
+        "remaining": [
+          "topics.mjs: the topic list overflow path (provider boundary, BUGFIXES.md keyword overflow).",
+          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary).",
+          "Glove, notices and spell choices are keyed by a memory bus; wram-only callers build one (consumer boundaries)."
+        ]
       },
       {
         "id": "combat-party",
         "status": "open",
         "scope": "Combat, targeting, party, runners, actor state, spells, equipment and saved game fields.",
-        "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout."
+        "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout.",
+        "remaining": [
+          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs; party resources and script records still read some fields through the bus (partyResourcesState, scriptRecordState)."
+        ]
       },
       {
         "id": "rooms-scenes",
         "status": "open",
         "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
-        "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner."
+        "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
+        "remaining": [
+          "Scene building and room transition arguments are scratch slot words bound by address; content streams and transfer buffers need an explicit later-phase owner review."
+        ]
       },
       {
         "id": "matrix",
         "status": "open",
         "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
-        "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded."
+        "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded.",
+        "remaining": [
+          "matrix-text.mjs: text queue entries past the field keep the original word alias (provider boundary). Node rows and columns and object lists are named (steps 237, 243)."
+        ]
       },
       {
         "id": "frontend",
         "status": "open",
         "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
-        "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields."
+        "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
+        "remaining": [
+          "Cutscene, title, prologue and menu phase words share direct page scratch slots 0E to 1F and are bound by address; the NMI callback bank word stays split."
+        ]
       },
       {
         "id": "state-boundaries",
         "status": "open",
         "scope": "Caller workspaces, task compatibility, schema/layout metadata, save/recording compatibility and diagnostic projection.",
-        "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks."
+        "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks.",
+        "remaining": [
+          "browser/recording.mjs hashes the projected byte image (recording compatibility).",
+          "game/game-screen.mjs initialises the transfer-channel workspace (phase 5).",
+          "State schemas still carry layout bases used by the projection; the address resolver (workspace-words.mjs) and the compatibility view (workspace.mjs) remain."
+        ]
       }
     ],
     "exit_criteria": [
@@ -128,6 +158,15 @@
       "Every remaining legacy-layout dependency has a specific data, presentation, input or audio contract and destination phase; no blanket exception for src/state.",
       "Golden traces, saved-game compatibility and recording replay pass without re-recording references for the migration.",
       "A structural inventory prevents new direct game-state memory accesses and the final milestone uses verify:release:full."
-    ]
+    ],
+    "review": {
+      "date": "2026-12-03",
+      "evidence": [
+        "Golden traces reach no unowned workspace byte (observeRawWorkspace) and name no owner field by address except the NMI callback bank word (observeOwnerResolution, step 244).",
+        "tools/game-state-inventory.mjs classifies every consumer bridge import (11) and every provider bridge import (8 providers) with a reason and destination; new or stale entries fail its test.",
+        "Game and frontend modules import only button, flag and setting values from the layout, no addresses."
+      ],
+      "open_decision": "Out-of-range indexes that the original resolves through its data bank (object none index, object list and text queue carry, topic overflow) are original behaviour. Whether they count as permanent compatibility contracts that do not block closure is undecided; until then they keep their phase 3 destinations."
+    }
   }
 }
