@@ -7,7 +7,6 @@ import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { fillStateBytes } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const SHAPE_GEOMETRY = Object.freeze({
@@ -83,8 +82,7 @@ const states = new WeakMap();
 export function sceneBuildingState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    fields = (layout) =>
+  const fields = (layout) =>
       Object.fromEntries(
         Object.entries(layout).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
@@ -141,10 +139,9 @@ export function sceneBuildingState(wram) {
       layer(base) {
         let layer = layers.get(base);
         if (!layer) {
-          layer = {
-            read: (offset) => raw.read16Bank0(base + offset),
-            write: (offset, value) => raw.write16Bank0(base + offset, value),
-          };
+          const name = ['layerLow', 'layerHigh'].find((n) => CAMERA_MAP_FIELDS[n].base === base);
+          if (!name) taskStop('scene_buffer_offset_open', { name: 'layer', offset: base });
+          layer = buffer(CAMERA_MAP_FIELDS, cameraMaps, name);
           layers.set(base, layer);
         }
         return layer;

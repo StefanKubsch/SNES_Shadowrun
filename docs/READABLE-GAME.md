@@ -2140,6 +2140,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   The dialog topic list keeps its unwrapped byte path (the keyword overflow in
   BUGFIXES.md). Providers with legacy helper imports 19 to 15.
 
+- 2026-12-03, phase 3 step 225 (game start and scene layers by owner): the game
+  start clears karma and both funds words through the scene owner's fields and its
+  script variables through clearScriptVariableWords, instead of party resources and
+  saved variables built on a raw workspace memory. The scene build reads and writes
+  layer cells through the camera map owner's layerLow and layerHigh words; an odd
+  offset, one past the layer or an unknown layer base stops the task. Providers
+  with legacy helper imports 15 to 13.
+
 - Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
   gone after an all-room capacity audit). Four shared-storage unions are named in
   their owner: the tile cache in the collision owner, the VRAM upload records in

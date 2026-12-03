@@ -8,6 +8,13 @@ import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 const DEBUG_ROOM_UNLOCK = 0x18,
   DEBUG_RETURN_ROOM = 0x1a;
 const states = new WeakMap();
+// The first count named words; a count past the field stops the task.
+export function clearScriptVariableWords(wram, count) {
+  const words = sceneRoomState(wram).scriptVariables;
+  if (!(Number.isInteger(count) && count >= 0 && count <= words.length))
+    taskStop('script_variable_count', { count });
+  words.fill(0, 0, count);
+}
 export function savedScriptVariables(mem) {
   let state = states.get(mem);
   if (state) return state;
@@ -24,12 +31,7 @@ export function savedScriptVariables(mem) {
       mem.write8((at + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
     },
     // The first count named words; the game start clears 32 of them.
-    clearWords(count) {
-      const words = sceneRoomState(mem.wram).scriptVariables;
-      if (!(Number.isInteger(count) && count >= 0 && count <= words.length))
-        taskStop('script_variable_count', { count });
-      words.fill(0, 0, count);
-    },
+    clearWords: (count) => clearScriptVariableWords(mem.wram, count),
     get debugReturnRoom() {
       return state.read(DEBUG_RETURN_ROOM);
     },
