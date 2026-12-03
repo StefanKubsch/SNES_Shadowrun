@@ -67,10 +67,13 @@ Vertically the picture centres on the visible hole rather than the GLASS
 rectangle (user direction, 2026-12-02: vertically symmetric picture). Measured
 from the artwork alpha (below 16), the hole top runs from y 256 (centre) to 262
 (corners) and the curved lower lip from 969 to 947, so the hole centre varies
-from 604 to 613 against the GLASS centre 614. The picture centres on 608.5.
-The lip curves more than the projected picture edges, so a shift cannot be
-exact: the bezel test measures top-minus-bottom margins of +7 to +8 artwork
-pixels at the corner columns and -9 at the centre, and accepts at most 10.
+from 604 to 613 against the GLASS centre 614. The picture centres on 604.5,
+which matches the top and bottom margins at the corners (user direction,
+2026-12-03; 608.5 before balanced +8 at the corners against -9 at the centre).
+The lip curves more than the projected picture edges, so the centre cannot match
+as well: the bezel test measures top-minus-bottom margins of -1.1 and -0.1
+artwork pixels at the corner columns (at most 2 accepted) and -17.1 at the
+centre (-15 to -20 accepted).
 The corner rows 262 to 947 bound the V.SIZE slider while the bezel is shown.
 
 The reference ignores the deflection controls (user direction, 2026-12-02), so

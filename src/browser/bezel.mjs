@@ -19,13 +19,13 @@ const CENTRE = 0.5;
 // runs from y 256 (centre) to 262 (corners), its curved lower lip from 969 to
 // 947. The hole centre thus varies from 604 to 613, below the GLASS centre
 // 614 (user, 2026-12-02: show the picture vertically symmetric). The picture
-// centres on the midrange 608.5. The lip curves more than the picture's edges,
-// so no shift is exact: the margins differ by about 8 artwork pixels at the
-// corners (top larger) and 9 at the centre (bottom larger), balanced. The
-// corner rows 262 to 947 bound how tall the picture may grow.
+// centres on 604.5 so the top and bottom margins match at the corners (user,
+// 2026-12-03); the lip curves more than the picture's edges, so the bottom
+// margin is about 17 artwork pixels larger at the centre. The corner rows 262
+// to 947 bound how tall the picture may grow.
 const VIEW_TOP = 262,
   VIEW_BOTTOM = 948,
-  VIEW_CENTRE = 608.5;
+  VIEW_CENTRE = 604.5;
 const VIEW = {
   top: (VIEW_TOP - FRONT.y) / FRONT.height,
   bottom: (VIEW_BOTTOM - FRONT.y) / FRONT.height,

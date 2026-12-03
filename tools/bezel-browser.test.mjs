@@ -142,8 +142,8 @@ test(
         frontAspect:surface.width/surface.height,imageAspect:art.width/art.height,
         cleared:[at(600,80),at(600,1140),at(145,600),at(1110,600),at(627,959)],
         alpha:[at(0,0),at(mask.width/2,mask.height/2),at(mask.width/2,mask.height*0.15)]};
-      // Top and bottom margins inside the curved hole stay symmetric at the
-      // picture's corner and centre columns (artwork pixels).
+      // Top-minus-bottom margins inside the curved hole at the picture's corner
+      // and centre columns (artwork pixels): equal at the corners.
       baseline.asymmetry=[2,128,254].map(sx=>{
         const top=sourceToOutput(crt.layout,SNES_PAL_RGB,sx,0),bottom=sourceToOutput(crt.layout,SNES_PAL_RGB,sx,224);
         const column=Math.round(toArtX(top.x));let holeTop=Math.floor(toArtY(top.y)),holeBottom=Math.ceil(toArtY(bottom.y));
@@ -163,8 +163,11 @@ test(
       assert.equal(shown.baseline.visible, 'on');
       assert.equal(shown.baseline.pressed, 'true');
       assert.equal(shown.baseline.pointer, 'none');
-      for (const difference of shown.baseline.asymmetry)
-        assert.ok(Math.abs(difference) <= 10, 'symmetric margins: ' + shown.baseline.asymmetry);
+      const [left, centre, right] = shown.baseline.asymmetry,
+        margins = 'margins: ' + JSON.stringify(shown.baseline.asymmetry);
+      assert.ok(Math.abs(left) <= 2 && Math.abs(right) <= 2, 'equal corner ' + margins);
+      // The lower lip curves 22 pixels deeper at the centre than at the corners.
+      assert.ok(centre <= -15 && centre >= -20, 'centre ' + margins);
       assert.equal(
         shown.baseline.fixedSurround,
         true,
