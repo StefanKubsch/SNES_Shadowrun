@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { savedScriptVariables } from '../src/state/saved-script-variables.mjs';
+import { savedScriptVariables, debugRoomVariables } from '../src/state/saved-script-variables.mjs';
 import { scriptVariable, storeScriptVariable } from '../src/game/script-variables.mjs';
-import { workspaceMemory } from '../src/state/workspace.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { blankMemory } from './state-storage-contract.mjs';
 import {
@@ -41,8 +40,8 @@ test(`saved script words retain odd aliases, adjacent records and debug return s
   unlockDebugRoom(mem.wram);
   assert.equal(scriptVariable(mem, 0x18), 0xffff);
   warpToDebugRoom(mem.wram);
-  assert.equal(variables.debugReturnRoom, 0x159);
-  assert.equal(savedScriptVariables(workspaceMemory(mem.wram)).debugReturnRoom, 0x159);
+  assert.equal(variables.read(0x1a), 0x159);
+  assert.equal(debugRoomVariables(mem.wram).debugReturnRoom, 0x159);
   assert.equal(mem.read16(W.WRAM + W.ROOM), DEBUG_ROOM_ENTRY);
   assert.equal(debugRoomReachable(game), false);
 });

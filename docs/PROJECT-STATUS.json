@@ -101,8 +101,7 @@
         "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
         "remaining": [
           "topics.mjs: the topic list overflow path (provider boundary, BUGFIXES.md keyword overflow).",
-          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary).",
-          "Glove, notices and spell choices are keyed by a memory bus; wram-only callers build one (consumer boundaries)."
+          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary)."
         ]
       },
       {
@@ -111,7 +110,7 @@
         "scope": "Combat, targeting, party, runners, actor state, spells, equipment and saved game fields.",
         "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout.",
         "remaining": [
-          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs; party resources and script records still read some fields through the bus (partyResourcesState, scriptRecordState)."
+          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs; party resources read the selected member through the bus and script records keep their original long accesses (partyResourcesState, scriptRecordState)."
         ]
       },
       {
@@ -163,7 +162,7 @@
       "date": "2026-12-03",
       "evidence": [
         "Golden traces reach no unowned workspace byte (observeRawWorkspace) and name no owner field by address except the NMI callback bank word (observeOwnerResolution, step 244).",
-        "tools/game-state-inventory.mjs classifies every consumer bridge import (11) and every provider bridge import (8 providers) with a reason and destination; new or stale entries fail its test.",
+        "tools/game-state-inventory.mjs classifies every consumer bridge import (2: recording hash, screen transfer setup) and every provider bridge import (8 providers) with a reason and destination; new or stale entries fail its test.",
         "Game and frontend modules import only button, flag and setting values from the layout, no addresses."
       ],
       "open_decision": "Out-of-range indexes that the original resolves through its data bank (object none index, object list and text queue carry, topic overflow) are original behaviour. Whether they count as permanent compatibility contracts that do not block closure is undecided; until then they keep their phase 3 destinations."

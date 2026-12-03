@@ -1,12 +1,11 @@
-// Payments share party balances; actor holder writes retain raw workspace access.
-import { partyResourcesState } from '../state/party-resources.mjs';
+// Payments share party balances; actor holder writes keep the original long access.
+import { partyFundsState } from '../state/party-resources.mjs';
 import { scriptRecordState } from '../state/object-records.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 import { actorRecordReference } from '../content/actors.mjs';
 
 // 80:CD20: pay amount nuyen if there are enough. Returns whether they were paid.
 export function payNuyen(wram, amount) {
-  const state = partyResourcesState(workspaceMemory(wram)),
+  const state = partyFundsState(wram),
     low = state.fundsLow,
     high = state.fundsHigh;
   if (low < amount) {
@@ -23,5 +22,5 @@ export function setActorStateHolder(mem, actor, holder) {
   const record = actorRecordReference(mem, actor);
   if (record === 0) return;
   // The original adds the record to 7E:0003 in 24 bits: past FFFC it reaches bank 7F.
-  scriptRecordState(workspaceMemory(mem.wram), record).property = holder;
+  scriptRecordState(mem, record).property = holder;
 }

@@ -2,8 +2,7 @@
 // debug room. Its invisible exit returns to that saved entry (docs/TCRF-NOTES.md).
 // The shortcut runs only while Jake is freely controlled with no pending scene.
 import { roomTransitionState, TRANSITION_REQUESTS } from '../state/room-transition.mjs';
-import { savedScriptVariables } from '../state/saved-script-variables.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
+import { debugRoomVariables } from '../state/saved-script-variables.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
 export const DEBUG_ROOM_EVENT = 'debug-room-warp',
@@ -19,7 +18,7 @@ export function debugRoomReachable(game) {
 }
 export function warpToDebugRoom(wram) {
   const room = roomTransitionState(wram);
-  savedScriptVariables(workspaceMemory(wram)).debugReturnRoom = room.room;
+  debugRoomVariables(wram).debugReturnRoom = room.room;
   room.room = DEBUG_ROOM_ENTRY;
   room.request = TRANSITION_REQUESTS.roomOnly;
 }
@@ -27,5 +26,5 @@ export function warpToDebugRoom(wram) {
 // unlocked the matchbox's "Open" action.
 export const DEBUG_ROOM_UNLOCK_EVENT = 'debug-room';
 export function unlockDebugRoom(wram) {
-  savedScriptVariables(workspaceMemory(wram)).debugRoomUnlocked = WORD_MASK;
+  debugRoomVariables(wram).debugRoomUnlocked = WORD_MASK;
 }

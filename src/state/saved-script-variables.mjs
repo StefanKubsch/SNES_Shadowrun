@@ -1,13 +1,27 @@
-// Saved script words share the scene owner. Legacy byte offsets retain overlapping
+// Saved script words share the scene owner. Script byte offsets retain overlapping
 // words and full address carry; the debug room names its two established words.
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { taskStop } from '../system/task-stop.mjs';
+import { ownedField } from './named-fields.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 
 const DEBUG_ROOM_UNLOCK = 0x18,
   DEBUG_RETURN_ROOM = 0x1a;
-const states = new WeakMap();
+const states = new WeakMap(),
+  debugRooms = new WeakMap();
+// The debug room's two established words, over the state store.
+export function debugRoomVariables(wram) {
+  let state = debugRooms.get(wram);
+  if (state) return state;
+  const word = (offset) => ownedField(wram, sceneRoomState, 'scriptVariables', offset / 2);
+  state = Object.defineProperties(
+    {},
+    { debugReturnRoom: word(DEBUG_RETURN_ROOM), debugRoomUnlocked: word(DEBUG_ROOM_UNLOCK) },
+  );
+  debugRooms.set(wram, state);
+  return state;
+}
 // The first count named words; a count past the field stops the task.
 export function clearScriptVariableWords(wram, count) {
   const words = sceneRoomState(wram).scriptVariables;
@@ -32,15 +46,6 @@ export function savedScriptVariables(mem) {
     },
     // The first count named words; the game start clears 32 of them.
     clearWords: (count) => clearScriptVariableWords(mem.wram, count),
-    get debugReturnRoom() {
-      return state.read(DEBUG_RETURN_ROOM);
-    },
-    set debugReturnRoom(value) {
-      state.write(DEBUG_RETURN_ROOM, value);
-    },
-    set debugRoomUnlocked(value) {
-      state.write(DEBUG_ROOM_UNLOCK, value);
-    },
   };
   states.set(mem, state);
   return state;

@@ -6,7 +6,22 @@ import { ownedField } from './named-fields.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
 const EQUIPMENT_MEMBER_MASK = 0x3fff;
-const states = new WeakMap();
+const states = new WeakMap(),
+  funds = new WeakMap();
+// The party's funds as two words of the scene owner, over the state store.
+export function partyFundsState(wram) {
+  let state = funds.get(wram);
+  if (state) return state;
+  state = Object.defineProperties(
+    {},
+    {
+      fundsLow: ownedField(wram, sceneRoomState, 'funds'),
+      fundsHigh: ownedField(wram, sceneRoomState, 'funds', 1),
+    },
+  );
+  funds.set(wram, state);
+  return state;
+}
 export function partyResourcesState(mem) {
   let state = states.get(mem);
   if (state) return state;

@@ -2388,3 +2388,17 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   argument from the notice sequence. The mouse control, save preview, game screen,
   glove target and magic points no longer build a memory bus over the workspace
   view; two consumer boundaries remain for it (debug room, script records).
+
+- 2026-12-03, phase 3 step 248 (last bus shims in consumers): payments read the
+  party funds through partyFundsState over the state store, actor holder writes use
+  the caller's memory for their original long access, and the debug room names its
+  two script words through debugRoomVariables over the scene owner. No game or
+  browser consumer builds a memory bus over the workspace view any more; the
+  consumer inventory lists only the recording hash and the screen transfer setup.
+
+- Batch 241 to 248: the phase 3 groups were reviewed (PROJECT-STATUS.json records
+  evidence and remaining items; none closes yet). Provider and consumer bridge
+  imports are classified with reasons and destinations, golden traces fail on owner
+  fields named by address, and script queries, swarm lists, title frames, Matrix
+  nodes and the NMI callback in play options are named by owner. Glove, notice, hit,
+  spell, funds and debug room state are keyed by the state store.
