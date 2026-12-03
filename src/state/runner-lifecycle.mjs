@@ -1,11 +1,11 @@
 // Runner restoration and attribute lookup over the shared caller arguments; object
 // records are the scene owner's actor records.
 // Record offsets and the byte-only cursor bank remain compatibility fields.
-import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { ownedField } from './named-fields.mjs';
 import { actorRecordState } from './actor-records.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 const FIELDS = {
-  player: SCENE_ROOM_FIELDS.playerObject.base,
   objectArgument: 0,
   amount: 2,
   recordOffset: 2,
@@ -36,6 +36,7 @@ export function runnerLifecycleState(wram) {
       ...Object.fromEntries(
         Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
+      player: ownedField(wram, sceneRoomState, 'playerObject'),
       recordBank: workspaceByte(wram, RECORD_BANK),
       resourceBank: workspaceByte(wram, RESOURCE_BANK),
       refillDoubleMagic: workspaceByte(wram, REFILL_DOUBLE_MAGIC),

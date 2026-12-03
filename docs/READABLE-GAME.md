@@ -2213,3 +2213,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   lists keep the bus with full index carry. The circle-order fixture observes the
   named phase getter instead of the bus read. Room transitions read the current
   music and the map upload hold by owner field.
+
+- 2026-12-03, phase 3 step 231 (last address-named owner fields): the dialog reads
+  its end, member portrait and record flags from the window and text owner, the
+  music from the audio owner and the options from the frontend owner; its two
+  windows and partner stay caller arguments. The scene build names the graphic
+  depth mode in the service pointer owner and the runner lifecycle names the
+  player object in the scene owner. No state module names a complete owner field
+  by address any more (a constructor-time resolver over all state factories).

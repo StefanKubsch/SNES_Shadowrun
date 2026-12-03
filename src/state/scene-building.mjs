@@ -7,6 +7,7 @@ import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { fillStateBytes } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
+import { servicePointers } from './service-pointers.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const SHAPE_GEOMETRY = Object.freeze({
@@ -55,7 +56,6 @@ const DRAW_FIELDS = {
   stackFull: 0x5f,
   oldTile: 0x62,
   tilePalette: 0x68,
-  graphicDepthMode: 0x0d14,
 };
 const CONTENT_CURSORS = { blocks: 0x11, attributes: 0x14, objects: 0x77 };
 const SHAPE_FIELDS = { value: 0x23, cells: 0x26, rows: 0x29, width: 0x2c };
@@ -125,7 +125,13 @@ export function sceneBuildingState(wram) {
       attributes,
       graphic: attributes,
       objects: cursor(CONTENT_CURSORS.objects),
-      draw: Object.defineProperties({}, fields(DRAW_FIELDS)),
+      draw: Object.defineProperties(
+        {},
+        {
+          ...fields(DRAW_FIELDS),
+          graphicDepthMode: ownedField(wram, servicePointers, 'graphicDepthMode'),
+        },
+      ),
       low,
       high,
       walls: {

@@ -4,14 +4,11 @@ import { dialogTopics } from './topics.mjs';
 // the storage selected at construction; Jake's alternate portrait keeps its existing
 // live service lookup. Topic records retain their separate ownership.
 import { workspaceWord } from './workspace-words.mjs';
-import {
-  DIALOG_END,
-  DIALOG_RECORD_FLAGS,
-  GAME_OPTIONS,
-  MEMBER_PORTRAIT,
-  MUSIC,
-  OPTION_MUSIC,
-} from '../data/wram.mjs';
+import { ownedField } from './named-fields.mjs';
+import { windowsText } from './windows-text.mjs';
+import { audioWork } from './audio-work.mjs';
+import { frontendState } from './frontend.mjs';
+import { OPTION_MUSIC } from '../data/wram.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 
 // Where the dialog keeps its windows and partner while it runs (the text natives and the
@@ -24,23 +21,34 @@ export const TOPIC_LIST_END = BYTE_MASK;
 // "None", as a word.
 export const NONE = 0xffff;
 
+// The windows and partner are caller arguments; the rest are owner fields.
 const layouts = {
-  end: DIALOG_END,
-  memberPortrait: MEMBER_PORTRAIT,
-  recordFlags: DIALOG_RECORD_FLAGS,
   textWindow: TEXT_WINDOW,
   menuWindow: MENU_WINDOW,
   partner: PARTNER,
-  music: MUSIC,
-  options: GAME_OPTIONS,
+};
+const OWNED = {
+  end: [windowsText, 'dialogEnd'],
+  memberPortrait: [windowsText, 'memberPortrait'],
+  recordFlags: [windowsText, 'dialogFlags'],
+  music: [audioWork, 'music'],
+  options: [frontendState, 'options'],
 };
 const stores = new WeakMap();
 function dialogFields(wram) {
   let fields = stores.get(wram);
   if (!fields) {
-    fields = Object.fromEntries(
-      Object.entries(layouts).map(([name, at]) => [name, workspaceWord(wram, at)]),
-    );
+    fields = {
+      ...Object.fromEntries(
+        Object.entries(layouts).map(([name, at]) => [name, workspaceWord(wram, at)]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(OWNED).map(([name, [owner, field]]) => [
+          name,
+          ownedField(wram, owner, field),
+        ]),
+      ),
+    };
     stores.set(wram, fields);
   }
   return fields;
