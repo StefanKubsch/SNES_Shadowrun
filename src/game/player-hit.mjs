@@ -1,6 +1,5 @@
 // Shake the player while the hit countdown runs; the last frame stops movement.
 import { hitState } from '../state/hits.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { lowObjectWord, setLowObjectWord } from '../state/objects.mjs';
 
@@ -9,7 +8,7 @@ const SPEED = 4;
 // Shake the hit player figure (80:DE94). Returns the player's slot, the X the
 // original leaves.
 export function shakeHitPlayer(wram) {
-  const state = hitState(workspaceMemory(wram)),
+  const state = hitState(wram),
     slot = state.player;
   if (slot & WORD_SIGN) return slot;
   const frames = state.frames;

@@ -18,7 +18,7 @@ export function mainMenuState(mem) {
   state = Object.defineProperties(
     {
       opening: windowManagerState(mem.wram).opening,
-      sound: hitState(mem).sound,
+      sound: hitState(mem.wram).sound,
     },
     {
       ...Object.fromEntries(

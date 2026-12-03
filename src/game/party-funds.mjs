@@ -35,7 +35,7 @@ const SPELL_BYTES = 2,
   SPELL_ENTRIES = WORD / SPELL_BYTES;
 // 80:E1B3: add the spell to the learned spells unless they hold it.
 export function learnSpell(mem, spell) {
-  const state = learnedSpellState(mem);
+  const state = learnedSpellState(mem.wram);
   for (let entry = 0, n = 0; n < SPELL_ENTRIES; entry = (entry + SPELL_BYTES) & WORD_MASK, n++) {
     const known = state.readSpell(entry);
     if (known === 0) {

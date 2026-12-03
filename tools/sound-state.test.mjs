@@ -41,7 +41,7 @@ const fixture = () => {
   state.effect = 2;
   state.level = 0x12ff;
   state.voices = 0x12;
-  assert.equal(hitState(mem).sound, state);
+  assert.equal(hitState(mem.wram).sound, state);
   assert.equal(fightState(mem).sound, state);
   return { mem, state, commands, writes, a };
 };

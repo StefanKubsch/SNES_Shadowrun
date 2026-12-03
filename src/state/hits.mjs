@@ -15,24 +15,24 @@ export const DAMAGE_FLAGS = Object.freeze({
 });
 const HIT_SLOTS = { result: 0xb4, shooter: 0xb7 };
 const states = new WeakMap();
-export function hitState(mem) {
-  let state = states.get(mem);
+export function hitState(wram) {
+  let state = states.get(wram);
   if (state) return state;
   const descriptors = {};
-  Object.assign(descriptors, scratchSlotFields(mem.wram, HIT_SLOTS));
-  descriptors.argument = ownedField(mem.wram, objectWork, 'kind');
-  descriptors.damageLow = workspaceByte(mem.wram, 0);
-  descriptors.harmlessHits = ownedField(mem.wram, combatState, 'harmlessHits');
-  descriptors.frames = ownedField(mem.wram, combatState, 'hitFrames');
-  descriptors.karma = ownedField(mem.wram, sceneRoomState, 'karma');
-  descriptors.player = ownedField(mem.wram, sceneRoomState, 'playerObject');
+  Object.assign(descriptors, scratchSlotFields(wram, HIT_SLOTS));
+  descriptors.argument = ownedField(wram, objectWork, 'kind');
+  descriptors.damageLow = workspaceByte(wram, 0);
+  descriptors.harmlessHits = ownedField(wram, combatState, 'harmlessHits');
+  descriptors.frames = ownedField(wram, combatState, 'hitFrames');
+  descriptors.karma = ownedField(wram, sceneRoomState, 'karma');
+  descriptors.player = ownedField(wram, sceneRoomState, 'playerObject');
   state = Object.defineProperties(
     {
-      windows: windowManagerState(mem.wram),
-      sound: soundState(mem.wram),
+      windows: windowManagerState(wram),
+      sound: soundState(wram),
     },
     descriptors,
   );
-  states.set(mem, state);
+  states.set(wram, state);
   return state;
 }

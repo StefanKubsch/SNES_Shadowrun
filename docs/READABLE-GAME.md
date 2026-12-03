@@ -2376,3 +2376,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   transfer setup) until those factories take the state store directly. Original
   out-of-range aliases through the data bank are an open decision: permanent
   compatibility contracts or phase 3 work.
+
+- 2026-12-03, phase 3 step 246 (hit and spell state over the store): hitState and
+  learnedSpellState used only the memory's state store, so they now take the store
+  (wram) and are cached by it. The player hit and the spell choice no longer build a
+  memory bus over the workspace view, and their two consumer boundaries go.

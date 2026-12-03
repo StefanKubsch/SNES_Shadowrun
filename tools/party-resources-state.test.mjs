@@ -24,7 +24,7 @@ const memory = () => {
 test(`party rewards retain saturation, word/byte wrapping and spell terminators`, () => {
   const mem = memory(),
     state = partyResourcesState(mem),
-    spells = learnedSpellState(mem);
+    spells = learnedSpellState(mem.wram);
   state.karma = 0xffff;
   addKarma(mem, 2);
   assert.equal(state.karma, 1);

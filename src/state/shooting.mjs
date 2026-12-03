@@ -35,7 +35,7 @@ export function shootingState(mem) {
   let state = states.get(mem);
   if (state) return state;
   state = Object.defineProperties(
-    { hit: hitState(mem), glove: gloveState(mem) },
+    { hit: hitState(mem.wram), glove: gloveState(mem) },
     {
       ...Object.fromEntries(
         Object.entries(WORK_FIELDS).map(([name, field]) => [

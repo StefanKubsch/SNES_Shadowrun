@@ -64,7 +64,7 @@ test(`services share slot words and keep byte aliases across slot edges`, () => 
   detachScratchSlots(wram);
   const velocity = velocityState(wram),
     shooting = shootingState(mem),
-    hits = hitState(mem),
+    hits = hitState(mem.wram),
     drawing = textDrawingState(wram),
     decoding = textDecodingState(wram),
     windows = windowDrawingState(wram),

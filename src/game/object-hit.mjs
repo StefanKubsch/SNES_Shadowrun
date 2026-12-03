@@ -47,7 +47,7 @@ const BOX_SHIFT = 2,
 // and the release.
 function* noticeSequence(h, events, renderBuffer, notice) {
   const { mem } = h.a,
-    state = hitState(mem);
+    state = hitState(mem.wram);
   yield () => {
     state.windows.opening.left = notice.margin;
     state.windows.opening.top = notice.margin;
@@ -69,7 +69,7 @@ function* noticeSequence(h, events, renderBuffer, notice) {
 // A hit on a target that cannot be damaged: counted when it means no harm.
 function* harmlessSequence(h, events, renderBuffer, flags) {
   const { mem } = h.a,
-    state = hitState(mem);
+    state = hitState(mem.wram);
   if (!(flags & DAMAGE_FLAGS.hittable)) return;
   const hits = (state.harmlessHits + 1) & WORD_MASK;
   state.harmlessHits = hits;
@@ -98,7 +98,7 @@ function* harmlessSequence(h, events, renderBuffer, flags) {
 // draw is the random word, damage the low byte; returns nothing.
 function damageRecord(h, target, draw, damage) {
   const { mem } = h.a,
-    state = hitState(mem),
+    state = hitState(mem.wram),
     record = objectWord(mem, 'record', target);
   // The accumulator's low byte at the store: the damage, or the count left.
   let low = damage;
@@ -170,7 +170,7 @@ function placeImpact(h, target, shooter) {
 // 80:881C: the player figure hit.
 function* playerHitSequence(h, events, target) {
   const { mem } = h.a,
-    state = hitState(mem);
+    state = hitState(mem.wram);
   if (target !== state.player) return;
   yield () => {
     state.argument = target;
@@ -194,7 +194,7 @@ function* playerHitSequence(h, events, target) {
 // is checked (the register-level caller in tools/register-forms/object-hit.mjs keeps that check).
 export function* hitObject(h, events, renderBuffer = drawTextBuffer, damage, target, shooter) {
   const { mem } = h.a,
-    state = hitState(mem);
+    state = hitState(mem.wram);
   state.argument = damage;
   const flags = objectWord(mem, 'flags', target);
   if (!(flags & DAMAGE_FLAGS.damageable)) yield* harmlessSequence(h, events, renderBuffer, flags);

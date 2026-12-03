@@ -35,6 +35,6 @@ export function resetPlayerControl(mem) {
   player.idle = WORD_MASK;
   player.aimingWeapon = 0;
   player.aimingSpell = 0;
-  hitState(mem).frames = 0;
+  hitState(mem.wram).frames = 0;
   player.glove.scriptChoice = 0;
 }

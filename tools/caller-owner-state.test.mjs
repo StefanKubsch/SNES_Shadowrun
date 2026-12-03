@@ -25,7 +25,7 @@ test(`menu, combat and text callers retain shared words and byte publications`, 
     decimal = decimalTextState(mem.wram),
     bar = stateBarState(mem.wram),
     action = actionMenuState(mem),
-    spells = learnedSpellState(mem);
+    spells = learnedSpellState(mem.wram);
   // Build views first; existing menus must follow owners installed later.
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);

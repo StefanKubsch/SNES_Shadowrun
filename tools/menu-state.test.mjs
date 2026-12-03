@@ -103,7 +103,7 @@ test(`action rows retain override, flag overflow and live menu aliases`, () => {
 test(`learned-spell list and menu names stop outside their buffers`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     a = { mem, dataBank: 0x80 },
-    state = learnedSpellState(mem),
+    state = learnedSpellState(mem.wram),
     navigation = navigationState(a);
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);

@@ -8,22 +8,22 @@ import { windowManagerState } from './windows.mjs';
 import { navigationState } from './menu.mjs';
 const SPELL_WINDOW_ARGUMENT = 0x0e;
 const states = new WeakMap();
-export function learnedSpellState(mem) {
-  let state = states.get(mem);
+export function learnedSpellState(wram) {
+  let state = states.get(wram);
   if (state) return state;
   const spells = new Map(),
     names = new Map();
   const field = (cache, offset, schema, owner, name) => {
     let value = cache.get(offset);
     if (!value) {
-      value = indexedField(mem.wram, schema, owner, name, offset / 2);
+      value = indexedField(wram, schema, owner, name, offset / 2);
       cache.set(offset, value);
     }
     return value;
   };
   state = Object.defineProperties(
     {
-      windows: windowManagerState(mem.wram),
+      windows: windowManagerState(wram),
       readSpell: (offset) =>
         field(spells, offset, SCENE_ROOM_FIELDS, sceneRoomState, 'spells').get(),
       writeSpell: (offset, value) =>
@@ -32,8 +32,8 @@ export function learnedSpellState(mem) {
         field(names, offset + 2, WINDOW_TEXT_FIELDS, windowsText, 'spellChoices').set(value),
     },
     {
-      window: workspaceWord(mem.wram, SPELL_WINDOW_ARGUMENT),
-      header: ownedField(mem.wram, windowsText, 'spellChoices'),
+      window: workspaceWord(wram, SPELL_WINDOW_ARGUMENT),
+      header: ownedField(wram, windowsText, 'spellChoices'),
     },
   );
   state.configureChoice = (a, column, visibleRows) =>
@@ -44,6 +44,6 @@ export function learnedSpellState(mem) {
       visibleRows,
       storage: 'spell',
     });
-  states.set(mem, state);
+  states.set(wram, state);
   return state;
 }

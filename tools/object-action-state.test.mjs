@@ -42,7 +42,7 @@ test(`blast range and animation caller aliases`, () => {
   }
   state.actorArgument = 0;
   state.actionArgument = 7;
-  const hits = hitState(mem);
+  const hits = hitState(mem.wram);
   for (const step of hitObjectsInBlastSequence({ a: { mem } }, [])) {
     step();
     // The second included target receives the new damage after the first hit.

@@ -1,7 +1,6 @@
 // Choose a learned spell while keeping the saved-window and live list aliases.
 // With no spells the caller's existing saved window is still released.
 import { learnedSpellState } from '../state/learned-spells.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 import { spellNameText, spellWidthText } from '../content/texts.mjs';
 import { openWindow } from './window-open.mjs';
 import { releaseWindowSequence } from './window-release.mjs';
@@ -21,7 +20,7 @@ const MENU_COLUMN = 1,
 // The menu list: each learned spell's name text (in the order of the list) after Exit.
 // The original has no bound; the port stops after 32,768 entries.
 function listSpellNames(mem) {
-  const state = learnedSpellState(mem);
+  const state = learnedSpellState(mem.wram);
   let x = 0;
   for (let n = 0; ; n++) {
     if (n === LIST_ENTRY_LIMIT) taskStop('task_native_e1cf_list_unbounded');
@@ -42,7 +41,7 @@ function chosenSpell(wram, row) {
   const doubled = (row << 1) & WORD_MASK;
   // Exit (row 0) doubles to zero, as does row 32768.
   if (doubled === 0) return null;
-  return learnedSpellState(workspaceMemory(wram)).readSpell((doubled - 2) & WORD_MASK);
+  return learnedSpellState(wram).readSpell((doubled - 2) & WORD_MASK);
 }
 
 // 80:E1CF: choose one of the learned spells; DP 00 gets it or 0. A sequence that ends
@@ -50,7 +49,7 @@ function chosenSpell(wram, row) {
 export function* chooseSpellSequence(h, events, renderBuffer = drawTextBuffer) {
   const { mem } = h.a,
     { wram } = mem,
-    state = learnedSpellState(mem);
+    state = learnedSpellState(mem.wram);
   let spells,
     spell = null;
   yield () => {

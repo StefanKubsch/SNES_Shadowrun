@@ -68,17 +68,7 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
     phase: '3:state-boundaries',
     reason: BUS_KEYED,
   },
-  'game/player-hit.mjs': {
-    imports: ['workspaceMemory'],
-    phase: '3:state-boundaries',
-    reason: BUS_KEYED,
-  },
   'game/script-records.mjs': {
-    imports: ['workspaceMemory'],
-    phase: '3:state-boundaries',
-    reason: BUS_KEYED,
-  },
-  'game/spell-choice.mjs': {
     imports: ['workspaceMemory'],
     phase: '3:state-boundaries',
     reason: BUS_KEYED,
