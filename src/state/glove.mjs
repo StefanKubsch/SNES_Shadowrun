@@ -24,51 +24,48 @@ import { combatState } from './combat.mjs';
 import { windowsText } from './windows-text.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
 const states = new WeakMap();
-export function gloveState(mem) {
-  let state = states.get(mem);
+export function gloveState(wram) {
+  let state = states.get(wram);
   if (state) return state;
-  const field = (name) => ownedField(mem.wram, combatState, name);
+  const field = (name) => ownedField(wram, combatState, name);
   state = Object.defineProperties(
     {
-      camera: cameraState(mem.wram),
-      notices: noticeState(mem),
+      camera: cameraState(wram),
+      notices: noticeState(wram),
       place: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
+          Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
         ),
       ),
-      windows: windowManagerState(mem.wram),
-      decoding: textDecodingState(mem.wram),
+      windows: windowManagerState(wram),
+      decoding: textDecodingState(wram),
       search: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(SEARCH_SCRATCH).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
+          Object.entries(SEARCH_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
         ),
       ),
       drawObject(offset) {
         if (!drawEntryInLowMirror(offset)) taskStop('draw_list_required', { index: offset });
-        return objectDrawList(mem.wram).read(offset);
+        return objectDrawList(wram).read(offset);
       },
     },
     {
       ...Object.fromEntries(
-        Object.entries(INTERACTION_SCRATCH).map(([name, at]) => [
-          name,
-          workspaceWord(mem.wram, at),
-        ]),
+        Object.entries(INTERACTION_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
-      player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
-      memberMenuActive: ownedField(mem.wram, windowsText, 'memberActive'),
-      dialogWindow: ownedField(mem.wram, windowsText, 'dialogWindow'),
-      actionOverride: ownedField(mem.wram, windowsText, 'actionFlags', ACTION_OVERRIDE_ROW),
+      player: ownedField(wram, sceneRoomState, 'playerObject'),
+      memberMenuActive: ownedField(wram, windowsText, 'memberActive'),
+      dialogWindow: ownedField(wram, windowsText, 'dialogWindow'),
+      actionOverride: ownedField(wram, windowsText, 'actionFlags', ACTION_OVERRIDE_ROW),
       aimingWeapon: field('aimingWeapon'),
       spellTarget: field('spellTarget'),
       kind: field('gloveKind'),
       x: field('gloveX'),
       y: field('gloveY'),
-      pixelX: ownedByte(mem.wram, combatState, 'gloveX', 0, 1),
-      pixelY: ownedByte(mem.wram, combatState, 'gloveY', 0, 1),
+      pixelX: ownedByte(wram, combatState, 'gloveX', 0, 1),
+      pixelY: ownedByte(wram, combatState, 'gloveY', 0, 1),
       speedX: field('gloveSpeedX'),
       speedY: field('gloveSpeedY'),
       snapX: field('gloveSnapX'),
@@ -78,14 +75,14 @@ export function gloveState(mem) {
       limitKind: field('gloveLimitKind'),
       aimingSpell: field('aimingSpell'),
       scriptChoice: field('scriptGloveChoice'),
-      held: ownedField(mem.wram, frontendState, 'padHeld'),
-      pressed: ownedField(mem.wram, frontendState, 'padPressed'),
-      drawIndex: drawIndexField(mem.wram),
+      held: ownedField(wram, frontendState, 'padHeld'),
+      pressed: ownedField(wram, frontendState, 'padPressed'),
+      drawIndex: drawIndexField(wram),
       targetTag: field('gloveTarget'),
       targetObject: field('gloveObject'),
-      nameWindow: ownedField(mem.wram, windowsText, 'gloveNameWindow'),
+      nameWindow: ownedField(wram, windowsText, 'gloveNameWindow'),
     },
   );
-  states.set(mem, state);
+  states.set(wram, state);
   return state;
 }

@@ -1,7 +1,6 @@
 // Choose an object, spell target or floor destination with the active glove.
 // Selection locals survive window and input waits; shared state is read live.
 import { gloveState } from '../state/glove.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 import { requestUploadCall, resetWindowList } from './window-list.mjs';
 import { unpackWindowMap } from './game-screen.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
@@ -52,7 +51,7 @@ function subtractChain(start, values) {
 // height, the camera Y and 48.
 export function placeGloveOverPlayer(h) {
   const { mem } = h.a,
-    glove = gloveState(mem),
+    glove = gloveState(mem.wram),
     player = glove.player,
     field = (name) => objectWord(mem, name, player);
   const down = subtractChain(GLOVE_OVER_PLAYER.yBase, [
@@ -82,7 +81,7 @@ function putGloveOn(h, limits) {
 // choosing button is newly pressed. The glove movement
 // receives the name renderer.
 export function* gloveFramesSequence(h, events, renderBuffer) {
-  const glove = gloveState(h.a.mem);
+  const glove = gloveState(h.a.mem.wram);
   let pressed;
   do {
     yield* waitForCounterWord(h, events);
@@ -96,12 +95,12 @@ export function* gloveFramesSequence(h, events, renderBuffer) {
 
 // The object slot under the glove, or null when it points at none.
 export function gloveTarget(wram) {
-  const glove = gloveState(workspaceMemory(wram));
+  const glove = gloveState(wram);
   return glove.targetTag & WORD_SIGN ? null : glove.targetObject;
 }
 
 // Store the result word in DP 00.
-const setResult = (h, value) => (gloveState(h.a.mem).result = value);
+const setResult = (h, value) => (gloveState(h.a.mem.wram).result = value);
 // The original keeps the chosen slot on the stack while the glove is put away (PHA,
 // PLA); that word lies only in free stack bytes, and the slot is kept in a local here
 // (game state only, user decision 2026-11-17).
@@ -137,7 +136,7 @@ function axisDistance(mem, name, from, to) {
 // distance.
 function outOfReach(h, target) {
   const { mem } = h.a,
-    glove = gloveState(mem),
+    glove = gloveState(mem.wram),
     player = glove.player,
     across = axisDistance(mem, 'x', player, target),
     down = axisDistance(mem, 'y', player, target),
@@ -147,7 +146,7 @@ function outOfReach(h, target) {
 }
 // The out-of-reach notice's window, text and frames in the direct page.
 function prepareOutOfReachNotice(h) {
-  const glove = gloveState(h.a.mem),
+  const glove = gloveState(h.a.mem.wram),
     notice = OUT_OF_REACH_NOTICE;
   Object.assign(glove.windows.opening, {
     left: notice.left,
@@ -164,7 +163,7 @@ function prepareOutOfReachNotice(h) {
 function* redrawUnlessMenuSequence(h, events) {
   let open;
   yield () => {
-    open = gloveState(h.a.mem).memberMenuActive !== 0;
+    open = gloveState(h.a.mem.wram).memberMenuActive !== 0;
   };
   if (!open) yield* resetWindowList(h, events);
 }
@@ -174,7 +173,7 @@ function* redrawUnlessMenuSequence(h, events) {
 // reach with the action glove; DP 00 gets its slot or FFFF.
 function* chooseInReach(h, events, renderBuffer) {
   const { wram } = h.a.mem,
-    glove = gloveState(h.a.mem);
+    glove = gloveState(h.a.mem.wram);
   yield () => putGloveOn(h, GLOVE_LIMITS.action);
   yield* gloveFramesSequence(h, events, renderBuffer);
   let target, far;
@@ -207,7 +206,7 @@ function* chooseNumberBodySequence(h, events, renderBuffer) {
   yield* chooseInReach(h, events, renderBuffer);
   yield () => {
     const { mem } = h.a,
-      slot = gloveState(mem).result;
+      slot = gloveState(mem.wram).result;
     if (!(slot & WORD_SIGN)) setResult(h, objectWord(mem, 'number', slot));
   };
 }
@@ -218,7 +217,7 @@ export function* chooseObjectNumberSequence(h, events, renderBuffer = drawTextBu
 }
 // Mark the glove choice as the script's while body runs (7E:1D6D FFFF, then 0).
 function* scriptChoiceSequence(h, body) {
-  const glove = gloveState(h.a.mem);
+  const glove = gloveState(h.a.mem.wram);
   yield () => (glove.scriptChoice = WORD_MASK);
   yield* body();
   yield () => (glove.scriptChoice = 0);
@@ -239,7 +238,7 @@ export function* prepareWindowListSequence(h, events) {
   yield () => unpackWindowMap(sceneRuntime(h));
   yield* requestUploadCall(h, events);
   yield () => {
-    const glove = gloveState(h.a.mem);
+    const glove = gloveState(h.a.mem.wram);
     glove.windows.firstIndex = glove.windows.lastIndex + 1;
   };
 }
@@ -251,7 +250,7 @@ export function* prepareWindowListSequence(h, events) {
 export function* spellGloveTargetSequence(h, events, renderBuffer = drawTextBuffer) {
   const { mem } = h.a,
     { wram } = mem,
-    glove = gloveState(mem);
+    glove = gloveState(mem.wram);
   let open;
   yield () => {
     open = glove.memberMenuActive !== 0;
@@ -296,7 +295,7 @@ export function* spellGloveTargetSequence(h, events, renderBuffer = drawTextBuff
 // the height (with the borrow passed on), doubled, plus the camera X and halved; across:
 // that plus 600 less the pixel across and the camera X. Returns both.
 function gloveFloorPlace(mem, object) {
-  const glove = gloveState(mem),
+  const glove = gloveState(mem.wram),
     pixelX = glove.x >>> PIXEL_SHIFT,
     halfPixelX = pixelX >>> 1,
     pixelY = glove.y >>> PIXEL_SHIFT,
@@ -321,7 +320,7 @@ function gloveFloorPlace(mem, object) {
 export function* choosePlaceWithGloveSequence(h, events, renderBuffer = drawTextBuffer) {
   const { mem } = h.a,
     { wram } = mem,
-    glove = gloveState(mem);
+    glove = gloveState(mem.wram);
   let object;
   yield () => {
     // The original keeps the object's index on the stack during the choice.
@@ -344,7 +343,7 @@ export function* choosePlaceWithGloveSequence(h, events, renderBuffer = drawText
 // 80:BC83 and 80:BC9C (the script natives' tails of 80:BC80 and 80:BC99): the projection
 // bases and the kind of a GLOVE_LIMITS entry, and the kind as the active glove kind.
 export function setGloveLimits(mem, [baseX, baseY, kind]) {
-  const glove = gloveState(mem);
+  const glove = gloveState(mem.wram);
   glove.baseX = baseX;
   glove.baseY = baseY;
   glove.limitKind = kind;

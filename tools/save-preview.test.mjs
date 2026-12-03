@@ -19,7 +19,6 @@ import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { roomTransitionState } from '../src/state/room-transition.mjs';
 import { windowManagerState } from '../src/state/windows.mjs';
 import { gloveState } from '../src/state/glove.mjs';
-import { workspaceMemory } from '../src/state/workspace.mjs';
 import { writeStateWord } from '../src/state/objects.mjs';
 
 test('completed identical saves notify once after a stable frame through the actual save routine', () => {
@@ -62,10 +61,9 @@ function fixture() {
 test(`preview follows live named room, window and glove changes`, () => {
   const { game, pixels, rawSet } = fixture(),
     preview = new SavePreview();
-  const raw = workspaceMemory(game.memory.wram),
-    room = roomTransitionState(game.memory.wram),
+  const room = roomTransitionState(game.memory.wram),
     windows = windowManagerState(game.memory.wram),
-    glove = gloveState(raw);
+    glove = gloveState(game.memory.wram);
   detachSceneRoom(game.memory.wram);
   detachCombat(game.memory.wram);
   detachWindowsText(game.memory.wram);

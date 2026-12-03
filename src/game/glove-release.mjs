@@ -5,7 +5,7 @@ import { drawWindowListSequence } from './window-list.mjs';
 
 // 80:CD9D, ending with the native's RTS; both cleanup callees compose directly.
 export function* releaseGloveSequence(h, events) {
-  const glove = gloveState(h.a.mem);
+  const glove = gloveState(h.a.mem.wram);
   yield () => {
     glove.dialogWindow = 0;
   };

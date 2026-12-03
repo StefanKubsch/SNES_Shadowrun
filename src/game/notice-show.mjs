@@ -12,7 +12,7 @@ import { WORD_SIGN } from '../constants/bits.mjs';
 
 function* pagesSequence(h, events, renderBuffer, { id, pages }) {
   const { mem } = h.a,
-    state = noticeState(mem),
+    state = noticeState(mem.wram),
     window = state.window,
     text = state.text;
   for (let page = 0; page < pages.length; page++) {
@@ -40,10 +40,10 @@ function* pagesSequence(h, events, renderBuffer, { id, pages }) {
 }
 export function* showNotice(h, events, renderBuffer = drawTextBuffer, shown = {}) {
   const { mem } = h.a,
-    state = noticeState(mem);
+    state = noticeState(mem.wram);
   let paged, window, index, replace;
   yield () => {
-    paged = state.fitWindow();
+    paged = state.fitWindow(mem);
     if (state.attributes === 0x400) state.effectFrames = 30;
   };
   yield* openWindow(h, events);

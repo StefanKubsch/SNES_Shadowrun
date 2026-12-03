@@ -111,7 +111,7 @@ test(`object list consumers share live indices and retain distinct guards`, () =
   detachMatrix(mem.wram);
   const sprite = spritePassState(mem.wram),
     motion = movingGridState(mem.wram),
-    glove = gloveState(mem),
+    glove = gloveState(mem.wram),
     animation = animationState(mem.wram);
   sprite.lastIndex = 0x1234;
   assert.deepEqual(
@@ -170,7 +170,7 @@ test('the draw list owner is shared by every consumer and keeps both access path
   assert.equal(objectDrawList(mem.wram), list);
   list.lastIndex = 6;
   assert.equal(spritePassState(mem.wram).lastIndex, 6);
-  assert.equal(gloveState(mem).drawIndex, 6);
+  assert.equal(gloveState(mem.wram).drawIndex, 6);
   list.write(4, 0x1357);
   assert.equal(spritePassState(mem.wram).readObject(4), 0x1357);
   assert.equal(list.read(2, 2), 0x1357);

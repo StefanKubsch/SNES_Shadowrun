@@ -2381,3 +2381,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   learnedSpellState used only the memory's state store, so they now take the store
   (wram) and are cached by it. The player hit and the spell choice no longer build a
   memory bus over the workspace view, and their two consumer boundaries go.
+
+- 2026-12-03, phase 3 step 247 (glove and notice state over the store): gloveState
+  and noticeState are cached by the state store. Only the notice window fit needs
+  the memory (its language data and glyph widths), so fitWindow now takes it as an
+  argument from the notice sequence. The mouse control, save preview, game screen,
+  glove target and magic points no longer build a memory bus over the workspace
+  view; two consumer boundaries remain for it (debug room, script records).

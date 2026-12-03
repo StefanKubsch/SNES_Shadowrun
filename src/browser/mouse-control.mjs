@@ -1,5 +1,4 @@
 import { gloveState } from '../state/glove.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 // Mouse and back key (user decisions 2026-10-30). Runs in the worker at the
 // NMI where the original reads the pad word (LiveGame pad); ROM evidence in
 // docs/CONTROLS.md.
@@ -67,7 +66,7 @@ const ACTION_EVENTS = 0x67f2,
 // 0600 counts as none). Without an event the button opens the action list (B),
 // for example for people; this way a click opens, takes or uses directly.
 export function useEvent(wram, tasks) {
-  const glove = gloveState(workspaceMemory(wram));
+  const glove = gloveState(wram);
   const task = objectWordIn(wram, 'task', glove.targetObject);
   if (task & WORD_SIGN) return 0;
   let flags;
@@ -119,7 +118,7 @@ export class MouseControl {
     } = {},
   ) {
     const wram = this.game.memory.wram,
-      glove = gloveState(workspaceMemory(wram));
+      glove = gloveState(wram);
     // control: E014 ran in the last frame (condition for injected keys). For the
     // meaning of the keys a window counts, because E014 skips single frames in free
     // play (for example while the glove opens).

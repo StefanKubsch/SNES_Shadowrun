@@ -28,7 +28,7 @@ for (const mode of ['party', 'leader', 'wrapped cursor'])
       menu = memberMenuState(mem);
     put(W.WINDOW_ACTIVE, 0xffff);
     put(W.GLOVE_TARGET_TAG, 0xffff);
-    noticeState(mem).resetWindows();
+    noticeState(mem.wram).resetWindows();
     party.lastMember = 1;
     party.leaderOnly = mode === 'leader' ? 1 : 0;
     for (let i = 0; i < 2; i++) {

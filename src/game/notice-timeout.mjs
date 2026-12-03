@@ -15,7 +15,7 @@ const EFFECT_CHOICES = 3,
 
 export function* noticeTimeoutSequence(h, events) {
   const { mem, port } = sceneRuntime(h),
-    state = noticeState(mem),
+    state = noticeState(mem.wram),
     sound = soundState(mem.wram);
   for (let index = state.slots.length - 1; index >= 0; index--) {
     const slot = state.slots[index],

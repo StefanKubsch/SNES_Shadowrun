@@ -63,7 +63,7 @@ test(`karma menu cancellation refills resources with a fresh player argument`, (
   put(W.WINDOW_ACTIVE, 0xffff);
   put(W.GLOVE_TARGET_TAG, 0xffff);
   put(W.PAD_PREVIOUS, 0);
-  noticeState(mem).resetWindows();
+  noticeState(mem.wram).resetWindows();
   const service = events.interrupts.textWait;
   let changed = false;
   events.interrupts.textWait = (...args) => {

@@ -22,7 +22,7 @@ export function* releaseWindowSequence(h, events) {
 }
 export function* releaseNoticeWindowsSequence(h, events) {
   const { mem } = h.a,
-    state = noticeState(mem);
+    state = noticeState(mem.wram);
   for (let index = state.slots.length - 1; index >= 0; index--) {
     const slot = state.slots[index],
       window = slot.window;
@@ -37,7 +37,7 @@ export function* releaseNoticeWindowsSequence(h, events) {
   };
 }
 export function* putGloveAwaySequence(h, events) {
-  const state = gloveState(h.a.mem);
+  const state = gloveState(h.a.mem.wram);
   yield () => {
     state.kind = 0;
   };
@@ -46,7 +46,7 @@ export function* putGloveAwaySequence(h, events) {
 }
 export function* releaseGloveNameWindowSequence(h, events) {
   const { mem } = h.a,
-    glove = gloveState(mem),
+    glove = gloveState(mem.wram),
     state = windowManagerState(mem.wram);
   yield () => {
     state.windowArgument = glove.nameWindow;

@@ -36,7 +36,7 @@ function axisPosition(position, speed, limit) {
 }
 
 export function* gloveMove(h, events, renderBuffer = drawTextBuffer) {
-  const glove = gloveState(h.a.mem);
+  const glove = gloveState(h.a.mem.wram);
   let next = 'return';
   yield () => {
     if (!glove.kind) return;

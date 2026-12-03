@@ -37,7 +37,7 @@ const sub = (left, right) => (left - right) & WORD_MASK,
 export function* objectSearch(h, events, renderBuffer = drawTextBuffer) {
   const { mem } = h.a,
     { wram } = mem,
-    glove = gloveState(mem);
+    glove = gloveState(mem.wram);
   // A field below 2000, read in the data bank 80 as the original; a field of the
   // object tables in bank 7E.
   const near = (name, slot) => lowObjectWord(wram, name, slot),

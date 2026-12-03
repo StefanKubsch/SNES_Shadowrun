@@ -43,7 +43,7 @@ function reach(wram, player, object) {
 
 export function* gloveActionSequence(h, events, renderBuffer = drawTextBuffer) {
   const { wram } = h.a.mem,
-    glove = gloveState(h.a.mem),
+    glove = gloveState(h.a.mem.wram),
     tasks = tasksOf(h.a);
   let path = 'return',
     object = 0,

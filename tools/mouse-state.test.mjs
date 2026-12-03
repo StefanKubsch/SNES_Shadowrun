@@ -11,7 +11,7 @@ test(`mouse motion retains fractional positions, target offsets and clamping`, (
   const mem = blankMemory(),
     game = { memory: mem, controlNmi: 10, choosing: false };
   const mouse = new MouseControl(game),
-    glove = gloveState(mem);
+    glove = gloveState(mem.wram);
   detachCombat(mem.wram);
   glove.kind = 0xffff;
   glove.targetTag = 1;

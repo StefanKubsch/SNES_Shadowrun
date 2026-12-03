@@ -3,7 +3,6 @@
 import { roomTransitionState } from '../state/room-transition.mjs';
 import { windowManagerState } from '../state/windows.mjs';
 import { gloveState } from '../state/glove.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 import { WORD_SIGN } from '../constants/bits.mjs';
 import { SCREEN_WIDTH, SCREEN_HEIGHT, RGBA_BYTES } from '../constants/ppu.mjs';
 import { saveAnywhereReachable } from '../game/save-anywhere.mjs';
@@ -40,7 +39,7 @@ export class SavePreview {
       key === null ||
       !saveAnywhereReachable(game) ||
       !(windowManagerState(wram).lastIndex & WORD_SIGN) ||
-      gloveState(workspaceMemory(wram)).kind
+      gloveState(wram).kind
     )
       return;
     let sample = this.rooms.get(key);

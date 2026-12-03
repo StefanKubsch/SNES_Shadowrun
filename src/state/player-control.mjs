@@ -31,7 +31,7 @@ export function playerControlState(mem) {
     descriptors[name] = workspaceWord(mem.wram, at);
   state = Object.defineProperties(
     {
-      glove: gloveState(mem),
+      glove: gloveState(mem.wram),
       facing: Object.defineProperties(
         {},
         Object.fromEntries(

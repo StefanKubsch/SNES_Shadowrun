@@ -10,7 +10,6 @@ import { learnedSpellState } from '../src/state/learned-spells.mjs';
 import { memberMenuState } from '../src/state/member-menu.mjs';
 import { windowManagerState } from '../src/state/windows.mjs';
 import { noticeState } from '../src/state/notices.mjs';
-import { workspaceMemory } from '../src/state/workspace.mjs';
 import { addKarma, addNuyen, addMemberMagicPoints, learnSpell } from '../src/game/party-funds.mjs';
 import { spendMagicPointsSequence } from '../src/game/magic-points.mjs';
 
@@ -66,9 +65,8 @@ test(`magic spending reads only the low cost byte and keeps notice argument orde
   const failed = spendMagicPointsSequence({ a: { mem } }, {});
   failed.next().value();
   assert.equal(menu.resources.magicPoints, 2);
-  const raw = workspaceMemory(mem.wram),
-    opening = windowManagerState(mem.wram).opening,
-    notice = noticeState(raw);
+  const opening = windowManagerState(mem.wram).opening,
+    notice = noticeState(mem.wram);
   assert.deepEqual(
     ['left', 'top', 'columns', 'rows', 'attributes'].map((name) => opening[name]),
     [11, 20, 19, 3, 0],

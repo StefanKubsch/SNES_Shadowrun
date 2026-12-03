@@ -14,7 +14,7 @@ export function mainLoopState(mem) {
   if (state) return state;
   state = {
     room: roomTransitionState(mem.wram),
-    notices: noticeState(mem),
+    notices: noticeState(mem.wram),
     windows: windowManagerState(mem.wram),
     sound: hitState(mem.wram).sound,
     timer: Object.defineProperties(

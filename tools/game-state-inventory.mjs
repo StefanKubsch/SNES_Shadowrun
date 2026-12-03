@@ -38,32 +38,11 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
       'Existing recording format hashes the projected byte image; replace through a compatible recording serializer.',
   },
   'game/game-screen.mjs': {
-    imports: ['workspaceMemory', 'writeStateByte'],
+    imports: ['writeStateByte'],
     phase: '5:presentation',
-    reason:
-      'Screen setup still initializes the old transfer-channel workspace; its glove state is keyed by a workspace bus.',
+    reason: 'Screen setup still initializes the old transfer-channel workspace.',
   },
   'browser/debug-room.mjs': {
-    imports: ['workspaceMemory'],
-    phase: '3:state-boundaries',
-    reason: BUS_KEYED,
-  },
-  'browser/mouse-control.mjs': {
-    imports: ['workspaceMemory'],
-    phase: '3:state-boundaries',
-    reason: BUS_KEYED,
-  },
-  'browser/save-preview.mjs': {
-    imports: ['workspaceMemory'],
-    phase: '3:state-boundaries',
-    reason: BUS_KEYED,
-  },
-  'game/glove-target.mjs': {
-    imports: ['workspaceMemory'],
-    phase: '3:state-boundaries',
-    reason: BUS_KEYED,
-  },
-  'game/magic-points.mjs': {
     imports: ['workspaceMemory'],
     phase: '3:state-boundaries',
     reason: BUS_KEYED,

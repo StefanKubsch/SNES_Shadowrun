@@ -56,8 +56,8 @@ test(`status captures native object before notice cleanup`, () => {
   mem.write16(W.WRAM + 0x2e02, 0xab35);
   partyState(mem).lastMember = 0;
   partyState(mem).member(0).number = JAKE_OBJECT_NUMBER;
-  noticeState(mem).resetWindows();
-  noticeState(mem).slots[0].window = 0;
+  noticeState(mem.wram).resetWindows();
+  noticeState(mem.wram).slots[0].window = 0;
   menu.object = 0xffff;
   const service = events.interrupts.textWait;
   let uploads = 0;

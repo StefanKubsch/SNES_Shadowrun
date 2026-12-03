@@ -71,7 +71,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
     runtime = sceneRuntime(side.h),
     display = gameFrameState(wram),
     jobs = frameJobsState(wram),
-    glove = gloveState(mem),
+    glove = gloveState(mem.wram),
     camera = cameraState(wram),
     sound = cutsceneState(wram),
     room = roomTransitionState(wram);
@@ -97,7 +97,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
   sound.loadedSoundSet = 6;
   sound.soundVoices = 7;
   const windows = windowScreenState(wram),
-    notices = noticeState(mem);
+    notices = noticeState(mem.wram);
   windows.slots.forEach((slot) => {
     slot.active = 7;
   });

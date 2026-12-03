@@ -42,7 +42,7 @@ export function fightState(mem) {
   state = Object.defineProperties(
     {
       windows: windowManagerState(mem.wram),
-      notices: noticeState(mem),
+      notices: noticeState(mem.wram),
       sound: soundState(mem.wram),
     },
     {

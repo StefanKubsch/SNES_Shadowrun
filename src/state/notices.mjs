@@ -8,12 +8,12 @@ import { fitNoticeWindow } from '../data/language.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 const states = new WeakMap();
-export function noticeState(mem) {
-  let state = states.get(mem);
+export function noticeState(wram) {
+  let state = states.get(wram);
   if (state) return state;
   const field = (name, index = 0) =>
-      indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
-    argument = (at) => callerWord(mem.wram, at);
+      indexedField(wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
+    argument = (at) => callerWord(wram, at);
   const slots = Array.from({ length: WINDOW_TEXT_FIELDS.noticeWindows.count }, (_, index) =>
     Object.defineProperties(
       { index },
@@ -28,7 +28,7 @@ export function noticeState(mem) {
       textNumber: argument(W.DP_NOTICE_TEXT),
     },
   );
-  state.windows = windowManagerState(mem.wram);
+  state.windows = windowManagerState(wram);
   state.opening = state.windows.opening;
   for (const [name, owner, key] of [
     ['window', state.windows, 'windowArgument'],
@@ -41,7 +41,7 @@ export function noticeState(mem) {
         owner[key] = value;
       },
     });
-  state.fitWindow = () => fitNoticeWindow(mem, state);
+  state.fitWindow = (memory) => fitNoticeWindow(memory, state);
   state.resetWindows = () => {
     for (const slot of slots) slot.window = WORD_MASK;
   };
@@ -57,6 +57,6 @@ export function noticeState(mem) {
     }
     return fewest;
   };
-  states.set(mem, state);
+  states.set(wram, state);
   return state;
 }

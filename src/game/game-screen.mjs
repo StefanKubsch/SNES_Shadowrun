@@ -7,7 +7,6 @@ import { cameraScrollingState } from '../state/camera-scrolling.mjs';
 import { animationState } from '../state/animation.mjs';
 import { cutsceneState } from '../state/cutscene.mjs';
 import { roomTransitionState } from '../state/room-transition.mjs';
-import { workspaceMemory } from '../state/workspace.mjs';
 import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
 import { noticeState } from '../state/notices.mjs';
 import { writeStateByte } from '../state/objects.mjs';
@@ -150,7 +149,7 @@ function setUpGameVideo(wram, video) {
 }
 // The glove stops at its start position without kind or target.
 function resetGlove(wram) {
-  const glove = gloveState(workspaceMemory(wram));
+  const glove = gloveState(wram);
   glove.speedX = 0;
   glove.speedY = 0;
   glove.x = GLOVE_START;
@@ -363,7 +362,7 @@ function uploadFont(m) {
   gameFrameState(wram).mainLayers |= LAYER_BG3;
   for (let index = windows.slots.length - 1; index >= 0; index--) windows.slots[index].active = 0;
   windows.manager.loadedStyle = NONE;
-  noticeState(m.mem).resetWindows();
+  noticeState(m.mem.wram).resetWindows();
   loadWindowStyle(m, FIRST_WINDOW_STYLE);
   windows.manager.nextTile = WINDOW_FIRST_TILE;
   state.mapUpload = 0;
@@ -371,7 +370,7 @@ function uploadFont(m) {
   state.bufferUpload = 0;
   state.bufferReadback = 0;
   windows.manager.firstIndex = 0;
-  noticeState(m.mem).effectFrames = 0;
+  noticeState(m.mem.wram).effectFrames = 0;
   windows.manager.lastIndex = EMPTY_LIST;
   state.mapUpload = state.mapUpload + 1;
   runTextUploads(m);
@@ -393,7 +392,7 @@ export function setUpGameScreen(m, tasks) {
   uploadFont(m);
   tasks.reset();
   roomTransitionState(wram).request = NONE;
-  gloveState(workspaceMemory(wram)).memberMenuActive = 0;
+  gloveState(wram).memberMenuActive = 0;
   resetMusic(wram);
   setNmiCallback(wram, GAME_NMI);
   port.write(NMITIMEN, NMITIMEN_NMI_ENABLE | NMITIMEN_AUTO_JOYPAD, 1, NMI_ON_SITE);

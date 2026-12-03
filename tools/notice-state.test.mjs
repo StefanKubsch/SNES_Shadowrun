@@ -15,7 +15,7 @@ import * as W from '../src/data/wram.mjs';
 
 test(`notice slots preserve free/replacement order and duration widths`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
-    state = noticeState(mem);
+    state = noticeState(mem.wram);
   state.slots[1].frames = 37;
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
@@ -42,7 +42,7 @@ test(`zero notice duration wraps and inactive slots do not count down`, () => {
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
   detachWindowsText(mem.wram);
-  const state = noticeState(mem);
+  const state = noticeState(mem.wram);
   state.resetWindows();
   state.slots[0].window = 0;
   state.slots[0].frames = 0;
@@ -61,7 +61,7 @@ test(`notice effect failure retains elapsed time before publishing sound`, () =>
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
   detachWindowsText(mem.wram);
-  const state = noticeState(mem),
+  const state = noticeState(mem.wram),
     sound = soundState(mem.wram);
   state.resetWindows();
   state.effectFrames = 2;
@@ -94,7 +94,7 @@ test(`notice fitting captures shape and publishes only size after measurement`, 
   detachObjectWork(mem.wram);
   detachScratchSlots(mem.wram);
   detachWindowsText(mem.wram);
-  const state = noticeState(mem),
+  const state = noticeState(mem.wram),
     opening = state.opening,
     id = noticeText(mem, 64),
     codes = new TextEncoder().encode('word '.repeat(20));
@@ -117,12 +117,12 @@ test(`notice fitting captures shape and publishes only size after measurement`, 
     return read(at);
   };
   assert.throws(
-    () => state.fitWindow(),
+    () => state.fitWindow(mem),
     (error) => error === failure,
   );
   assert.deepEqual([opening.rows, opening.columns], [3, 15]);
   fail = false;
-  state.fitWindow();
+  state.fitWindow(mem);
   assert.ok(opening.rows > 3 || opening.columns > 15);
   assert.deepEqual(
     [opening.left, opening.top, state.attributes, state.textNumber],
