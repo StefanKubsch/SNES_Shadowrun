@@ -2085,6 +2085,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   prologue map clear use them instead of raw state bytes. Past the layer the task
   stops.
 
+- Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
+  gone after an all-room capacity audit). Four shared-storage unions are named in
+  their owner: the tile cache in the collision owner, the VRAM upload records in
+  the Matrix owner, the frontend buffers in the camera map owner and the
+  no-object word in the object owner. Providers with legacy helper imports 68 to
+  65; raw state byte and word helpers left frame jobs, formation, motion
+  collision, moving grid, object sprites, party display, state bar, text decoding,
+  scene tile cache, title and intro scene.
+
 - 2026-12-03, phase 3 step 219 (frontend sprite buffer as a named union of the
   object owner): the title, start menu, intro, cutscenes, Matrix and scene screen
   build 512 sprite entry bytes and 32 size bytes in the object table's storage
@@ -2148,11 +2157,19 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   offset, one past the layer or an unknown layer base stops the task. Providers
   with legacy helper imports 15 to 13.
 
-- Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
-  gone after an all-room capacity audit). Four shared-storage unions are named in
-  their owner: the tile cache in the collision owner, the VRAM upload records in
-  the Matrix owner, the frontend buffers in the camera map owner and the
-  no-object word in the object owner. Providers with legacy helper imports 68 to
-  65; raw state byte and word helpers left frame jobs, formation, motion
-  collision, moving grid, object sprites, party display, state bar, text decoding,
-  scene tile cache, title and intro scene.
+- 2026-12-03, phase 3 step 226 (actor records on the store): actor record views
+  are built and cached per WRAM store; they only read the scene owner's actor
+  records. Runner restoration and the state count raise use them for the object
+  record's count instead of a script record over a raw workspace memory, so a
+  record outside the actor records now stops the task. Providers with legacy
+  helper imports 13 to 12.
+
+- Batch 219 to 226: the frontend sprite buffer and the start menu's disabled rows
+  are named unions of the object owner. workspaceWord, callerWord, the scratch
+  slot views, the window manager, window records and actor records take the WRAM
+  store; split words join two owner byte views. Providers with legacy helper
+  imports 65 to 12. The remaining twelve are deliberate boundaries: data bank
+  words for values that are no slot (frame jobs, object facing, objects, script
+  services, swarm), bank list words (object lifecycle), the Matrix text ring's
+  damaged cursors, the dialog topics (keyword overflow), the window screen map
+  and status bar aliases, and the workspace word boundary itself.

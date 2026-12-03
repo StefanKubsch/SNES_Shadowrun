@@ -1,8 +1,8 @@
-// Runner restoration and attribute lookup keep raw shared workspace access.
+// Runner restoration and attribute lookup over the shared caller arguments; object
+// records are the scene owner's actor records.
 // Record offsets and the byte-only cursor bank remain compatibility fields.
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
-import { scriptRecordState } from './object-records.mjs';
-import { workspaceMemory } from './workspace.mjs';
+import { actorRecordState } from './actor-records.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 const FIELDS = {
   player: SCENE_ROOM_FIELDS.playerObject.base,
@@ -22,7 +22,6 @@ const states = new WeakMap();
 export function runnerLifecycleState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
       weapon: Object.defineProperties(
@@ -31,7 +30,7 @@ export function runnerLifecycleState(wram) {
           Object.entries(WEAPON_BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),
         ),
       ),
-      record: (id) => scriptRecordState(raw, id),
+      record: (id) => actorRecordState(wram, id),
     },
     {
       ...Object.fromEntries(

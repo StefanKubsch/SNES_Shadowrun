@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-03",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: eight open areas in phase3_completion. All owners are resident. Game start and scene layers by owner (step 225). Next: the 13 providers that still import legacy helpers. Audit: node tools/game-state-inventory.mjs.",
+  "next_step": "Phase 3: eight open areas in phase3_completion. The 12 providers with legacy helpers are classified boundaries (READABLE-GAME.md, batch 219 to 226). Next: close completion groups against their criteria.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",

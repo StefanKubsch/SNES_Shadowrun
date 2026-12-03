@@ -103,16 +103,16 @@ function damageRecord(h, target, draw, damage) {
   // The accumulator's low byte at the store: the damage, or the count left.
   let low = damage;
   if (record !== 0) {
-    let count = actorRecordState(mem, record).count - damage;
+    let count = actorRecordState(mem.wram, record).count - damage;
     if (count < 0) count = 0;
     count = protectedJakeHealth(h.a, record, count) & BYTE_MASK;
-    actorRecordState(mem, record).count = count;
+    actorRecordState(mem.wram, record).count = count;
     if (count !== 0) return;
     low = 0;
   }
   const task = objectWord(mem, 'task', target);
   if (task & WORD_SIGN) {
-    actorRecordState(mem, task).countWord = low | (draw & HIGH_BYTE_MASK);
+    actorRecordState(mem.wram, task).countWord = low | (draw & HIGH_BYTE_MASK);
     return;
   }
   sendEvents(tasksOf(h.a), task, HIT_EVENT);

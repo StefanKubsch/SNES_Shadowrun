@@ -49,7 +49,7 @@ function roomActorFixture(free) {
   mem.write16(W.WRAM + 0x6007, 20);
   mem.write16(W.WRAM + 0x6009, 0);
   const record = mem.read16(ACTOR_TABLE + ACTOR_RECORD);
-  if (record) actorRecordState(mem, record).holder = 0xffff;
+  if (record) actorRecordState(mem.wram, record).holder = 0xffff;
   creation.drawIndex = 0xfffe;
   if (free) setObjectWord(mem, 'kind', W.OBJECT_LAST_SLOT, 0xffff);
   let appends = 0;
@@ -226,7 +226,7 @@ for (const mode of ['hidden', 'held', 'empty']) {
       }
       assert.ok(actor < ACTORS * ACTOR_BYTES);
       const record = mem.read16(ACTOR_TABLE + ACTOR_RECORD + actor);
-      if (mode === 'held') actorRecordState(mem, record).holder = 5;
+      if (mode === 'held') actorRecordState(mem.wram, record).holder = 5;
       mem.write16(W.WRAM + 0x6005, 0xf801);
       mem.write16(W.WRAM + 0x6007, 0x8002);
       mem.write16(W.WRAM + 0x6009, actor);

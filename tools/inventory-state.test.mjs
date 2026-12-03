@@ -53,13 +53,13 @@ test(`inventory filters stage, class and holder while retaining zero and single 
   state.itemClass = itemClass;
   const counts = [1, 7, 0];
   for (const [index, actor] of matching.slice(0, 3).entries()) {
-    const record = actorRecordState(mem, actor.record);
+    const record = actorRecordState(mem.wram, actor.record);
     record.holder = state.number;
     record.count = counts[index];
   }
   for (const actor of [otherClass, otherStage])
-    actorRecordState(mem, actor.record).holder = state.number;
-  actorRecordState(mem, matching[3].record).holder = state.number + 1;
+    actorRecordState(mem.wram, actor.record).holder = state.number;
+  actorRecordState(mem.wram, matching[3].record).holder = state.number + 1;
   assert.equal(buildInventoryRows(mem), 4);
   const expected = matching
     .slice(0, 3)
@@ -75,7 +75,7 @@ test(`inventory filters stage, class and holder while retaining zero and single 
     })),
     expected,
   );
-  const record = actorRecordState(mem, matching[0].record);
+  const record = actorRecordState(mem.wram, matching[0].record);
   record.holder = 0xffff;
   assert.equal(mem.read16(W.WRAM + matching[0].record + 3), 0xffff);
   assert.equal(buildInventoryRows(mem), 3);

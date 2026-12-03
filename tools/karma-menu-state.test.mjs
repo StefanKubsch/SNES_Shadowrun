@@ -47,7 +47,7 @@ test(`karma menu cancellation refills resources with a fresh player argument`, (
   detachWindowsText(mem.wram);
   detachCombat(mem.wram);
   const state = karmaMenuState(mem),
-    health = actorRecordState(mem, 0x33dc),
+    health = actorRecordState(mem.wram, 0x33dc),
     jake = jakeState(mem);
   state.player = 0;
   jake.body = 3;

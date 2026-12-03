@@ -38,7 +38,7 @@ export function buildInventoryRows(mem) {
     if (!(actor.flags & state.storyStage & ACTOR_STAGE_FLAGS) || !actor.record) continue;
     const kind = kindDetails(mem, actor.kind);
     if ((kind.flags & KIND_ITEM_CLASS_MASK) !== state.itemClass) continue;
-    const record = actorRecordState(mem, actor.record);
+    const record = actorRecordState(mem.wram, actor.record);
     if (record.holder !== state.number) continue;
     const row = state.inventoryRow(rows++);
     row.text = kind.name;

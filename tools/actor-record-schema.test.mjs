@@ -29,7 +29,7 @@ test(`actor record adapters share field meanings and overlapping words`, () => {
         mem.write16(at, value);
       },
     },
-    scene = actorRecordState(mem, 0x2e00),
+    scene = actorRecordState(mem.wram, 0x2e00),
     script = scriptRecordState(mem, 0x2e00),
     policy = gameplayRecordState(a).record(0x2e00);
   assert.deepEqual(bus, [], 'constructing all adapters performs no access');
@@ -57,7 +57,7 @@ test(`actor record adapters share field meanings and overlapping words`, () => {
 test(`script record stores retain carried partial bytes and distinct whole-word writes`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachSceneRoom(mem.wram);
-  const scene = actorRecordState(mem, 0xffff),
+  const scene = actorRecordState(mem.wram, 0xffff),
     script = scriptRecordState(mem, 0xffff),
     write = mem.write8.bind(mem),
     failure = new Error('high byte failed');

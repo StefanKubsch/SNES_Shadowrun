@@ -13,7 +13,7 @@ export function partyDisplayState(mem) {
     {
       text: windowManagerState(mem.wram),
       readHealth(slot) {
-        return actorRecordState(mem, objectWord(mem, 'record', slot)).count;
+        return actorRecordState(mem.wram, objectWord(mem, 'record', slot)).count;
       },
     },
     Object.fromEntries(

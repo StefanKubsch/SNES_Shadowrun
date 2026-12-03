@@ -124,7 +124,7 @@ export function* placeRoomActorsSequence(h) {
       });
       state.actorFlags = flags;
       if (shown) state.actorRecord = record;
-      if (shown && record) create = actorRecordState(mem, record).holder === NONE;
+      if (shown && record) create = actorRecordState(mem.wram, record).holder === NONE;
     };
     if (create) {
       yield () => {

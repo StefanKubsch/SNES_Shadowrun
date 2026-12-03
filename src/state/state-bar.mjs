@@ -14,7 +14,7 @@ export function stateBarState(wram) {
   state = Object.defineProperties(
     {
       writeTile: (offset, value) => raw.write16Bank0(WINDOW_TEXT_FIELDS.map.base + offset, value),
-      readValue: (record) => actorRecordState(raw, record).count,
+      readValue: (record) => actorRecordState(wram, record).count,
     },
     {
       ...Object.fromEntries(

@@ -128,25 +128,25 @@ test(`fight entries past the list continue on the following fight words`, () => 
 test(`hit record byte/word stores retain holder and long-bank aliases`, () => {
   const mem = blankMemory();
   detachSceneRoom(mem.wram);
-  const record = actorRecordState(mem, SCENE_ROOM_FIELDS.actorRecords.base);
+  const record = actorRecordState(mem.wram, SCENE_ROOM_FIELDS.actorRecords.base);
   record.holder = 0x3456;
   record.countWord = 0x9a12;
   assert.equal(record.count, 0x12);
   assert.equal(record.holder, 0x349a);
   record.count = 7;
   assert.equal(record.countWord, 0x9a07);
-  actorRecordState(mem, 0xffff).countWord = 0xabcd;
+  actorRecordState(mem.wram, 0xffff).countWord = 0xabcd;
   assert.equal(mem.read16(0x7f0001), 0xabcd);
 });
 
 test(`a hit count word on an object without a task lands on the wall map`, () => {
   const mem = blankMemory();
   detachSceneRoom(mem.wram);
-  const record = actorRecordState(mem, W.NO_TASK);
+  const record = actorRecordState(mem.wram, W.NO_TASK);
   record.countWord = 0x9a12;
   // Record byte n is wall map byte n - 1 (7F:0001 and on).
   assert.equal(mem.read16(W.WALL_MAP + 1), 0x9a12);
   assert.equal(record.count, 0x12);
   assert.throws(() => record.property, { reason: 'actor_record_open' });
-  assert.throws(() => actorRecordState(mem, 0x1234), { reason: 'actor_record_open' });
+  assert.throws(() => actorRecordState(mem.wram, 0x1234), { reason: 'actor_record_open' });
 });

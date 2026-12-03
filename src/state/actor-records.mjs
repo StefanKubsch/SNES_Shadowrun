@@ -16,10 +16,10 @@ const RECORDS = SCENE_ROOM_FIELDS.actorRecords,
 const NO_TASK_WALL_MAP = [[sceneRoomState, SCENE_ROOM_FIELDS, 'wallMap']],
   NO_TASK_FIRST_WALL_BYTE = 1;
 
-function recordByte(mem, id, offset) {
+function recordByte(wram, id, offset) {
   if (id === NO_TASK) {
     if (offset >= NO_TASK_FIRST_WALL_BYTE)
-      return continuedByte(mem.wram, NO_TASK_WALL_MAP, offset - NO_TASK_FIRST_WALL_BYTE);
+      return continuedByte(wram, NO_TASK_WALL_MAP, offset - NO_TASK_FIRST_WALL_BYTE);
     const stop = () => taskStop('actor_record_open', { id, offset });
     return { enumerable: true, get: stop, set: stop };
   }
@@ -28,20 +28,20 @@ function recordByte(mem, id, offset) {
     taskStop('actor_record_open', { id, offset });
   return {
     enumerable: true,
-    get: () => sceneRoomState(mem.wram).actorRecords[index],
+    get: () => sceneRoomState(wram).actorRecords[index],
     set(value) {
-      sceneRoomState(mem.wram).actorRecords[index] = value;
+      sceneRoomState(wram).actorRecords[index] = value;
     },
   };
 }
 
 const games = new WeakMap();
-export function actorRecordState(mem, id) {
-  let records = games.get(mem);
-  if (!records) games.set(mem, (records = new Map()));
+export function actorRecordState(wram, id) {
+  let records = games.get(wram);
+  if (!records) games.set(wram, (records = new Map()));
   let record = records.get(id);
   if (record) return record;
-  const byte = (offset) => recordByte(mem, id, offset),
+  const byte = (offset) => recordByte(wram, id, offset),
     word = (offset) => {
       const low = byte(offset),
         high = byte(offset + 1);

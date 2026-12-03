@@ -30,7 +30,7 @@ export function* sceneRequestSequence(h, events, request = {}) {
       yield () => {
         const record = state.deckerRecord;
         // A long store indexed by X: a record near FFFF reaches into bank 7F.
-        actorRecordState(mem, record).count = state.deckerHealth;
+        actorRecordState(mem.wram, record).count = state.deckerHealth;
       };
     }
     yield () => setUpGameScreen(sceneRuntime(h), tasksOf(h.a));
