@@ -11,8 +11,8 @@ import { slotChecksum } from '../src/game/save-slots.mjs';
 const edge = findEdge();
 const waitFor = (condition) =>
   `new Promise((resolve,reject)=>{const end=Date.now()+15000;const check=()=>{if(${condition})resolve(true);else if(Date.now()>end)reject(Error('Save bundle condition timed out: '+${JSON.stringify(condition)}));else setTimeout(check,25);};check();})`;
-async function downloaded(path) {
-  const end = Date.now() + 15000;
+async function downloaded(path, wait = 15000) {
+  const end = Date.now() + wait;
   while (Date.now() < end) {
     try {
       return new Uint8Array(await readFile(path));
@@ -80,11 +80,21 @@ test(
           ...point,
         });
       };
-      await clickDownload('#save-bundle-export');
-      const bundle = await downloaded(join(logDir, 'downloads', 'shadowrun-saves.shadowrun'));
-      // Separate user activations: browsers block a second automatic download.
-      await clickDownload('#save-export');
-      const raw = await downloaded(join(logDir, 'downloads', 'Shadowrun.srm')),
+      // Under the release load a click can land before the page settles after the
+      // previous download; a click that starts no download is repeated, each a
+      // separate user activation (browsers block a second automatic download).
+      const download = async (selector, name) => {
+        for (let attempt = 1; ; attempt++) {
+          await clickDownload(selector);
+          try {
+            return await downloaded(join(logDir, 'downloads', name), attempt < 3 ? 5000 : 15000);
+          } catch (error) {
+            if (attempt === 3) throw error;
+          }
+        }
+      };
+      const bundle = await download('#save-bundle-export', 'shadowrun-saves.shadowrun');
+      const raw = await download('#save-export', 'Shadowrun.srm'),
         restored = importSaveBundle(bundle),
         packagePath = join(dir, 'Backup.shadowrun');
       assert.deepEqual(restored.save, raw);
