@@ -1,9 +1,10 @@
 // Moving collision grid and motion-pass workspace. Cells, boxes, nodes and owners
 // index the collision owner (bounded over all rooms, collision.mjs); the motion
 // pass words resolve to their owners or the scratch slots.
+import { ownedField } from './named-fields.mjs';
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS, objectDrawList, drawEntryInLowMirror } from './object-lists.mjs';
-import { collisionField } from './collision.mjs';
+import { collisionField, collisionTable } from './collision.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const MOVING_GRID_LAYOUT = Object.freeze({
@@ -30,9 +31,12 @@ const MOTION_FIELDS = {
   cell01: 0x59,
   nextNode: 0xa0,
   lastIndex: OBJECT_LIST_FIELDS.lastDraw,
-  staticNodeEnd: W.STATIC_NODE_END,
 };
 const BOX_FIELDS = ['x0', 'x1', 'y0', 'y1', 'bottom', 'top'];
+// Owner fields of MOTION_FIELDS by name: [owner, field, index].
+const OWNED_MOTION_FIELDS = {
+  staticNodeEnd: [collisionTable, 'staticNodeEnd'],
+};
 const states = new WeakMap();
 export function movingGridState(wram) {
   let state = states.get(wram);
@@ -76,9 +80,17 @@ export function movingGridState(wram) {
         return node;
       },
     },
-    Object.fromEntries(
-      Object.entries(MOTION_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-    ),
+    {
+      ...Object.fromEntries(
+        Object.entries(MOTION_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(OWNED_MOTION_FIELDS).map(([name, [owner, field, index = 0]]) => [
+          name,
+          ownedField(wram, owner, field, index),
+        ]),
+      ),
+    },
   );
   states.set(wram, state);
   return state;

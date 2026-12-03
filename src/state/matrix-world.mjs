@@ -1,5 +1,6 @@
 import { ownedField } from './named-fields.mjs';
 import { matrixState } from './matrix.mjs';
+import { frontendState } from './frontend.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { frontendSpriteWord, matrixWorkWord, setFrontendSpriteWord } from './objects.mjs';
 // Matrix world, persona and object state over the shared independent owners.
@@ -21,28 +22,30 @@ export const MATRIX_RULES = Object.freeze({
   directions: W.PAD_DIRECTIONS,
 });
 export const MATRIX_WORLD_CONTENT = Object.freeze({ countText: W.MATRIX_IC_TEXT_BUFFER });
+// World fields in their owners: [owner, field].
 const FIELDS = {
-    scrollX: W.MATRIX_SCROLL_X,
-    scrollY: W.MATRIX_SCROLL_Y,
-    blink: W.MATRIX_BLINK,
-    cpuBits: W.MATRIX_CPU_BITS,
-    dataBits: W.MATRIX_DATA_BITS,
-    downloadBits: W.MATRIX_DOWNLOAD_BITS,
-    foughtIc: W.MATRIX_FOUGHT_IC,
-    health: W.MATRIX_HEALTH,
-    icCounted: W.MATRIX_IC_COUNTED,
-    map: W.MATRIX_MAP,
-    mapEdit: W.MATRIX_MAP_EDIT,
-    memory: W.MATRIX_MEMORY,
-    memoryLimit: W.MATRIX_MEMORY_LIMIT,
-    phase: W.MATRIX_STATE,
-    clock: W.MATRIX_STATE_CLOCK,
-    frames: W.MATRIX_STATE_FRAMES,
-    deckerRecord: W.DECKER_RECORD,
-    held: W.PAD_HELD,
-    pressed: W.PAD_PRESSED,
-    random: W.RANDOM_STATE,
-    dmaRecords: W.MATRIX_DMA_RECORDS,
+    scrollX: [matrixState, 'scrollX'],
+    scrollY: [matrixState, 'scrollY'],
+    blink: [matrixState, 'blink'],
+    cpuBits: [matrixState, 'cpuBits'],
+    dataBits: [matrixState, 'dataBits'],
+    downloadBits: [matrixState, 'downloadBits'],
+    foughtIc: [matrixState, 'foughtIc'],
+    health: [matrixState, 'health'],
+    icCounted: [matrixState, 'icCounted'],
+    map: [matrixState, 'mapOffset'],
+    mapEdit: [matrixState, 'mapEdit'],
+    memory: [matrixState, 'memory'],
+    memoryLimit: [matrixState, 'memoryLimit'],
+    phase: [matrixState, 'state'],
+    clock: [matrixState, 'clock'],
+    frames: [matrixState, 'frames'],
+    deckerRecord: [matrixState, 'deckerRecord'],
+    held: [frontendState, 'padHeld'],
+    pressed: [frontendState, 'padPressed'],
+    random: [frontendState, 'randomState'],
+    dmaRecords: [matrixState, 'dmaRecords'],
+    computerSkill: [matrixState, 'computerSkill'],
   },
   OBJECT_FIELDS = {
     x: W.MATRIX_PERSONA_X,
@@ -127,7 +130,12 @@ export function matrixWorldState(mem) {
         mem.write8((W.MATRIX_IC_TEXT_COUNT + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
       },
     },
-    { ...fields(FIELDS), computerSkill: ownedField(mem.wram, matrixState, 'computerSkill') },
+    Object.fromEntries(
+      Object.entries(FIELDS).map(([name, [owner, field]]) => [
+        name,
+        ownedField(mem.wram, owner, field),
+      ]),
+    ),
   );
   states.set(mem, state);
   return state;

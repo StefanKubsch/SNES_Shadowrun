@@ -11,6 +11,10 @@ import { dataBankWord } from '../system/data-bank.mjs';
 import { objectListWordField } from './object-lists.mjs';
 import { objectWork } from './object-work.mjs';
 import { ownedField } from './named-fields.mjs';
+import { cameraMaps } from './camera-maps.mjs';
+import { combatState } from './combat.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { windowsText } from './windows-text.mjs';
 const PORTRAIT_POINTER = 0xf6,
   PORTRAIT_BANK = 0xf8;
 export const FRAME_BUFFERS = Object.freeze({
@@ -20,26 +24,29 @@ export const FRAME_BUFFERS = Object.freeze({
   pictureBytes: W.VRAM_UPLOAD_BYTES,
 });
 const WORDS = {
-  mapHeld: W.MAP_UPLOAD_HELD,
-  gloveKind: W.GLOVE_KIND,
-  glovePicture: W.GLOVE_LIMIT_KIND,
-  sceneUpload: W.SCENE_PALETTE_UPLOAD,
-  sceneCount: W.SCENE_PALETTE_COUNT,
-  backdrop: W.SCENE_BACKDROP,
-  objectPaletteBytes: W.PALETTE_UPLOAD_LIST_BYTES,
-  cyclePointer: W.PALETTE_REQUEST_POINTER,
-  cycleSlot: W.PALETTE_REQUEST_SLOT,
-  cycleBytes: W.PALETTE_BYTES,
-  portraitRequest: W.PORTRAIT_DMA_REQUEST,
   portraitPointer: PORTRAIT_POINTER,
-  tileUpload: W.TEXT_TILE_UPLOAD,
-  tileBytes: W.TEXT_TILE_UPLOAD_BYTES,
-  tileAddress: W.TEXT_TILE_UPLOAD_ADDRESS,
-  mapUpload: W.TEXT_MAP_UPLOAD,
-  bufferUpload: W.TEXT_BUFFER_UPLOAD,
-  bufferReadback: W.TEXT_BUFFER_READBACK,
-  bufferBytes: W.TEXT_BUFFER_BYTES,
-  bufferAddress: W.TEXT_BUFFER_VRAM_ADDRESS,
+};
+// Upload requests and their sizes in their owners: [owner, field, index].
+const OWNED = {
+  mapHeld: [cameraMaps, 'uploadHeld'],
+  gloveKind: [combatState, 'gloveKind'],
+  glovePicture: [combatState, 'gloveLimitKind'],
+  sceneUpload: [sceneRoomState, 'paletteUpload'],
+  sceneCount: [sceneRoomState, 'paletteCount'],
+  backdrop: [sceneRoomState, 'backdrop'],
+  objectPaletteBytes: [sceneRoomState, 'objectPaletteBytes'],
+  cyclePointer: [sceneRoomState, 'paletteRequestPointer'],
+  cycleSlot: [sceneRoomState, 'paletteRequestSlot'],
+  cycleBytes: [sceneRoomState, 'paletteBytes'],
+  portraitRequest: [windowsText, 'portraitRequest'],
+  tileUpload: [windowsText, 'tileUpload'],
+  tileBytes: [windowsText, 'tileBytes'],
+  tileAddress: [windowsText, 'tileAddress'],
+  mapUpload: [windowsText, 'mapUpload'],
+  bufferUpload: [windowsText, 'bufferUpload'],
+  bufferReadback: [windowsText, 'bufferReadback'],
+  bufferBytes: [windowsText, 'bufferBytes'],
+  bufferAddress: [windowsText, 'bufferAddress'],
 };
 const BYTES = {
   gloveX: W.GLOVE_SCREEN_X,
@@ -71,6 +78,12 @@ export function frameJobsState(wram) {
       uploadIndex: ownedField(wram, objectWork, 'uploadIndex'),
       ...Object.fromEntries(
         Object.entries(WORDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(OWNED).map(([name, [owner, field, index = 0]]) => [
+          name,
+          ownedField(wram, owner, field, index),
+        ]),
       ),
       ...Object.fromEntries(
         Object.entries(BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),

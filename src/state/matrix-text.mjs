@@ -13,14 +13,6 @@ export const MATRIX_TEXT_CONTENT = Object.freeze({
   countTextEnd: W.MATRIX_IC_TEXT_END,
 });
 const FIELDS = {
-  deathCounter: W.MATRIX_DEATH_COUNTER,
-  dmaRecords: W.MATRIX_DMA_RECORDS,
-  health: W.MATRIX_HEALTH,
-  memory: W.MATRIX_MEMORY,
-  memoryShown: W.MATRIX_MEMORY_SHOWN,
-  textBusy: W.MATRIX_TEXT_BUSY,
-  textQueueEnd: W.MATRIX_TEXT_QUEUE_END,
-  textQueueStart: W.MATRIX_TEXT_QUEUE_START,
   pointer: 0x34,
   pointerBank: 0x36,
 };
@@ -37,6 +29,17 @@ const MATRIX_WORDS = {
   textLines: 'textLines',
   textPalette: 'textPalette',
   textScroll: 'textScroll',
+};
+// Owner fields of FIELDS by name: [owner, field, index].
+const OWNED_FIELDS = {
+  deathCounter: [matrixState, 'deathCounter'],
+  dmaRecords: [matrixState, 'dmaRecords'],
+  health: [matrixState, 'health'],
+  memory: [matrixState, 'memory'],
+  memoryShown: [matrixState, 'memoryShown'],
+  textBusy: [matrixState, 'textBusy'],
+  textQueueEnd: [matrixState, 'textQueueEnd'],
+  textQueueStart: [matrixState, 'textQueueStart'],
 };
 const states = new WeakMap();
 // Normal ring entries access their arrays directly. Damaged or odd cursors retain
@@ -75,6 +78,12 @@ export function matrixTextWindowState(mem) {
     {
       ...Object.fromEntries(
         Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(OWNED_FIELDS).map(([name, [owner, field, index = 0]]) => [
+          name,
+          ownedField(mem.wram, owner, field, index),
+        ]),
       ),
       ...Object.fromEntries(
         Object.entries(MATRIX_WORDS).map(([n, name]) => [n, matrixWorkWord(mem.wram, name)]),

@@ -2196,3 +2196,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   into the Matrix owner and keep the per-word owner lookup. A world object's list
   words resolve at first use, so an odd object offset stops the task only when one
   of these lists is read; a union word outside the object fields stops it as well.
+
+- 2026-12-03, phase 3 step 229 (owner fields by name instead of address): frame
+  jobs (19 upload and palette fields), play options (8), the Matrix scene (34),
+  Matrix text window (8), Matrix world (21) and the moving grid (static node end)
+  named owner fields by their old address and let the workspace word resolver
+  find the owner. They now list [owner, field, index] and build the fields with
+  ownedField. Caller arguments in scratch slots and object work, split words and
+  object lists keep the per-word resolver.
