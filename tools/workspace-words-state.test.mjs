@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workspaceWord, callerWord, workspaceByte } from '../src/state/workspace-words.mjs';
+import {
+  workspaceWord,
+  callerWord,
+  workspaceByte,
+  observeOwnerResolution,
+} from '../src/state/workspace-words.mjs';
 import { detachFrontend, frontendState, FRONTEND_FIELDS } from '../src/state/frontend.mjs';
 import { detachObjectStorage, objectTable } from '../src/state/objects.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
@@ -118,4 +123,23 @@ test('byte owner views preserve word halves and strided slot tails in resident o
   unowned.set(0x142);
   assert.equal(unowned.get(), 0x42);
   assert.equal(wram[0x1ffff], 0x42);
+});
+
+test('the owner resolution observer reports owner fields named by address only', () => {
+  const { wram } = blankMemory(),
+    seen = [];
+  const stop = observeOwnerResolution((name, at) => seen.push([name, at]));
+  try {
+    workspaceWord(wram, W.PAD_HELD);
+    workspaceByte(wram, W.PAD_HELD + 1);
+    workspaceWord(wram, 0x47);
+    workspaceWord(wram, W.DP_LIST_TOKENS);
+  } finally {
+    stop();
+  }
+  workspaceWord(wram, W.PAD_HELD);
+  assert.deepEqual(seen, [
+    ['padHeld', W.PAD_HELD],
+    ['padHeld', W.PAD_HELD + 1],
+  ]);
 });

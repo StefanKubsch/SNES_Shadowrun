@@ -6,6 +6,8 @@ import { OBJECT_SCHEMA, objectTable } from './objects.mjs';
 import { scratchByte } from './workspace.mjs';
 import { ownedField } from './named-fields.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { scratchSlots } from './scratch-slots.mjs';
+import { objectWork } from './object-work.mjs';
 
 // Resolve only when constructing a cached descriptor. Retain one range per field,
 // rather than allocating a lookup entry for every word in the large map buffers.
@@ -18,6 +20,22 @@ for (const [schema, owner] of [
     ownedFields.push({ owner, name, base, count, bytes, stride });
   }
 
+// A diagnostic observer of addresses resolved onto an owner other than the caller
+// argument owners (scratch slots, object work): such a field should be named by its
+// owner. Tests use it over the golden traces; null in play.
+let resolutionObserver = null;
+export function observeOwnerResolution(observer) {
+  const previous = resolutionObserver;
+  resolutionObserver = observer;
+  return () => {
+    resolutionObserver = previous;
+  };
+}
+const observe = (owner, name, at) => {
+  if (resolutionObserver !== null && owner !== scratchSlots && owner !== objectWork)
+    resolutionObserver(name, at);
+};
+
 export function workspaceWord(wram, at) {
   const field = ownedFields.find(
     ({ base, count, bytes, stride }) =>
@@ -28,6 +46,7 @@ export function workspaceWord(wram, at) {
   );
   if (field) {
     const { owner, name, base, stride } = field;
+    observe(owner, name, at);
     return ownedField(wram, owner, name, (at - base) / stride);
   }
   const low = workspaceByte(wram, at),
@@ -59,6 +78,7 @@ export function workspaceByte(wram, at) {
     );
   });
   if (!field) return scratchByte(wram, at);
+  observe(field.owner, field.name, at);
   const { owner, name, base, stride } = field,
     offset = at - base,
     index = Math.floor(offset / stride),

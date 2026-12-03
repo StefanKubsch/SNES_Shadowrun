@@ -2357,3 +2357,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Matrix owner's nodeColumns and nodeRows, a column past its list running on into
   the rows. Left are the NMI callback bank word (step 240) and run-time offsets that
   carry past a field in the script argument and object list tests, as the original.
+
+- 2026-12-03, phase 3 step 244 (guard against address-named owner fields): the
+  instrumentation of step 243 becomes a lasting check. workspace-words.mjs gains
+  observeOwnerResolution, a diagnostic observer (null in play) of every address the
+  resolver places on an owner other than the caller argument owners (scratch slots,
+  object work). Each golden trace now also fails when a state factory or caller
+  names such a field by address; the only listed exception is the NMI callback bank
+  word (step 240).
