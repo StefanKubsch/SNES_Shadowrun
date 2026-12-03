@@ -1,7 +1,7 @@
 import { matrixState } from './matrix.mjs';
 import { frontendState } from './frontend.mjs';
-import { ownedField } from './named-fields.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { ownedField, ownedByte } from './named-fields.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 // Matrix scene lifecycle, scrolling and frame callback state.
 // Byte-only decker/results and the extra-node word retain their original widths.
 import * as W from '../data/wram.mjs';
@@ -15,11 +15,8 @@ export const MATRIX_SCENE = Object.freeze({
 const WORDS = {
     extraNodes: W.MATRIX_EXTRA_NODES,
   },
-  BYTES = {
-    healthByte: W.MATRIX_HEALTH,
-    dataBitsByte: W.MATRIX_DATA_BITS,
-    downloadBitsByte: W.MATRIX_DOWNLOAD_BITS,
-  };
+  // Low bytes of Matrix owner words.
+  LOW_BYTES = { healthByte: 'health', dataBitsByte: 'dataBits', downloadBitsByte: 'downloadBits' };
 const MATRIX_WORDS = {
   colourCycleA: 'colourCycleA',
   colourCycleB: 'colourCycleB',
@@ -100,7 +97,10 @@ export function matrixSceneState(mem) {
         Object.entries(MATRIX_WORDS).map(([n, name]) => [n, matrixWorkWord(mem.wram, name)]),
       ),
       ...Object.fromEntries(
-        Object.entries(BYTES).map(([n, at]) => [n, workspaceByte(mem.wram, at)]),
+        Object.entries(LOW_BYTES).map(([n, name]) => [
+          n,
+          ownedByte(mem.wram, matrixState, name, 0, 0),
+        ]),
       ),
       ...Object.fromEntries(
         Object.entries(OWNED_BYTES).map(([name, [owner, field, index = 0]]) => [

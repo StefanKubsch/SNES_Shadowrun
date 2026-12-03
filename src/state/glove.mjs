@@ -5,7 +5,7 @@ import { ACTION_OVERRIDE_ROW } from './action-menu.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { noticeState } from './notices.mjs';
 import { frontendState } from './frontend.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
 import { windowManagerState } from './windows.mjs';
 import { textDecodingState } from './text-decoding.mjs';
@@ -20,9 +20,9 @@ const SEARCH_SCRATCH = {
 };
 const INTERACTION_SCRATCH = { result: 0, actionScratch: 0x6b };
 const PLACE_SCRATCH = { pixelX: 0xa8, halfPixelX: 0xa2, pixelY: 0xa5 };
-import { COMBAT_FIELDS, combatState } from './combat.mjs';
+import { combatState } from './combat.mjs';
 import { windowsText } from './windows-text.mjs';
-import { ownedField } from './named-fields.mjs';
+import { ownedField, ownedByte } from './named-fields.mjs';
 const states = new WeakMap();
 export function gloveState(mem) {
   let state = states.get(mem);
@@ -67,8 +67,8 @@ export function gloveState(mem) {
       kind: field('gloveKind'),
       x: field('gloveX'),
       y: field('gloveY'),
-      pixelX: workspaceByte(mem.wram, COMBAT_FIELDS.gloveX.base + 1),
-      pixelY: workspaceByte(mem.wram, COMBAT_FIELDS.gloveY.base + 1),
+      pixelX: ownedByte(mem.wram, combatState, 'gloveX', 0, 1),
+      pixelY: ownedByte(mem.wram, combatState, 'gloveY', 0, 1),
       speedX: field('gloveSpeedX'),
       speedY: field('gloveSpeedY'),
       snapX: field('gloveSnapX'),

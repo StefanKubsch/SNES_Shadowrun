@@ -1,6 +1,7 @@
 // Named fields of the independent state owners. A field at a fixed valid index needs
 // no bounds check; a field at a run-time index stops the task outside its span.
 import { taskStop } from '../system/task-stop.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 // A named field at a fixed, valid index. It needs no fallback: the owner holds the
 // field for every store, and typed array stores wrap values to the field width.
@@ -10,6 +11,20 @@ export function ownedField(wram, owner, name, index = 0) {
     get: () => owner(wram)[name][index],
     set(value) {
       owner(wram)[name][index] = value;
+    },
+  };
+}
+
+// One byte (0 low, 1 high) of a named word field at a fixed, valid index.
+export function ownedByte(wram, owner, name, index, byte) {
+  const shift = byte * BYTE_BITS,
+    mask = BYTE_MASK << shift;
+  return {
+    enumerable: true,
+    get: () => (owner(wram)[name][index] >>> shift) & BYTE_MASK,
+    set(value) {
+      const values = owner(wram)[name];
+      values[index] = (values[index] & ~mask) | ((value & BYTE_MASK) << shift);
     },
   };
 }

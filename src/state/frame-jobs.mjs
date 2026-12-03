@@ -3,14 +3,13 @@
 // acknowledgement stays with its caller, after output. Presentation buffers and
 // encoded pointers remain bridges.
 import * as W from '../data/wram.mjs';
-import { workspaceByte } from './workspace-words.mjs';
 import { paletteState } from './palettes.mjs';
 import { uploadRecordWord } from './matrix.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { objectListWordField } from './object-lists.mjs';
 import { objectWork } from './object-work.mjs';
-import { ownedField } from './named-fields.mjs';
+import { ownedField, ownedByte } from './named-fields.mjs';
 import { cameraMaps } from './camera-maps.mjs';
 import { combatState } from './combat.mjs';
 import { sceneRoomState } from './scene-room.mjs';
@@ -79,9 +78,10 @@ export function frameJobsState(wram) {
           ownedField(wram, owner, field, index),
         ]),
       ),
-      ...Object.fromEntries(
-        Object.entries(BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),
-      ),
+      // The glove's screen coordinates are the high bytes of its fixed-point position.
+      gloveX: ownedByte(wram, combatState, 'gloveX', 0, 1),
+      gloveY: ownedByte(wram, combatState, 'gloveY', 0, 1),
+      portraitColour: ownedByte(wram, windowsText, 'portraitPaletteStart', 0, 0),
     },
   );
   states.set(wram, state);

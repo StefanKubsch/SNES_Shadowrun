@@ -2293,3 +2293,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Frame control names its callback by these fields; the callback stays an opaque
   frame job token, and its two bus read paths keep their access widths. The low
   workspace coverage test counts the two fields.
+
+- 2026-12-03, phase 3 step 239 (owner bytes by name): named-fields.mjs gains
+  ownedByte, one byte of an owner word at a fixed index. Frame control names the
+  frame counter's two bytes in the frontend owner; frame jobs and the glove name the
+  glove's screen coordinates as the high bytes of its fixed-point position and the
+  portrait colour as the low byte of the portrait palette start; the Matrix scene's
+  health, data bit and download bit bytes are low bytes of their Matrix owner
+  words; play options read Jake's health as the count of his actor record. A byte
+  resolver over all state factories then finds address-named bytes only in caller
+  arguments (scratch slots, object work) and in split words. The interrupt mask (DP 30) stays a shared alias: collision queries, the object sprite pass and the scene
+  build use the word at DP 2F as scratch and so overwrite it, as in the original.

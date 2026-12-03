@@ -3,14 +3,12 @@
 import { sceneRoomState } from './scene-room.mjs';
 import { matrixState } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
+import { actorRecordState } from './actor-records.mjs';
 import * as W from '../data/wram.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { BYTE_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const JAKE_STATE_RECORD = 0x33dc;
 const MATRIX_CALLBACK = 0x81bec3;
-const BYTES = {
-  health: JAKE_STATE_RECORD + W.RECORD_COUNT,
-};
 // Owner fields of WORDS by name: [owner, field, index].
 const OWNED_WORDS = {
   storyStage: [sceneRoomState, 'storyStage'],
@@ -41,9 +39,14 @@ export function playOptionsState(wram) {
           ownedField(wram, owner, field, index),
         ]),
       ),
-      ...Object.fromEntries(
-        Object.entries(BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),
-      ),
+      // Jake's health: the count of his state record.
+      health: {
+        enumerable: true,
+        get: () => actorRecordState(wram, JAKE_STATE_RECORD).count,
+        set(value) {
+          actorRecordState(wram, JAKE_STATE_RECORD).count = value;
+        },
+      },
       ...Object.fromEntries(
         Object.entries(OWNED_BYTES).map(([name, [owner, field, index = 0]]) => [
           name,
