@@ -44,7 +44,7 @@ test('scratch slots import once, own disjoint words and round-trip diagnostic sn
   assert.throws(() => scratchSlot(0xdb), { reason: 'scratch_slot_required' });
   // Grid slots owned by the object work arguments are not scratch slots.
   assert.throws(() => scratchSlot(0x11), { reason: 'scratch_slot_required' });
-  assert.deepEqual(scratchSlot(0x80), { name: 'run47', index: 19 });
+  assert.deepEqual(scratchSlot(0x80), { name: 'run71', index: 5 });
 });
 
 test('the live constructor installs the slot owner before services run', () => {
@@ -109,7 +109,7 @@ test('workspace words resolve their owner and keep the byte path elsewhere', () 
     work = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x11)),
     odd = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x81));
   slot.v = 0x1234;
-  assert.equal(slots.run47[19], 0x1234);
+  assert.equal(slots.run71[5], 0x1234);
   work.v = 0x5678;
   assert.equal(objectWork(wram).pointerOffset[0], 0x5678);
   // 81/82: the slot's high byte and the upload index's low byte.
@@ -125,7 +125,12 @@ test('workspace words resolve their owner and keep the byte path elsewhere', () 
 test('all low workspace bytes have one owner, including tails and split words', () => {
   const mem = blankMemory(),
     occupied = new Set();
-  for (const schema of [OBJECT_WORK_FIELDS, SCRATCH_SLOT_FIELDS])
+  // The NMI callback (6E to 70) belongs to the frontend owner.
+  const callback = {
+    nmiCallback: FRONTEND_FIELDS.nmiCallback,
+    nmiCallbackBank: FRONTEND_FIELDS.nmiCallbackBank,
+  };
+  for (const schema of [OBJECT_WORK_FIELDS, SCRATCH_SLOT_FIELDS, callback])
     for (const { base, count, bytes, stride } of Object.values(schema))
       for (let i = 0; i < count; i++)
         for (let b = 0; b < bytes; b++) {

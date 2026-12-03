@@ -18,8 +18,8 @@ const states = new WeakMap();
 export function frameControlState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const pointer = workspaceWord(wram, W.NMI_CALLBACK),
-    bank = workspaceByte(wram, W.NMI_CALLBACK_BANK);
+  const pointer = ownedField(wram, frontendState, 'nmiCallback'),
+    bank = ownedField(wram, frontendState, 'nmiCallbackBank');
   state = Object.defineProperties(
     {
       readCallback: (mem) =>

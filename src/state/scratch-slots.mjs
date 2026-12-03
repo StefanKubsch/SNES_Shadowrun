@@ -20,7 +20,9 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   run23: run(0x23, 2),
   run2f: run(0x2f, 2),
   run38: run(0x38, 1),
-  run47: run(0x47, 20),
+  // Slot 6E to 70 between these runs is the NMI callback (frontend.mjs), not scratch.
+  run47: run(0x47, 13),
+  run71: run(0x71, 6),
   runAe: run(0xae, 15),
   // Complete the gaps and slot tails without duplicating any object-work byte.
   tail10: tails(0x10),
@@ -30,7 +32,8 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   tail3a: tails(0x3a),
   tail3d: tails(0x3d),
   tail46: tails(0x46),
-  tails49: tails(0x49, 19),
+  tails49: tails(0x49, 13),
+  tails73: tails(0x73, 5),
   words84: Object.freeze({ base: 0x84, count: 15, bytes: 2, stride: 2 }),
   tailsA4: tails(0xa4, 19),
 });

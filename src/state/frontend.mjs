@@ -19,6 +19,9 @@ export const FRONTEND_FIELDS = Object.freeze({
   fadeFrames: field(W.BRIGHTNESS_FADE_FRAMES),
   options: field(W.GAME_OPTIONS),
   randomState: field(W.RANDOM_STATE),
+  // The long NMI callback pointer (an opaque frame job token, live-frame-jobs.mjs).
+  nmiCallback: field(W.NMI_CALLBACK),
+  nmiCallbackBank: field(W.NMI_CALLBACK_BANK, 1, 1),
   randomByte: field(W.RANDOM_BYTE, 1, 1),
   scriptedMotion: field(W.MAIN_MENU_WINDOW + 2, (W.PLAYER_IDLE - W.MAIN_MENU_WINDOW - 2) / 2),
   sharedScriptBytes: field(

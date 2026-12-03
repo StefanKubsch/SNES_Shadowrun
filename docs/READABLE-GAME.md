@@ -2284,3 +2284,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Matrix world and scene read them by list name instead of the address resolver;
   an odd object offset still joins two list bytes. With this no state factory names
   a fixed field by an address that lands on a complete owner field.
+
+- 2026-12-03, phase 3 step 238 (NMI callback out of the scratch slots): the long
+  NMI callback pointer (DP 6E to 70) is lasting frontend control state, not
+  scratch, but it was slot 13 of the scratch run from 47 and its tail. The scratch
+  slots split around it (runs 47 with 13 slots and 71 with 6, tails 49 with 13 and
+  73 with 5), and the frontend owner holds it as nmiCallback and nmiCallbackBank.
+  Frame control names its callback by these fields; the callback stays an opaque
+  frame job token, and its two bus read paths keep their access widths. The low
+  workspace coverage test counts the two fields.
