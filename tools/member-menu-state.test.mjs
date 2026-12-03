@@ -70,7 +70,7 @@ for (const body of [skills, notes])
         texts.some((text) => /Dermal/.test(text)),
         true,
       );
-    assert.equal(windowState(mem, 2).active, 0);
+    assert.equal(windowState(mem.wram, 2).active, 0);
   });
 test(`spell menu passes the selected level through its named argument`, () => {
   const { mem, h, events, put, render } = menuSide(),

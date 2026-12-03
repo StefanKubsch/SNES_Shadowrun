@@ -16,7 +16,7 @@ test(`allocation preserves clamping, tile wrap and cursor arithmetic`, () => {
     const side = textWindowSide(),
       { mem, h, events } = side,
       manager = windowManagerState(mem.wram),
-      record = windowState(mem, 2);
+      record = windowState(mem.wram, 2);
     detachObjectWork(mem.wram);
     detachScratchSlots(mem.wram);
     detachWindowsText(mem.wram);
@@ -64,14 +64,14 @@ test(`releasing the last window skips holes and rewinds to the following allocat
   detachWindowsText(mem.wram);
   manager.lastIndex = 6;
   manager.windowArgument = 6;
-  windowState(mem, 2).active = 1;
-  windowState(mem, 4).active = 0;
-  windowState(mem, 4).firstTile = 0x2123;
-  windowState(mem, 6).active = 0xffff;
+  windowState(mem.wram, 2).active = 1;
+  windowState(mem.wram, 4).active = 0;
+  windowState(mem.wram, 4).firstTile = 0x2123;
+  windowState(mem.wram, 6).active = 0xffff;
   const sequence = releaseWindowSequence({ a: { mem } }, {});
   sequence.next().value();
   sequence.return();
   assert.equal(manager.lastIndex, 2);
   assert.equal(manager.nextTile, 0x2123);
-  assert.equal(windowState(mem, 6).active, 0);
+  assert.equal(windowState(mem.wram, 6).active, 0);
 });

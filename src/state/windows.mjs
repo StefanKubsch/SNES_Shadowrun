@@ -6,9 +6,9 @@ import { BYTE_BITS } from '../constants/bits.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { ownedField, indexedField } from './named-fields.mjs';
 const games = new WeakMap();
-export function windowState(mem, handle) {
-  let windows = games.get(mem);
-  if (!windows) games.set(mem, (windows = new Map()));
+export function windowState(wram, handle) {
+  let windows = games.get(wram);
+  if (!windows) games.set(wram, (windows = new Map()));
   let window = windows.get(handle);
   if (window) return window;
   const fields = {
@@ -32,7 +32,7 @@ export function windowState(mem, handle) {
     Object.fromEntries(
       Object.entries(fields).map(([name, field]) => [
         name,
-        indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, field, handle / 2),
+        indexedField(wram, WINDOW_TEXT_FIELDS, windowsText, field, handle / 2),
       ]),
     ),
   );

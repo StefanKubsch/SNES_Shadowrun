@@ -20,7 +20,7 @@ function* pagesSequence(h, events, renderBuffer, { id, pages }) {
       yield* waitForConfirmKey(h, events);
       yield* clearWindowText(h, events, window);
       yield () => {
-        const record = windowState(mem, window);
+        const record = windowState(mem.wram, window);
         record.cursorTile = record.firstTile;
         record.initialTile = record.firstTile;
         record.cursorPixel = 0;

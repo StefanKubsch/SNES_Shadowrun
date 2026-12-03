@@ -1,6 +1,5 @@
 // Camera tracking and room-bound workspace over shared named owners.
 // Projected coordinates and box-copy bytes retain their compatibility aliases.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { cameraMaps } from './camera-maps.mjs';
 import { sceneRoomState } from './scene-room.mjs';
@@ -24,15 +23,14 @@ const states = new WeakMap();
 export function cameraState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const mem = workspaceMemory(wram),
-    descriptors = {};
+  const descriptors = {};
   for (const name of ['x', 'y', 'speedX', 'speedY'])
-    descriptors[name] = ownedField(mem.wram, cameraMaps, name);
-  descriptors.player = ownedField(mem.wram, sceneRoomState, 'playerObject');
+    descriptors[name] = ownedField(wram, cameraMaps, name);
+  descriptors.player = ownedField(wram, sceneRoomState, 'playerObject');
   for (const [name, at] of Object.entries(CAMERA_SCRATCH))
     descriptors[name] = workspaceWord(wram, at);
   const box = Array.from({ length: BOX_BYTES }, (_, index) =>
-      ownedField(mem.wram, cameraMaps, 'box', index),
+      ownedField(wram, cameraMaps, 'box', index),
     ),
     copiedBox = Array.from({ length: BOX_BYTES }, (_, index) =>
       workspaceByte(wram, BOX_COPY + index),

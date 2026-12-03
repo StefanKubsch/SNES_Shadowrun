@@ -53,7 +53,7 @@ export function textDrawingState(wram) {
   state = Object.defineProperties(
     {
       buffer: windowManagerState(wram),
-      record: (handle) => windowState(mem, handle),
+      record: (handle) => windowState(wram, handle),
     },
     descriptors,
   );

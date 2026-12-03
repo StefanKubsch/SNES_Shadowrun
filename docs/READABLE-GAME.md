@@ -2120,6 +2120,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   menu layout and their tests) pass the store; six providers drop a raw workspace
   memory they built only for it. Providers with legacy helper imports 31 to 25.
 
+- 2026-12-03, phase 3 step 223 (window records and map words by owner): window
+  records are built per WRAM store. windows-text.mjs names the window map word at a
+  byte offset (windowMapField, cached; an odd offset or one past the map stops the
+  task); window drawing uses it. The sprite pass resets the size table in the sprite
+  list owner, and the karma restoration names its two caller arguments. Camera,
+  game frame and text decoding drop a raw workspace memory they only used for its
+  store. The window screen map and the status bar keep the byte path: their tests
+  pin original aliases before the map and through a zero maximum. Providers with
+  legacy helper imports 25 to 19.
+
 - Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
   gone after an all-room capacity audit). Four shared-storage unions are named in
   their owner: the tile cache in the collision owner, the VRAM upload records in

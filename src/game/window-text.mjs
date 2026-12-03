@@ -26,7 +26,7 @@ const ROW_SITE = 0x80fab8,
 export function setTextCursor(h) {
   const { mem, port } = sceneRuntime(h),
     state = windowManagerState(mem.wram),
-    record = windowState(mem, state.windowArgument);
+    record = windowState(mem.wram, state.windowArgument);
   port.write(WRMPYA, state.cursorRowArgument & BYTE_MASK, 1, ROW_SITE);
   port.write(WRMPYB, ((record.columns & BYTE_MASK) - BORDER_COLUMNS) & BYTE_MASK, 1, COLUMNS_SITE);
   const start = record.firstTile + state.valueArgument,
@@ -70,7 +70,7 @@ export function setTextCursorAt(h, window, column = 0, row = 0) {
   setTextCursor(h);
 }
 export function setWindowTextArea(h, window, leftPixel, width) {
-  const record = windowState(h.a.mem, window);
+  const record = windowState(h.a.mem.wram, window);
   record.leftPixel = leftPixel;
   if (width === 0 || width & WORD_SIGN)
     width = (width + record.columns - BORDER_COLUMNS) & WORD_MASK;

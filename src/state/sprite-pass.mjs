@@ -11,10 +11,9 @@ import {
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { OAM_HIGH_ALL_LARGE } from '../constants/ppu.mjs';
-import { WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const SPRITE_NOT_DRAWN = W.OBJECT_NOT_DRAWN;
 const SORT_FIELDS = { firstKey: 0x11, secondKey: 0x14, firstObject: 0x17, position: 0x1a };
@@ -29,8 +28,7 @@ const states = new WeakMap();
 export function spritePassState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    drawList = objectDrawList(wram),
+  const drawList = objectDrawList(wram),
     ys = new Map(),
     fields = (layout) =>
       Object.fromEntries(
@@ -59,8 +57,11 @@ export function spritePassState(wram) {
       writeY: (index, value) => y(index).set(value),
       readY: (index) => y(index).get(),
       resetSizes() {
-        for (let offset = 0; offset < SPRITE_FIELDS.sizes.count; offset += 2)
-          raw.write16Bank0(W.OAM_HIGH_TABLE + offset, OAM_HIGH_ALL_LARGE);
+        const { sizes } = spriteTable(wram);
+        for (let offset = 0; offset < sizes.length; offset += 2) {
+          sizes[offset] = OAM_HIGH_ALL_LARGE & BYTE_MASK;
+          sizes[offset + 1] = OAM_HIGH_ALL_LARGE >>> BYTE_BITS;
+        }
       },
       hideRemaining() {
         const offset = state.offset,

@@ -19,7 +19,7 @@ test(`menu state shares drawing/input and rereads live member buffers`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     a = { mem, dataBank: 0x80 },
     state = navigationState(a),
-    window = windowState(mem, 2);
+    window = windowState(mem.wram, 2);
   state.selection = 6;
   window.columns = 12;
   detachObjectWork(mem.wram);

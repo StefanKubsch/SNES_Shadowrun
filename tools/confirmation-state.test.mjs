@@ -46,6 +46,6 @@ for (const [name, inputs, expected] of [
     assert.equal(frames, inputs.length);
     assert.equal(overwritten, 1);
     assert.equal(state.result, expected);
-    assert.equal(windowState(mem, state.window).active, 0);
+    assert.equal(windowState(mem.wram, state.window).active, 0);
     assert.equal(mem.read16(W.WINDOW_ACTIVE), 0xffff);
   });

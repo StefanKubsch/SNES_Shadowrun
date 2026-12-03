@@ -5,7 +5,7 @@ import { sceneRoomState } from './scene-room.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { jakeState } from './jake.mjs';
-import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 const states = new WeakMap();
 export function karmaMenuState(mem) {
@@ -14,7 +14,10 @@ export function karmaMenuState(mem) {
   const window = (name, index = 0) =>
       indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
     rows = new Map(),
-    raw = workspaceMemory(mem.wram);
+    // The restoration service takes the player object and the amount as its first
+    // two caller arguments.
+    restoredObject = Object.defineProperty({}, 'value', workspaceWord(mem.wram, 0)),
+    restoredAmount = Object.defineProperty({}, 'value', workspaceWord(mem.wram, 2));
   state = Object.defineProperties(
     { rowCount: 0, previousRowCount: -1, selectedRow: 0, text: windowManagerState(mem.wram) },
     {
@@ -27,8 +30,8 @@ export function karmaMenuState(mem) {
     },
   );
   state.prepareRestoration = (amount) => {
-    raw.write16Bank0(0, state.player);
-    raw.write16Bank0(2, amount);
+    restoredObject.value = state.player;
+    restoredAmount.value = amount;
   };
   state.row = (index) => {
     let row = rows.get(index);

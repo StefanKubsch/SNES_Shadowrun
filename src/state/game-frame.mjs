@@ -2,27 +2,25 @@
 // Byte display writes preserve the adjacent byte of the existing word owner.
 import { frontendState } from './frontend.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 const states = new WeakMap();
 export function gameFrameState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const mem = workspaceMemory(wram),
-    fields = Object.fromEntries(
-      [
-        'padHeld',
-        'padPrevious',
-        'padPressed',
-        'brightness',
-        'mainLayers',
-        'subLayers',
-        'windowLayers',
-        'hdmaChannels',
-        'fade',
-        'fadeFrames',
-      ].map((name) => [name, ownedField(mem.wram, frontendState, name)]),
-    );
+  const fields = Object.fromEntries(
+    [
+      'padHeld',
+      'padPrevious',
+      'padPressed',
+      'brightness',
+      'mainLayers',
+      'subLayers',
+      'windowLayers',
+      'hdmaChannels',
+      'fade',
+      'fadeFrames',
+    ].map((name) => [name, ownedField(wram, frontendState, name)]),
+  );
   state = Object.defineProperties({}, fields);
   Object.defineProperty(state, 'displayByte', {
     get: () => state.brightness & BYTE_MASK,

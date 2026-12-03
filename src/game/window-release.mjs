@@ -10,12 +10,12 @@ export function* releaseWindowSequence(h, events) {
     state = windowManagerState(mem.wram);
   yield () => {
     let handle = state.windowArgument;
-    windowState(mem, handle).active = 0;
+    windowState(mem.wram, handle).active = 0;
     if (handle !== state.lastIndex) return;
     do handle = (handle - 2) & WORD_MASK;
-    while (!(handle & WORD_SIGN) && !windowState(mem, handle).active);
+    while (!(handle & WORD_SIGN) && !windowState(mem.wram, handle).active);
     const next = (handle + 2) & WORD_MASK;
-    state.nextTile = windowState(mem, next).firstTile;
+    state.nextTile = windowState(mem.wram, next).firstTile;
     state.lastIndex = handle;
   };
   yield* drawWindowListSequence(h, events);

@@ -57,7 +57,7 @@ export function* drawList(h, events, renderBuffer = drawTextBuffer) {
   const corner = function* (row, mark) {
     yield () => {
       const x = state.window;
-      state.argument = windowState(mem, x).columns - MARK_INSET;
+      state.argument = windowState(mem.wram, x).columns - MARK_INSET;
       state.argumentRow = row(x);
     };
     yield* cursor();
@@ -105,7 +105,7 @@ export function* drawList(h, events, renderBuffer = drawTextBuffer) {
       more = token() !== 0;
       end = true;
     };
-    if (more) yield* corner((x) => (windowState(mem, x).rows - MARK_INSET) & WORD_MASK, MORE);
+    if (more) yield* corner((x) => (windowState(mem.wram, x).rows - MARK_INSET) & WORD_MASK, MORE);
     if (end) break;
   }
   let previous = false;

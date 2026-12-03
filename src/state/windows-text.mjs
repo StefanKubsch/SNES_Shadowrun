@@ -81,6 +81,7 @@ import {
   WINDOW_WIDTH_PIXELS,
 } from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
+import { indexedField } from './named-fields.mjs';
 
 const field = (base, count = 1, bytes = 2) => Object.freeze({ base, count, bytes });
 export const WINDOW_TEXT_FIELDS = Object.freeze({
@@ -166,3 +167,17 @@ export const windowsText = owner.table,
   detachWindowsText = owner.detach,
   windowTextByte = owner.byte,
   setWindowTextByte = owner.setByte;
+
+// The window map word at a byte offset into the map, cached per store. An odd offset
+// or one past the map stops the task.
+const mapFields = new WeakMap();
+export function windowMapField(wram, offset) {
+  let cells = mapFields.get(wram);
+  if (!cells) mapFields.set(wram, (cells = new Map()));
+  let field = cells.get(offset);
+  if (!field) {
+    field = indexedField(wram, WINDOW_TEXT_FIELDS, windowsText, 'map', offset / 2);
+    cells.set(offset, field);
+  }
+  return field;
+}

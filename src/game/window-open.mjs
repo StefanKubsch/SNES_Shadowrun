@@ -36,7 +36,7 @@ function clamp(args, position, extent, limit) {
 }
 function allocateTiles({ mem, port }, handle) {
   const state = windowManagerState(mem.wram),
-    record = windowState(mem, handle);
+    record = windowState(mem.wram, handle);
   port.write(
     M7A,
     ((state.opening.columns & BYTE_MASK) - BORDER_CELLS) & BYTE_MASK,
@@ -69,7 +69,7 @@ export const requestTileClear = (h, events) =>
 function* clearTiles(h, events, handle) {
   const { mem } = h.a,
     state = windowManagerState(mem.wram),
-    record = windowState(mem, handle);
+    record = windowState(mem.wram, handle);
   yield () => {
     const start = record.firstTile,
       shifted = (start << TILE_PIXEL_SHIFT) & WORD_MASK;
@@ -98,7 +98,7 @@ export function* openWindow(h, events) {
     if (handle >= INDEX_LIMIT) return;
     state.lastIndex = handle;
     const args = state.opening,
-      record = windowState(mem, handle);
+      record = windowState(mem.wram, handle);
     clamp(args, 'left', 'columns', RIGHT_LIMIT);
     clamp(args, 'top', 'rows', BOTTOM_LIMIT);
     const top = args.top,

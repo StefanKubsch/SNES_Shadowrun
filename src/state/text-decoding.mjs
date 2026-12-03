@@ -1,6 +1,5 @@
 // Shared decoder and width workspace. The source bank word deliberately overlaps
 // the source pointer; byte fields preserve the other byte of their word aliases.
-import { workspaceMemory } from './workspace.mjs';
 import { workspaceByte, workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { windowsText } from './windows-text.mjs';
@@ -18,13 +17,12 @@ const states = new WeakMap();
 export function textDecodingState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const mem = workspaceMemory(wram),
-    descriptors = {};
+  const descriptors = {};
   for (const [name, at] of Object.entries(DECODER_SCRATCH))
     descriptors[name] = workspaceWord(wram, at);
   Object.assign(descriptors, scratchSlotFields(wram, SLOT_SCRATCH));
   for (const name of ['bitsRemaining', 'bitBuffer'])
-    descriptors[name] = ownedField(mem.wram, windowsText, name);
+    descriptors[name] = ownedField(wram, windowsText, name);
   descriptors.sourceBank = workspaceByte(wram, SOURCE_BANK);
   state = Object.defineProperties({ buffer: windowManagerState(wram) }, descriptors);
   states.set(wram, state);
