@@ -1,14 +1,15 @@
 // Frame callback, interrupt control and scene-screen workspace.
 // The callback stays an opaque compatibility token. Its two bus read paths retain
-// their original access widths; scene sprite bytes keep their shared aliases.
+// their original access widths; scene sprites go to the front end's sprite buffer.
 import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
+import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
-export const SCENE_SPRITE_BUFFER = W.WRAM + W.OAM_SHADOW;
+export const SCENE_SPRITE_BUFFER = FRONTEND_SPRITE_SOURCE;
 export const SCENE_LIST_BUFFER = Object.freeze({
   offset: W.SCENE_LAYER_HIGH,
   source: W.WRAM + W.SCENE_LAYER_HIGH,
@@ -30,7 +31,8 @@ export function frameControlState(wram) {
       advanceCounter(mem) {
         mem.write16(W.WRAM + W.RANDOM_STATE, (mem.read16(W.WRAM + W.RANDOM_STATE) + 1) & WORD_MASK);
       },
-      writeSceneSpriteWord: (offset, value) => raw.write16Bank0(W.OAM_SHADOW + offset, value),
+      writeSceneSpriteWord: (offset, value) =>
+        setFrontendSpriteWord(wram, 'entries', offset, value),
       writeSceneColourByte: (mem, offset, value) =>
         mem.write8(W.WRAM + W.PALETTE_SHADOW + offset, value),
     },

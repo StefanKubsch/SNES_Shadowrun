@@ -1,11 +1,16 @@
 // Intro/title object lists share their existing owners and adjacent-slot aliases.
-// Sprite output remains a byte/word compatibility view until presentation migrates.
+// Sprite output goes to the front end's sprite buffer in the object owner.
 import * as W from '../data/wram.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
-import { readStateByte, writeStateByte, fillStateBytes } from './objects.mjs';
-import { OAM_HIGH_TABLE_BYTES } from '../constants/ppu.mjs';
-export const INTRO_SPRITE_SOURCE = W.WRAM + W.OAM_SHADOW;
+import {
+  FRONTEND_SPRITE_SOURCE,
+  clearFrontendSpriteSizes,
+  frontendSpriteByte,
+  setFrontendSpriteByte,
+  setFrontendSpriteWord,
+} from './objects.mjs';
+export const INTRO_SPRITE_SOURCE = FRONTEND_SPRITE_SOURCE;
 const FIELDS = {
   nearEvent: W.INTRO_NEAR_EVENT,
   farEvent: W.INTRO_FAR_EVENT,
@@ -39,12 +44,11 @@ export function introObjectState(wram) {
     {
       near: list({ animation: W.INTRO_NEAR_ANIMATIONS, x: W.INTRO_NEAR_X, y: W.INTRO_NEAR_Y }),
       far: list({ animation: W.INTRO_FAR_ANIMATIONS, x: W.INTRO_FAR_X, y: W.INTRO_FAR_Y }),
-      writeSpriteWord: (offset, value) => raw.write16Bank0(W.OAM_SHADOW + offset, value),
-      writeSpriteByte: (offset, value) => writeStateByte(wram, W.OAM_SHADOW + offset, value),
-      readSizeByte: (offset) => readStateByte(wram, W.OAM_SHADOW_HIGH + offset),
-      writeSizeByte: (offset, value) => writeStateByte(wram, W.OAM_SHADOW_HIGH + offset, value),
-      clearSizes: () =>
-        fillStateBytes(wram, 0, W.OAM_SHADOW_HIGH, W.OAM_SHADOW_HIGH + OAM_HIGH_TABLE_BYTES),
+      writeSpriteWord: (offset, value) => setFrontendSpriteWord(wram, 'entries', offset, value),
+      writeSpriteByte: (offset, value) => setFrontendSpriteByte(wram, 'entries', offset, value),
+      readSizeByte: (offset) => frontendSpriteByte(wram, 'sizes', offset),
+      writeSizeByte: (offset, value) => setFrontendSpriteByte(wram, 'sizes', offset, value),
+      clearSizes: () => clearFrontendSpriteSizes(wram),
     },
     Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),
   );

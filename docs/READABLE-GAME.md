@@ -2085,6 +2085,17 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   prologue map clear use them instead of raw state bytes. Past the layer the task
   stops.
 
+- 2026-12-03, phase 3 step 219 (frontend sprite buffer as a named union of the
+  object owner): the title, start menu, intro, cutscenes, Matrix and scene screen
+  build 512 sprite entry bytes and 32 size bytes in the object table's storage
+  (height entry 35 to frame count entry 42), where no room objects live while they
+  run. objects.mjs names that use (frontendSpriteByte and frontendSpriteWord with
+  their setters over 'entries' and 'sizes', clearFrontendSpriteSizes and
+  FRONTEND_SPRITE_SOURCE for the transfer); the intro objects, start menu, cutscene,
+  frame control and Matrix world write through it instead of raw state bytes and
+  bank-zero words. Past the 544 bytes the task stops. The sprite transfer still
+  takes the buffer's bus address (phase 5).
+
 - Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
   gone after an all-room capacity audit). Four shared-storage unions are named in
   their owner: the tile cache in the collision owner, the VRAM upload records in

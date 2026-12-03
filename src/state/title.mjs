@@ -1,6 +1,7 @@
 // Prologue and title animation state, with shared original workspace aliases.
 // Packed fonts, maps, palette and sprite sources remain presentation bridges.
 import * as W from '../data/wram.mjs';
+import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
@@ -14,7 +15,7 @@ export const TITLE_RESOURCES = Object.freeze({
   prologueMap: W.PROLOGUE_TILEMAP,
   prologueMapBytes: W.PROLOGUE_TILEMAP_BYTES,
   palette: W.TITLE_PALETTE,
-  spriteSource: W.WRAM + W.OAM_SHADOW,
+  spriteSource: FRONTEND_SPRITE_SOURCE,
 });
 const FIELDS = {
   prologueDelay: W.DP_PROLOGUE_DELAY,

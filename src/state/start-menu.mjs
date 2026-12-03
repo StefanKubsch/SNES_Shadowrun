@@ -3,7 +3,12 @@
 import * as W from '../data/wram.mjs';
 import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
-import { fillStateBytes, writeStateByte } from './objects.mjs';
+import {
+  FRONTEND_SPRITE_SOURCE,
+  fillStateBytes,
+  setFrontendSpriteByte,
+  setFrontendSpriteWord,
+} from './objects.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 export const START_MENU_RESOURCES = Object.freeze({
   font: W.MENU_FONT_TILES,
@@ -12,7 +17,7 @@ export const START_MENU_RESOURCES = Object.freeze({
   palette: W.TITLE_PALETTE,
   paletteBytes: W.TITLE_PALETTE_BYTES,
   stripes: W.TITLE_STRIPE_SOURCES,
-  spriteSource: W.WRAM + W.OAM_SHADOW,
+  spriteSource: FRONTEND_SPRITE_SOURCE,
   textArgument: W.DP_MENU_TEXT,
 });
 export const START_MENU_RULES = Object.freeze({
@@ -76,8 +81,8 @@ export function startMenuState(mem) {
           W.MENU_ROW_DISABLED,
           W.MENU_ROW_DISABLED + W.MENU_ROW_DISABLED_BYTES,
         ),
-      writeSpriteByte: (offset, value) => writeStateByte(wram, W.OAM_SHADOW + offset, value),
-      setSpriteSizes: (value) => raw.write16Bank0(W.OAM_SHADOW_HIGH, value),
+      writeSpriteByte: (offset, value) => setFrontendSpriteByte(wram, 'entries', offset, value),
+      setSpriteSizes: (value) => setFrontendSpriteWord(wram, 'sizes', 0, value),
     },
     {
       ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(raw, at)])),

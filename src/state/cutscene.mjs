@@ -1,7 +1,9 @@
 // Shared cutscene motion, animation and byte workspace over existing state owners.
-// Encoded buffers and sprite output remain compatibility boundaries.
+// Encoded buffers remain a compatibility boundary; sprites go to the front end's
+// sprite buffer in the object owner.
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
+import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
 import { workspaceMemory, scratchByte } from './workspace.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 export const CUTSCENE_RESOURCES = Object.freeze({
@@ -12,7 +14,7 @@ export const CUTSCENE_RESOURCES = Object.freeze({
   creditsOffset: 0x62a8,
   characterMapOffset: 0x56a8,
   layerTable: 0x7e5ea8,
-  spriteSource: W.WRAM + W.OAM_SHADOW,
+  spriteSource: FRONTEND_SPRITE_SOURCE,
 });
 export const CUTSCENE_SKIP_BUTTONS = W.PAD_B | W.PAD_START;
 const WORDS = {
@@ -49,8 +51,8 @@ export function cutsceneState(wram) {
   const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
-      writeSprite: (offset, value) => raw.write16Bank0(W.OAM_SHADOW + offset, value),
-      writeSizes: (value) => raw.write16Bank0(W.OAM_SHADOW_HIGH, value),
+      writeSprite: (offset, value) => setFrontendSpriteWord(wram, 'entries', offset, value),
+      writeSizes: (value) => setFrontendSpriteWord(wram, 'sizes', 0, value),
     },
     {
       ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(raw, at)])),

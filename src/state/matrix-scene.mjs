@@ -2,11 +2,12 @@ import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 // Matrix scene lifecycle, scrolling and frame callback state.
 // Byte-only decker/results and the extra-node word retain their original widths.
 import * as W from '../data/wram.mjs';
+import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_SCENE = Object.freeze({
   jackOutButton: W.PAD_X,
-  spriteSource: W.WRAM + W.OAM_SHADOW,
+  spriteSource: FRONTEND_SPRITE_SOURCE,
 });
 const WORDS = {
     animation: W.MATRIX_ANIMATION,

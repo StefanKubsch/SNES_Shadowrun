@@ -61,9 +61,12 @@ import {
   OBJECT_VRAM_SLOT_HEAD,
   OBJECT_X,
   OBJECT_Y,
+  OAM_SHADOW,
+  OAM_SHADOW_HIGH,
   WRAM,
 } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { OAM_BYTES, OAM_HIGH_TABLE_BYTES } from '../constants/ppu.mjs';
 
 const SLOT_BYTES = Uint16Array.BYTES_PER_ELEMENT,
   WRAM_BYTES = 0x20000,
@@ -160,6 +163,37 @@ export function noObjectWord(wram, name) {
   if (!before) taskStop('object_slot_required', { slot: NO_OBJECT, name });
   const table = objectTable(wram);
   return (table[before][LAST_ENTRY] >>> BYTE_BITS) | ((table[name][0] & BYTE_MASK) << BYTE_BITS);
+}
+
+// The front end's sprite buffer: the title, start menu, intro, cutscenes, Matrix and
+// the scene screen build their 512 bytes of sprite entries and 32 size bytes in the
+// object table's storage (height entry 35 to frame count entry 42), where no room
+// objects live while they run. The game's own sprite list is sprites.mjs. Offsets
+// count from the first sprite entry ('entries') or the first size byte ('sizes') and
+// may run on from the entries into the sizes; past the buffer the task stops.
+// FRONTEND_SPRITE_SOURCE is the buffer's bus address for the sprite transfer.
+export const FRONTEND_SPRITE_SOURCE = WRAM + OAM_SHADOW;
+const FRONTEND_SPRITES = Object.freeze({ entries: OAM_SHADOW, sizes: OAM_SHADOW_HIGH });
+function frontendSpriteAt(table, offset) {
+  const at = FRONTEND_SPRITES[table] + offset;
+  if (!Number.isInteger(offset) || at < OAM_SHADOW || at >= OAM_SHADOW + OAM_BYTES)
+    taskStop('state_index_open', { name: 'frontendSprites', index: offset });
+  return at;
+}
+export const frontendSpriteByte = (wram, table, offset) =>
+  owner.byte(wram, frontendSpriteAt(table, offset));
+export const setFrontendSpriteByte = (wram, table, offset, value) =>
+  owner.setByte(wram, frontendSpriteAt(table, offset), value & BYTE_MASK);
+export const frontendSpriteWord = (wram, table, offset) =>
+  frontendSpriteByte(wram, table, offset) |
+  (frontendSpriteByte(wram, table, offset + 1) << BYTE_BITS);
+export function setFrontendSpriteWord(wram, table, offset, value) {
+  setFrontendSpriteByte(wram, table, offset, value);
+  setFrontendSpriteByte(wram, table, offset + 1, value >>> BYTE_BITS);
+}
+export function clearFrontendSpriteSizes(wram) {
+  for (let offset = 0; offset < OAM_HIGH_TABLE_BYTES; offset++)
+    setFrontendSpriteByte(wram, 'sizes', offset, 0);
 }
 
 // The entry number of a slot; anything but a slot of the table stops the task. For loops

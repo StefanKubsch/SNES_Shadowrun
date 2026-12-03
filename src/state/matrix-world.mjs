@@ -1,8 +1,10 @@
 import { ownedField } from './named-fields.mjs';
 import { matrixState } from './matrix.mjs';
 import { workspaceWord } from './workspace-words.mjs';
+import { frontendSpriteWord, setFrontendSpriteWord } from './objects.mjs';
 // Matrix world, persona and object state over the shared independent owners.
-// Object/node offsets and sprite bytes remain compatibility bridges.
+// Object/node offsets remain compatibility bridges; sprites use the front end's
+// sprite buffer in the object owner.
 import * as W from '../data/wram.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
@@ -93,12 +95,12 @@ export function matrixWorldState(mem) {
         return value;
       },
       sprites: {
-        read: (offset) => raw.read16Bank0(W.OAM_SHADOW + offset),
-        write: (offset, value) => raw.write16Bank0(W.OAM_SHADOW + offset, value),
+        read: (offset) => frontendSpriteWord(mem.wram, 'entries', offset),
+        write: (offset, value) => setFrontendSpriteWord(mem.wram, 'entries', offset, value),
       },
       sizes: {
-        read: (offset) => raw.read16Bank0(W.OAM_SHADOW_HIGH + offset),
-        write: (offset, value) => raw.write16Bank0(W.OAM_SHADOW_HIGH + offset, value),
+        read: (offset) => frontendSpriteWord(mem.wram, 'sizes', offset),
+        write: (offset, value) => setFrontendSpriteWord(mem.wram, 'sizes', offset, value),
       },
       writeIcCount(value) {
         mem.write8(W.MATRIX_IC_TEXT_COUNT & LONG_MASK, value & BYTE_MASK);
