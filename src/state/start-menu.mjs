@@ -1,8 +1,8 @@
 // Start-menu choice, animation clocks, disabled rows and random sequence state.
 // Word arguments, low-byte frame increments and actual bus random accesses stay distinct.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
   fillStateBytes,
@@ -66,7 +66,7 @@ export function startMenuState(mem) {
         if (!value) {
           value = Object.defineProperties(
             {},
-            { value: scratchWord(raw, W.TITLE_ANIMATION_FRAMES + offset) },
+            { value: workspaceWord(wram, W.TITLE_ANIMATION_FRAMES + offset) },
           );
           frames.set(offset, value);
         }
@@ -86,7 +86,7 @@ export function startMenuState(mem) {
     },
     {
       ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
-      frameByte: scratchByte(wram, W.FRONTEND_FRAME_COUNTER),
+      frameByte: workspaceByte(wram, W.FRONTEND_FRAME_COUNTER),
       randomLow: longField(W.FRONTEND_RANDOM),
       randomHigh: longField(W.FRONTEND_RANDOM_HIGH),
     },

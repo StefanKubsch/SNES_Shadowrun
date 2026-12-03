@@ -1,8 +1,7 @@
 // Static collision boxes, linked nodes and cells over the independent collision
 // owner, addressed by the original byte offsets (bounded over all rooms).
 import { collisionField } from './collision.mjs';
-import { scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { COLLISION_BOX_BYTES, COLLISION_CELLS, CELL_COORDINATE_MASK } from '../data/wram.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
@@ -49,7 +48,7 @@ export function staticGridState(wram) {
   const pointer = (at) => {
     const cursor = Object.defineProperties(
       {},
-      { offset: workspaceWord(wram, at), bank: scratchByte(wram, at + 2) },
+      { offset: workspaceWord(wram, at), bank: workspaceByte(wram, at + 2) },
     );
     Object.defineProperty(cursor, 'address', {
       get: () => cursor.offset | (cursor.bank << WORD_BITS),

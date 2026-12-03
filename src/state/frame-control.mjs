@@ -5,8 +5,7 @@ import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
-import { scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
 export const SCENE_SPRITE_BUFFER = FRONTEND_SPRITE_SOURCE;
@@ -19,7 +18,7 @@ export function frameControlState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const pointer = workspaceWord(wram, W.NMI_CALLBACK),
-    bank = scratchByte(wram, W.NMI_CALLBACK_BANK);
+    bank = workspaceByte(wram, W.NMI_CALLBACK_BANK);
   state = Object.defineProperties(
     {
       readCallback: (mem) =>
@@ -43,12 +42,12 @@ export function frameControlState(wram) {
           bank.set(value >>> WORD_BITS);
         },
       },
-      interruptMask: scratchByte(wram, W.NMITIMEN_SHADOW),
+      interruptMask: workspaceByte(wram, W.NMITIMEN_SHADOW),
       callbackOffset: pointer,
       callbackBankWord: workspaceWord(wram, W.NMI_CALLBACK_BANK),
       counter: ownedField(wram, frontendState, 'randomState'),
-      counterByte: scratchByte(wram, W.RANDOM_STATE),
-      counterHigh: scratchByte(wram, W.RANDOM_STATE_HIGH),
+      counterByte: workspaceByte(wram, W.RANDOM_STATE),
+      counterHigh: workspaceByte(wram, W.RANDOM_STATE_HIGH),
       clearColour: workspaceWord(wram, W.CLEAR_COLOUR),
       clearedSceneWord: workspaceWord(wram, CLEARED_SCENE_WORD),
     },

@@ -4,8 +4,8 @@ import { WINDOW_TEXT_FIELDS } from './windows-text.mjs';
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { windowManagerState } from './windows.mjs';
 import { hitState } from './hits.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
 const FIELDS = { argument: 0, value: 2, row: 4, visibleRows: 6, list: 8, listBank: 0x0a };
 const DIAGNOSTIC_BYTES = { first: 0x11, low: 0x14, high: 0x15 };
@@ -46,7 +46,7 @@ export function saveDiagnosticsState(wram) {
     {
       slot: workspaceWord(wram, SAVE_SLOT),
       ...Object.fromEntries(
-        Object.entries(DIAGNOSTIC_BYTES).map(([name, at]) => [name, scratchByte(wram, at)]),
+        Object.entries(DIAGNOSTIC_BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),
       ),
     },
   );

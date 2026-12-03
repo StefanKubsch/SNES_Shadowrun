@@ -1,7 +1,7 @@
 // Named text composition workspace. Byte views preserve neighbouring scratch bytes;
 // mask and text buffer indexes outside their buffers stop the task.
-import { workspaceMemory, scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { windowState, windowManagerState } from './windows.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { ownedField, indexedField } from './named-fields.mjs';
@@ -41,7 +41,8 @@ export function textDrawingState(wram) {
   for (const [name, at] of Object.entries(DRAWING_SCRATCH))
     descriptors[name] = workspaceWord(wram, at);
   Object.assign(descriptors, scratchSlotFields(wram, SLOT_SCRATCH));
-  for (const [name, at] of Object.entries(BYTE_SCRATCH)) descriptors[name] = scratchByte(wram, at);
+  for (const [name, at] of Object.entries(BYTE_SCRATCH))
+    descriptors[name] = workspaceByte(wram, at);
   for (const [name, field] of Object.entries({
     readbackRequest: 'bufferReadback',
     uploadRequest: 'bufferUpload',

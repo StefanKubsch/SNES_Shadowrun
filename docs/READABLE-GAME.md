@@ -2105,6 +2105,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   build a raw workspace memory only to name their caller arguments; providers with
   legacy helper imports 65 to 41.
 
+- 2026-12-03, phase 3 step 221 (scratch helpers resolved by owner): the state
+  providers' scratchByte and scratchWord views (frame control, glove, hits, runner
+  lifecycle, scene building, sound, start menu, topics and ten more) use
+  workspaceByte and workspaceWord, which read the owner of each byte directly; only
+  a byte no owner holds keeps the old byte image. The object draw list reads and
+  writes its words through objectListWordField instead of bank-zero words.
+  Providers with legacy helper imports 41 to 31.
+
 - Batch 211 to 218: no run-time layout fallback remains (collisionLayoutField is
   gone after an all-room capacity audit). Four shared-storage unions are named in
   their owner: the tile cache in the collision owner, the VRAM upload records in

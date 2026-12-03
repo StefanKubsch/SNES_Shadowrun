@@ -2,8 +2,8 @@
 // Record offsets and the byte-only cursor bank remain compatibility fields.
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { scriptRecordState } from './object-records.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceMemory } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 const FIELDS = {
   player: SCENE_ROOM_FIELDS.playerObject.base,
   objectArgument: 0,
@@ -28,7 +28,7 @@ export function runnerLifecycleState(wram) {
       weapon: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(WEAPON_BYTES).map(([name, at]) => [name, scratchByte(wram, at)]),
+          Object.entries(WEAPON_BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),
         ),
       ),
       record: (id) => scriptRecordState(raw, id),
@@ -37,9 +37,9 @@ export function runnerLifecycleState(wram) {
       ...Object.fromEntries(
         Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
-      recordBank: scratchByte(wram, RECORD_BANK),
-      resourceBank: scratchByte(wram, RESOURCE_BANK),
-      refillDoubleMagic: scratchByte(wram, REFILL_DOUBLE_MAGIC),
+      recordBank: workspaceByte(wram, RECORD_BANK),
+      resourceBank: workspaceByte(wram, RESOURCE_BANK),
+      refillDoubleMagic: workspaceByte(wram, REFILL_DOUBLE_MAGIC),
     },
   );
   states.set(wram, state);

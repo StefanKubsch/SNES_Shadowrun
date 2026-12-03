@@ -1,7 +1,8 @@
 // Topic bytes and flags retain bus access, full index carry and adjacent aliases.
 // The insertion argument and carried flags remain live shared caller bytes.
+import { workspaceByte } from './workspace-words.mjs';
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
-import { workspaceMemory, scratchByte } from './workspace.mjs';
+import { workspaceMemory } from './workspace.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 export const TOPIC_END = BYTE_MASK,
@@ -20,7 +21,7 @@ export function topicState(mem) {
       writeFlag: (index, value) => mem.write8(address('topicFlags', index), value),
     },
     Object.fromEntries(
-      Object.entries(SCRATCH).map(([name, at]) => [name, scratchByte(mem.wram, at)]),
+      Object.entries(SCRATCH).map(([name, at]) => [name, workspaceByte(mem.wram, at)]),
     ),
   );
   states.set(mem, state);

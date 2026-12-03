@@ -1,8 +1,8 @@
 // Shot parameters, bonuses and facing workspace share the hit caller state.
 // The record bank overlaps the close and unarmed bonuses; write order matters.
+import { workspaceWord } from './workspace-words.mjs';
 import { hitState } from './hits.mjs';
 import { gloveState } from './glove.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { objectWork } from './object-work.mjs';
 import { ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
@@ -34,7 +34,6 @@ const states = new WeakMap();
 export function shootingState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram);
   state = Object.defineProperties(
     { hit: hitState(mem), glove: gloveState(mem) },
     {
@@ -45,7 +44,7 @@ export function shootingState(mem) {
         ]),
       ),
       ...scratchSlotFields(mem.wram, SLOT_FIELDS),
-      recordBank: scratchWord(raw, RECORD_BANK),
+      recordBank: workspaceWord(mem.wram, RECORD_BANK),
     },
   );
   states.set(mem, state);

@@ -1,3 +1,4 @@
+import { workspaceByte } from './workspace-words.mjs';
 import { soundState } from './sound.mjs';
 // Shared hit result, harmless-hit count, player stun and sound/window arguments.
 // Scratch views preserve the remaining native caller byte/word aliases.
@@ -7,7 +8,6 @@ import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 import { objectWork } from './object-work.mjs';
-import { scratchByte } from './workspace.mjs';
 import { windowManagerState } from './windows.mjs';
 export const DAMAGE_FLAGS = Object.freeze({
   damageable: W.OBJECT_DAMAGEABLE,
@@ -21,7 +21,7 @@ export function hitState(mem) {
   const descriptors = {};
   Object.assign(descriptors, scratchSlotFields(mem.wram, HIT_SLOTS));
   descriptors.argument = ownedField(mem.wram, objectWork, 'kind');
-  descriptors.damageLow = scratchByte(mem.wram, 0);
+  descriptors.damageLow = workspaceByte(mem.wram, 0);
   descriptors.harmlessHits = ownedField(mem.wram, combatState, 'harmlessHits');
   descriptors.frames = ownedField(mem.wram, combatState, 'hitFrames');
   descriptors.karma = ownedField(mem.wram, sceneRoomState, 'karma');

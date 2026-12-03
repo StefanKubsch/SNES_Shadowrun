@@ -1,7 +1,7 @@
 // Animation work pointers, tile-slot free list and queued picture uploads. Each
 // guarded access runs in source order; record creation performs no preflight.
+import { workspaceWord } from './workspace-words.mjs';
 import * as W from '../data/wram.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
 import { uploadRecordWord, setUploadRecordWord } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -31,8 +31,7 @@ const states = new WeakMap();
 export function animationState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const raw = workspaceMemory(wram),
-    jobs = new Map();
+  const jobs = new Map();
   const guarded = (base, index) => {
     if (!tileEntryInLowMirror(base, index))
       taskStop('object_slot_required', { field: base, index });
@@ -47,7 +46,7 @@ export function animationState(wram) {
         bank: ownedField(wram, objectWork, bank),
         // This encoded content cursor's word includes a byte of the next field.
         // The picture cursor's upper byte is still unowned compatibility storage.
-        bankWord: scratchWord(raw, OBJECT_WORK_FIELDS[bank].base),
+        bankWord: workspaceWord(wram, OBJECT_WORK_FIELDS[bank].base),
       },
     );
     Object.defineProperty(value, 'address', {

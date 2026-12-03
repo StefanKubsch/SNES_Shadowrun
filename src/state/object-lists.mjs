@@ -1,9 +1,9 @@
 // Shared object draw order and graphics-slot chains. Caller-bank bus operations
 // stay distinct from workspace operations; indices retain their original aliases.
+import { workspaceWord } from './workspace-words.mjs';
 import * as W from '../data/wram.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
-import { workspaceMemory, scratchWord } from './workspace.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
 
@@ -21,11 +21,10 @@ export function objectListWordField(wram, at) {
   if (!fields) wordFields.set(wram, (fields = new Map()));
   let field = fields.get(at);
   if (!field) {
-    const location = matrixWords[at],
-      raw = workspaceMemory(wram);
+    const location = matrixWords[at];
     field = location
       ? ownedField(wram, matrixState, location.name, location.index)
-      : scratchWord(raw, at);
+      : workspaceWord(wram, at);
     fields.set(at, field);
   }
   return field;
@@ -66,12 +65,11 @@ const drawLists = new WeakMap();
 export function objectDrawList(wram) {
   let list = drawLists.get(wram);
   if (list) return list;
-  const raw = workspaceMemory(wram),
-    at = (offset, shift = 0) => OBJECT_LIST_FIELDS.draw + shift + offset;
+  const at = (offset, shift = 0) => OBJECT_LIST_FIELDS.draw + shift + offset;
   list = Object.defineProperties(
     {
-      read: (offset, shift = 0) => raw.read16Bank0(at(offset, shift)),
-      write: (offset, value) => raw.write16Bank0(at(offset), value),
+      read: (offset, shift = 0) => objectListWordField(wram, at(offset, shift)).get(),
+      write: (offset, value) => objectListWordField(wram, at(offset)).set(value),
       readBank: (mem, services, offset) =>
         readBankListWord(mem, services, OBJECT_LIST_FIELDS.draw, offset),
       // Two byte reads: the high byte's address carries into the next bank.

@@ -4,8 +4,7 @@
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
-import { scratchByte } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 export const CUTSCENE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
   picture: W.WRAM + W.SCENE_LAYER_HIGH,
@@ -55,7 +54,7 @@ export function cutsceneState(wram) {
     },
     {
       ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
-      ...Object.fromEntries(Object.entries(BYTES).map(([n, at]) => [n, scratchByte(wram, at)])),
+      ...Object.fromEntries(Object.entries(BYTES).map(([n, at]) => [n, workspaceByte(wram, at)])),
     },
   );
   states.set(wram, state);

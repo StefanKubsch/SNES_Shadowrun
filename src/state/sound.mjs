@@ -2,7 +2,8 @@
 // Effects and song panning share the second argument with distinct meanings. The
 // transport fields (music, cached set and voices, token, mode and pair) are the audio
 // work owner (src/state/audio-work.mjs).
-import { workspaceMemory, scratchWord, scratchByte } from './workspace.mjs';
+import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { workspaceMemory } from './workspace.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import { cameraState } from './camera.mjs';
@@ -17,8 +18,8 @@ export function soundState(wram) {
   const directory = Object.defineProperties(
     {},
     {
-      offset: scratchWord(raw, W.AUDIO_DIRECTORY_POINTER),
-      bank: scratchByte(wram, W.AUDIO_DIRECTORY_POINTER + 2),
+      offset: workspaceWord(wram, W.AUDIO_DIRECTORY_POINTER),
+      bank: workspaceByte(wram, W.AUDIO_DIRECTORY_POINTER + 2),
     },
   );
   Object.defineProperty(directory, 'address', {
@@ -41,7 +42,7 @@ export function soundState(wram) {
         Object.keys(AUDIO_WORK_FIELDS).map((name) => [name, ownedField(wram, audioWork, name)]),
       ),
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, scratchWord(raw, at)]),
+        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
     },
   );
