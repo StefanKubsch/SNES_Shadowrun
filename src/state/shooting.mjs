@@ -1,12 +1,11 @@
 // Shot parameters, bonuses and facing workspace share the hit caller state.
 // The record bank overlaps the close and unarmed bonuses; write order matters.
-import { workspaceByte } from './workspace-words.mjs';
 import { windowsText } from './windows-text.mjs';
 import { hitState } from './hits.mjs';
 import { gloveState } from './glove.mjs';
 import { objectWorkField } from './object-work.mjs';
 import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
-import { scratchSlotFields } from './scratch-slots.mjs';
+import { scratchSlots, scratchSlotFields } from './scratch-slots.mjs';
 // Caller arguments and parameters on the object work words; closeBonus and record
 // name the same word. The record bank word straddles into the unarmed bonus slot.
 const WORK_FIELDS = {
@@ -29,7 +28,8 @@ const SLOT_FIELDS = {
   offsetX: 0xba,
   offsetY: 0xbd,
 };
-const RECORD_BANK = 0xad;
+// The record bank is the slot tail at AD (the fourth of the tails from A4).
+const RECORD_BANK_TAIL = 3;
 const states = new WeakMap();
 export function shootingState(mem) {
   let state = states.get(mem);
@@ -48,7 +48,7 @@ export function shootingState(mem) {
       // bank word joins the scratch byte at AD with its low byte.
       unarmedBonus: ownedField(mem.wram, windowsText, 'textStyle'),
       recordBank: joinedWord(
-        workspaceByte(mem.wram, RECORD_BANK),
+        ownedField(mem.wram, scratchSlots, 'tailsA4', RECORD_BANK_TAIL),
         ownedByte(mem.wram, windowsText, 'textStyle', 0, 0),
       ),
     },

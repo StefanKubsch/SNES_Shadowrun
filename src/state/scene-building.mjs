@@ -7,10 +7,11 @@ import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { windowsText } from './windows-text.mjs';
 import { textPointerUpperWord } from './matrix.mjs';
 import { fillStateBytes } from './objects.mjs';
-import { ownedField } from './named-fields.mjs';
+import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { servicePointers, servicePointer } from './service-pointers.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlots, scratchSlotField, lowPageWord } from './scratch-slots.mjs';
 import { serviceWords } from './service-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const SHAPE_GEOMETRY = Object.freeze({
@@ -60,10 +61,15 @@ const drawWords = serviceWords({
   stackFull: 0x5f,
   oldTile: 0x62,
 });
-const CONTENT_CURSORS = { blocks: 0x11, attributes: 0x14 };
+// The blocks cursor is the object work pointer (offset at 11, bank at 13, whose bank
+// word reaches the tile count's low byte at 14); the attributes cursor is the tile
+// count (14) with the slot tail at 16 as bank and the low page word at 16 as bank word.
 const shapeWords = serviceWords({ value: 0x23, cells: 0x26, rows: 0x29, width: 0x2c });
-const BUILD_FIELDS = { count: 0x17, scratch: 0x6b },
-  RECORD_CURSOR = 0x0e;
+// The build count is the object work slot change (17), the build scratch the slot at
+// 6B; the record cursor is the scratch slot word at 0E with the slot tail at 10 as bank.
+const BUILD_SCRATCH_SLOT = 0x6b,
+  RECORD_CURSOR = 0x0e,
+  BANK_WORD_16 = 0x16;
 const BYTES_PER_WORD = 2;
 // A word buffer of an owner, addressed by byte offset.
 function wordBuffer(wram, schema, owner, name) {
@@ -85,35 +91,38 @@ const states = new WeakMap();
 export function sceneBuildingState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const fields = (layout) =>
-      Object.fromEntries(
-        Object.entries(layout).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
-    buffer = (schema, owner, name) => wordBuffer(wram, schema, owner, name),
+  const buffer = (schema, owner, name) => wordBuffer(wram, schema, owner, name),
     grid = buffer(SCENE_ROOM_FIELDS, sceneRoomState, 'shapeGrid');
   const record = Object.defineProperties(
     {},
-    { offset: workspaceWord(wram, RECORD_CURSOR), bank: workspaceByte(wram, RECORD_CURSOR + 2) },
+    {
+      offset: scratchSlotField(wram, RECORD_CURSOR),
+      bank: ownedField(wram, scratchSlots, 'tail10'),
+    },
   );
   Object.defineProperty(record, 'address', {
     get: () => record.offset | (record.bank << WORD_BITS),
   });
-  const cursor = (at) => {
-    const value = Object.defineProperties(
-      {},
-      {
-        offset: workspaceWord(wram, at),
-        bank: workspaceByte(wram, at + 2),
-        bankWord: workspaceWord(wram, at + 2),
-      },
-    );
+  const cursor = (fields) => {
+    const value = Object.defineProperties({}, fields);
     Object.defineProperty(value, 'address', {
       get: () => value.offset | (value.bank << WORD_BITS),
     });
     return value;
   };
-  const blocks = cursor(CONTENT_CURSORS.blocks),
-    attributes = cursor(CONTENT_CURSORS.attributes),
+  const blocks = cursor({
+      offset: ownedField(wram, objectWork, 'pointerOffset'),
+      bank: ownedField(wram, objectWork, 'pointerBank'),
+      bankWord: joinedWord(
+        ownedField(wram, objectWork, 'pointerBank'),
+        ownedByte(wram, objectWork, 'tileCount', 0, 0),
+      ),
+    }),
+    attributes = cursor({
+      offset: ownedField(wram, objectWork, 'tileCount'),
+      bank: ownedField(wram, scratchSlots, 'tail16'),
+      bankWord: lowPageWord(wram, BANK_WORD_16),
+    }),
     low = buffer(CAMERA_MAP_FIELDS, cameraMaps, 'layerLow'),
     high = buffer(CAMERA_MAP_FIELDS, cameraMaps, 'layerHigh'),
     layers = new Map([
@@ -173,7 +182,8 @@ export function sceneBuildingState(wram) {
       writeGrid: grid.write,
     },
     {
-      ...fields(BUILD_FIELDS),
+      count: ownedField(wram, objectWork, 'slotChange'),
+      scratch: scratchSlotField(wram, BUILD_SCRATCH_SLOT),
       backdrop: ownedField(wram, sceneRoomState, 'backdrop'),
     },
   );

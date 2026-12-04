@@ -4,7 +4,7 @@
 import * as W from '../data/wram.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { serviceWords } from './service-words.mjs';
 import { tileCacheByte, tileCacheWord, setTileCacheWord } from './collision.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -61,7 +61,7 @@ export function sceneTileCacheState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(CACHE_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(CACHE_FIELDS).map(([name, at]) => [name, scratchSlotField(wram, at)]),
       ),
       ...cacheWords(wram),
       quarter: ownedField(wram, sceneRoomState, 'tileQuarter'),

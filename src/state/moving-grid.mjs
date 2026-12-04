@@ -2,7 +2,7 @@
 // index the collision owner (bounded over all rooms, collision.mjs). The motion
 // pass arguments resolve to their owners or the scratch slots; its locals are the
 // pass's own service words (service-words.mjs).
-import { ownedField } from './named-fields.mjs';
+import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
 import * as W from '../data/wram.mjs';
 import {
   OBJECT_LIST_FIELDS,
@@ -11,7 +11,8 @@ import {
   drawEntryInLowMirror,
 } from './object-lists.mjs';
 import { collisionField, collisionTable } from './collision.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { serviceWords } from './service-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const MOVING_GRID_LAYOUT = Object.freeze({
@@ -23,7 +24,10 @@ export const MOVING_GRID_LAYOUT = Object.freeze({
 export const MOTION_FLAGS = Object.freeze({ halted: W.OBJECT_HALTED, inGrid: W.OBJECT_IN_GRID });
 const OWNER_SHIFT = 2;
 // frameBank is the animation pass's argument (object-motion.mjs sets it).
-const MOTION_ARGUMENTS = { x: 0x1a, y: 0x1d, boxOffset: 0x20, frameBank: 0x40, nextNode: 0xa0 };
+// The motion arguments: the scratch slots at 1A, 1D and A0, the object work clock sum
+// (20) and the frame bank word at 40 (the object work stream bank and the low byte of
+// the reload picture offset after it).
+const MOTION_SLOTS = { x: 0x1a, y: 0x1d, nextNode: 0xa0 };
 const motionLocals = serviceWords({
   columnX0: 0x3e,
   columnX1: 0x41,
@@ -85,7 +89,12 @@ export function movingGridState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(MOTION_ARGUMENTS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(MOTION_SLOTS).map(([name, at]) => [name, scratchSlotField(wram, at)]),
+      ),
+      boxOffset: ownedField(wram, objectWork, 'clockSum'),
+      frameBank: joinedWord(
+        ownedField(wram, objectWork, 'streamBank'),
+        ownedByte(wram, objectWork, 'reloadPictureOffset', 0, 0),
       ),
       ...motionLocals(wram),
       ...Object.fromEntries(

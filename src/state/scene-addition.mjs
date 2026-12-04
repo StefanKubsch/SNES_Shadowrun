@@ -1,14 +1,16 @@
 // Dynamic party addition inputs have named fields. Accesses through
 // the caller's bank remain here until the remaining native adapters are removed.
-import { objectWork } from './object-work.mjs';
+import { argumentWord, objectWork } from './object-work.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
 import { serviceWords } from './service-words.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { PLAYER_OBJECT } from '../data/wram.mjs';
 import { WORD_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
 // The local at 6B is the addition's own word (service-words.mjs).
-const ADDITION_FIELDS = { number: 0x0a, position: 0x0c },
+// The number is the sixth caller argument, the position the scratch slot word at 0C.
+const NUMBER_ARGUMENT = 5,
+  POSITION_SLOT = 0x0c,
   additionWords = serviceWords({ scratch: 0x6b });
 const states = new WeakMap();
 export function sceneAdditionState(wram) {
@@ -24,9 +26,8 @@ export function sceneAdditionState(wram) {
     {
       kindArgument: ownedField(wram, objectWork, 'kind'),
       directionArgument: ownedField(wram, objectWork, 'script'),
-      ...Object.fromEntries(
-        Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
+      number: argumentWord(wram, NUMBER_ARGUMENT),
+      position: scratchSlotField(wram, POSITION_SLOT),
       ...additionWords(wram),
     },
   );

@@ -2673,6 +2673,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   zero bus read. The action menu mask, learned spell window, dialog windows and
   partner, party display and status bar words are named by their scratch slot and
   object work owners. All golden traces pass.
+- 2026-12-04, phase 3 step 287 (room, scene and motion caller words): the camera's
+  projected coordinates, the action box query's arguments and pointers (the pointer
+  bank from its argument byte instead of a bus read), the moving and static grids'
+  arguments, node cursor and definition pointer, the scene addition, tile cache, room
+  placement, palette cycle record and shooting record bank, and the scene builder's
+  content cursors, record cursor and build words are named by position or by their
+  object work and scratch slot owners. The room transition start words, the zone words
+  and the tile stack pending words keep their address layout until the flow review of
+  ROOM-ENTRY-LIFT.md. All golden traces pass.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers; the

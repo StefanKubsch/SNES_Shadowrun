@@ -1,4 +1,4 @@
-import { workspaceWord } from './workspace-words.mjs';
+import { argumentByte, argumentWord, argumentWords } from './object-work.mjs';
 import { serviceWords } from './service-words.mjs';
 // Action-box query workspace over the collision owner. Box, node, cell and owner
 // offsets are bounded over all rooms (collision.mjs, collisionField).
@@ -10,7 +10,8 @@ import { WORD_BITS } from '../constants/bits.mjs';
 // The caller's arguments and the word at 35 (the Matrix text pointer's bytes, scratch
 // for other services outside the Matrix, step 265) stay shared; the query's bounds and cell
 // locals are its own (service-words.mjs).
-const QUERY_ARGUMENTS = { objectArgument: 0, directionArgument: 2 };
+// The caller arguments by position.
+const QUERY_ARGUMENTS = { objectArgument: 0, directionArgument: 1 };
 const queryWords = serviceWords({
   lowX: 0x11,
   highX: 0x14,
@@ -28,7 +29,8 @@ const queryWords = serviceWords({
   height: 0x3b,
   movedObject: 0x3e,
 });
-const POINTER_FIELDS = { action: 0, shape: 4 },
+// The action and shape pointers: an offset argument and the bank word argument after it.
+const POINTER_FIELDS = { action: 0, shape: 2 },
   OWNER_SHIFT = 2;
 const BOX_FIELDS = ['x0', 'x1', 'y0', 'y1', 'bottom', 'top'];
 const states = new WeakMap();
@@ -48,13 +50,17 @@ export function collisionQueryState(mem) {
     }
     return field;
   };
-  const pointer = (at) => {
-    const value = Object.defineProperties(
-      {},
-      { offset: workspaceWord(mem.wram, at), bankWord: workspaceWord(mem.wram, at + 2) },
-    );
+  const pointer = (position) => {
+    const bank = argumentByte(mem.wram, position + 1, 0),
+      value = Object.defineProperties(
+        {},
+        {
+          offset: argumentWord(mem.wram, position),
+          bankWord: argumentWord(mem.wram, position + 1),
+        },
+      );
     Object.defineProperty(value, 'address', {
-      get: () => value.offset | (mem.read8(at + 2) << WORD_BITS),
+      get: () => value.offset | (bank.get() << WORD_BITS),
     });
     return value;
   };
@@ -88,9 +94,7 @@ export function collisionQueryState(mem) {
       },
     },
     {
-      ...Object.fromEntries(
-        Object.entries(QUERY_ARGUMENTS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
-      ),
+      ...argumentWords(mem.wram, QUERY_ARGUMENTS),
       highXHighY: textPointerUpperWord(mem.wram),
       ...queryWords(mem.wram),
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),

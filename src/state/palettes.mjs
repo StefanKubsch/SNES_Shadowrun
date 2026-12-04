@@ -6,7 +6,7 @@
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { continuedWord } from './continued-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { objectWork } from './object-work.mjs';
 import { serviceWords } from './service-words.mjs';
 export const PALETTE_CAPACITY = Object.freeze({
   scene: SCENE_ROOM_FIELDS.paletteSlots.count,
@@ -14,7 +14,8 @@ export const PALETTE_CAPACITY = Object.freeze({
   cycles: SCENE_ROOM_FIELDS.paletteStep.count,
 });
 // The palette offset at 6B is the palette service's own word (service-words.mjs).
-const PALETTE_SCRATCH = { cycleRecord: 0xa2 },
+// The cycle record is the object work word at A2.
+const PALETTE_WORDS = { cycleRecord: 'blastCentre' },
   paletteWords = serviceWords({ paletteOffset: 0x6b });
 const UPLOAD_SEGMENTS = [
   [sceneRoomState, SCENE_ROOM_FIELDS, 'objectPaletteList'],
@@ -90,7 +91,10 @@ export function paletteState(wram) {
         Object.entries(PALETTE_FIELDS).map(([name, source]) => [name, field(source)]),
       ),
       ...Object.fromEntries(
-        Object.entries(PALETTE_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(PALETTE_WORDS).map(([name, field]) => [
+          name,
+          ownedField(wram, objectWork, field),
+        ]),
       ),
       ...paletteWords(wram),
       cycleCount: {

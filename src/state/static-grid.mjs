@@ -2,7 +2,8 @@
 // owner, addressed by the original byte offsets (bounded over all rooms).
 import { collisionField } from './collision.mjs';
 import { servicePointer } from './service-pointers.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { scratchSlots, scratchSlotField } from './scratch-slots.mjs';
+import { ownedField } from './named-fields.mjs';
 import { serviceWords } from './service-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { COLLISION_BOX_BYTES, COLLISION_CELLS, CELL_COORDINATE_MASK } from '../data/wram.mjs';
@@ -14,7 +15,8 @@ export const STATIC_GRID_LAYOUT = Object.freeze({
 });
 // The node cursor at A0 is shared with the moving grid; the static grid's list,
 // box and cell locals are its own (service-words.mjs).
-const GRID_SHARED = { nextNode: 0xa0 };
+// The node cursor is the scratch slot at A0, shared with the moving grid.
+const NEXT_NODE_SLOT = 0xa0;
 const gridWords = serviceWords({
   columnX0: 0x3e,
   columnX1: 0x41,
@@ -30,7 +32,8 @@ const gridWords = serviceWords({
   listBoxesLeft: 0x5c,
   dataWord: 0x5f,
 });
-const GRID_POINTERS = { definition: 0x0e },
+// The definition pointer: the scratch slot word at 0E and the slot tail at 10.
+const DEFINITION_SLOT = 0x0e,
   OWNER_OFFSET_SHIFT = 2;
 const BOX_FIELDS = ['x0', 'y0', 'bottom', 'x1', 'y1', 'top'];
 const states = new WeakMap();
@@ -52,7 +55,7 @@ export function staticGridState(wram) {
   const pointer = (at) => {
     const cursor = Object.defineProperties(
       {},
-      { offset: workspaceWord(wram, at), bank: workspaceByte(wram, at + 2) },
+      { offset: scratchSlotField(wram, at), bank: ownedField(wram, scratchSlots, 'tail10') },
     );
     Object.defineProperty(cursor, 'address', {
       get: () => cursor.offset | (cursor.bank << WORD_BITS),
@@ -62,7 +65,7 @@ export function staticGridState(wram) {
   state = Object.defineProperties(
     {
       room: roomTransitionState(wram),
-      definition: pointer(GRID_POINTERS.definition),
+      definition: pointer(DEFINITION_SLOT),
       objects: servicePointer(wram, 'sceneObjects'),
       readHead: (offset) => head(offset).get(),
       writeHead: (offset, value) => head(offset).set(value),
@@ -94,7 +97,10 @@ export function staticGridState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(GRID_SHARED).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries({ nextNode: NEXT_NODE_SLOT }).map(([name, at]) => [
+          name,
+          scratchSlotField(wram, at),
+        ]),
       ),
       ...gridWords(wram),
       boxEnd: at('staticBoxEnd', 0),
