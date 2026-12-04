@@ -68,6 +68,12 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     reason:
       'Scene lists write the palette shadow (from 0D1E, object storage while they run) by byte offset; a long copy runs on past it over the following owners, as the original.',
   },
+  'state/object-lists.mjs': {
+    helpers: ['readStateWord', 'writeStateWord'],
+    phase: ORIGINAL_INDEX_CONTRACT,
+    reason:
+      'An odd or out-of-span draw or tile list entry (a damaged index) reaches the two bytes of the original absolute access over whichever owners hold them.',
+  },
   'state/frontend-phase.mjs': {
     helpers: ['readStateByte'],
     phase: '3:state-boundaries',

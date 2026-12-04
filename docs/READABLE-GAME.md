@@ -2708,3 +2708,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   task and native calls publish their arguments and read the result through these
   words instead of bus words at 7E0000. script-calls.mjs no longer resolves addresses
   through workspace-words.mjs. All golden traces pass.
+- 2026-12-04, phase 3 step 290 (object list fallback): an odd or out-of-span draw or
+  tile list entry, which only a damaged index reaches (a probe over all golden traces
+  found none), reads and writes the two bytes the original's absolute access reaches
+  through the byte boundary, over whichever owners hold them. It is registered as an
+  original-index contract of object-lists.mjs in the state inventory and in the
+  objects group's permanent contracts; object-lists.mjs no longer resolves addresses
+  through workspace-words.mjs. All golden traces pass.

@@ -1,6 +1,6 @@
 // Shared object draw order and graphics-slot chains. Caller-bank bus operations
 // stay distinct from workspace operations; indices retain their original aliases.
-import { workspaceWord } from './workspace-words.mjs';
+import { readStateWord, writeStateWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
@@ -8,8 +8,15 @@ import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
 
 // Room draw order, tile chains and picture jobs share the Matrix overlay owner.
-// Resolve complete named words directly. Odd, split and out-of-span aliases keep
-// the compatibility byte path; callers retain their own access-time guards.
+// Resolve complete named words directly. An odd or out-of-span entry, which only a
+// damaged index reaches (no golden trace does), reads and writes the two bytes the
+// original's absolute access reaches through the byte boundary, over whichever owners
+// hold them (contract:original-index); callers retain their own access-time guards.
+const boundaryWord = (wram, at) => ({
+  enumerable: true,
+  get: () => readStateWord(wram, at),
+  set: (value) => writeStateWord(wram, at, value),
+});
 const matrixWords = [],
   wordFields = new WeakMap();
 for (const [name, { base, count, bytes, stride }] of Object.entries(MATRIX_FIELDS))
@@ -24,7 +31,7 @@ export function objectListWordField(wram, at) {
     const location = matrixWords[at];
     field = location
       ? ownedField(wram, matrixState, location.name, location.index)
-      : workspaceWord(wram, at);
+      : boundaryWord(wram, at);
     fields.set(at, field);
   }
   return field;

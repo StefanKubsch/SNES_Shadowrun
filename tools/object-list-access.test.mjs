@@ -174,6 +174,13 @@ test('the draw list owner is shared by every consumer and keeps both access path
   list.write(4, 0x1357);
   assert.equal(spritePassState(mem.wram).readObject(4), 0x1357);
   assert.equal(list.read(2, 2), 0x1357);
+  // An odd entry (a damaged index) joins the neighbouring entries' bytes on their owner.
+  list.write(2, 0);
+  assert.equal(list.read(3), 0x5700);
+  list.write(3, 0xabcd);
+  assert.equal(list.read(2), 0xcd00);
+  assert.equal(list.read(4), 0x13ab);
+  assert.equal(matrixState(mem.wram).speedXTail[3], 0x13ab);
   const last = 0x2000 - W.DRAW_LIST - 2;
   assert.equal(drawEntryInLowMirror(last), true);
   assert.equal(drawEntryInLowMirror(last + 1), false);
