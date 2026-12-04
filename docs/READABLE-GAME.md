@@ -2739,3 +2739,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   views and keeps only the byte boundary view for the window map and status bar
   buffers (phase 5) and the Matrix text queue and topic list contracts. All golden
   traces pass.
+- 2026-12-04, phase 3 step 294 (member record and spell cast words): the state
+  inventory checks bank zero methods only in consumers; four state providers still
+  wrote direct page words through the bus. The member record cursor (F9 to FB) is
+  now written through the member record service pointer, and the spell cast's long
+  level reference through the object work blast centre word at A2 and the low page
+  word at A4 (the slot tail with the blast damage's low byte, named in
+  scratch-slots.mjs), its level through the first argument. All golden traces pass.

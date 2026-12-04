@@ -1,13 +1,12 @@
-// Member record cursor retained for the comparison projection and raw callers.
-// Live spell menus read named runner stats; only this bridge knows the cursor layout.
+// The member record cursor (the member record service pointer) for the scripts that
+// read the record through it. Live spell menus read named runner stats.
 import { memberRecordAddress, runnerMetadata } from '../content/runners.mjs';
 import { runnerState } from './runners.mjs';
+import { servicePointer } from './service-pointers.mjs';
 import { SPELL_NAMES } from './jake.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
-const RECORD_POINTER = 0xf9,
-  RECORD_BANK = 0xfb,
-  SKILLS_OFFSET = 6,
+const SKILLS_OFFSET = 6,
   SPELLS_OFFSET = 6;
 const states = new WeakMap();
 export function memberRecordState(mem) {
@@ -16,9 +15,11 @@ export function memberRecordState(mem) {
   state = {
     position: 0,
     prepare(index, position) {
-      const address = memberRecordAddress(mem, index);
-      mem.write16Bank0(RECORD_POINTER, (address + position) & WORD_MASK);
-      mem.write8(RECORD_BANK, address >>> WORD_BITS);
+      // The record cursor is the member record service pointer (F9 to FB).
+      const address = memberRecordAddress(mem, index),
+        pointer = servicePointer(mem.wram, 'memberRecord');
+      pointer.offset = (address + position) & WORD_MASK;
+      pointer.bank = address >>> WORD_BITS;
     },
     skillsPointer(index) {
       return (memberRecordAddress(mem, index) + SKILLS_OFFSET) & WORD_MASK;
