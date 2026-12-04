@@ -4,26 +4,23 @@ import { scriptCallState } from '../state/script-calls.mjs';
 // (tools/register-forms/leaf-return.mjs).
 // No ROM instructions are decoded or dispatched by this module.
 
-// Script arguments arrive as consecutive words at the start of the direct page
-// (workspace filled by runTaskScriptArguments in script-arguments.mjs).
+// Script arguments arrive by position (script-calls.mjs names the words).
 export const FIRST_ARGUMENT = 0;
-export const SECOND_ARGUMENT = 2;
-export const THIRD_ARGUMENT = 4;
-export const FOURTH_ARGUMENT = 6;
+export const SECOND_ARGUMENT = 1;
+export const THIRD_ARGUMENT = 2;
+export const FOURTH_ARGUMENT = 3;
 
-// For lifted script natives (game state only): a script argument word from the WRAM
-// words at 0 (the original's direct page; the dispatcher in src/script/natives.mjs
-// enters every native with D = 0, so no register is checked here), and the result word
-// in place of the first argument.
-export function leafArgument(a, offset) {
-  return scriptCallState(a.mem).argument(offset);
+// For lifted script natives (game state only): a script argument word by position,
+// and the result word in place of the first argument.
+export function leafArgument(a, position) {
+  return scriptCallState(a.mem).argument(position);
 }
 export function setLeafResult(a, value) {
   setLeafWord(a, FIRST_ARGUMENT, value);
 }
-// An argument word of the direct page at 0 replaced (as some natives leave one).
-export function setLeafWord(a, offset, value) {
-  scriptCallState(a.mem).setArgument(offset, value);
+// An argument word replaced (as some natives leave one).
+export function setLeafWord(a, position, value) {
+  scriptCallState(a.mem).setArgument(position, value);
 }
 // The end of a native: script calls return their result through the shared argument
 // word; there is no CPU context or return word to consume.

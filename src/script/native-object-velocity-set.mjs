@@ -13,7 +13,7 @@ import { setObjectVelocity as setVelocity } from '../game/object-fields.mjs';
 // (first argument) to the second, third and fourth argument.
 export const setObjectVelocity = (a) => {
   const [object, x, y, z] = [FIRST_ARGUMENT, SECOND_ARGUMENT, THIRD_ARGUMENT, FOURTH_ARGUMENT].map(
-    (offset) => leafArgument(a, offset),
+    (position) => leafArgument(a, position),
   );
   setVelocity(a.mem, object, x, y, z);
   return finishLeaf(a);

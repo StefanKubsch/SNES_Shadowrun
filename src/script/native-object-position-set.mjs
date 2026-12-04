@@ -17,7 +17,7 @@ export const setObjectPosition = (a) => {
     SECOND_ARGUMENT,
     THIRD_ARGUMENT,
     FOURTH_ARGUMENT,
-  ].map((offset) => leafArgument(a, offset));
+  ].map((position) => leafArgument(a, position));
   setPosition(a.mem, object, x, y, height);
   return finishLeaf(a);
 };

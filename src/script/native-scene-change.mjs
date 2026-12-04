@@ -11,8 +11,8 @@ import { requestScene } from '../game/script-requests.mjs';
 // proof/game-reference/script-requests.mjs): request the scene sequence (first argument)
 // with its argument (second) and set the room (third argument).
 export const changeScene = (a) => {
-  const [scene, argument, room] = [FIRST_ARGUMENT, SECOND_ARGUMENT, THIRD_ARGUMENT].map((offset) =>
-    leafArgument(a, offset),
+  const [scene, argument, room] = [FIRST_ARGUMENT, SECOND_ARGUMENT, THIRD_ARGUMENT].map(
+    (position) => leafArgument(a, position),
   );
   requestScene(a.mem, scene, argument, room);
   return finishLeaf(a);

@@ -86,10 +86,8 @@ test('lifecycle caller fields follow late detachment and overlapping publication
   assert.equal(lifecycle.objectArgument, 0xabcd);
   lifecycle.slotsLeft = -2;
   assert.equal(owner.slotChange[0], 0xfffe);
-  caller.setArgument(1, 0x2468);
-  assert.equal(lifecycle.objectArgument, 0x68cd);
-  caller.setArgument(0x16, 0x3579);
-  assert.equal(lifecycle.slotsLeft, 0xff35);
+  caller.setArgument(0, 0x2468);
+  assert.equal(lifecycle.objectArgument, 0x2468);
   assert.equal(mem.wram[0], 0xee);
   assert.equal(mem.wram[0x17], 0xee);
 });

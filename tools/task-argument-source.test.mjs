@@ -82,16 +82,20 @@ test('selected task sources retain distinct script observations after method res
 
 test('default task sources defer memory selection until after append resolution', () => {
   const steps = [];
-  const memory = (name, value) => ({
-    read8() {
-      steps.push(name + ':count');
-      return 2;
-    },
-    read16() {
-      steps.push(name + ':word');
-      return value;
-    },
-  });
+  const memory = (name, value) => {
+    const wram = new Uint8Array(0x20000);
+    wram.set([value & 0xff, value >>> 8]);
+    return {
+      read8() {
+        steps.push(name + ':count');
+        return 2;
+      },
+      get wram() {
+        steps.push(name + ':word');
+        return wram;
+      },
+    };
+  };
   const first = memory('first', 0x1234),
     second = memory('second', 0x5678);
   let current = first;

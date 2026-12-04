@@ -2699,3 +2699,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   and frame-state words share their owners as in the original; the frontend group is
   complete; caller arguments are named by position and the other caller words of
   interface, party, room, scene and motion state by owner.
+- 2026-12-04, phase 3 step 289 (script call arguments by position): scripts pass up to
+  eight argument words and natives up to seven (the call signature tables: 100 scripts
+  take none, 757 one, the longest eight; natives take at most seven). script-calls.mjs
+  names them by position: the first six are the object work argument words, the
+  seventh and eighth the scratch slot words at 0C and 0E. Native leaves read and leave
+  their arguments by position (FIRST_ARGUMENT to FOURTH_ARGUMENT are positions), and
+  task and native calls publish their arguments and read the result through these
+  words instead of bus words at 7E0000. script-calls.mjs no longer resolves addresses
+  through workspace-words.mjs. All golden traces pass.

@@ -48,8 +48,8 @@ test('creation and overlapping caller views share the resident owner and ignore 
   assert.equal(owner.x[0], 0xabcd);
   assert.equal(creation.x, 0xabcd);
   caller.setArgument(1, 0x4567);
-  assert.equal(creation.kind, 0x6734);
-  assert.equal(creation.x, 0xab45);
+  assert.equal(creation.kind, 0x1234);
+  assert.equal(creation.x, 0x4567);
   mem.write16(WRAM + 0x28, 0x9988);
   assert.equal(owner.itemRecord[0], 0x5699);
   assert.equal(mem.wram[0x29], 0);

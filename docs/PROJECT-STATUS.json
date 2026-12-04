@@ -80,7 +80,7 @@
         "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
         "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
         "remaining": [
-          "Caller arguments are named by position (argumentWord in object-work.mjs, step 285) and other caller words by their object work, scratch slot or low page owner (steps 283 to 288). Left with address resolution: script call arguments by byte offset (script-calls.mjs; scripts pass more than six words), the object list fallback for odd and out-of-span words (object-lists.mjs) and wall words outside their table (object-sprites.mjs, an original-index case).",
+          "Caller arguments are named by position (argumentWord in object-work.mjs, step 285) and other caller words by their object work, scratch slot or low page owner (steps 283 to 288); script and native call arguments by position, the seventh and eighth on the scratch slot words at 0C and 0E (script-calls.mjs, step 289). Left with address resolution: the object list fallback for odd and out-of-span words (object-lists.mjs) and wall words outside their table (object-sprites.mjs, an original-index case).",
           "The sprite pass words, including the OAM offset at 84, are service words of their own (step 259); its depth word at 35 and camera y copy at 68 reach the Matrix text pointer's and the action menu window's storage by name (steps 265, 269). The sign words negativeX and negativeY lie on the text line pixels and pending bytes (objectWorkField, step 270)."
         ],
         "permanent_contracts": [

@@ -11,8 +11,8 @@ import { moveToPoint } from '../game/motion-targets.mjs';
 // proof/game-reference/motion-targets.mjs): move the object (first
 // argument) straight towards the point in the second and third argument.
 export const moveObjectStraightToPoint = (a) => {
-  const [object, x, y] = [FIRST_ARGUMENT, SECOND_ARGUMENT, THIRD_ARGUMENT].map((offset) =>
-    leafArgument(a, offset),
+  const [object, x, y] = [FIRST_ARGUMENT, SECOND_ARGUMENT, THIRD_ARGUMENT].map((position) =>
+    leafArgument(a, position),
   );
   moveToPoint(a.mem, object, x, y, true);
   return finishLeaf(a);
