@@ -3,7 +3,7 @@
 // Arguments and distances share the object work words; the signs, divisor and
 // target point use the shared scratch slots.
 import { roomTransitionState } from './room-transition.mjs';
-import { objectWork } from './object-work.mjs';
+import { objectWorkField } from './object-work.mjs';
 import { ownedField } from './named-fields.mjs';
 import { windowsText } from './windows-text.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
@@ -30,10 +30,7 @@ export function velocityState(wram) {
     { pointList: roomTransitionState(wram).points },
     {
       ...Object.fromEntries(
-        Object.entries(WORK_FIELDS).map(([name, field]) => [
-          name,
-          ownedField(wram, objectWork, field),
-        ]),
+        Object.entries(WORK_FIELDS).map(([name, field]) => [name, objectWorkField(wram, field)]),
       ),
       ...scratchSlotFields(wram, SLOT_FIELDS),
       // The sign height is the text style's storage (windows-text.mjs).

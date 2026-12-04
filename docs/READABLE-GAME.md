@@ -2532,3 +2532,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   menu stays open. It is a windows-text field (actionWindow); the scene builder's flip
   and tile palette, the sprite pass's camera y copy and the runner refill flag (its
   low byte) reach it by name. All golden traces pass.
+- 2026-12-04, phase 3 step 270 (text line pixels and pending bytes): the probe over A8
+  and AB fails in the same traces as AE and D2, at the text drawing's mask index. The
+  two words are windows-text fields (textLinePixels, textPendingBytes); the object
+  work's sign words (negativeX, negativeY) left that owner, and object services reach
+  them through objectWorkField. The glove place, combat query and status bar words at
+  A8 name the same storage. All golden traces pass.

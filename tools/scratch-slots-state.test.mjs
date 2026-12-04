@@ -159,6 +159,9 @@ test('all low workspace bytes have one owner, including tails and split words', 
     textCharacter: WINDOW_TEXT_FIELDS.textCharacter,
     // The action menu's window (step 269).
     actionWindow: WINDOW_TEXT_FIELDS.actionWindow,
+    // The text line pixels and pending bytes (step 270).
+    textLinePixels: WINDOW_TEXT_FIELDS.textLinePixels,
+    textPendingBytes: WINDOW_TEXT_FIELDS.textPendingBytes,
   };
   for (const schema of [
     OBJECT_WORK_FIELDS,

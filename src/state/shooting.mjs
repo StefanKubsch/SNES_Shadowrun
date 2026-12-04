@@ -4,7 +4,7 @@ import { workspaceByte } from './workspace-words.mjs';
 import { windowsText } from './windows-text.mjs';
 import { hitState } from './hits.mjs';
 import { gloveState } from './glove.mjs';
-import { objectWork } from './object-work.mjs';
+import { objectWorkField } from './object-work.mjs';
 import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 // Caller arguments and parameters on the object work words; closeBonus and record
@@ -40,7 +40,7 @@ export function shootingState(mem) {
       ...Object.fromEntries(
         Object.entries(WORK_FIELDS).map(([name, field]) => [
           name,
-          ownedField(mem.wram, objectWork, field),
+          objectWorkField(mem.wram, field),
         ]),
       ),
       ...scratchSlotFields(mem.wram, SLOT_FIELDS),

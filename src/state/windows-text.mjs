@@ -101,6 +101,11 @@ export const WINDOW_TEXT_FIELDS = Object.freeze({
   // The action menu's window (DP 68) stays open over frames (scratch probe, step 269);
   // the scene builder and the sprite pass use the word within a frame.
   actionWindow: field(0x68),
+  // The text drawing's line pixels (DP A8) and pending bytes (DP AB) keep frame state
+  // while a text is drawn over several frames (step 270); the object services' sign
+  // words use them within a frame (object-work.mjs, objectWorkField).
+  textLinePixels: field(0xa8),
+  textPendingBytes: field(0xab),
   tileUpload: field(TEXT_TILE_UPLOAD),
   mapUpload: field(TEXT_MAP_UPLOAD),
   bufferUpload: field(TEXT_BUFFER_UPLOAD),

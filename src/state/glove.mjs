@@ -23,7 +23,8 @@ const searchWords = serviceWords(SEARCH_SCRATCH);
 // The action local at 6B is the glove interaction's own word (service-words.mjs).
 const INTERACTION_SCRATCH = { result: 0 },
   interactionWords = serviceWords({ actionScratch: 0x6b });
-const PLACE_SCRATCH = { pixelX: 0xa8, halfPixelX: 0xa2, pixelY: 0xa5 };
+// The place's pixel x lies on the text line pixels word (windows-text.mjs, step 270).
+const PLACE_SCRATCH = { halfPixelX: 0xa2, pixelY: 0xa5 };
 import { combatState } from './combat.mjs';
 import { windowsText } from './windows-text.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
@@ -38,9 +39,12 @@ export function gloveState(wram) {
       notices: noticeState(wram),
       place: Object.defineProperties(
         {},
-        Object.fromEntries(
-          Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
-        ),
+        {
+          pixelX: ownedField(wram, windowsText, 'textLinePixels'),
+          ...Object.fromEntries(
+            Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
+          ),
+        },
       ),
       windows: windowManagerState(wram),
       decoding: textDecodingState(wram),

@@ -2,6 +2,8 @@
 // compatibility import/projection; live creation reads the named arrays directly.
 // Other callers' overlapping words reach this same owner through the byte boundary.
 import { workOwner } from './work-owner.mjs';
+import { ownedField } from './named-fields.mjs';
+import { windowsText } from './windows-text.mjs';
 const field = (base, bytes = 2) => Object.freeze({ base, count: 1, bytes, stride: bytes });
 export const OBJECT_WORK_FIELDS = Object.freeze({
   kind: field(0),
@@ -27,8 +29,6 @@ export const OBJECT_WORK_FIELDS = Object.freeze({
   uploadIndex: field(0x82),
   blastCentre: field(0xa2),
   blastDamage: field(0xa5),
-  negativeX: field(0xa8),
-  negativeY: field(0xab),
   freeCount: field(0x0d1c),
   freeHead: field(0x0d1e),
 });
@@ -37,6 +37,17 @@ export const objectWork = owner.table,
   detachObjectWork = owner.detach,
   objectWorkByte = owner.byte,
   setObjectWorkByte = owner.setByte;
+
+// The object services' sign words (negativeX at A8, negativeY at AB) lie on the text
+// drawing's line pixels and pending bytes, which keep frame state (windows-text.mjs,
+// step 270); the services use them within a frame.
+const TEXT_WORDS = Object.freeze({ negativeX: 'textLinePixels', negativeY: 'textPendingBytes' });
+// A named object work word, including the two sign words on the text's storage.
+export function objectWorkField(wram, name) {
+  return Object.hasOwn(TEXT_WORDS, name)
+    ? ownedField(wram, windowsText, TEXT_WORDS[name])
+    : ownedField(wram, objectWork, name);
+}
 
 // Scene screens (the scene screen start and the screens that set it) keep their
 // clear colour in the free object count word: no object lists are kept while a

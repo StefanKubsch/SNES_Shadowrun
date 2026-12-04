@@ -7,11 +7,11 @@ import { ownedField, ownedByte, indexedField } from './named-fields.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 import { lowByte, highByte } from './service-words.mjs';
 import { textWords } from './text-decoding.mjs';
-// The words at A8 and AB keep frame state (the scratch probe, step 263) and stay
-// shared with the window argument; the style (AE) and character (D2) are the text
-// owner's (windows-text.mjs); the other drawing words are the text service's own
+// The line pixels (A8), pending bytes (AB), style (AE) and character (D2) keep frame
+// state and are the text owner's (windows-text.mjs, steps 268 and 270); the window
+// argument stays shared; the other drawing words are the text service's own
 // (textWords in text-decoding.mjs).
-const DRAWING_SCRATCH = { linePixels: 0xa8, pendingBytes: 0xab, windowArgument: 0 };
+const DRAWING_SCRATCH = { windowArgument: 0 };
 const OWN_WORDS = [
   'initialMask',
   'wordState',
@@ -29,6 +29,8 @@ export function textDrawingState(wram) {
   const descriptors = {};
   for (const [name, at] of Object.entries(DRAWING_SCRATCH))
     descriptors[name] = workspaceWord(wram, at);
+  descriptors.linePixels = ownedField(wram, windowsText, 'textLinePixels');
+  descriptors.pendingBytes = ownedField(wram, windowsText, 'textPendingBytes');
   descriptors.style = ownedField(wram, windowsText, 'textStyle');
   descriptors.characterIndex = ownedField(wram, windowsText, 'textCharacter');
   descriptors.styleByte = ownedByte(wram, windowsText, 'textStyle', 0, 0);
