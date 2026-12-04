@@ -55,6 +55,17 @@ tasks or prerequisites for completing the software.
    counter coordinates alone do not locate the RGB picture relative to
    the PVM's independently adjustable raster.
 
+Search of 2026-12-05 for the vertical picture position: fullsnes (sections
+SNES PPU Timers and Status, SNES PPU Resolution, SNES PPU Interrupts) gives
+lines 1 to 224 (or 239) as visible, V-blank from line 225/240, H counter
+0..339 with dots 22 to 277 visible, and that sync continues in forced blank,
+but no line or dot position of VSYNC or HSYNC. [Fabien Sanglard, "The Super Nintendo video system"](https://fabiensanglard.net/snes_video/) splits the NTSC
+frame into 224 visible and 38 blank lines without stating how many lie above
+the picture, and gives no PAL split. Without a sync-relative first line, the
+centred picture in the 288-line (and 240-line, 50/60 Hz switch) window stays
+the model; the PVM's V.CENT adjustment would in any case centre the raster,
+not the picture.
+
 Targeted searches for PAL RGB captures, sync-relative active intervals and
 first/last picture lines did not yield a complete, reproducible measurement
 with console revision, load, probe setup and raw timing data. This is a

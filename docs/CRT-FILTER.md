@@ -1535,9 +1535,9 @@ The following points document the model's source limits and assumptions;
 they are not open measurement tasks or software completion requirements.
 
 - PAL master clock 21.28137 MHz: retained as the existing clock model.
-  The target schematic identifies X1 as 17.734476 MHz but does not establish
-  its internal multiplication or dot-clock relationship. The Nintendo
-  manual does not establish this PAL figure either.
+  The target schematic identifies X1 as 17.734476 MHz; a secondary source
+  (VIDEO-OUTPUT.md) gives the master clock as X1 times 6/5, which agrees.
+  The Nintendo manual does not establish this PAL figure.
 - The SNES's analogue active window and number of active raster lines;
   position of the 224-line picture (line of the first pixel) and horizontal
   position: currently a centred picture in the 52 µs by 288-line model.

@@ -183,9 +183,11 @@ assigned an invented high-pass corner.
 As a sensitivity example, changing only DAC swing to the published family's
 0.67 or 0.88 V yields normalized gain about 0.992 or 1.302. This is not a
 PAL tolerance range. No evidence here supports separate picture defaults for
-01 and 02. X1 in the schematic is 17.734476 MHz, not the pixel clock; the
-existing pixel clock and 52 microsecond / 288-line reference geometry remain
-explicit assumptions until their internal timing relationship is established.
+01 and 02. X1 in the schematic is 17.734476 MHz, not the pixel clock.
+[Fabien Sanglard, "The Super Nintendo video system"](https://fabiensanglard.net/snes_video/) gives the PAL dot clock as 17.734475 * (6/5) / 4 = 5.3203425 MHz,
+so the 21.28137 MHz master clock is X1 times 6/5; this secondary source agrees
+with the existing clock model but is not a Nintendo document. The 52
+microsecond / 288-line reference geometry remains an explicit assumption.
 
 ## Realization and verification
 
