@@ -4,6 +4,7 @@ import * as W from '../data/wram.mjs';
 import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
 import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
 import { workspaceWord } from './workspace-words.mjs';
+import { frontendPhaseWords } from './frontend-phase.mjs';
 import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { frontendBufferByte, setFrontendBufferByte } from './camera-maps.mjs';
@@ -18,20 +19,11 @@ export const TITLE_RESOURCES = Object.freeze({
   palette: W.TITLE_PALETTE,
   spriteSource: FRONTEND_SPRITE_SOURCE,
 });
-const FIELDS = {
-  prologueDelay: W.DP_PROLOGUE_DELAY,
-  prologueRead: W.DP_PROLOGUE_READ,
-  prologueScroll: W.DP_PROLOGUE_SCROLL,
-  position: W.DP_TITLE_POSITION,
-  speed: W.DP_TITLE_SPEED,
-  speedTarget: W.DP_TITLE_SPEED_TARGET,
-  upload: W.DP_TITLE_UPLOAD,
-  tileSlots: OBJECT_LIST_FIELDS.freeCount,
-};
 const states = new WeakMap();
 export function titleState(wram) {
   let state = states.get(wram);
   if (state) return state;
+  const prologue = frontendPhaseWords(wram, 'prologue');
   state = Object.defineProperties(
     {
       // The window table's first entry shrinks by one line down to 1; the second and
@@ -53,7 +45,11 @@ export function titleState(wram) {
       },
     },
     {
-      ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
+      prologueRead: prologue.read,
+      prologueDelay: prologue.delay,
+      prologueScroll: prologue.scroll,
+      ...frontendPhaseWords(wram, 'title'),
+      tileSlots: workspaceWord(wram, OBJECT_LIST_FIELDS.freeCount),
       held: ownedField(wram, frontendState, 'padHeld'),
     },
   );

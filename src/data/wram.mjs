@@ -51,14 +51,8 @@ export const TEXT_BUFFER_READBACK = 0x01fc;
 // frame toward SCENE_BRIGHTNESS_TARGET.
 export const SCENE_BRIGHTNESS = 0x11a3;
 export const SCENE_BRIGHTNESS_TARGET = 0x11a2;
-// Shared cutscene direct page (81:CDF8, CF72 and D479): BG1 vertical scroll,
-// BG2 speed with its step/target and fixed-point position, and the scene/mirror word.
-export const DP_CUTSCENE_SCROLL_Y = 0x14;
-export const DP_CUTSCENE_SPEED = 0x16;
-export const DP_CUTSCENE_SPEED_STEP = 0x18;
-export const DP_CUTSCENE_SPEED_TARGET = 0x1a;
-export const DP_CUTSCENE_POSITION = 0x1c;
-export const DP_CUTSCENE_SCENE = 0x1e;
+// The cutscene, title and prologue direct page words are named in
+// src/state/frontend-phase.mjs.
 // Cutscenes of 81:CDF8 (src/cutscene/cutscene-animation.mjs): its X argument and that argument plus or
 // minus one (81:D146, D153), the step of the scene animation (also the read offset of the
 // credits text) and a counter (the BG2 vertical scroll of D146/D153, the page timer of the
@@ -939,17 +933,6 @@ export const PROLOGUE_TEXT = 0x62a8;
 export const PROLOGUE_FONT_TILES = 0x7e56a8;
 export const PROLOGUE_TILEMAP = 0x7e4ea8;
 export const PROLOGUE_TILEMAP_BYTES = 0x800;
-export const DP_PROLOGUE_SCROLL = 0x1e;
-export const DP_PROLOGUE_DELAY = 0x1c; // frames until the next scroll line
-export const DP_PROLOGUE_READ = 0x18; // text offset of the next line
-export const DP_PROLOGUE_PADDING = 0x0e;
-// Title scroll of 81:D694 (NMI 81:D93E pans until DP_TITLE_POSITION reaches 0401, then
-// 81:DCAC scrolls vertically): position, speed, and the fraction of the position (pan)
-// or the target speed (vertical scroll); DP_TITLE_UPLOAD indexes the upload table 81:DD8B.
-export const DP_TITLE_POSITION = 0x1e;
-export const DP_TITLE_SPEED = 0x1c;
-export const DP_TITLE_SPEED_TARGET = 0x1a;
-export const DP_TITLE_UPLOAD = 0x18;
 // Window H-DMA table of the intro (81:D642 copies 81:D687 here; tables.mjs
 // intro_window_hdma): entries of a line count and the two bytes for WH0/WH1.
 export const INTRO_WINDOW_HDMA = 0x7e8ea8;

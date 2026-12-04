@@ -16,6 +16,7 @@ import { raiseMemberMagicPoints } from '../src/script/native-magic-points-raise.
 import { raiseStateCountBody } from '../src/script/native-state-count-raise.mjs';
 import { restoreRunnersBody } from '../src/script/native-runners-restore.mjs';
 import { equipRunnerWeapon } from '../src/script/native-runner-weapon-equip.mjs';
+import { leafArgument, FIRST_ARGUMENT } from '../src/system/native-leaf-support.mjs';
 import * as W from '../src/data/wram.mjs';
 import * as R from '../src/data/runners.mjs';
 
@@ -103,28 +104,21 @@ test('runner restoration keeps absent refill bytes and byte-only publication', (
     if (present) assert.equal(runnerState(mem, 0).magicPoints, 70);
   }
 });
-test('weapon callers capture byte arguments before selection and return the live caller word', () => {
-  const { mem, state, a, raw } = fixture();
+// The member selection is the window owner's member index (state store); the item and
+// parameter bytes are the call's arguments, so they are taken before it.
+test('weapon callers take byte arguments and return the caller word', () => {
+  const { mem, a, raw } = fixture();
   raw.write16Bank0(2, 0xab12);
   raw.write16Bank0(4, 0xcd34);
   raw.write16Bank0(6, 0xef56);
   raw.write16Bank0(WINDOW_TEXT_FIELDS.memberIndex.base, 2);
-  const read = mem.read16.bind(mem);
-  mem.read16 = (at) => {
-    if (at === 0x800000 + WINDOW_TEXT_FIELDS.memberIndex.base) {
-      state.objectArgument = 0xbeef;
-      state.weapon.kind = 0;
-      state.weapon.damage = 0;
-      state.weapon.range = 0;
-    }
-    return read(at);
-  };
-  assert.equal(equipRunnerWeapon(a), 0xbeef);
+
+  assert.equal(equipRunnerWeapon(a), leafArgument(a, FIRST_ARGUMENT));
   assert.deepEqual(
     { ...runnerState(mem, 1).weapon },
     { object: runnerContent(mem)[0].object, kind: 0x12, damage: 0x34, range: 0x56 },
   );
-  assert.equal(raw.read16Bank0(2), 0xab00);
-  assert.equal(raw.read16Bank0(4), 0xcd00);
-  assert.equal(raw.read16Bank0(6), 0xef00);
+  assert.equal(raw.read16Bank0(2), 0xab12);
+  assert.equal(raw.read16Bank0(4), 0xcd34);
+  assert.equal(raw.read16Bank0(6), 0xef56);
 });

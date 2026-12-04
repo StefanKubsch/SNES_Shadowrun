@@ -11,6 +11,7 @@ import { detachObjectStorage, objectTable } from '../src/state/objects.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { titleState } from '../src/state/title.mjs';
+import { FRONTEND_PHASE_WORDS } from '../src/state/frontend-phase.mjs';
 import { cutsceneState } from '../src/state/cutscene.mjs';
 import { introObjectState } from '../src/state/intro-objects.mjs';
 import { blankMemory, WRAM } from './state-storage-contract.mjs';
@@ -57,7 +58,7 @@ test('frontend records share detached object and split motion fields after late 
   // Speed straddles the scratch tail and the object-work slot-change word.
   cutscene.speed = 0xabcd;
   assert.equal(objectWork(mem.wram).slotChange[0] & 0xff, 0xab);
-  assert.equal(mem.read16(WRAM + W.DP_CUTSCENE_SPEED), 0xabcd);
+  assert.equal(mem.read16(WRAM + FRONTEND_PHASE_WORDS.cutscene.speed), 0xabcd);
   cutscene.position = 0x1357;
   assert.equal(title.prologueDelay, 0x1357);
   intro.near.slot(0).animation = 0x2468;

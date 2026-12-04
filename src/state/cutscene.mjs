@@ -12,7 +12,8 @@ import {
 import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { audioWork } from './audio-work.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { workspaceWord } from './workspace-words.mjs';
+import { frontendPhaseWords, frontendPhaseByte } from './frontend-phase.mjs';
 export const CUTSCENE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
   picture: W.WRAM + W.SCENE_LAYER_HIGH,
@@ -24,20 +25,7 @@ export const CUTSCENE_RESOURCES = Object.freeze({
   spriteSource: FRONTEND_SPRITE_SOURCE,
 });
 export const CUTSCENE_SKIP_BUTTONS = W.PAD_B | W.PAD_START;
-const WORDS = {
-    tileSlots: OBJECT_LIST_FIELDS.freeCount,
-    scene: W.DP_CUTSCENE_SCENE,
-    position: W.DP_CUTSCENE_POSITION,
-    scrollY: W.DP_CUTSCENE_SCROLL_Y,
-    speed: W.DP_CUTSCENE_SPEED,
-    speedStep: W.DP_CUTSCENE_SPEED_STEP,
-    speedTarget: W.DP_CUTSCENE_SPEED_TARGET,
-  },
-  BYTES = {
-    scrollLow: W.DP_CUTSCENE_SCROLL_Y,
-    scrollHigh: W.DP_CUTSCENE_SCROLL_Y + 1,
-  },
-  // Scene words of the frontend work in the object owner, and their low bytes; the
+const // Scene words of the frontend work in the object owner, and their low bytes; the
   // brightness target and brightness are the frame counter's two bytes.
   SCENE_WORDS = {
     argument: 'sceneArgument',
@@ -62,8 +50,10 @@ export function cutsceneState(wram) {
       writeSizes: (value) => setFrontendSpriteWord(wram, 'sizes', 0, value),
     },
     {
-      ...Object.fromEntries(Object.entries(WORDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
-      ...Object.fromEntries(Object.entries(BYTES).map(([n, at]) => [n, workspaceByte(wram, at)])),
+      tileSlots: workspaceWord(wram, OBJECT_LIST_FIELDS.freeCount),
+      ...frontendPhaseWords(wram, 'cutscene'),
+      scrollLow: frontendPhaseByte(wram, 'cutscene', 'scrollY', 0),
+      scrollHigh: frontendPhaseByte(wram, 'cutscene', 'scrollY', 1),
       ...Object.fromEntries(
         Object.entries(SCENE_WORDS).map(([n, name]) => [n, frontendWorkWord(wram, name)]),
       ),

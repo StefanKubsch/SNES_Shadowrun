@@ -2419,3 +2419,6 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   80 bus word. Script records inside the scene owner's actorRecords (all 704 records
   the actor table names) read and write the state store; other identifiers keep the
   original indexed access as a permanent contract.
+- 2026-12-04, phase 3 step 251 (frontend phase words): state/frontend-phase.mjs names
+  the prologue, title and cutscene words in direct page 14 to 1F per phase; title and
+  cutscene state no longer bind addresses, and the DP_ constants left data/wram.mjs.
