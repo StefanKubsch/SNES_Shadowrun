@@ -88,6 +88,7 @@ export const scratchSlotFields = (wram, layout) =>
 // byte and a byte of another owner (object work or the frontend), named by their direct
 // page address like the slots. Several callers use them in turn (the boot screens and
 // the start menu text at 10, the start menu and the frontend phases at 16, 18 and 1C,
+// the tile stack's pending words at 1C and 1E,
 // the scene start at 2E, the action box query and the scene builder at 2F); 30, the high
 // byte of the word at 2F, is the frontend's interrupt mask (the NMITIMEN shadow, step 281).
 const LOW_PAGE_WORDS = Object.freeze({
@@ -106,6 +107,10 @@ const LOW_PAGE_WORDS = Object.freeze({
   0x1c: (wram) => [
     ownedField(wram, scratchSlots, 'tails19', 1),
     ownedByte(wram, scratchSlots, 'run1a', 1, 0),
+  ],
+  0x1e: (wram) => [
+    ownedByte(wram, scratchSlots, 'run1a', 1, 1),
+    ownedField(wram, scratchSlots, 'tails19', 2),
   ],
   0x2e: (wram) => [
     ownedField(wram, scratchSlots, 'tails25', 3),

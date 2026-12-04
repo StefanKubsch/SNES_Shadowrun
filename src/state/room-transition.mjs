@@ -1,13 +1,15 @@
 // Room/scene transitions over the existing saved, camera and display owners.
-// The room list cursors are service pointers (service-pointers.mjs); the shared
-// start scratch remains a compatibility bridge until content is migrated.
+// The room list cursors are service pointers (service-pointers.mjs). The start words
+// share the direct page words the camera and the zone search use in turn, as in the
+// original (ROOM-ENTRY-LIFT.md), named by their owners.
 import { cameraMaps } from './camera-maps.mjs';
 import { servicePointer } from './service-pointers.mjs';
 import { audioWork } from './audio-work.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
-import { workspaceWord } from './workspace-words.mjs';
 import { ownedField, joinedWord } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
@@ -21,20 +23,21 @@ export const TRANSITION_REQUESTS = Object.freeze({
 });
 export const ROOM_CAMERA_LIMITS = Object.freeze({ x: W.CAMERA_X_MAX, y: W.CAMERA_Y_MAX });
 export const EMPTY_ROOM_FIGHT_LIST = W.EMPTY_LIST;
-const ROOM_SCRATCH = {
-  startDirection: 0x11,
-  startX: 0x14,
-  startY: 0x17,
-  startHeight: 0x1a,
-};
+// The start words at direct page 11, 14, 17 and 1A: three object work words and the
+// scratch slot at 1A.
+const ROOM_START_WORDS = Object.freeze({
+  startDirection: (wram) => ownedField(wram, objectWork, 'pointerOffset'),
+  startX: (wram) => ownedField(wram, objectWork, 'tileCount'),
+  startY: (wram) => ownedField(wram, objectWork, 'slotChange'),
+  startHeight: (wram) => scratchSlotField(wram, 0x1a),
+});
 const states = new WeakMap();
 export function roomTransitionState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const descriptors = {},
     field = (schema, owner, name) => ownedField(wram, owner, name);
-  for (const [name, at] of Object.entries(ROOM_SCRATCH))
-    descriptors[name] = workspaceWord(wram, at);
+  for (const [name, word] of Object.entries(ROOM_START_WORDS)) descriptors[name] = word(wram);
   for (const name of [
     'room',
     'storyStage',

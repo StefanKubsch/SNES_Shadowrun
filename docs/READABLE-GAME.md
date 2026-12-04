@@ -2721,3 +2721,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   over whichever owners hold them. It is an original-index contract of
   object-sprites.mjs in the state inventory and the objects group; object-sprites.mjs
   no longer resolves addresses through workspace-words.mjs. All golden traces pass.
+- 2026-12-04, phase 3 step 292 (room start, zone and tile stack words): the room
+  transition's start direction and position, the zone search's position, list index
+  and count and the tile stack's pending triple and free offset share the direct page
+  words 0E to 21 in turn, as in the original (ROOM-ENTRY-LIFT.md). They are named by
+  their owners: the scratch slots at 0E and 1A, the object work words at 11, 14, 17
+  and 20, and the low page words at 1C and 1E (1E joins the slot byte with the tail at
+  1F). The pending writes address the triple by word offset; an odd offset, which the
+  stack's word steps never form, stops the task. No game state module imports
+  workspace-words.mjs any more. All golden traces pass.

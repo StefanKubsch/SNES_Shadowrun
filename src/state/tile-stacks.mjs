@@ -3,14 +3,25 @@
 // the back link of an empty chain (see EMPTY_CHAIN_LINK).
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { ownedField } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { lowPageWord, scratchSlotField } from './scratch-slots.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 export const TILE_STACK_LAYOUT = Object.freeze({
   lastOffset: (CAMERA_MAP_FIELDS.stackFirst.count - 1) * 2,
   lastBucket: (CAMERA_MAP_FIELDS.stackHeads.count - 1) * 2,
 });
-const PENDING_FIELDS = { first: 0x1a, second: 0x1c, third: 0x1e, freeOffset: 0x20 };
+// The pending tile triple and free offset: direct page words 1A to 21, named by their
+// owners (the scratch slot at 1A, the low page words at 1C and 1E, the object work
+// clock sum at 20). writePending addresses them by byte offset from the first.
+const PENDING_WORDS = Object.freeze({
+  first: (wram) => scratchSlotField(wram, 0x1a),
+  second: (wram) => lowPageWord(wram, 0x1c),
+  third: (wram) => lowPageWord(wram, 0x1e),
+  freeOffset: (wram) => ownedField(wram, objectWork, 'clockSum'),
+});
+const PENDING_NAMES = Object.keys(PENDING_WORDS);
 const STACK_FIELDS = {
   first: 'stackFirst',
   second: 'stackSecond',
@@ -50,8 +61,7 @@ const states = new WeakMap();
 export function tileStacksState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const entries = new Map(),
-    pendingWords = new Map();
+  const entries = new Map();
   const entryFields = (index) =>
     Object.fromEntries(
       Object.entries(STACK_FIELDS).map(([name, field]) => [
@@ -87,15 +97,13 @@ export function tileStacksState(wram) {
         cameraMaps(wram).stackHeads[tableIndex('stackHeads', offset)] = value;
       },
       writePending(offset, value) {
-        let field = pendingWords.get(offset);
-        if (!field)
-          pendingWords.set(offset, (field = workspaceWord(wram, PENDING_FIELDS.first + offset)));
-        field.set(value);
+        const name = PENDING_NAMES[offset / BYTES_PER_WORD];
+        if (name === undefined)
+          taskStop('state_index_open', { name: 'tilePending', index: offset });
+        state[name] = value;
       },
     },
-    Object.fromEntries(
-      Object.entries(PENDING_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-    ),
+    Object.fromEntries(Object.entries(PENDING_WORDS).map(([name, word]) => [name, word(wram)])),
   );
   states.set(wram, state);
   return state;

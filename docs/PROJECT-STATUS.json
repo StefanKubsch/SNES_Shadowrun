@@ -96,7 +96,7 @@
         "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
         "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic.",
         "remaining": [
-          "Swarm lists named by owner (step 242). Camera scrolling, player facing, camera clamp, motion pass and static grid locals are service words of their own (steps 255, 258, 262); the camera projected words, grid arguments, frame bank word and node cursor are named by owner (step 287). Room transition start words alias the camera words 0E and 11 and the zone count aliases the tile stacks (ROOM-ENTRY-LIFT.md); they and the tile stack pending words keep their address layout until a flow review."
+          "Swarm lists named by owner (step 242). Camera scrolling, player facing, camera clamp, motion pass and static grid locals are service words of their own (steps 255, 258, 262); the camera projected words, grid arguments, frame bank word and node cursor are named by owner (step 287). The room transition start words, the zone search words and the tile stack pending words share the direct page words 0E to 21 as in the original (ROOM-ENTRY-LIFT.md) and are named by their scratch slot, object work and low page owners (step 292)."
         ]
       },
       {
@@ -130,7 +130,7 @@
         "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
         "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
         "remaining": [
-          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261); its content cursors, record cursor and build words are named by owner (step 287). The room transition start words keep their address layout until the flow review; content streams and transfer buffers need an explicit later-phase owner review."
+          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261); its content cursors, record cursor and build words are named by owner (step 287). The room transition start words are named by owner (step 292); content streams and transfer buffers need an explicit later-phase owner review."
         ]
       },
       {

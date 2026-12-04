@@ -32,11 +32,16 @@ test(`room, zone and tile work keeps split fields and partial triple writes`, ()
   assert.equal(tiles.first, 0x1234);
   tiles.second = 0x5678;
   tiles.third = 0x9abc;
-  // Pending writes can begin at a byte offset and touch two logical fields.
-  tiles.writePending(1, 0xfedc);
-  assert.equal(tiles.first, 0xdc34);
-  assert.equal(tiles.second, 0x56fe);
+  // Pending writes address the triple by its word offsets (the stack steps by words).
+  tiles.writePending(2, 0xfedc);
+  assert.equal(tiles.first, 0x1234);
+  assert.equal(tiles.second, 0xfedc);
   assert.equal(tiles.third, 0x9abc);
+  assert.throws(() => tiles.writePending(1, 0), { reason: 'state_index_open' });
+  // The room start words share the zone words, as in the original.
+  loop.zone.y = 0x4321;
+  assert.equal(loop.room.startDirection, 0x4321);
+  assert.equal(loop.room.startHeight, 0x1234);
   // The local at 6B is each service's own word (step 260).
   addition.scratch = 0xabcd;
   assert.equal(palette.paletteOffset, 0);
