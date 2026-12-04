@@ -311,6 +311,20 @@ limit and are not measured by the input recording.
   oldest blocks above eight frames. The output model continues its decay
   during that zero input; it adds a 1 ms reference delay and presentation
   headroom, with its assumptions and baseband limits documented separately.
+- Display-locked pacing (2026-12-04, [frame-pacing.mjs](../src/browser/frame-pacing.mjs)):
+  the page measures the display's refresh period from requestAnimationFrame
+  timestamps. At a whole multiple n of 50 Hz (within 0.4 %, kept within
+  0.5 %) each picture stays exactly n refreshes, counted rather than timed,
+  so scrolling moves evenly; at 60 Hz and other rates the 20 ms wall-clock
+  schedule remains, where one picture in five stays a refresh longer. While
+  locked the game follows the display's clock (for example 49.99 Hz), so
+  the worklet's rate control keeps the audio queue at its prebuffer by
+  playing up to 0.5 % faster or slower ([AUDIO-OUTPUT.md](AUDIO-OUTPUT.md)).
+  The canvas reports `data-pace-lock` (refreshes per picture, 0 unlocked),
+  `data-refresh-hz` and `data-audio-rate`. Tests:
+  [frame-pacing.test.mjs](../tools/frame-pacing.test.mjs),
+  [sample-queue-rate.test.mjs](../tools/sample-queue-rate.test.mjs) and the
+  real-worklet case in [audio-output-browser.test.mjs](../tools/audio-output-browser.test.mjs).
 
 ## Next steps
 

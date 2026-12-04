@@ -45,6 +45,7 @@ import { FNV_OFFSET, fnv1a } from '../data/fnv.mjs';
 import { DSP_SAMPLE_RATE } from './audio-output.mjs';
 import { TributePlayer, tributeVolume } from './tribute-player.mjs';
 import { TributeCache } from './tribute-cache.mjs';
+import { FramePacer } from './frame-pacing.mjs';
 import { createCrtAsync } from '../crt/crt.mjs';
 import { createAssetReader } from './asset-reader.mjs';
 import { createBezel } from './bezel.mjs';
@@ -678,9 +679,13 @@ start.addEventListener('click', () => {
         stalls: 0,
         waiting: false,
         paused: false,
-        start: performance.now(),
+        pacer: new FramePacer(FRAME_MS),
+        // Refreshes per picture while locked to the display (0: wall clock).
+        lock: 0,
         raf: requestAnimationFrame(tick),
       };
+      live.pacer.reset(performance.now(), 0);
+      canvas.dataset.paceLock = '0';
       showSlots();
       showDebugRoom(false);
       canvas.dataset.stage = 'live';
@@ -1030,7 +1035,7 @@ function updatePauseState() {
   const paused = live.paused || overlayOpen();
   canvas.dataset.paused = String(paused);
   status.textContent = paused ? 'Paused (P resumes).' : '';
-  if (!paused) live.start = performance.now() - live.shown * FRAME_MS;
+  if (!paused) live.pacer.reset(performance.now(), live.shown);
   if (audio?.context) paused ? audio.context.suspend() : audio.context.resume();
   audio?.tribute?.setPaused(paused);
 }
@@ -1290,12 +1295,14 @@ function startAudio() {
         command: 'tribute-active',
         active: sound.replaceMusic === true,
       });
+      sound.node.port.postMessage({ command: 'rate-control', enabled: (live?.lock ?? 0) > 0 });
       sound.node.port.onmessage = ({ data }) => {
         canvas.dataset.audioPlayed = String(data.played);
         canvas.dataset.audioSilent = String(data.silent);
         canvas.dataset.audioDropped = String(data.dropped);
         canvas.dataset.audioUnderruns = String(data.underruns);
         canvas.dataset.audioPrebuffer = String(data.prebuffer);
+        canvas.dataset.audioRate = String(data.rate);
         canvas.dataset.audioAnalog = String(data.analogEnabled);
         canvas.dataset.audioProfile = data.audioProfile;
         canvas.dataset.audioState = sound.context.state;
@@ -1342,26 +1349,38 @@ function playAudio(samples, effects, music) {
     audio.node?.port.postMessage({ original: samples, effects }, [samples.buffer, effects.buffer]);
   else audio.node?.port.postMessage(samples, [samples.buffer]);
 }
-// Schedule: picture n is due at start + n*20 ms, independent of the monitor's frame
-// rate. The pictures come continuously from the worker into live.queue; each pass the
+// Schedule (frame-pacing.mjs): on a display at a whole multiple of 50 Hz each picture
+// stays for the same number of refreshes and the audio follows that clock; otherwise
+// picture n is due at start + n*20 ms of wall-clock time, so on 60 Hz one picture in
+// five stays a refresh longer. The pictures come continuously from the worker into live.queue; each pass the
 // page shows the last due picture (at most four, the sound of all is played) and reports
 // the pictures shown (in shared memory there, otherwise by message with the pad word).
 // If the buffer is empty or the page lags more than eight pictures (tab in the
 // background), the schedule starts again instead of skipping pictures.
 const FRAME_MS = 20;
+const REFRESH_REPORT_PICTURES = 250;
+// Display lock changed: report it on the canvas (data-pace-lock, data-refresh-hz)
+// and switch the worklet's rate control, which follows the display's frame clock.
+function showPaceLock() {
+  live.lock = live.pacer.multiple;
+  canvas.dataset.paceLock = String(live.lock);
+  canvas.dataset.refreshHz = live.pacer.refreshHz?.toFixed(3) ?? '';
+  audio?.node?.port.postMessage({ command: 'rate-control', enabled: live.lock > 0 });
+}
 function tick(now) {
   if (!live) return;
   live.raf = requestAnimationFrame(tick);
   pollGamepads();
   if (live.paused || overlayOpen()) return;
-  let due = Math.floor((now - live.start) / FRAME_MS) - live.shown;
+  let due = live.pacer.due(now, live.shown);
+  if (live.pacer.multiple !== live.lock) showPaceLock();
   // Waiting with an empty buffer counts once per stall (data-stalls, after the first frame).
   if (!live.queue.length && due > 0 && live.shown && !live.waiting) {
     live.waiting = true;
     canvas.dataset.stalls = String(++live.stalls);
   }
   if (due > MAX_FRAMES_BEHIND || (!live.queue.length && due > 0)) {
-    live.start = now - live.shown * FRAME_MS;
+    live.pacer.reset(now, live.shown);
     due = 0;
   }
   if (live.queue.length) live.waiting = false;
@@ -1369,6 +1388,9 @@ function tick(now) {
   const taken = live.queue.splice(0, Math.min(due, MAX_FRAMES_PER_TICK)),
     shown = taken.at(-1);
   live.shown += taken.length;
+  // The measured refresh rate, about every five seconds (frame-pacing.mjs).
+  if (live.shown % REFRESH_REPORT_PICTURES < taken.length && live.pacer.refreshHz)
+    canvas.dataset.refreshHz = live.pacer.refreshHz.toFixed(3);
   monitorUi.setRunning(true);
   crt.draw(shown.pixels);
   if (debugRoomAvailable !== (shown.debugRoomAvailable === true))

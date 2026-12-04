@@ -22,12 +22,15 @@ class SnesAudio extends AudioWorkletProcessor {
     });
     this.monoScratch = new Float32Array(RENDER_QUANTUM);
     this.reported = 0;
+    // Display-locked pacing (frame-pacing.mjs): playback follows the frame clock.
+    this.rateControl = false;
     this.port.onmessage = ({ data }) => {
       if (data instanceof Int16Array) this.queue.push(data);
       else if (data?.original instanceof Int16Array && data?.effects instanceof Int16Array) {
         this.queue.push(data.original);
         this.effectsQueue.push(data.effects);
       } else if (data?.command === 'tribute-active') this.tribute = data.active === true;
+      else if (data?.command === 'rate-control') this.rateControl = data.enabled === true;
       else if (data?.command === 'analog-filter' && typeof data.enabled === 'boolean')
         this.output.setEnabled(data.enabled);
       else if (data?.command === 'audio-profile' && Object.hasOwn(AUDIO_PROFILES, data.profile))
@@ -39,6 +42,10 @@ class SnesAudio extends AudioWorkletProcessor {
     if (!left) return true;
     if (this.monoScratch.length !== left.length) this.monoScratch = new Float32Array(left.length);
     const r = right ?? this.monoScratch;
+    // Both queues receive the same blocks and play at the original queue's rate.
+    if (this.rateControl) this.queue.control(left.length, sampleRate);
+    else this.queue.rate = 1;
+    this.effectsQueue.rate = this.queue.rate;
     this.queue.fill(left, r);
     if (this.effectsLeft.length !== left.length) {
       this.effectsLeft = new Float32Array(left.length);
@@ -64,6 +71,7 @@ class SnesAudio extends AudioWorkletProcessor {
         dropped,
         underruns,
         prebuffer,
+        rate: this.queue.rate,
         analogEnabled: this.output.enabled,
         audioProfile: this.output.circuit.definition?.id ?? 'custom',
         presentationGain: this.output.presentationGain,

@@ -180,3 +180,37 @@ test(
     });
   },
 );
+
+// Display-locked pacing (frame-pacing.mjs) switches the worklet's rate control:
+// a queue well above its prebuffer then plays up to 0.5 % faster, so a ramp of
+// one step per pair rises 1.005 steps per output sample; without it, one step.
+// The slope is taken after the start glide (declick, 4 ms) has decayed.
+test(
+  'the real AudioWorklet follows the rate-control command',
+  { skip: edge ? false : 'Microsoft Edge not found', timeout: 120000 },
+  async () => {
+    const result = await withStartPage({ exe: edge, commandTimeout: 30000 }, async ({ evalJs }) =>
+      evalJs(`(async()=>{
+      const slopes=[];
+      for(const enabled of [false,true]){
+        const context=new OfflineAudioContext(2,4096,32000);
+        const prelude=URL.createObjectURL(new Blob([
+          "const original=globalThis.registerProcessor;globalThis.registerProcessor=(name,Processor)=>{"+
+          "class Fixture extends Processor{constructor(options){super(options);"+
+          "this.port.onmessage({data:{command:'rate-control',enabled:options.processorOptions.rateControl}});"+
+          "this.port.onmessage({data:Int16Array.from({length:16384},(_,i)=>i>>1)});}}"+
+          "original(name,Fixture);globalThis.registerProcessor=original;};"
+        ],{type:'text/javascript'}));
+        await context.audioWorklet.addModule(prelude);URL.revokeObjectURL(prelude);
+        await context.audioWorklet.addModule('/src/browser/audio-worklet.mjs');
+        const node=new AudioWorkletNode(context,'snes-audio',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{analogEnabled:false,rateControl:enabled}});
+        node.connect(context.destination);const out=(await context.startRendering()).getChannelData(0);
+        slopes.push((out[3900]-out[1900])/2000);
+      } return slopes;
+    })()`),
+    );
+    const step = AUDIO_HEADROOM / 0x8000;
+    assert.ok(Math.abs(result[0] / step - 1) < 1e-6, `fixed rate ${result[0] / step}`);
+    assert.ok(Math.abs(result[1] / step - 1.005) < 1e-4, `controlled rate ${result[1] / step}`);
+  },
+);

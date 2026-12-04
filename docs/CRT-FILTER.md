@@ -1395,7 +1395,10 @@ with this baseline.
   brighter screen setting compensates (user 2026-10-30: leave it, no
   compensation in the filter).
 - 50 Hz on 60 Hz: the game keeps running at 50 Hz; the judder from pictures
-  of unequal length is not a filter question.
+  of unequal length is not a filter question. A display set to 50 Hz (or 100,
+  150 Hz ...) shows every picture equally long (display-locked pacing,
+  [SOUND-DRIVER.md](SOUND-DRIVER.md)). User decision 2026-12-04: no 50/60 Hz
+  switch premise; the console stays strictly PAL.
 
 ## Beam current and spot size
 

@@ -814,6 +814,26 @@ values construct it with `declick: false`;
 [tools/sample-queue-declick.test.mjs](../tools/sample-queue-declick.test.mjs)
 checks the glides, the prebuffer growth and an unchanged unbroken stream.
 
+Rate control (2026-12-04) applies only while the pictures are locked to a
+display at a multiple of 50 Hz ([frame-pacing.mjs](../src/browser/frame-pacing.mjs));
+the page then sends `{ command: 'rate-control', enabled: true }`. The game's
+frame clock is then the display's, which can differ from 50 Hz by a few
+tenths of a percent, while the AudioContext consumes 32 kHz. The queue's
+fill level, smoothed over 0.5 s, sets the playback rate:
+`1 + 0.005 * (level - prebuffer) / prebuffer`, limited to +-0.5 % (at most
+about 8.6 cents, in practice a few hundredths of a percent). A display 0.1 %
+fast settles 20 % above the prebuffer; the loop's time constant is about 8 s.
+Between pairs a Catmull-Rom cubic interpolates (-0.07 dB at 4 kHz and
+-1.1 dB at 8 kHz at the worst half-pair phase). The SFX queue uses the
+original queue's rate, so both stay aligned. Without the command, and at
+rate one with no phase offset, every pair passes exactly as before; the raw
+sample hashes are taken before the queue in either case. The worklet reports
+the rate as `data-audio-rate`.
+[tools/sample-queue-rate.test.mjs](../tools/sample-queue-rate.test.mjs)
+simulates ten minutes at +0.2 %, -0.3 % and +0.01 % display drift without
+underrun or drop, shows that the same drift runs empty without control, and
+checks pitch, level and continuity of a resampled tone.
+
 ### Verification scope
 
 [audio-output.test.mjs](../tools/audio-output.test.mjs) uses complex impedances
