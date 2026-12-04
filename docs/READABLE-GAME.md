@@ -2473,3 +2473,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   pointer and bank (6B to 6D, the bank as the high byte of the word at 6C) and the
   6B locals of the palettes, the party addition and the glove interaction are
   service words of their own. All golden traces pass.
+- 2026-12-04, phase 3 step 261 (tile cache and task allocator words): the tile cache
+  lookup words (7A to 81) and the task allocator's header pointer and new frame (71
+  to 75) are service words of their own; the allocator no longer reaches them over
+  the bank zero bus. The cache's stack offset at 26 stays shared with the room
+  placement. All golden traces pass.

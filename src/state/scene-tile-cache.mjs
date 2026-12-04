@@ -5,11 +5,15 @@ import * as W from '../data/wram.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 import { tileCacheByte, tileCacheWord, setTileCacheWord } from './collision.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 export const TILE_CACHE_LAYOUT = Object.freeze({ lastOffset: W.TILE_CACHE_LAST });
-const CACHE_FIELDS = { key: 0x7a, head: 0x7c, previous: 0x7e, dataOffset: 0x80, stackOffset: 0x26 };
+// The cache lookup words (7A to 81) are the cache's own (service-words.mjs); the
+// stack offset at 26 is shared with the room placement (docs/ROOM-ENTRY-LIFT.md).
+const CACHE_FIELDS = { stackOffset: 0x26 },
+  cacheWords = serviceWords({ key: 0x7a, head: 0x7c, previous: 0x7e, dataOffset: 0x80 });
 const states = new WeakMap();
 export function sceneTileCacheState(wram) {
   let state = states.get(wram);
@@ -59,6 +63,7 @@ export function sceneTileCacheState(wram) {
       ...Object.fromEntries(
         Object.entries(CACHE_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
+      ...cacheWords(wram),
       quarter: ownedField(wram, sceneRoomState, 'tileQuarter'),
       output: { get: () => (state.dataOffset + W.TILE_CACHE_DATA) & WORD_MASK },
     },

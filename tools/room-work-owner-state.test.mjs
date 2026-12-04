@@ -44,9 +44,11 @@ test(`room, zone and tile work keeps split fields and partial triple writes`, ()
   cache.key = 0x1122;
   cache.head = 0x3344;
   cache.previous = 0x5566;
-  assert.equal(mem.read16Bank0(0x7a), 0x1122);
-  assert.equal(mem.read16Bank0(0x7c), 0x3344);
-  assert.equal(mem.read16Bank0(0x7e), 0x5566);
+  // The cache lookup words are the cache's own (step 261), not direct page bytes.
+  assert.deepEqual([cache.key, cache.head, cache.previous], [0x1122, 0x3344, 0x5566]);
+  assert.equal(mem.read16Bank0(0x7a), 0);
+  assert.equal(mem.read16Bank0(0x7c), 0);
+  assert.equal(mem.read16Bank0(0x7e), 0);
   assert.equal(objectWork(mem.wram).clockSum[0], 0x2468);
   for (const at of [0x0c, 0x1a, 0x1c, 0x20, 0x26, 0x6b, 0x7a, 0x7c, 0x7e])
     assert.equal(mem.wram[at], 0);

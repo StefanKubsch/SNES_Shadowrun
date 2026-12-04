@@ -3,7 +3,8 @@
 import * as V from '../vm/layout.mjs';
 import { NO_TASK } from '../data/wram.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
-import { WORD_BITS, WORD_MASK, LONG_MASK } from '../constants/bits.mjs';
+import { serviceWords } from './service-words.mjs';
+import { BYTE_MASK, WORD_BITS, WORD_MASK, LONG_MASK } from '../constants/bits.mjs';
 export const TASK_ALLOCATION = Object.freeze({
   noneTask: NO_TASK,
   heapHeaderBytes: V.HEAP_HEADER_BYTES,
@@ -35,7 +36,9 @@ const HEAP_FIELDS = { size: V.HEAP_SIZE_WORD, next: V.HEAP_NEXT_WORD },
     continuation: V.TASK_CONTINUATION,
     frame: V.TASK_FRAME,
   };
-const DIRECT = { headerOffset: 0x71, headerBank: 0x73, frame: 0x74 };
+// The task header pointer and the new frame (71 to 75) are the allocator's own words
+// (service-words.mjs); the bank word keeps its alias with the frame's low byte.
+const directWords = serviceWords({ headerOffset: 0x71, headerBank: 0x73, frame: 0x74 });
 const states = new WeakMap();
 export function taskAllocationState(a) {
   let state = states.get(a);
@@ -65,23 +68,14 @@ export function taskAllocationState(a) {
     {
       heap: (offset) => record(heaps, offset, HEAP_FIELDS),
       task: (offset) => record(tasks, offset, TASK_FIELDS),
-      headerAddress: (mem) => (mem.read8(DIRECT.headerBank) << WORD_BITS) | state.headerOffset,
+      headerAddress: () => ((state.headerBank & BYTE_MASK) << WORD_BITS) | state.headerOffset,
       readArgument: (offset) => read(0xfffe + offset),
       writeArgument: (mem, offset, value) => mem.write16Bank0(offset, value),
       writeFrame: (name, value) => write(state.frame + FRAME_FIELDS[name], value),
     },
     {
       ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, field(at)])),
-      ...Object.fromEntries(
-        Object.entries(DIRECT).map(([n, at]) => [
-          n,
-          {
-            enumerable: true,
-            get: () => a.mem.read16Bank0(at),
-            set: (value) => a.mem.write16Bank0(at, value & WORD_MASK),
-          },
-        ]),
-      ),
+      ...directWords(a.mem.wram),
     },
   );
   states.set(a, state);
