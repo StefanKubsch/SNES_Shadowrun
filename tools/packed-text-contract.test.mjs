@@ -13,6 +13,7 @@ import { romOffset } from '../src/data/rom-bytes.mjs';
 import { buildLanguage, installLanguage, languageStreamSource } from '../src/data/language.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { toWram } from './to-wram.mjs';
+import { titleState } from '../src/state/title.mjs';
 import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 
 const assets = JSON.parse(readFileSync('assets/vm-lz.json', 'utf8'));
@@ -187,15 +188,16 @@ const mapWords = (bytes) =>
 
 // The prologue line 81:DE93 (lifted in src/frontend/title.mjs, golden trace attract; its
 // register-level reference was retired on 2026-11-25) on a fixture: the row below the
-// screen, the text offset of the next line (7E:0018) and the end delay (7E:001C).
+// screen, the text offset of the next line and the end delay (the prologue words of
+// src/state/frontend-phase.mjs, 7E:0018 and 7E:001C in the original).
 test('intro centering, full rows and terminators match the original renderer', () => {
   for (const length of [0, 1, 30, 31, 32]) {
     const { wram } = fixture(0, [...Array(length).fill(0x41), 0, 0]),
       mem = new VmMemory(cartridge.rom, wram, null, cartridge.present);
     drawPrologueLine(mem);
     const output = Buffer.from(toWram(mem).slice(0x5628, 0x5668)),
-      cursor = readStateByte(mem.wram, 0x18) | (readStateByte(mem.wram, 0x19) << 8),
-      delay = readStateByte(mem.wram, 0x1c) | (readStateByte(mem.wram, 0x1d) << 8);
+      cursor = titleState(mem.wram).prologueRead,
+      delay = titleState(mem.wram).prologueDelay;
     const expected = Array(32).fill(0);
     if (length)
       expected.fill(0x22, Math.floor((32 - length) / 2), Math.floor((32 - length) / 2) + length);

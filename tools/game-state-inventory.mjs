@@ -62,6 +62,18 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     reason:
       'A script object index outside the table (such as none, FFFF) reads the word the original reaches through its data bank.',
   },
+  'state/frontend-phase.mjs': {
+    helpers: ['readStateByte'],
+    phase: '3:state-boundaries',
+    reason:
+      'The phase words are taken once from the projected bytes on first access, so a word read before it is written holds what the original reads.',
+  },
+  'state/service-words.mjs': {
+    helpers: ['readStateByte'],
+    phase: '3:state-boundaries',
+    reason:
+      'Service words are taken once from the projected bytes on first access, so a word read before it is written holds what the original reads.',
+  },
   'state/state-bar.mjs': {
     helpers: ['workspaceMemory'],
     phase: '5:presentation',
