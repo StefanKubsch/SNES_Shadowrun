@@ -22,7 +22,12 @@ import { startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut } from '../video/fades.mjs';
 import { clearIntroObjects } from '../intro/intro-objects.mjs';
-import { startMenuState, START_MENU_RESOURCES, START_MENU_RULES } from '../state/start-menu.mjs';
+import {
+  menuBuffer,
+  startMenuState,
+  START_MENU_RESOURCES,
+  START_MENU_RULES,
+} from '../state/start-menu.mjs';
 import { APUIO2 } from '../constants/hardware-registers.mjs';
 import {
   COLOUR_MASK,
@@ -51,8 +56,7 @@ import {
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { MENU_TEXTS, menuTextByte } from '../content/frontend.mjs';
 
-const LONG_MASK = 0xffffff,
-  FRONTEND_BANK = 0x81;
+const FRONTEND_BANK = 0x81;
 // Characters: the font word of c is at START_MENU_RESOURCES.font + 2 (c - 20), shown with priority
 // and palette 1 and XORed with the text palette mask (a disabled row XORs palette 1 back to
 // 0); the highlight swaps palettes 1 and 2. The font draws the arrow for '#'.
@@ -87,7 +91,6 @@ const SONG_START_MENU = 2,
   START_MENU_LIST = 0x81f7b5,
   TITLE_BASE_COLOURS = 0x85ebc0,
   TITLE_BASE_COLOURS_BYTES = 0x20,
-  TITLE_FADE_COLOURS = START_MENU_RESOURCES.palette + 0x20,
   TITLE_FADE_BYTES = 0x60,
   WRAM_HIGH_BANK = 0x7f,
   // The title stripes lie in bank 7F.
@@ -118,7 +121,6 @@ const SONG_START_MENU = 2,
 const TITLE_MUSIC_CUE = 3,
   TITLE_CUE_SITE = 0x81e510,
   CUE_BRANCH_OFFSET = 5,
-  TITLE_GRADIENT = START_MENU_RESOURCES.palette + 0x10,
   TITLE_GRADIENT_BYTES = 0x10,
   TITLE_GRADIENT_TAIL_BYTES = 6,
   TITLE_GRADIENT_STEP = 0x863,
@@ -160,12 +162,8 @@ const ANIMATIONS = 4,
   TITLE_STRIPES = 10,
   TITLE_STRIPE_BYTES = 0x80;
 
-const readLongWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-const writeLongWord = (mem, at, value) => {
-  mem.write8(at & LONG_MASK, value & BYTE_MASK);
-  mem.write8((at + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
-};
+// A word of the title colour tables in the cartridge (content, phase 4).
+const contentWord = (mem, at) => mem.read8(at) | (mem.read8(at + 1) << BYTE_BITS);
 const swap = (value) => ((value << BYTE_BITS) | (value >>> BYTE_BITS)) & WORD_MASK;
 
 // The menu tables of bank 81 by name (src/data/tables.mjs).
@@ -200,10 +198,9 @@ export function drawMenuText(mem, x, text) {
     const c = translated ? (translated.codes[i] ?? 0) & BYTE_MASK : menuTextByte(mem, text, i);
     if (c === 0) return;
     const glyph = (((c - FONT_FIRST_CODE) & WORD_MASK) << 1) & WORD_MASK;
-    writeLongWord(
-      mem,
-      START_MENU_RESOURCES.map + x,
-      (readLongWord(mem, START_MENU_RESOURCES.font + glyph) | MENU_TEXT_ATTRIBUTES) ^ xor,
+    menuBuffer(mem, 'map').setWord(
+      x,
+      (menuBuffer(mem, 'font').word(glyph) | MENU_TEXT_ATTRIBUTES) ^ xor,
     );
     x = (x + 2) & WORD_MASK;
   }
@@ -213,7 +210,7 @@ export function clearMenuTilemap(mem) {
   const state = startMenuState(mem);
   beginFrontendMenu(mem);
   for (let at = START_MENU_RESOURCES.mapBytes - 2; at >= 0; at -= 2)
-    writeLongWord(mem, START_MENU_RESOURCES.map + at, MENU_TEXT_ATTRIBUTES);
+    menuBuffer(mem, 'map').setWord(at, MENU_TEXT_ATTRIBUTES);
   state.textXor = 0;
   drawMenuText(mem, COPYRIGHT_POSITION, MENU_TEXTS.copyright);
   state.enableRows();
@@ -258,11 +255,7 @@ export function toggleMenuHighlight(mem) {
   const state = startMenuState(mem);
   let x = rowOffset(state.cursor, MENU_FIRST_ROW);
   for (let n = 0; n < MENU_ROW_TILES; n++, x = (x + 2) & WORD_MASK)
-    writeLongWord(
-      mem,
-      START_MENU_RESOURCES.map + x,
-      readLongWord(mem, START_MENU_RESOURCES.map + x) ^ MENU_HIGHLIGHT_TOGGLE,
-    );
+    menuBuffer(mem, 'map').setWord(x, menuBuffer(mem, 'map').word(x) ^ MENU_HIGHLIGHT_TOGGLE);
 }
 
 // The start menu texts , with the port's Credits row.
@@ -276,11 +269,8 @@ export function drawStartMenu(m) {
     const label = mem.languageData ? 'MITWIRKENDE' : 'CREDITS',
       at = menuRow(MENU_CREDITS) + languageMenuArrowShift(mem);
     for (let i = 0; i < label.length; i++) {
-      const tile = readLongWord(
-        mem,
-        START_MENU_RESOURCES.font + (label.charCodeAt(i) - FONT_FIRST_CODE) * 2,
-      );
-      writeLongWord(mem, START_MENU_RESOURCES.map + at + i * 2, tile | MENU_TEXT_ATTRIBUTES);
+      const tile = menuBuffer(mem, 'font').word((label.charCodeAt(i) - FONT_FIRST_CODE) * 2);
+      menuBuffer(mem, 'map').setWord(at + i * 2, tile | MENU_TEXT_ATTRIBUTES);
     }
   }
 }
@@ -300,13 +290,12 @@ export function drawResumeMenu(m, slots, valid) {
     if (slot < 2) continue;
     const digit = SLOT_DIGIT + slot,
       tile =
-        (readLongWord(mem, START_MENU_RESOURCES.font + (digit - FONT_FIRST_CODE) * 2) |
-          MENU_TEXT_ATTRIBUTES) ^
+        (menuBuffer(mem, 'font').word((digit - FONT_FIRST_CODE) * 2) | MENU_TEXT_ATTRIBUTES) ^
         state.textXor,
       translated = languageMenuText(mem, MENU_TEXTS.resumeGame1),
       index = translated?.slotIndex ?? translated?.codes.indexOf(SLOT_DIGIT),
       at = translated ? x + translated.shift + 2 * index : x + SLOT_DIGIT_OFFSET;
-    if (!translated || index >= 0) writeLongWord(mem, START_MENU_RESOURCES.map + at, tile);
+    if (!translated || index >= 0) menuBuffer(mem, 'map').setWord(at, tile);
   }
   state.textXor = 0;
   drawMenuText(mem, menuRow(slots), MENU_TEXTS.exit);
@@ -359,9 +348,9 @@ const frameSource = (frame, large) => {
 export function setAnimationSources(mem) {
   const state = startMenuState(mem);
   const frame = (n) => state.frame(n * 2).value;
-  let at = START_MENU_RESOURCES.stripes;
+  let at = 0;
   const put = (value) => {
-    writeLongWord(mem, at, value);
+    menuBuffer(mem, 'stripes').setWord(at, value);
     at += 2;
   };
   put(frameSource(frame(0), false));
@@ -421,7 +410,7 @@ export function updateStartMenuFrame(h, carry) {
         0,
         {
           to: 'vram',
-          source: readLongWord(mem, START_MENU_RESOURCES.stripes + n * 2),
+          source: menuBuffer(mem, 'stripes').word(n * 2),
           bytes: TITLE_STRIPE_BYTES,
           address: t.stripeVram(n),
         },
@@ -468,8 +457,8 @@ export function fadeTitleColours(mem, step) {
     const colour =
       shift >= WORD_BITS
         ? 0
-        : ((readLongWord(mem, FADE_SOURCE_COLOURS + at) ^ COLOUR_MASK) & mask) >>> shift;
-    writeLongWord(mem, TITLE_FADE_COLOURS + at, colour ^ COLOUR_MASK);
+        : ((contentWord(mem, FADE_SOURCE_COLOURS + at) ^ COLOUR_MASK) & mask) >>> shift;
+    menuBuffer(mem, 'titleFade').setWord(at, colour ^ COLOUR_MASK);
   }
 }
 // The title objects : four large objects, the animations at their first
@@ -595,13 +584,9 @@ export function* chooseStartGame(h, events, afterTitle) {
     enableNmiAndJoypad(wram, port);
     clearMenuTilemap(mem);
     for (let at = TITLE_FADE_BYTES - 2; at >= 0; at -= 2)
-      writeLongWord(mem, TITLE_FADE_COLOURS + at, COLOUR_MASK);
+      menuBuffer(mem, 'titleFade').setWord(at, COLOUR_MASK);
     for (let at = TITLE_BASE_COLOURS_BYTES - 2; at >= 0; at -= 2)
-      writeLongWord(
-        mem,
-        START_MENU_RESOURCES.palette + at,
-        readLongWord(mem, TITLE_BASE_COLOURS + at),
-      );
+      menuBuffer(mem, 'palette').setWord(at, contentWord(mem, TITLE_BASE_COLOURS + at));
     unpack(mem, LARGE_FRAMES_PACKED, WRAM_HIGH_BANK, LARGE_FRAME_GRAPHICS);
     unpack(mem, SMALL_FRAMES_PACKED, WRAM_HIGH_BANK, SMALL_FRAME_GRAPHICS);
   };
@@ -675,9 +660,9 @@ export function* chooseStartGame(h, events, afterTitle) {
   function* titleStart() {
     yield* cue(TITLE_CUE_SITE, TITLE_MUSIC_CUE);
     const { mem } = m,
-      gradient = (at, value) => writeLongWord(mem, TITLE_GRADIENT + at, value);
+      gradient = (at, value) => menuBuffer(mem, 'titleGradient').setWord(at, value);
     yield () => {
-      const colour = readLongWord(mem, TITLE_GRADIENT);
+      const colour = menuBuffer(mem, 'titleGradient').word(0);
       state.titleColour = colour;
       state.titleBaseColour = colour;
     };

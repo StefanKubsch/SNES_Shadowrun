@@ -23,7 +23,7 @@ import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut } from '../video/fades.mjs';
 import { setUpIntroScene, setUpIntroWindow, setUpTitleAudio } from '../intro/intro-scene.mjs';
 import { clearIntroObjects, drawPanObjects } from '../intro/intro-objects.mjs';
-import { titleState, TITLE_RESOURCES } from '../state/title.mjs';
+import { titleBuffer, titleBufferAddress, titleState, TITLE_RESOURCES } from '../state/title.mjs';
 import { APUIO2, STAT77, STAT78_PAL } from '../constants/hardware-registers.mjs';
 import {
   BG_1,
@@ -59,9 +59,8 @@ import {
   TITLE_SCROLL_LIST,
 } from '../content/frontend.mjs';
 
-const LONG_MASK = 0xffffff,
-  // Sources in bank 7E given by their address word.
-  WRAM_SOURCE = (TITLE_RESOURCES.sourceBase >>> WORD_BITS) << WORD_BITS;
+// Sources in bank 7E given by their address word.
+const WRAM_SOURCE = (TITLE_RESOURCES.sourceBase >>> WORD_BITS) << WORD_BITS;
 // The prologue: font and text (src/content/frontend.mjs) into bank 7E, its scene list, 980
 // frames; after 120 frames the title song starts at volume 0 and fades in. The text
 // scrolls one line every three frames; every eight lines a new text line is centred
@@ -78,9 +77,7 @@ const PROLOGUE_FRAMES = 980,
   PROLOGUE_ROW_END_MASK = 0x3e,
   PROLOGUE_TILE_MASK = TILE_FLIP_BITS | BYTE_MASK,
   FONT_FIRST_CODE = 0x20,
-  SONG_TITLE = 1,
-  // The prologue text is read in data bank 7E.
-  PROLOGUE_TEXT_LONG = TITLE_RESOURCES.sourceBase + TITLE_RESOURCES.prologueText;
+  SONG_TITLE = 1;
 // The title progresses by its position: 52 frames of waiting, the pan to
 // TITLE_PAN_END; then the vertical scroll at TITLE_SCROLL_SPEED narrows the window a
 // line per frame from TITLE_WINDOW_START to TITLE_WINDOW_END (BG2 leaves the main
@@ -136,13 +133,6 @@ const PROLOGUE_TILEMAP_VRAM = 0x1000,
   BG2_SCROLL_END = 0x78,
   SCROLL_FIRST_COLOUR = 0x10;
 
-const readLongWord = (mem, at) =>
-  mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
-const writeLongWord = (mem, at, value) => {
-  mem.write8(at & LONG_MASK, value & BYTE_MASK);
-  mem.write8((at + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
-};
-
 // The title tables of bank 81 by name (src/data/tables.mjs).
 const titleTables = (mem) =>
   decodeOnce(mem, 'title', (image) => {
@@ -167,13 +157,13 @@ const titleTables = (mem) =>
 // after the last line set the end delay and clear the row.
 export function drawPrologueLine(mem) {
   const state = titleState(mem.wram);
-  const text = (at) => mem.read8((PROLOGUE_TEXT_LONG + at) & LONG_MASK);
+  const text = (at) => titleBuffer(mem, 'prologueText').byte(at);
   let x =
     ((((state.prologueScroll & PROLOGUE_ROW_MASK) << PROLOGUE_ROW_SHIFT) & WORD_MASK) +
       PROLOGUE_NEW_ROW) &
     (TITLE_RESOURCES.prologueMapBytes - 1);
   const put = (value) => {
-    writeLongWord(mem, TITLE_RESOURCES.prologueMap + x, value);
+    titleBuffer(mem, 'prologueMap').setWord(x, value);
     x = (x + 2) & WORD_MASK;
   };
   const read = state.prologueRead;
@@ -188,7 +178,7 @@ export function drawPrologueLine(mem) {
     }
     for (at = read; text(at) !== 0; at = (at + 1) & WORD_MASK) {
       const glyph = (((text(at) - FONT_FIRST_CODE) & WORD_MASK) << 1) & WORD_MASK;
-      put(readLongWord(mem, TITLE_RESOURCES.prologueFont + glyph) & PROLOGUE_TILE_MASK);
+      put(titleBuffer(mem, 'prologueFont').word(glyph) & PROLOGUE_TILE_MASK);
     }
     state.prologueRead = at + 1;
     if ((x & PROLOGUE_ROW_END_MASK) === 0) return;
@@ -208,7 +198,7 @@ export function fadeTitleBlend(m, step) {
     entry = step >>> FADE_STEPS_PER_ENTRY_SHIFT,
     colour = (0 & t.fadeMasks(entry)) >>> t.fadeShifts(entry);
   for (let at = TITLE_SCROLL_COLOURS_BYTES - 2; at >= 0; at -= 2)
-    writeLongWord(m.mem, TITLE_RESOURCES.palette + at, colour);
+    titleBuffer(m.mem, 'palette').setWord(at, colour);
 }
 // Show the title picture.
 function showTitlePicture(video) {
@@ -223,7 +213,7 @@ export function updatePrologueFrame(h) {
     state = titleState(wram);
   const tilemap = {
     to: 'vram',
-    source: TITLE_RESOURCES.prologueMap,
+    source: titleBufferAddress('prologueMap'),
     bytes: TITLE_RESOURCES.prologueMapBytes,
     address: PROLOGUE_TILEMAP_VRAM,
   };
@@ -299,7 +289,7 @@ export function updateTitleScrollFrame(h) {
       {
         to: 'cgram',
         address: SCROLL_FIRST_COLOUR,
-        source: TITLE_RESOURCES.palette,
+        source: titleBufferAddress('palette'),
         bytes: TITLE_SCROLL_COLOURS_BYTES,
       },
       ['address', 'mode', 'target', 'source', 'bank', 'bytes', 'start'],
@@ -429,7 +419,7 @@ export function* playTitle(h, events) {
     state.speedTarget = TITLE_SCROLL_SPEED;
     for (const name of ['speed', 'position', 'upload']) state[name] = 0;
     for (let at = TITLE_SCROLL_COLOURS_BYTES - 2; at >= 0; at -= 2)
-      writeLongWord(mem, TITLE_RESOURCES.palette + at, 0);
+      titleBuffer(mem, 'palette').setWord(at, 0);
   };
   yield* wait();
   yield () => enableNmiAndJoypad(m.wram, m.port);

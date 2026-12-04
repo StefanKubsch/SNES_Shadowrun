@@ -13,7 +13,7 @@ import { frontendState } from './frontend.mjs';
 import { audioWork } from './audio-work.mjs';
 import { objectWork } from './object-work.mjs';
 import { frontendPhaseWords, frontendPhaseByte } from './frontend-phase.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
+import { namedBuffers } from './named-buffers.mjs';
 export const CUTSCENE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
   picture: W.WRAM + W.SCENE_LAYER_HIGH,
@@ -38,27 +38,9 @@ const SCENE_BUFFERS = Object.freeze({
   credits: CUTSCENE_RESOURCES.sourceBase + CUTSCENE_RESOURCES.creditsOffset,
   characterMap: CUTSCENE_RESOURCES.sourceBase + CUTSCENE_RESOURCES.characterMapOffset,
 });
-// The long address of a buffer offset, for the transfers.
-export const cutsceneBufferAddress = (name, offset = 0) =>
-  (SCENE_BUFFERS[name] + offset) & LONG_MASK;
-const buffers = new WeakMap();
-export function cutsceneBuffer(mem, name) {
-  let named = buffers.get(mem);
-  if (!named) buffers.set(mem, (named = {}));
-  if (named[name]) return named[name];
-  const address = (offset) => cutsceneBufferAddress(name, offset),
-    byte = (offset) => mem.read8(address(offset)),
-    setByte = (offset, value) => mem.write8(address(offset), value & BYTE_MASK);
-  return (named[name] = Object.freeze({
-    byte,
-    setByte,
-    word: (offset) => byte(offset) | (byte(offset + 1) << BYTE_BITS),
-    setWord(offset, value) {
-      setByte(offset, value);
-      setByte(offset + 1, value >>> BYTE_BITS);
-    },
-  }));
-}
+const sceneBuffers = namedBuffers(SCENE_BUFFERS);
+export const cutsceneBuffer = sceneBuffers.buffer,
+  cutsceneBufferAddress = sceneBuffers.address;
 export const CUTSCENE_SKIP_BUTTONS = W.PAD_B | W.PAD_START;
 const // Scene words of the frontend work in the object owner, and their low bytes; the
   // brightness target and brightness are the frame counter's two bytes.

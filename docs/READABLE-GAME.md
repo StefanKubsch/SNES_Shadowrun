@@ -2596,3 +2596,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   writes the bus by long address. The cutscene and title views take the free tile
   slot count from the object work owner by name instead of an address view. All
   golden traces pass.
+- 2026-12-04, phase 3 step 278 (front end buffers): state/named-buffers.mjs gives a
+  scene its screen buffers by name and offset, with their long addresses for the
+  transfers. The cutscene buffers use it, the title names the prologue text, font and
+  tilemap and the title palette (titleBuffer), and the start menu the menu font and
+  tilemap, the title palette with its gradient and fade colours and the stripe sources
+  (menuBuffer). Title and start menu no longer read or write the bus by long address;
+  the start menu's two cartridge colour tables stay content reads (phase 4). All
+  golden traces pass.
+- Batch 273 to 278: Matrix entry reads runner rows through content queries, the
+  Matrix count text and bank 7F buffers are named, and the Matrix completion group is
+  complete. The cutscene, title and start menu buffers are named screen buffers.

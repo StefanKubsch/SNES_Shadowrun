@@ -7,6 +7,7 @@ import * as W from '../data/wram.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { serviceWords } from './service-words.mjs';
+import { namedBuffers } from './named-buffers.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
   OBJECT_SCHEMA,
@@ -32,6 +33,20 @@ export const START_MENU_RESOURCES = Object.freeze({
   spriteSource: FRONTEND_SPRITE_SOURCE,
   textArgument: W.DP_MENU_TEXT,
 });
+// The menu's buffers by name (state/named-buffers.mjs): the unpacked menu font, the
+// menu tilemap, the title palette with its gradient (colours 8 to 15) and fade
+// colours (from colour 16), and the ten title stripe sources.
+const MENU_GRADIENT_OFFSET = 0x10,
+  MENU_FADE_OFFSET = 0x20;
+const menuBuffers = namedBuffers({
+  font: START_MENU_RESOURCES.font,
+  map: START_MENU_RESOURCES.map,
+  palette: START_MENU_RESOURCES.palette,
+  titleGradient: START_MENU_RESOURCES.palette + MENU_GRADIENT_OFFSET,
+  titleFade: START_MENU_RESOURCES.palette + MENU_FADE_OFFSET,
+  stripes: START_MENU_RESOURCES.stripes,
+});
+export const menuBuffer = menuBuffers.buffer;
 export const START_MENU_RULES = Object.freeze({
   buttonB: W.PAD_B,
   down: W.PAD_DOWN,
