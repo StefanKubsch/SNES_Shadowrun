@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: out-of-range index paths are permanent contracts (decision 2026-12-04). Next: work through the remaining items group by group (phase3_completion.groups[].remaining).",
+  "next_step": "Phase 3: frame-free direct page words are scratch (steps 257, 263). Next: named owners for direct page words with frame state (docs/READABLE-GAME.md, step 263), then the groups' remaining items.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -81,7 +81,7 @@
         "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
         "remaining": [
           "Caller arguments in object work are bound by direct page address in about 30 state modules (shared argument owner).",
-          "The sprite pass sort keys and hide jump are service owners of their own (step 256); its draw offset at 84 lies outside the state scratch."
+          "The sprite pass words, including the OAM offset at 84, are service words of their own (step 259); its depth word at 35 keeps frame state and stays shared."
         ],
         "permanent_contracts": [
           "objects.mjs: an out-of-table object index (such as none) reads the word the original reaches through its data bank.",
@@ -94,7 +94,7 @@
         "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
         "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic.",
         "remaining": [
-          "Swarm lists named by owner (step 242). Camera scrolling words and the player facing words are service owners of their own (state/service-words.mjs, step 255). Collision, grid and camera arguments are still scratch slot or object work words bound by address. Room transition start words alias the camera words 0E and 11 and the zone count aliases the tile stacks (ROOM-ENTRY-LIFT.md); they need a flow review before they move."
+          "Swarm lists named by owner (step 242). Camera scrolling, player facing, camera clamp, motion pass and static grid locals are service words of their own (steps 255, 258, 262). Caller arguments (camera projected words 0E and 11, the frame bank at 40, the node cursor at A0) are still scratch slot or object work words bound by address. Room transition start words alias the camera words 0E and 11 and the zone count aliases the tile stacks (ROOM-ENTRY-LIFT.md); they need a flow review before they move."
         ]
       },
       {
@@ -128,7 +128,7 @@
         "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
         "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
         "remaining": [
-          "Scene building and room transition arguments are scratch slot words bound by address; content streams and transfer buffers need an explicit later-phase owner review."
+          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261). Its words at 35 and 68, the content cursors and the room transition arguments are scratch slot words bound by address; content streams and transfer buffers need an explicit later-phase owner review."
         ]
       },
       {
@@ -137,7 +137,7 @@
         "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
         "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded.",
         "remaining": [
-          "Node rows and columns and object lists are named (steps 237, 243). No other item is listed; a closure review against the completion criterion is pending."
+          "Node rows and columns and object lists are named (steps 237, 243). The text pointer at direct page 34 to 36 keeps frame state in the Matrix (scratch probe, step 257) and is still bound by address; it needs a named Matrix owner apart from the object work word at 35 before the closure review."
         ],
         "permanent_contracts": [
           "matrix-text.mjs: text queue entries past the field keep the original word alias over the neighbouring owners."
