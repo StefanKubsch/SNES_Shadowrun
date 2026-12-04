@@ -2800,3 +2800,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   state-bar.mjs and window-screen.mjs stays an explicit presentation contract until
   phase 5 (listed under `deferred`), and the topic list overflow a permanent
   original-index contract. The evidence is under `closure` in PROJECT-STATUS.json.
+- 2026-12-04, phase 3 step 303 (player object by owner): the scene addition sets the
+  player object through the caller's data bank, as the original. A bank that maps
+  the field (7E or a low mirror, as for every live caller) now sets the scene owner's
+  player object; any other bank keeps the bus write the original makes there. All
+  golden traces pass.
