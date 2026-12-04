@@ -2468,3 +2468,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   words at 35 (sprite depth, scene x) and 68 (camera y copy, scene flip) keep frame
   state between services and stay shared. The scene shape audit reads the wall
   cursor and the layer base through the scene builder. All golden traces pass.
+- 2026-12-04, phase 3 step 260 (small service locals): the action box query's bounds
+  and cell words (11 to 3F, without the shared word at 35), the runner resource
+  pointer and bank (6B to 6D, the bank as the high byte of the word at 6C) and the
+  6B locals of the palettes, the party addition and the glove interaction are
+  service words of their own. All golden traces pass.

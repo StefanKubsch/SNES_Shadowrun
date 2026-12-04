@@ -20,7 +20,9 @@ const SEARCH_SCRATCH = {
   kindIndex: 0x1a,
 };
 const searchWords = serviceWords(SEARCH_SCRATCH);
-const INTERACTION_SCRATCH = { result: 0, actionScratch: 0x6b };
+// The action local at 6B is the glove interaction's own word (service-words.mjs).
+const INTERACTION_SCRATCH = { result: 0 },
+  interactionWords = serviceWords({ actionScratch: 0x6b });
 const PLACE_SCRATCH = { pixelX: 0xa8, halfPixelX: 0xa2, pixelY: 0xa5 };
 import { combatState } from './combat.mjs';
 import { windowsText } from './windows-text.mjs';
@@ -52,6 +54,7 @@ export function gloveState(wram) {
       ...Object.fromEntries(
         Object.entries(INTERACTION_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
+      ...interactionWords(wram),
       player: ownedField(wram, sceneRoomState, 'playerObject'),
       memberMenuActive: ownedField(wram, windowsText, 'memberActive'),
       dialogWindow: ownedField(wram, windowsText, 'dialogWindow'),

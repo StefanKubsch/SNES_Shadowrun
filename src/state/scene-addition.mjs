@@ -3,10 +3,13 @@
 import { objectWork } from './object-work.mjs';
 import { ownedField } from './named-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { PLAYER_OBJECT } from '../data/wram.mjs';
 import { WORD_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
-const ADDITION_FIELDS = { number: 0x0a, position: 0x0c, scratch: 0x6b };
+// The local at 6B is the addition's own word (service-words.mjs).
+const ADDITION_FIELDS = { number: 0x0a, position: 0x0c },
+  additionWords = serviceWords({ scratch: 0x6b });
 const states = new WeakMap();
 export function sceneAdditionState(wram) {
   let state = states.get(wram);
@@ -24,6 +27,7 @@ export function sceneAdditionState(wram) {
       ...Object.fromEntries(
         Object.entries(ADDITION_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
+      ...additionWords(wram),
     },
   );
   states.set(wram, state);

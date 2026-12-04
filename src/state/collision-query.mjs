@@ -1,13 +1,16 @@
 import { workspaceWord } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 // Action-box query workspace over the collision owner. Box, node, cell and owner
 // offsets are bounded over all rooms (collision.mjs, collisionField).
 import { collisionField } from './collision.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
-const QUERY_FIELDS = {
-  objectArgument: 0,
-  directionArgument: 2,
+// The caller's arguments and the word at 35 (which keeps frame state between
+// services, the scratch probe of step 257) stay shared; the query's bounds and cell
+// locals are its own (service-words.mjs).
+const QUERY_ARGUMENTS = { objectArgument: 0, directionArgument: 2, highXHighY: 0x35 };
+const queryWords = serviceWords({
   lowX: 0x11,
   highX: 0x14,
   lowY: 0x17,
@@ -20,11 +23,10 @@ const QUERY_FIELDS = {
   highYRow: 0x2c,
   highXLowY: 0x2f,
   lowXHighY: 0x32,
-  highXHighY: 0x35,
   lowXLowY: 0x38,
   height: 0x3b,
   movedObject: 0x3e,
-};
+});
 const POINTER_FIELDS = { action: 0, shape: 4 },
   OWNER_SHIFT = 2;
 const BOX_FIELDS = ['x0', 'x1', 'y0', 'y1', 'bottom', 'top'];
@@ -86,8 +88,9 @@ export function collisionQueryState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(QUERY_FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
+        Object.entries(QUERY_ARGUMENTS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
       ),
+      ...queryWords(mem.wram),
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
     },
   );
