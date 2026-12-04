@@ -1,4 +1,5 @@
-// Picture pacing for the 50 Hz PAL game on the page's display.
+// Picture pacing for the 50 Hz PAL game on the page's display (the same applies to
+// the 60.1 Hz picture of the 50/60 Hz switch, with its own period).
 //
 // On a display whose refresh rate is a whole multiple n of 50 Hz (50, 100,
 // 150 Hz ...), each game picture is shown for exactly n refreshes: the pacer
@@ -48,6 +49,15 @@ export class FramePacer {
     this.start = now - shown * this.frameMs;
     this.refreshes = shown * this.multiple;
     this.last = null;
+  }
+
+  // A new picture period (the console's 50/60 Hz switch): the schedule restarts
+  // from the shown pictures, and the lock is decided again from the measured
+  // refresh period at the next frame.
+  setFrameMs(frameMs, now, shown) {
+    this.frameMs = frameMs;
+    this.multiple = 0;
+    this.reset(now, shown);
   }
 
   // Pictures due at this animation frame (timestamp now), given the number of

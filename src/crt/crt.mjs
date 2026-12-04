@@ -115,11 +115,11 @@ export async function createCrtAsync(canvas, options) {
 
 export function createCrt(
   canvas,
-  { source, monitor = null, enabled = true, output = 'auto', controls } = {},
+  { source, monitor = null, enabled = true, output = 'auto', controls, reference = source } = {},
 ) {
   if (!OUTPUTS.has(output)) throw Error(`crt: unknown output ${output}`);
   const surface = monitorSurface(monitor);
-  const kernels = monitor ? tubeKernels(source, monitor) : null;
+  let kernels = monitor ? tubeKernels(source, monitor) : null;
   const gl = canvas.getContext('webgl2', CONTEXT_OPTIONS);
   const flat = gl ? null : canvas.getContext('2d');
   const tube = !!gl && !!monitor && !!gl.getExtension('EXT_color_buffer_float');
@@ -142,9 +142,9 @@ export function createCrt(
   // Copy of the bytes of the last draw() call, for skipping unchanged frames.
   let drawn = null;
   // H.SIZE and V.SIZE stop where the picture fills the usable screen.
-  const limits = monitor
-    ? deflectionLimits(source, monitor)
-    : { horizontalSize: [1, 1], verticalSize: [1, 1] };
+  const limitsOf = (profile) =>
+    monitor ? deflectionLimits(profile, monitor) : { horizontalSize: [1, 1], verticalSize: [1, 1] };
+  let limits = limitsOf(source);
   let settings = normalizeControls(controls, limits);
   let deflection = null;
   let destroyed = false;
@@ -153,7 +153,31 @@ export function createCrt(
   const owned = [];
   const frame = gl && texture(gl, owned, gl.RGBA8, source.width, source.height);
   const plain = gl && program(gl, owned, PLAIN, { frame: 0, size: [source.width, source.height] });
-  const passes = tube ? tubePasses(gl, owned, source, monitor, kernels, space, surface) : null;
+  // Compiled tube programs per fragment, reused when setSource rebuilds the
+  // source-dependent targets and uniforms (no recompilation on a switch).
+  const programs = new Map();
+  function programPool() {
+    const used = new Map();
+    return (fragment, values) => {
+      const list = programs.get(fragment) ?? [];
+      programs.set(fragment, list);
+      const index = used.get(fragment) ?? 0;
+      used.set(fragment, index + 1);
+      if (index < list.length) {
+        gl.useProgram(list[index]);
+        set(gl, list[index], values);
+        return list[index];
+      }
+      const made = program(gl, owned, fragment, values);
+      list.push(made);
+      return made;
+    };
+  }
+  // Source-dependent tube targets, released by setSource and destroy().
+  let tubeOwned = [];
+  const build = () =>
+    tubePasses(gl, tubeOwned, programPool(), source, monitor, kernels, space, surface);
+  let passes = tube ? build() : null;
 
   if (!gl) {
     canvas.width = source.width;
@@ -191,6 +215,13 @@ export function createCrt(
     useColourSpace();
     deflect();
     layout = outputLayout(source, source.standard, monitor, on, settings);
+    // The surround keeps its zoom across a source switch: it fits the reference
+    // source's factory picture; factory is the current source's (bezel.mjs).
+    if (on && layout.reference) {
+      layout.factory = layout.reference;
+      if (reference !== source)
+        layout.reference = outputLayout(reference, reference.standard, monitor, true).reference;
+    }
     canvas.style.aspectRatio = String(layout.aspect);
     canvas.style.imageRendering = gl ? '' : 'pixelated';
   }
@@ -310,6 +341,32 @@ export function createCrt(
     // Tube output colour space ('srgb' or 'display-p3', colour.mjs). Plain
     // output is always sRGB.
     output: space.name,
+    // Current source profile (setSource).
+    get profile() {
+      return source;
+    },
+    // Switch the source profile, for example the console's 50/60 Hz switch:
+    // same picture size, other clock and raster. Kernels and targets follow;
+    // compiled programs, controls (clamped to the new limits) and the last
+    // frame stay, and the picture is redrawn at once.
+    setSource(next) {
+      alive();
+      if (next === source) return;
+      if (next.width !== source.width || next.height !== source.height)
+        throw Error('crt: a source switch must keep the picture size');
+      const nextKernels = monitor ? tubeKernels(next, monitor) : null;
+      source = next;
+      kernels = nextKernels;
+      limits = limitsOf(source);
+      settings = normalizeControls(settings, limits);
+      if (tube) {
+        for (const release of tubeOwned) release();
+        tubeOwned = [];
+        passes = build();
+      }
+      apply();
+      render();
+    },
     get enabled() {
       return on;
     },
@@ -419,6 +476,7 @@ export function createCrt(
       overlay = composite = displayed = drawn = null;
       resized.disconnect();
       if (!gl) return;
+      for (const release of tubeOwned) release();
       for (const release of owned) release();
       owned.length = 0;
       gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -481,7 +539,7 @@ function tubeKernels(source, monitor) {
 
 // Float targets and programs of the tube (shaders.mjs, pass order there).
 // The three halo passes and their targets exist only with nonzero energy.
-function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
+function tubePasses(gl, owned, make, source, monitor, kernels, space, surface) {
   const { bits, sigma, response, lightReach, margin, spot, spotReach, growth, halo, haloReach } =
     kernels;
   // Spot growth uniforms (beam.mjs spotGrowth); growth 0 keeps a fixed spot.
@@ -518,7 +576,7 @@ function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
     gl.FLOAT,
     table.data,
   );
-  light.program = program(gl, owned, LIGHT, {
+  light.program = make(LIGHT, {
     frame: 0,
     response: 1,
     size,
@@ -531,7 +589,7 @@ function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
     margin,
   });
   const spread = target(gl, owned, count, source.height);
-  spread.program = program(gl, owned, SPOT, {
+  spread.program = make(SPOT, {
     light: 0,
     sigma: spot.pixels * OVERSAMPLE,
     reach: spotReach,
@@ -542,7 +600,7 @@ function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
   let scattered = null;
   if (haloReach) {
     const base = target(gl, owned, halo.width, halo.height);
-    base.program = program(gl, owned, HALO_BASE, {
+    base.program = make(HALO_BASE, {
       light: 0,
       size,
       haloMargin,
@@ -550,14 +608,14 @@ function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
       margin,
     });
     const wide = target(gl, owned, halo.width, halo.height);
-    wide.program = program(gl, owned, HALO_BLUR, {
+    wide.program = make(HALO_BLUR, {
       image: 0,
       sigma: halo.x,
       reach: haloReach[0],
       direction: [1, 0],
     });
     const out = target(gl, owned, halo.width, halo.height);
-    out.program = program(gl, owned, HALO_BLUR, {
+    out.program = make(HALO_BLUR, {
       image: 0,
       sigma: halo.y,
       reach: haloReach[1],
@@ -569,7 +627,7 @@ function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
   const none = { x: [0, 0, 0, 0], y: [0, 0, 0, 0] };
   const red = monitor.convergence?.red ?? none;
   const blue = monitor.convergence?.blue ?? none;
-  const beam = program(gl, owned, BEAM, {
+  const beam = make(BEAM, {
     spread: 0,
     halo: 1,
     size,

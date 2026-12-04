@@ -109,6 +109,8 @@ export class LagFreeFrames {
     this.latched = undefined;
     this.nmis = 0;
     this.audioSamples = 0;
+    // STAT78 bit 4: a PAL console, unless the 50/60 Hz switch selects 60 Hz.
+    this.pal = true;
   }
   // Before the wait instruction at pc with the flags of the preceding read.
   nmiAt(status, pc) {
@@ -188,8 +190,10 @@ const COUNTER_READS = new Map([
   [0x80c57f, OPVCT],
 ]);
 // 81:D7DA LDA 213E (WORD) / AND #$1000: only STAT78 bit 4 (213F) remains, 1 = PAL
-// (Book I PDF 137, 2-27-23). The European ROM runs on a PAL console;
-// the other bits (version, field, latch, time over) are dead afterwards.
+// (Book I PDF 137, 2-27-23). The European ROM runs on a PAL console; with the
+// 50/60 Hz switch at 60 Hz the PPU runs NTSC timing and the bit is 0
+// (frames.pal, src/constants/video-standard.mjs). The other bits (version,
+// field, latch, time over) are dead afterwards.
 const PAL_STATUS_PC = 0x81d7da,
   PAL_STATUS_WORD = STAT78_PAL << BYTE_BITS;
 // 81:EEC2 LDA 4212 / BMI EEC2 (EEBB with the NMI shadow $30 bit 7 cleared):
@@ -267,7 +271,7 @@ export class LiveDevices {
       }
     }
     if (offset === STAT77 && width === 2 && pc === PAL_STATUS_PC && inSystemArea(address))
-      return PAL_STATUS_WORD;
+      return this.frames.pal ? PAL_STATUS_WORD : 0;
     if (
       offset === HVBJOY &&
       width === 1 &&

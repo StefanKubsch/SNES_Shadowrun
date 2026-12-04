@@ -3,7 +3,9 @@
 //
 // Clock contract (lag-free model, docs/SOUND-DRIVER.md): the time of the unit
 // is the DSP Ts (32 kHz, Book I PDF 173); every fourth Ts the 8 kHz prescaler
-// clocks the timers (PDF 164). One lag-free frame (50 Hz) is 640 Ts.
+// clocks the timers (PDF 164). One lag-free frame is samplesPerFrame Ts: 640 at
+// 50 Hz, 532.456 on average at the 60 Hz of the 50/60 Hz switch
+// (src/constants/video-standard.mjs), where whole Ts accumulate frame by frame.
 // The sound processor is infinitely fast relative to these clocks: after each
 // event (CPU port write, timer pulse, and with a deferred key-on every KON/KOF
 // latch of the DSP) the program runs to the next wait point.
@@ -142,6 +144,9 @@ export class Apu {
     this.io = io(this.dsp);
     this.makeDriver = driver;
     this.phase = 0;
+    // Ts per lag-free frame and the fraction carried to the next frame.
+    this.samplesPerFrame = SAMPLES_PER_FRAME;
+    this.frameFraction = 0;
     this.state = 'ipl';
     this.waiting = 0;
     this.task = this.ipl();
@@ -239,7 +244,10 @@ export class Apu {
     }
   }
   frame() {
-    this.advance(SAMPLES_PER_FRAME);
+    const due = this.samplesPerFrame + this.frameFraction,
+      whole = Math.floor(due);
+    this.frameFraction = due - whole;
+    this.advance(whole);
   }
   enableOutput(frames = DEFAULT_OUTPUT_FRAMES) {
     this.dsp.out = new Int16Array(frames * SAMPLES_PER_FRAME * 2);

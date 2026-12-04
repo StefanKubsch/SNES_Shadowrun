@@ -5,7 +5,8 @@ Target: **SNSP-CPU-1CHIP-01 and SNSP-CPU-1CHIP-02 with C11 replaced by
 implementation: 2026-11-02.
 This is the video counterpart to [AUDIO-OUTPUT.md](AUDIO-OUTPUT.md).
 The monitor, beam, screen and geometry contract remains
-[CRT-FILTER.md](CRT-FILTER.md).
+[CRT-FILTER.md](CRT-FILTER.md). The optional 50/60 Hz switch with its 525/60 source profile:
+[VIDEO-STANDARD.md](VIDEO-STANDARD.md).
 
 ## Result and scope
 

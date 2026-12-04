@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FramePacer, LOCK_TOLERANCE } from '../src/browser/frame-pacing.mjs';
+import { NTSC } from '../src/constants/video-standard.mjs';
 
 // Deterministic jitter in [-1, 1) (a linear congruential sequence).
 function jitterSource(seed = 1) {
@@ -103,4 +104,35 @@ test('reset after a pause starts a new schedule without a burst', () => {
   assert.equal(pacer.due(resume + 27, 300), 1);
   assert.equal(pacer.due(resume + 47, 301), 1);
   assert.equal(pacer.multiple, 1, 'the interruption is not measured');
+});
+
+// The 50/60 Hz switch (video-standard.mjs): 16.639 ms pictures lock to 60 Hz.
+test('the 60 Hz picture of the switch locks to a 60 Hz display, also after a live switch', () => {
+  const ntscMs = NTSC.pictureMs;
+  const fresh = run({ hz: 60, ticks: 1000, pacer: new FramePacer(ntscMs) });
+  assert.equal(fresh.pacer.multiple, 1);
+  assert.ok(fresh.dues.slice(100).every((due) => due === 1));
+  // Start at 50 Hz on a 60 Hz display (unlocked), then switch.
+  const pacer = new FramePacer();
+  const period = 1000 / 60;
+  let shown = 0,
+    now = 0;
+  pacer.reset(0, 0);
+  for (let i = 0; i < 300; i++) {
+    now += period;
+    shown += Math.max(0, pacer.due(now, shown));
+  }
+  assert.equal(pacer.multiple, 0);
+  pacer.setFrameMs(ntscMs, now, shown);
+  const after = [];
+  for (let i = 0; i < 300; i++) {
+    now += period;
+    const due = pacer.due(now, shown);
+    after.push(due);
+    shown += Math.max(0, due);
+  }
+  assert.equal(pacer.multiple, 1);
+  // One picture per refresh from the switch on: a refresh (16.667 ms) is longer than
+  // the new picture, and the kept measuring window locks at the next frame.
+  assert.ok(after.every((due) => due === 1));
 });

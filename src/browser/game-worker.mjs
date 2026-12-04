@@ -1,6 +1,7 @@
 // Game in the worker: cold start live from the reset (src/video/live-game.mjs). Each
 // picture goes to the page while computing, with the sound pairs since the previous
-// picture; the page buffers and shows them at 50 Hz.
+// picture; the page buffers and shows them at 50 Hz, or about 60 Hz with the
+// 50/60 Hz switch (src/constants/video-standard.mjs).
 //
 // Boot, intro, title and menu run in synchronous sections (one step over up to about
 // 140 NMIs). With shared memory (page with cross-origin isolation) the worker therefore
@@ -29,7 +30,8 @@ import {
   usableObjectBoxes,
 } from '../video/object-markers.mjs';
 import { buildLanguage, LANGUAGES, ENGLISH } from '../data/language.mjs';
-import { languageEvent } from './recording.mjs';
+import { languageEvent, videoEvent } from './recording.mjs';
+import { VIDEO_STANDARDS } from '../constants/video-standard.mjs';
 import { faultText } from './fault-text.mjs';
 import { SavePreview, previewRoomKeys } from './save-preview.mjs';
 import { describeSaveSlots } from './save-details.mjs';
@@ -60,6 +62,8 @@ let game = null,
   // switch waiting for the next pad read.
   languages = {},
   pendingLanguage = null,
+  // A 50/60 Hz switch waiting for the next pad read (video-standard.mjs).
+  pendingVideo = null,
   pad = 0,
   keys = 0,
   mouse = 0,
@@ -101,6 +105,7 @@ self.onmessage = ({ data }) => {
       markers = data.markers === true;
       cheats = cheatMask(data.cheats);
       const language = LANGUAGES.includes(data.language) ? data.language : ENGLISH;
+      const video = Object.hasOwn(VIDEO_STANDARDS, data.video) ? data.video : 'pal';
       if (language !== ENGLISH) languages[language] = buildLanguage(data.languageAsset);
       shared = data.shared ? new Int32Array(data.shared) : null;
       // Each session draws its own start value for the H/V counter substitute.
@@ -142,6 +147,14 @@ self.onmessage = ({ data }) => {
           game.setLanguage(pendingLanguage);
           pendingLanguage = null;
         }
+        // 50/60 Hz switch: applied at this pad read and recorded as an event.
+        if (pendingVideo) {
+          if (pendingVideo !== game.videoStandard) {
+            recorder.event(videoEvent(pendingVideo));
+            game.setVideoStandard(pendingVideo);
+          }
+          pendingVideo = null;
+        }
         applyCheats(game);
         const values = shared
           ? INPUT_WORDS.map((i) => Atomics.load(shared, i))
@@ -154,6 +167,7 @@ self.onmessage = ({ data }) => {
         data.sram ? new Uint8Array(data.sram) : null,
         gameplay,
         language,
+        video,
       );
       // The page's stored save (save-file.mjs) is the cartridge SRAM; whatever the game saves goes back to it.
       // Game data from the data package (src/data/cartridge.mjs): ROM address view and present bytes.
@@ -168,6 +182,7 @@ self.onmessage = ({ data }) => {
           languages,
           language,
           apu: new SoundtrackApu(),
+          video,
           pad: padAt,
           counter: counterBytes(seed),
           sram: data.sram ? new Uint8Array(data.sram) : null,
@@ -244,6 +259,11 @@ self.onmessage = ({ data }) => {
       if (data.language !== ENGLISH && !languages[data.language])
         languages[data.language] = buildLanguage(data.asset);
       if (game) pendingLanguage = data.language;
+      return;
+    }
+    if (data.command === 'video') {
+      if (!Object.hasOwn(VIDEO_STANDARDS, data.video)) throw Error('Unknown video standard.');
+      if (game) pendingVideo = data.video;
       return;
     }
     if (data.command === 'debug-room' && game) {

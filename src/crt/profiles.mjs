@@ -15,6 +15,19 @@ export const PAL_625 = {
   aspect: 4 / 3,
 };
 
+// Analogue 525/60 reference window for the 50/60 Hz switch at 60 Hz, as a
+// progressive one-field picture. ITU-R BT.470-6, Annex 1, Table 2 (System M):
+// line period 63.5556 us and line blanking 10.9 us nominal, so 52.66 us
+// active; 525 lines with about 20 lines of vertical blanking per field leave
+// 240 active lines per progressive field. Like PAL_625 this is a model of the
+// television convention, not a measured SNES blanking window; centred picture.
+export const NTSC_525 = {
+  name: 'NTSC 525/60',
+  activeLineS: 63.5556e-6 - 10.9e-6,
+  activeLines: 240,
+  aspect: 4 / 3,
+};
+
 // PAL SNES RGB, 256 x 224. Nintendo Book I, PDF 133, printed 2-27-18:
 // register 2133 bit 2 selects 224 lines. The target schematic identifies X1,
 // but not its internal clock multiplication; retain 21.28137 MHz / 4 as the
@@ -55,6 +68,18 @@ export const SNES_PAL_RGB = {
     cableFPerM: 66.7e-12,
   },
   standard: PAL_625,
+};
+
+// The same console with the 50/60 Hz switch at 60 Hz (user decision 2026-12-04,
+// docs/VIDEO-STANDARD.md): a second oscillator supplies the NTSC master clock
+// 315/88 * 6 MHz, the PPU runs 262-line NTSC timing and the PVM receives
+// 525/60. The RGB output network is unchanged.
+export const SNES_PAL_RGB_60 = {
+  ...SNES_PAL_RGB,
+  name: 'Super Nintendo PAL 1CHIP-01/02 (C11 470 nF), 50/60 Hz switch at 60 Hz',
+  videoModifications: { ...SNES_PAL_RGB.videoModifications, dualOscillator: true },
+  dotClockHz: ((315 / 88) * 6e6) / 4,
+  standard: NTSC_525,
 };
 
 // Sony Operation and Maintenance Manual, Specifications, PDF/printed 2-4:

@@ -24,6 +24,7 @@ import { PictureVideo } from './picture-video.mjs';
 import { DeviceAccess } from '../vm/device-access.mjs';
 import { LagFreeFrames, LiveDevices } from '../vm/frame-events.mjs';
 import { Apu } from '../apu/apu.mjs';
+import { videoStandard } from '../constants/video-standard.mjs';
 import { gameplaySettings, ORIGINAL_GAMEPLAY } from '../game/bugfixes.mjs';
 import { serviceTextWait } from '../game/instant-text.mjs';
 import { runFrameJobs } from '../system/live-frame-jobs.mjs';
@@ -62,6 +63,7 @@ export class LiveGame {
       languages = {},
       language = ENGLISH,
       apu = new Apu(),
+      video = 'pal',
     } = {},
   ) {
     need(
@@ -103,6 +105,7 @@ export class LiveGame {
           onFrame({ nmi, pixels: renderFrame(picture.describe()) }, picture);
       },
     }));
+    this.setVideoStandard(video);
     // Instant text (docs/INSTANT-TEXT.md): text waits run the transfer at once.
     if (settings.instantText)
       frames.textWait = (h, events, status, pc) => serviceTextWait(frames, h, events, status, pc);
@@ -159,6 +162,14 @@ export class LiveGame {
     need(language !== undefined, 'language_data_required');
     installLanguage(this.memory, language);
     this.language = code;
+  }
+  // The 50/60 Hz switch (src/constants/video-standard.mjs): the PPU's PAL flag and
+  // the audio time per picture; it applies from the next picture.
+  setVideoStandard(id) {
+    const standard = videoStandard(id);
+    this.frames.pal = standard.pal;
+    this.apu.samplesPerFrame = standard.samplesPerPicture;
+    this.videoStandard = standard.id;
   }
   // Runs the game for up to `budget` work units; returns the NMI count.
   step({ budget = STEP_BUDGET } = {}) {

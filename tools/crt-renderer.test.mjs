@@ -89,6 +89,53 @@ test(
   },
 );
 
+// The 50/60 Hz switch: setSource rebuilds kernels and targets but reuses the
+// compiled programs; the result equals a renderer created with that source.
+test(
+  'a source switch matches a fresh renderer, keeps the surround reference and compiles nothing',
+  { skip: findEdge() ? false : 'Microsoft Edge not found', timeout: 120000 },
+  async () => {
+    await withStartPage({ exe: findEdge() }, async ({ evalJs }) => {
+      const result = await evalJs(`(async()=>{
+        const {createCrt}=await import('/src/crt/crt.mjs');
+        const {SNES_PAL_RGB,SNES_PAL_RGB_60,SONY_PVM_20M2E}=await import('/src/crt/profiles.mjs');
+        const pixels=new Uint8ClampedArray(256*224*4);
+        for(let i=0;i<pixels.length;i+=4)pixels.set([(i/4)%256,(i>>10)&255,90,255],i);
+        const make=(source)=>{const c=document.createElement('canvas');c.style.cssText='position:fixed;left:0;top:0;width:320px';document.body.append(c);
+          const gl=c.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false});
+          const counts={programs:0};const create=gl.createProgram.bind(gl);gl.createProgram=()=>{counts.programs++;return create();};
+          return {c,counts,crt:createCrt(c,{source,reference:SNES_PAL_RGB,monitor:SONY_PVM_20M2E,output:'srgb',controls:{verticalSize:1.1}})};};
+        const a=make(SNES_PAL_RGB),b=make(SNES_PAL_RGB_60);
+        await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+        a.crt.draw(pixels);b.crt.draw(pixels);
+        const palShot=a.crt.snapshot(),palLayout=a.crt.layout,before=a.counts.programs;
+        a.crt.setSource(SNES_PAL_RGB_60);
+        const switched=a.crt.snapshot(),fresh=b.crt.snapshot();
+        const diff=(x,y)=>{let m=0;for(let i=0;i<x.length;i++)m=Math.max(m,Math.abs(x[i]-y[i]));return m;};
+        const out={compiled:a.counts.programs-before,ntscDiff:diff(switched,fresh),
+          reference:JSON.stringify(a.crt.layout.reference)===JSON.stringify(palLayout.reference),
+          factoryTaller:a.crt.layout.factory.height>palLayout.factory.height,
+          profile:a.crt.profile===SNES_PAL_RGB_60,limits:a.crt.limits.verticalSize[1],
+          sizeKept:a.crt.controls.verticalSize};
+        a.crt.setSource(SNES_PAL_RGB);out.backDiff=diff(a.crt.snapshot(),palShot);
+        try{a.crt.setSource({...SNES_PAL_RGB,height:239});out.rejected=false;}catch(error){out.rejected=error.message;}
+        for(const v of [a,b]){v.crt.destroy();v.c.remove();}
+        return out;
+      })()`);
+      assert.equal(result.compiled, 0);
+      assert.equal(result.ntscDiff, 0);
+      assert.equal(result.backDiff, 0);
+      assert.equal(result.reference, true);
+      assert.equal(result.factoryTaller, true);
+      assert.equal(result.profile, true);
+      // 240 active lines: the picture fills the usable screen at 112.8% V.SIZE.
+      assert.ok(Math.abs(result.limits - 240 / (0.95 * 224)) < 1e-9);
+      assert.equal(result.sizeKept, 1.1);
+      assert.match(result.rejected, /keep the picture size/);
+    });
+  },
+);
+
 // Real Edge/WebGL2. An asymmetric colour detects a wrong colour-space tag:
 // drawImage into an sRGB 2D canvas converts a P3-tagged buffer, but leaves an
 // sRGB buffer bit exact. P3 to sRGB uses the CSS Color 4 matrices.

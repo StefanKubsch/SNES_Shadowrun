@@ -34,9 +34,12 @@ import { BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { LANGUAGES, ENGLISH } from '../data/language.mjs';
 import { CHEAT_EVENTS } from '../game/cheat-settings.mjs';
 import { applyCheats } from '../game/cheats.mjs';
+import { VIDEO_STANDARDS } from '../constants/video-standard.mjs';
 
 // A text language switch of the page (src/data/language.mjs), applied at a pad read.
 export const languageEvent = (code) => 'language-' + code;
+// The 50/60 Hz switch (src/constants/video-standard.mjs), applied at a pad read.
+export const videoEvent = (id) => 'video-' + id;
 
 // Page events that change the game themselves (debug-room.mjs, save-anywhere.mjs, credits.mjs) are kept as
 // [read, name]: they take effect before that pad read. Recordings without events stay valid.
@@ -52,6 +55,10 @@ const EVENTS = new Map([
   [CREDITS_EVENT, (game) => requestCredits(game.vm)],
   ...SAVE_SLOT_EVENTS.map((name, slot) => [name, (game) => saveToSlot(game, slot)]),
   ...LANGUAGES.map((code) => [languageEvent(code), (game) => game.setLanguage(code)]),
+  ...Object.keys(VIDEO_STANDARDS).map((id) => [
+    videoEvent(id),
+    (game) => game.setVideoStandard(id),
+  ]),
 ]);
 // Format 4 (2026-12-04) hashes the state without its scratch bytes: only the direct
 // page bytes the scratch probe proved free of frame state count as scratch, including
@@ -81,9 +88,11 @@ export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
 });
 
 export class Recorder {
-  constructor(seed, sram, gameplay = ORIGINAL_GAMEPLAY, language = ENGLISH) {
+  constructor(seed, sram, gameplay = ORIGINAL_GAMEPLAY, language = ENGLISH, video = 'pal') {
     this.gameplay = gameplaySettings(gameplay);
     this.language = language;
+    // The video standard at the start; switches are events (videoEvent).
+    this.video = video;
     this.seed = seed;
     this.sram = sram ? sram.slice() : null;
     this.inputs = [];
@@ -115,6 +124,7 @@ export class Recorder {
       format: RECORDING_FORMAT,
       gameplay: this.gameplay,
       language: this.language,
+      video: this.video,
       seed: this.seed,
       sram: this.sram ? toBase64(this.sram) : null,
       reads: this.reads,
@@ -131,13 +141,16 @@ export function parseRecording(text) {
   if (data?.format !== RECORDING_FORMAT && !LEGACY_FORMATS.has(data?.format))
     throw new Error('Not a Shadowrun recording (' + RECORDING_FORMAT + ').');
   const events = data.events ?? [],
-    language = data.language ?? ENGLISH;
+    language = data.language ?? ENGLISH,
+    // Recordings before the 50/60 Hz switch ran at 50 Hz.
+    video = data.video ?? 'pal';
   if (
     !Number.isInteger(data.seed) ||
     !Array.isArray(data.inputs) ||
     !Array.isArray(data.checks) ||
     !Array.isArray(events) ||
     !LANGUAGES.includes(language) ||
+    !Object.hasOwn(VIDEO_STANDARDS, video) ||
     events.some((e) => !Number.isInteger(e?.[0]) || !EVENTS.has(e[1]))
   )
     throw new Error('Damaged recording.');
@@ -148,6 +161,7 @@ export function parseRecording(text) {
     ...data,
     gameplay,
     language,
+    video,
     events,
     sram: data.sram ? fromBase64(data.sram) : null,
     checksCompared: data.format === RECORDING_FORMAT,
@@ -179,6 +193,7 @@ export function replayRecording(
     gameplay: recording.gameplay === undefined ? ORIGINAL_GAMEPLAY : recording.gameplay,
     languages,
     language: recording.language ?? ENGLISH,
+    video: recording.video ?? 'pal',
     counter: counterBytes(recording.seed),
     sram: recording.sram ? recording.sram.slice() : null,
     pad: (k) => {

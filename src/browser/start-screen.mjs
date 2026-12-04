@@ -30,7 +30,7 @@ const MESSAGE_WIDTH = 224,
 const BUTTON_GLOW_BLUR = 6;
 // RGBA byte offset of the alpha channel.
 const ALPHA = 3;
-export function createStartScreen({ canvas, crt, source, logo, title, start, status }) {
+export function createStartScreen({ canvas, crt, logo, title, start, status }) {
   const raster = document.createElement('canvas');
   raster.width = SCREEN_WIDTH;
   raster.height = SCREEN_HEIGHT;
@@ -88,9 +88,10 @@ export function createStartScreen({ canvas, crt, source, logo, title, start, sta
       context.fillStyle = '#050909';
       context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
       if (logo.complete && logo.naturalWidth) {
-        // Compensate the PAL raster's nonsquare pixels so the supplied logo
-        // keeps its physical aspect in both CRT and plain output.
-        const par = crt.enabled ? pixelAspect(source, source.standard) : 1;
+        // Compensate the raster's nonsquare pixels (PAL, or 60 Hz with the
+        // 50/60 Hz switch) so the supplied logo keeps its physical aspect.
+        const source = crt.profile,
+          par = crt.enabled ? pixelAspect(source, source.standard) : 1;
         const ratio = logo.naturalWidth / logo.naturalHeight;
         const height = Math.min(LOGO_MAX_HEIGHT, (LOGO_MAX_WIDTH * par) / ratio),
           width = (height * ratio) / par;

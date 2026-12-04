@@ -62,7 +62,8 @@ import {
   resolveControlText,
 } from './control-help.mjs';
 import { DEFAULT_CONTROLS, parseControls } from '../crt/controls.mjs';
-import { SNES_PAL_RGB, SONY_PVM_20M2E } from '../crt/profiles.mjs';
+import { SNES_PAL_RGB, SNES_PAL_RGB_60, SONY_PVM_20M2E } from '../crt/profiles.mjs';
+import { videoStandard } from '../constants/video-standard.mjs';
 import { storedGameplay } from '../game/bugfixes.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../constants/ppu.mjs';
@@ -119,8 +120,17 @@ const PER_MILLE_PER_PERCENT = 10;
 // below the picture. Stored settings override it per field.
 const PRESET_VERTICAL_SIZE = 1.1;
 const CRT_DEFAULTS = { ...DEFAULT_CONTROLS, verticalSize: PRESET_VERTICAL_SIZE };
+// 50/60 Hz switch (src/constants/video-standard.mjs, docs/VIDEO-STANDARD.md): the
+// console's picture rate, stored in the browser; 50 Hz PAL is the default. It
+// applies at once: CRT raster, picture pacing and, at the next pad read, the game.
+const VIDEO_KEY = 'shadowrun.video.1',
+  videoButton = document.querySelector('#video-standard');
+let video = videoStandard(readStored(VIDEO_KEY)).id;
+const sourceFor = (id) => (id === 'ntsc' ? SNES_PAL_RGB_60 : SNES_PAL_RGB);
 const crt = await createCrtAsync(canvas, {
-  source: SNES_PAL_RGB,
+  source: sourceFor(video),
+  // The cabinet surround keeps the PAL picture's zoom in both modes.
+  reference: SNES_PAL_RGB,
   monitor: SONY_PVM_20M2E,
   enabled: readStored(CRT_KEY) !== 'off',
   controls: parseControls(readStored(CRT_CONTROLS_KEY), CRT_DEFAULTS),
@@ -280,7 +290,6 @@ const start = document.querySelector('#start');
 const monitorUi = createStartScreen({
   canvas,
   crt,
-  source: SNES_PAL_RGB,
   logo: document.querySelector('#start-logo'),
   title: document.querySelector('h1'),
   start,
@@ -365,9 +374,30 @@ markersButton.addEventListener('click', () => {
   writeStored(MARKERS_KEY, markersEnabled ? 'on' : 'off');
   worker?.postMessage({ command: 'markers', on: markersEnabled });
   showMarkers();
+  showVideo();
   markersButton.blur();
 });
 showMarkers();
+function showVideo() {
+  videoButton.setAttribute('aria-pressed', String(video === 'ntsc'));
+  videoButton.textContent = t('videoStandard', {
+    rate: t(video === 'ntsc' ? 'videoNtsc' : 'videoPal'),
+  });
+}
+videoButton.addEventListener('click', () => {
+  video = video === 'ntsc' ? 'pal' : 'ntsc';
+  writeStored(VIDEO_KEY, video);
+  crt.setSource(sourceFor(video));
+  showCrt();
+  monitorUi.refresh();
+  if (live) {
+    live.pacer.setFrameMs(videoStandard(video).pictureMs, performance.now(), live.shown);
+    worker?.postMessage({ command: 'video', video });
+  }
+  showVideo();
+  videoButton.blur();
+});
+showVideo();
 // Gameplay choices belong to a complete session and its recording. A running
 // session keeps them fixed; a reload permits choosing the original behaviour.
 const GAMEPLAY_KEY = 'shadowrun.gameplay.1',
@@ -679,7 +709,7 @@ start.addEventListener('click', () => {
         stalls: 0,
         waiting: false,
         paused: false,
-        pacer: new FramePacer(FRAME_MS),
+        pacer: new FramePacer(videoStandard(video).pictureMs),
         // Refreshes per picture while locked to the display (0: wall clock).
         lock: 0,
         raf: requestAnimationFrame(tick),
@@ -713,6 +743,7 @@ start.addEventListener('click', () => {
       gameplay,
       cheats: cheats.mask,
       markers: markersEnabled,
+      video,
       language,
       languageAsset: languageData[language] ?? null,
       textEdits: cartridge.textEdits,
@@ -982,7 +1013,7 @@ function downloadRecording(text) {
   );
 }
 
-// Live mode: lag-free frames, one NMI per PAL picture (50 Hz), pad word from the
+// Live mode: lag-free frames, one NMI per picture (50 Hz, or 60.1 Hz with the 50/60 Hz switch), pad word from the
 // keyboard, the mouse on the game picture and the gamepad (controls.mjs). P pauses and resumes.
 // The worker receives them through shared memory (shared-input.mjs).
 const BINDINGS_KEY = 'shadowrun.bindings.4';
@@ -1349,7 +1380,8 @@ function playAudio(samples, effects, music) {
     audio.node?.port.postMessage({ original: samples, effects }, [samples.buffer, effects.buffer]);
   else audio.node?.port.postMessage(samples, [samples.buffer]);
 }
-// Schedule (frame-pacing.mjs): on a display at a whole multiple of 50 Hz each picture
+// Schedule (frame-pacing.mjs), shown here for 50 Hz; with the 50/60 Hz switch the
+// picture period is 16.64 ms and 60 Hz displays lock. On a display at a whole multiple of 50 Hz each picture
 // stays for the same number of refreshes and the audio follows that clock; otherwise
 // picture n is due at start + n*20 ms of wall-clock time, so on 60 Hz one picture in
 // five stays a refresh longer. The pictures come continuously from the worker into live.queue; each pass the
@@ -1357,7 +1389,6 @@ function playAudio(samples, effects, music) {
 // the pictures shown (in shared memory there, otherwise by message with the pad word).
 // If the buffer is empty or the page lags more than eight pictures (tab in the
 // background), the schedule starts again instead of skipping pictures.
-const FRAME_MS = 20;
 const REFRESH_REPORT_PICTURES = 250;
 // Display lock changed: report it on the canvas (data-pace-lock, data-refresh-hz)
 // and switch the worklet's rate control, which follows the display's frame clock.

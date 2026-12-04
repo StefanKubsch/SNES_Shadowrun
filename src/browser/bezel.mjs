@@ -56,6 +56,9 @@ export function createBezel(
     // cabinet. The reference ignores H.SIZE and V.SIZE, so the surround keeps
     // its zoom and those controls move the picture edges inside the opening.
     const p = layout.reference ?? layout.bounds ?? layout.picture;
+    // The current source's factory picture (crt.mjs setSource): after the 50/60 Hz
+    // switch the surround keeps its zoom on the reference, the picture changes size.
+    const own = layout.factory ?? p;
     const width = Math.min(
       (OPENING.width * PICTURE_COVERAGE) / p.width,
       (OPENING.height * PICTURE_COVERAGE * layout.aspect) / (FRONT_ASPECT * p.height),
@@ -69,8 +72,8 @@ export function createBezel(
     const room = (start, end, scale, offset) =>
       Math.min(CENTRE - (start - offset) / scale, (end - offset) / scale - CENTRE);
     opening = {
-      horizontalSize: room(OPENING.x, OPENING.x + OPENING.width, width, x) / (p.width / 2),
-      verticalSize: room(VIEW.top, VIEW.bottom, height, y) / (p.height / 2),
+      horizontalSize: room(OPENING.x, OPENING.x + OPENING.width, width, x) / (own.width / 2),
+      verticalSize: room(VIEW.top, VIEW.bottom, height, y) / (own.height / 2),
     };
     surface.style.setProperty('--bezel-canvas-width', `${width * PERCENT}%`);
     surface.style.setProperty('--bezel-canvas-x', `${x * PERCENT}%`);
