@@ -3,7 +3,8 @@ import { dialogTopics } from './topics.mjs';
 // Dialog fields resolve directly to their shared owners. Each returned view retains
 // the storage selected at construction; Jake's alternate portrait keeps its existing
 // live service lookup. Topic records retain their separate ownership.
-import { workspaceWord } from './workspace-words.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { ownedField } from './named-fields.mjs';
 import { windowsText } from './windows-text.mjs';
 import { audioWork } from './audio-work.mjs';
@@ -12,22 +13,18 @@ import { OPTION_MUSIC } from '../data/wram.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 
 // Where the dialog keeps its windows and partner while it runs (the text natives and the
-// topic scripts read them too).
-const TEXT_WINDOW = 0x14,
-  MENU_WINDOW = 0x17,
-  PARTNER = 0x26;
+// topic scripts read them too): the object work tile count and slot change words (direct
+// page 14 and 17) and the scratch slot at 26.
+const PARTNER_SLOT = 0x26;
 // The end of the topic list; a topic with a set flag is hidden.
 export const TOPIC_LIST_END = BYTE_MASK;
 // "None", as a word.
 export const NONE = 0xffff;
 
-// The windows and partner are caller arguments; the rest are owner fields.
-const layouts = {
-  textWindow: TEXT_WINDOW,
-  menuWindow: MENU_WINDOW,
-  partner: PARTNER,
-};
+// The windows and partner are shared caller words; the rest are owner fields.
 const OWNED = {
+  textWindow: [objectWork, 'tileCount'],
+  menuWindow: [objectWork, 'slotChange'],
   end: [windowsText, 'dialogEnd'],
   memberPortrait: [windowsText, 'memberPortrait'],
   recordFlags: [windowsText, 'dialogFlags'],
@@ -39,9 +36,7 @@ function dialogFields(wram) {
   let fields = stores.get(wram);
   if (!fields) {
     fields = {
-      ...Object.fromEntries(
-        Object.entries(layouts).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
+      partner: scratchSlotField(wram, PARTNER_SLOT),
       ...Object.fromEntries(
         Object.entries(OWNED).map(([name, [owner, field]]) => [
           name,

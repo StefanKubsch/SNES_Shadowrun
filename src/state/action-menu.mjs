@@ -5,7 +5,7 @@ import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { windowManagerState } from './windows.mjs';
 import { navigationState } from './menu.mjs';
 import { fitListWindow, listTextIds } from '../data/menu-layout.mjs';
@@ -29,7 +29,7 @@ export function actionMenuState(mem) {
   state = Object.defineProperties(
     { windows: windowManagerState(mem.wram) },
     {
-      accepted: workspaceWord(mem.wram, ACTION_MASK_ARGUMENT),
+      accepted: scratchSlotField(mem.wram, ACTION_MASK_ARGUMENT),
       window: ownedField(mem.wram, windowsText, 'actionWindow'),
       override: ownedField(mem.wram, windowsText, 'actionFlags', ACTION_OVERRIDE_ROW),
     },

@@ -2666,6 +2666,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   direct page addresses through workspace-words.mjs. The palette shadow write of step
   282 is registered as an original-index contract in the state inventory. All golden
   traces pass.
+- 2026-12-04, phase 3 step 286 (interface caller words): the window manager, menu
+  navigation and notices take the window, list and notice arguments by position
+  (non-enumerable as before); the list value pointer and notice frames are the scratch
+  slot word at 0C, and the list bank is read from its argument byte instead of a bank
+  zero bus read. The action menu mask, learned spell window, dialog windows and
+  partner, party display and status bar words are named by their scratch slot and
+  object work owners. All golden traces pass.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers; the

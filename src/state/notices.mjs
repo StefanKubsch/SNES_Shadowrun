@@ -1,19 +1,22 @@
-import { callerWord } from './workspace-words.mjs';
+import { argumentWord } from './object-work.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 // Notice slots and duration share the independent window owner. Caller arguments
 // and language fitting stay in this temporary bridge, outside notice game flow.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { indexedField } from './named-fields.mjs';
 import { windowManagerState } from './windows.mjs';
 import { fitNoticeWindow } from '../data/language.mjs';
-import * as W from '../data/wram.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+const NOTICE_TEXT_ARGUMENT = 5,
+  NOTICE_FRAMES_SLOT = 0x0c;
 const states = new WeakMap();
 export function noticeState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const field = (name, index = 0) =>
       indexedField(wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
-    argument = (at) => callerWord(wram, at);
+    // The text number is the sixth caller argument, the frames the scratch slot at 0C.
+    hidden = (descriptor) => ({ ...descriptor, enumerable: false });
   const slots = Array.from({ length: WINDOW_TEXT_FIELDS.noticeWindows.count }, (_, index) =>
     Object.defineProperties(
       { index },
@@ -24,8 +27,8 @@ export function noticeState(wram) {
     { slots },
     {
       effectFrames: field('noticeEffectFrames'),
-      frames: argument(W.DP_NOTICE_FRAMES),
-      textNumber: argument(W.DP_NOTICE_TEXT),
+      frames: hidden(scratchSlotField(wram, NOTICE_FRAMES_SLOT)),
+      textNumber: hidden(argumentWord(wram, NOTICE_TEXT_ARGUMENT)),
     },
   );
   state.windows = windowManagerState(wram);

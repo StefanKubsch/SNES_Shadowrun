@@ -3,10 +3,11 @@
 import { ownedField } from './named-fields.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { workspaceMemory } from './workspace.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { objectWork } from './object-work.mjs';
 import { actorRecordState } from './actor-records.mjs';
 // The shown value lies on the text line pixels word (windows-text.mjs, step 270).
-const FIELDS = { maximumSegments: 0xa2, maximumRemainder: 0xa5 };
+// The maximum's segments and remainder are the object work words at A2 and A5.
+const FIELDS = { maximumSegments: 'blastCentre', maximumRemainder: 'blastDamage' };
 const states = new WeakMap();
 export function stateBarState(wram) {
   let state = states.get(wram);
@@ -19,7 +20,7 @@ export function stateBarState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(FIELDS).map(([name, field]) => [name, ownedField(wram, objectWork, field)]),
       ),
       value: ownedField(wram, windowsText, 'textLinePixels'),
       dialogWindow: ownedField(wram, windowsText, 'dialogWindow'),

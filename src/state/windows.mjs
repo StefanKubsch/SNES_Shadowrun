@@ -1,5 +1,4 @@
-import { callerWord } from './workspace-words.mjs';
-import * as W from '../data/wram.mjs';
+import { argumentWord } from './object-work.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 // Named window records over the independent window owner. Handles remain opaque
 // even byte offsets of the sixteen window rows; another handle stops the task.
@@ -45,7 +44,8 @@ export function windowManagerState(wram) {
   let state = managers.get(wram);
   if (state) return state;
   const field = (name) => ownedField(wram, windowsText, name),
-    argument = (at) => callerWord(wram, at),
+    // The caller arguments by position (window and menu views keep them non-enumerable).
+    argument = (position) => ({ ...argumentWord(wram, position), enumerable: false }),
     fields = {
       firstIndex: 'firstWindow',
       lastIndex: 'lastWindow',
@@ -62,10 +62,10 @@ export function windowManagerState(wram) {
         {},
         {
           left: argument(0),
-          top: argument(2),
-          columns: argument(W.DP_WINDOW_COLUMNS),
-          rows: argument(W.DP_WINDOW_ROWS),
-          attributes: argument(W.DP_WINDOW_ATTRIBUTES),
+          top: argument(1),
+          columns: argument(2),
+          rows: argument(3),
+          attributes: argument(4),
         },
       ),
     },
@@ -73,8 +73,8 @@ export function windowManagerState(wram) {
   );
   Object.defineProperties(state, {
     windowArgument: argument(0),
-    valueArgument: argument(2),
-    cursorRowArgument: argument(W.DP_CURSOR_ROW),
+    valueArgument: argument(1),
+    cursorRowArgument: argument(2),
   });
   const bytes = new Map(),
     byte = (index) => {

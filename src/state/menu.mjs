@@ -1,12 +1,12 @@
-import { callerWord } from './workspace-words.mjs';
 // Shared menu navigation, drawing state and the legacy caller's argument bridge.
 // Texts and numeric values are reread for each row, preserving overlapping lists.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { frontendState } from './frontend.mjs';
 import { ownedField } from './named-fields.mjs';
+import { argumentByte, argumentWord } from './object-work.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { windowManagerState } from './windows.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
-import * as W from '../data/wram.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
 import { WRAM_BANK } from '../constants/memory-map.mjs';
 const LIST_STORAGE = Object.freeze({
@@ -18,21 +18,28 @@ const LIST_STORAGE = Object.freeze({
   spell: { texts: WINDOW_TEXT_FIELDS.spellChoices.base },
   choice: { texts: 0x154, values: 0x180 },
 });
+// The list arguments by position and the value pointer's scratch slot.
+const LIST_TEXTS = 4,
+  LIST_BANK = 5,
+  LIST_VALUES_SLOT = 0x0c;
 const states = new WeakMap();
 export function navigationState(a) {
   let state = states.get(a);
   if (state) return state;
   const mem = a.mem,
     field = (name) => ownedField(mem.wram, windowsText, name),
-    argument = (at) => callerWord(mem.wram, at),
+    // The caller arguments by position, non-enumerable.
+    argument = (position) => ({ ...argumentWord(mem.wram, position), enumerable: false }),
     windows = windowManagerState(mem.wram),
     descriptors = {},
     pointers = Object.defineProperties(
       {},
       {
-        texts: callerWord(mem.wram, W.DP_LIST_TOKENS),
-        values: callerWord(mem.wram, W.DP_LIST_VALUES),
-        bankWord: callerWord(mem.wram, W.DP_LIST_TOKEN_BANK),
+        // The list's text pointer and its bank word are the fifth and sixth caller
+        // arguments; the value pointer is the scratch slot word at 0C.
+        texts: argument(LIST_TEXTS),
+        values: { ...scratchSlotField(mem.wram, LIST_VALUES_SLOT), enumerable: false },
+        bankWord: argument(LIST_BANK),
       },
     );
   for (const name of [
@@ -49,9 +56,9 @@ export function navigationState(a) {
   ])
     descriptors[name] = field(name);
   for (const [name, at] of Object.entries({
-    argumentColumn: W.DP_MENU_COLUMN,
-    argumentRow: W.DP_MENU_ROW,
-    visibleRows: W.DP_MENU_VISIBLE_ROWS,
+    argumentColumn: 1,
+    argumentRow: 2,
+    visibleRows: 3,
   }))
     descriptors[name] = argument(at);
   for (const [name, argument] of Object.entries({
@@ -67,10 +74,10 @@ export function navigationState(a) {
   descriptors.held = ownedField(mem.wram, frontendState, 'padHeld');
   descriptors.pressed = ownedField(mem.wram, frontendState, 'padPressed');
   state = Object.defineProperties({}, descriptors);
+  const listBank = argumentByte(mem.wram, LIST_BANK, 0);
   const word = (address) =>
     mem.read8(address & LONG_MASK) | (mem.read8((address + 1) & LONG_MASK) << BYTE_BITS);
-  state.textAt = (offset) =>
-    word((pointers.texts | (mem.read8(W.DP_LIST_TOKEN_BANK) << WORD_BITS)) + offset);
+  state.textAt = (offset) => word((pointers.texts | (listBank.get() << WORD_BITS)) + offset);
   state.valueAt = (offset) => word(((dataBankOf(a) << WORD_BITS) | pointers.values) + offset);
   state.configure = ({ window, column, row, visibleRows, items, values, storage }) => {
     const serialized = storage === 'member' || storage === 'action' || storage === 'spell',
