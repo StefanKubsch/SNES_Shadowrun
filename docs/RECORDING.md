@@ -31,15 +31,16 @@ mouse, buttons, wheel]`, packed like the worker's shared memory. The mouse
 - an FNV-1a hash of the game state every 1000 NMIs, so a replay finds the
   first point where it differs.
 
-Format `shadowrun-recording-3` (user decisions 2026-12-04) hashes the projected
+Format `shadowrun-recording-4` (user decisions 2026-12-04) hashes the projected
 128 KiB WRAM image with the scratch ranges zeroed that the golden traces leave
 out as well (STATE_SCRATCH in
-[recording-image.mjs](../src/storage/recording-image.mjs)): direct page scratch,
-including the direct page caller words that tools/golden/scratch-probe.mjs
-proved free of frame state, loader state and the stacks. This lets caller
-arguments move into service owners of their own. Files of format
-`shadowrun-recording-2` (fewer scratch bytes) and `shadowrun-recording-1` (every
-byte hashed) still load and replay their inputs and events, and the first pad
+[recording-image.mjs](../src/storage/recording-image.mjs)): the direct page bytes
+that tools/golden/scratch-probe.mjs proved free of frame state, loader state and
+the stacks. This lets caller arguments move into service owners of their own.
+Files of format `shadowrun-recording-3` (the whole low direct page left out,
+including bytes that keep frame state), `shadowrun-recording-2` (fewer scratch
+bytes) and `shadowrun-recording-1` (every byte hashed) still load and replay
+their inputs and events, and the first pad
 read off the recorded path is still found, but their checks are not compared
 (`checksCompared` false; tools/replay-recording.mjs says so).
 

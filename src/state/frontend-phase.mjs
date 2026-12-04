@@ -1,14 +1,19 @@
 // The front end's phase words: an owner of their own. The prologue, the title and the
 // cutscenes never run together and time-share six words, which the original keeps in
 // direct page 14 to 1F; in play those bytes are scratch slots and object-work
-// arguments of other services. Since recording format 2 (decision 2026-12-04) these
-// bytes are scratch for every comparison, so the phases keep their words here, apart
-// from the services of play. Names of different phases that share a word keep that
-// alias (the cutscene position is the prologue delay and the title speed).
+// arguments of other services. The words at 1A and 1E lie on bytes the scratch probe
+// proved free of frame state (STATE_SCRATCH), so the phases keep them here, apart from
+// the services of play. The words at 14, 16, 18 and 1C touch bytes that keep frame
+// state (step 281) and stay shared with the owners of those bytes, as in the original.
+// Names of different phases that share a word keep that alias (the cutscene position
+// is the prologue delay and the title speed).
 //
-// The words are created on a store's first access from the bytes there, so a phase
+// The own words are created on a store's first access from the bytes there, so a phase
 // that reads a word before writing it sees what the original would read.
 import { readStateByte } from './objects.mjs';
+import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlots } from './scratch-slots.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 // The original direct page address of the first word; words follow every two bytes.
@@ -62,32 +67,56 @@ export function frontendPhaseTable(wram) {
   return words;
 }
 
+// The shared words by index: the object work tile count (14), the slot tail at 16 with
+// the slot change's low byte, the slot change's high byte with the slot tail at 19, and
+// the slot tail at 1C with the low byte of the scratch slot at 1D.
+const SHARED_WORDS = Object.freeze({
+  [word(0x14)]: (wram) => ownedField(wram, objectWork, 'tileCount'),
+  [word(0x16)]: (wram) =>
+    joinedWord(
+      ownedField(wram, scratchSlots, 'tail16'),
+      ownedByte(wram, objectWork, 'slotChange', 0, 0),
+    ),
+  [word(0x18)]: (wram) =>
+    joinedWord(
+      ownedByte(wram, objectWork, 'slotChange', 0, 1),
+      ownedField(wram, scratchSlots, 'tails19', 0),
+    ),
+  [word(0x1c)]: (wram) =>
+    joinedWord(
+      ownedField(wram, scratchSlots, 'tails19', 1),
+      ownedByte(wram, scratchSlots, 'run1a', 1, 0),
+    ),
+});
+// The word at an index as a property descriptor: shared or own.
+function phaseWord(wram, index) {
+  if (Object.hasOwn(SHARED_WORDS, index)) return SHARED_WORDS[index](wram);
+  return {
+    enumerable: true,
+    get: () => frontendPhaseTable(wram)[index],
+    set(value) {
+      frontendPhaseTable(wram)[index] = value;
+    },
+  };
+}
+
 // The named words of one phase as property descriptors.
 export function frontendPhaseWords(wram, phase) {
   return Object.fromEntries(
     Object.entries(FRONTEND_PHASE_WORDS[phase]).map(([name, index]) => [
       name,
-      {
-        enumerable: true,
-        get: () => frontendPhaseTable(wram)[index],
-        set(value) {
-          frontendPhaseTable(wram)[index] = value;
-        },
-      },
+      phaseWord(wram, index),
     ]),
   );
 }
 // One byte (0 low, 1 high) of a named phase word as a property descriptor.
 export function frontendPhaseByte(wram, phase, name, byte) {
-  const index = FRONTEND_PHASE_WORDS[phase][name],
+  const word = phaseWord(wram, FRONTEND_PHASE_WORDS[phase][name]),
     shift = byte * BYTE_BITS,
     mask = BYTE_MASK << shift;
   return {
     enumerable: true,
-    get: () => (frontendPhaseTable(wram)[index] >>> shift) & BYTE_MASK,
-    set(value) {
-      const words = frontendPhaseTable(wram);
-      words[index] = (words[index] & ~mask) | ((value & BYTE_MASK) << shift);
-    },
+    get: () => (word.get() >>> shift) & BYTE_MASK,
+    set: (value) => word.set((word.get() & ~mask) | ((value & BYTE_MASK) << shift)),
   };
 }

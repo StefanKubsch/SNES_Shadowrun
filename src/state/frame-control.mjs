@@ -7,7 +7,7 @@ import { frontendState } from './frontend.mjs';
 import { clearColourWord } from './object-work.mjs';
 import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
 export const SCENE_SPRITE_BUFFER = FRONTEND_SPRITE_SOURCE;
@@ -40,7 +40,7 @@ export function frameControlState(wram) {
           bank.set(value >>> WORD_BITS);
         },
       },
-      interruptMask: workspaceByte(wram, W.NMITIMEN_SHADOW),
+      interruptMask: ownedField(wram, frontendState, 'interruptMask'),
       callbackOffset: pointer,
       // The scene list writes the bank as a word: its high byte is the first byte of
       // the scratch run at direct page 71 (step 280).

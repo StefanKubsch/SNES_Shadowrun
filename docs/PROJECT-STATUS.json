@@ -157,7 +157,7 @@
         "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
         "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
         "remaining": [
-          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254) apart from the scratch slots of play. The NMI callback bank word joins its owner byte with the scratch byte above it and the callback is read by name (step 280); a closure review against the completion criterion is pending. Cutscene, title and start menu screen buffers are named (state/named-buffers.mjs, steps 277, 278) and the cutscene and title tile slot count is an object work field by name (step 277)."
+          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254); the words on frame-state bytes are shared with their owners (step 281). The NMI callback is read by name (step 280) and the interrupt mask is a named frontend owner byte (step 281). Screen buffers are named (steps 277, 278). Left for the closure: the random caller arguments (direct page 0 to 5, object work kind, x and y) and the cleared scene and boot words (2E, 10) are still resolved by address through workspace-words.mjs, and the palette shadow writes in frame-control.mjs go to the bus by address."
         ]
       },
       {
@@ -196,6 +196,10 @@
         {
           "date": "2026-12-04",
           "text": "STATE_SCRATCH widens by the direct page caller words that tools/golden/scratch-probe.mjs proved free of frame state over every golden trace (37 to 67, 6A to 6D, 71 to 76, 7A to 81, 84 and 85, A0 to A7, AD, AF to D1, D4 to DA). Golden traces were re-recorded with unchanged code (only state hashes changed); recordings move to format 3, formats 1 and 2 replay without check comparison. Bytes that keep frame state (34 to 36, 68 and 69, 77 to 79, 82 and 83, 86 to 88, 8C to 8E, 9A to 9F, A8 to AC, AE, D2 and D3, F3 to FF) need named owners."
+        },
+        {
+          "date": "2026-12-04",
+          "text": "STATE_SCRATCH holds only direct page bytes that tools/golden/scratch-probe.mjs proved free of frame state. The low direct page (00 to 33, taken whole from the first golden trace definition) keeps 00 and 01, 04, 08 to 0F, 14 to 19, 1C and 1D and 30 as state (step 281; 16 because the shared cutscene speed reads it); service and frontend phase words on those bytes share them with their owners again, as the original writes them there. Golden traces re-recorded with unchanged picture, video, audio and SRAM hashes; recordings move to format 4, formats 1 to 3 replay without check comparison."
         }
       ]
     }

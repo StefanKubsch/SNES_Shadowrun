@@ -6,7 +6,8 @@
 // stay there, so the slots form runs. Remaining gaps and third bytes belong here
 // as well. Odd and split words use the byte boundary, preserving every alias.
 import { taskStop } from '../system/task-stop.mjs';
-import { ownedField } from './named-fields.mjs';
+import { ownedField, joinedWord } from './named-fields.mjs';
+import { frontendState } from './frontend.mjs';
 import { workOwner } from './work-owner.mjs';
 
 const SLOT_BYTES = 3;
@@ -18,7 +19,10 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   run0e: run(0x0e, 1),
   run1a: run(0x1a, 2),
   run23: run(0x23, 2),
-  run2f: run(0x2f, 2),
+  // The slot at 2F is split: its high byte at 30 is the frontend's interrupt mask
+  // (step 281, interruptMaskSlotWord below).
+  tail2f: tails(0x2f),
+  run32: run(0x32, 1),
   run38: run(0x38, 1),
   // Slot 6E to 70 between these runs is the NMI callback (frontend.mjs), not scratch.
   // Slot 68 is the action menu's window (windows-text.mjs, step 269).
@@ -77,4 +81,14 @@ export function scratchSlotField(wram, at) {
 export const scratchSlotFields = (wram, layout) =>
   Object.fromEntries(
     Object.entries(layout).map(([name, at]) => [name, scratchSlotField(wram, at)]),
+  );
+
+// The slot word at direct page 2F, as the original reads and writes it whole: the slot's
+// low byte and, as its high byte, the frontend's interrupt mask (the NMITIMEN shadow).
+// The scratch probe found the mask byte keeping frame state (step 281); the services
+// that keep a word at 2F (the action box query and the scene builder) share it.
+export const interruptMaskSlotWord = (wram) =>
+  joinedWord(
+    ownedField(wram, scratchSlots, 'tail2f'),
+    ownedField(wram, frontendState, 'interruptMask'),
   );

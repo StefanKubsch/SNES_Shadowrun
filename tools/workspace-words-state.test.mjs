@@ -55,13 +55,14 @@ test('frontend records share detached object and split motion fields after late 
   assert.equal(cutscene.held, 0x9876);
   assert.equal(intro.held, 0x9876);
   assert.equal(frontendState(mem.wram).padHeld[0], 0x9876);
-  // The phase words are an owner of their own (recording format 2): the cutscene speed
-  // no longer reaches the object-work slot-change word, and names of different phases
-  // keep sharing their word.
-  const slotChange = objectWork(mem.wram).slotChange[0];
+  // Phase words on bytes that keep frame state stay shared (step 281): the cutscene
+  // speed at 16 reaches the low byte of the object-work slot-change word at 17. Words
+  // on scratch bytes are the phases' own, and names of different phases keep sharing
+  // their word.
   cutscene.speed = 0xabcd;
-  assert.equal(objectWork(mem.wram).slotChange[0], slotChange);
-  assert.equal(frontendPhaseTable(mem.wram)[FRONTEND_PHASE_WORDS.cutscene.speed], 0xabcd);
+  assert.equal(objectWork(mem.wram).slotChange[0] & 0xff, 0xab);
+  cutscene.speedTarget = 0x4321;
+  assert.equal(frontendPhaseTable(mem.wram)[FRONTEND_PHASE_WORDS.cutscene.speedTarget], 0x4321);
   cutscene.position = 0x1357;
   assert.equal(title.prologueDelay, 0x1357);
   assert.equal(title.speed, 0x1357);

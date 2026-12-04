@@ -12,14 +12,14 @@ test('service words start from the bytes there, keep their own aliases and no ot
   const mem = blankMemory();
   detachScratchSlots(mem.wram);
   detachObjectWork(mem.wram);
-  mem.write16(WRAM + 0x0e, 0x1234);
-  const a = Object.defineProperties({}, serviceWords({ x: 0x0e, odd: 0x0f })(mem.wram)),
-    b = Object.defineProperties({}, serviceWords({ x: 0x0e })(mem.wram));
+  mem.write16(WRAM + 0x23, 0x1234);
+  const a = Object.defineProperties({}, serviceWords({ x: 0x23, odd: 0x24 })(mem.wram)),
+    b = Object.defineProperties({}, serviceWords({ x: 0x23 })(mem.wram));
   assert.equal(a.x, 0x1234);
   a.x = 0xabcd;
   assert.equal(a.odd & 0xff, 0xab, 'overlapping words of one service share their byte');
   assert.equal(b.x, 0x1234, 'another service keeps its own word');
-  assert.equal(mem.read16(WRAM + 0x0e), 0x1234, 'the scratch slot is not written');
+  assert.equal(mem.read16(WRAM + 0x23), 0x1234, 'the scratch slot is not written');
   a.x = 0x1ffff;
   assert.equal(a.x, 0xffff);
 });
@@ -35,13 +35,20 @@ test('service words outside the state scratch are refused', () => {
   );
 });
 
-test('camera scrolling and glove search no longer share direct page words', () => {
+// Words on scratch bytes are each service's own; words on bytes that keep frame state
+// stay shared with their owner, as the original writes them there (step 281).
+test('camera scrolling and glove search share only words on frame-state bytes', () => {
   const mem = blankMemory();
   detachScratchSlots(mem.wram);
-  detachObjectWork(mem.wram);
+  const work = detachObjectWork(mem.wram);
   const scroll = cameraScrollingState(mem.wram),
     search = gloveState(mem.wram).search;
-  scroll.column = 0x1111;
-  search.screenX = 0x2222;
-  assert.deepEqual([scroll.column, search.screenX], [0x1111, 0x2222]);
+  scroll.oldColumn = 0x1111;
+  search.screenY = 0x2222;
+  assert.deepEqual([scroll.oldColumn, search.screenY], [0x1111, 0x2222]);
+  scroll.column = 0x3333;
+  assert.equal(search.screenX, 0x3333, 'the scratch slot at 0E');
+  scroll.row = 0x4444;
+  assert.equal(search.objectX, 0x4444);
+  assert.equal(work.tileCount[0], 0x4444, 'the object work tile count at 14');
 });

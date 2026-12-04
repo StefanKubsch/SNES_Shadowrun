@@ -8,18 +8,34 @@
 // the service's own record, not shared memory). Its bytes are created on a store's
 // first access from the bytes there, so a word read before it is written holds what the
 // original would read, and words of one service that overlap keep their alias.
+//
+// A word on a byte that keeps frame state (outside STATE_SCRATCH, step 281) stays
+// shared: it is the word of that byte's owner, as the original writes it there.
 import { readStateByte } from './objects.mjs';
+import { ownedField } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlotField, interruptMaskSlotWord } from './scratch-slots.mjs';
 import { STATE_SCRATCH } from '../storage/recording-image.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 const WORD_BYTES = 2;
 const inScratch = (at) => STATE_SCRATCH.some(([from, to]) => at >= from && at < to);
+// The shared words of services on bytes the scratch probe found keeping frame state:
+// object work arguments, scratch slots and the slot word over the interrupt mask.
+const SHARED_WORDS = Object.freeze({
+  0x0e: (wram) => scratchSlotField(wram, 0x0e),
+  0x14: (wram) => ownedField(wram, objectWork, 'tileCount'),
+  0x17: (wram) => ownedField(wram, objectWork, 'slotChange'),
+  0x1d: (wram) => scratchSlotField(wram, 0x1d),
+  0x2f: interruptMaskSlotWord,
+});
 
 // Property descriptors for the named words of one service; layout is { name: address }.
-// Every byte must lie in STATE_SCRATCH.
+// Every byte must lie in STATE_SCRATCH, or the word must be one of SHARED_WORDS.
 export function serviceWords(layout) {
-  const addresses = Object.values(layout),
+  const own = Object.entries(layout).filter(([, at]) => !Object.hasOwn(SHARED_WORDS, at)),
+    addresses = own.map(([, at]) => at),
     first = Math.min(...addresses),
     span = Math.max(...addresses) + WORD_BYTES - first;
   for (const at of addresses)
@@ -38,6 +54,7 @@ export function serviceWords(layout) {
   return (wram) =>
     Object.fromEntries(
       Object.entries(layout).map(([name, at]) => {
+        if (Object.hasOwn(SHARED_WORDS, at)) return [name, SHARED_WORDS[at](wram)];
         const offset = at - first;
         return [
           name,

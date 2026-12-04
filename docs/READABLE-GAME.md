@@ -2616,6 +2616,22 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   frame dispatch and instant text read the callback through the frame control owner
   instead of word and byte bus reads. The golden test's last exception for owner
   fields named by address is gone. All golden traces pass.
+- 2026-12-04, phase 3 step 281 (low direct page evidence): the frontend closure review
+  found that STATE_SCRATCH had taken direct page 00 to 33 whole from the first golden
+  trace definition, without probe evidence. The scratch probe (bisection, then the
+  remainder as a whole over every trace) shows 00 and 01, 04, 08 to 0F, 14 and 15, 17
+  to 19, 1C and 1D (object work arguments and scratch slots that callers read across
+  frames) and 30 (the NMITIMEN shadow, read by every frame wait) keeping frame state;
+  the other low bytes and the old range DB to F2 are free of it. With the shared phase
+  words below, 16 (the cutscene speed's low byte) keeps frame state as well; all
+  direct page scratch ranges then pass together. By user decision STATE_SCRATCH keeps only the proved bytes
+  (recording format 4, golden traces re-recorded with unchanged picture, video, audio
+  and SRAM hashes). The interrupt mask is a named byte of the frontend owner, and the
+  scratch slot word at 2F joins its slot byte with it (interruptMaskSlotWord). The
+  service words and frontend phase words on the frame-state bytes share them again,
+  as the original writes them there: service-words.mjs routes words at 0E, 14, 17, 1D
+  and 2F to their owners, and the phase words at 14, 16, 18 and 1C join the object
+  work and scratch slot bytes. All golden traces pass.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers; the

@@ -53,12 +53,17 @@ const EVENTS = new Map([
   ...SAVE_SLOT_EVENTS.map((name, slot) => [name, (game) => saveToSlot(game, slot)]),
   ...LANGUAGES.map((code) => [languageEvent(code), (game) => game.setLanguage(code)]),
 ]);
-// Format 3 (2026-12-04) hashes the state without its scratch bytes, with the direct
-// page caller words the scratch probe proved free of frame state. Format 2 left out
-// fewer scratch bytes and format 1 none; such files still replay their inputs and
-// events, but their checks are not compared.
-const RECORDING_FORMAT = 'shadowrun-recording-3',
-  LEGACY_FORMATS = new Set(['shadowrun-recording-1', 'shadowrun-recording-2']),
+// Format 4 (2026-12-04) hashes the state without its scratch bytes: only the direct
+// page bytes the scratch probe proved free of frame state count as scratch, including
+// the low direct page, which format 3 left out whole. Formats 1 to 3 hashed other
+// byte sets; such files still replay their inputs and events, but their checks are
+// not compared.
+const RECORDING_FORMAT = 'shadowrun-recording-4',
+  LEGACY_FORMATS = new Set([
+    'shadowrun-recording-1',
+    'shadowrun-recording-2',
+    'shadowrun-recording-3',
+  ]),
   CHECK_EVERY = 1000;
 export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
   word,

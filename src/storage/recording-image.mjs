@@ -6,8 +6,9 @@
 //
 // User decision 2026-12-04: the recording format leaves out STATE_SCRATCH, as the
 // golden traces do, so caller arguments may move into service owners of their own.
-// Format 3 widened it by the direct page caller words below; the checks of formats 1
-// and 2 are no longer compared (src/browser/recording.mjs).
+// Format 3 widened it by the direct page caller words below; format 4 narrowed the low
+// direct page to the bytes the scratch probe proved free of frame state. The checks of
+// formats 1 to 3 are no longer compared (src/browser/recording.mjs).
 import { readStateByte } from '../state/objects.mjs';
 import { fnv1a } from '../data/fnv.mjs';
 
@@ -15,7 +16,17 @@ import { fnv1a } from '../data/fnv.mjs';
 // direct page scratch, the unpacker and sample loader state, the main stack, the
 // interrupted A and S saved by the NMI and the NMI stack. Half-open ranges.
 export const STATE_SCRATCH = Object.freeze([
-  [0x0000, 0x0034],
+  // Format 4 (step 281): the low direct page as far as the scratch probe proved it free
+  // of frame state. 00 and 01, 04, 08 to 0F, 14 and 15, 17 to 19, 1C and 1D (object
+  // work arguments and scratch slots read across frames), 16 (the low byte of the
+  // cutscene speed, which shares the slot tail there) and 30 (the NMITIMEN shadow) are
+  // state.
+  [0x0002, 0x0004],
+  [0x0005, 0x0008],
+  [0x0010, 0x0014],
+  [0x001a, 0x001c],
+  [0x001e, 0x0030],
+  [0x0031, 0x0034],
   // Direct page caller words (user decision 2026-12-04): each byte from here to 0x00db
   // passed tools/golden/scratch-probe.mjs over every golden trace, that is, it is
   // written before it is read within every frame. Left as state: 34 to 36 (the Matrix

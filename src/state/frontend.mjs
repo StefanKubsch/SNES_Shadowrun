@@ -15,6 +15,9 @@ export const FRONTEND_FIELDS = Object.freeze({
   subLayers: field(W.TS_SHADOW),
   windowLayers: field(W.TMW_SHADOW),
   hdmaChannels: field(W.HDMAEN_SHADOW),
+  // The NMITIMEN shadow that the frame wait reads (step 281). It is the high byte of
+  // the scratch slot word at direct page 2F (scratch-slots.mjs, interruptMaskSlotWord).
+  interruptMask: field(W.NMITIMEN_SHADOW, 1, 1),
   fade: field(W.BRIGHTNESS_FADE),
   fadeFrames: field(W.BRIGHTNESS_FADE_FRAMES),
   options: field(W.GAME_OPTIONS),
