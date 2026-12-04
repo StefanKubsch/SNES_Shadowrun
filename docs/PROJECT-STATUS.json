@@ -184,6 +184,10 @@
         {
           "date": "2026-12-04",
           "text": "Recording format 2 hashes the state without STATE_SCRATCH (the golden trace scratch ranges, src/storage/recording-image.mjs). Format 1 files replay their inputs; their checks are not compared. Caller arguments may therefore move into service owners of their own."
+        },
+        {
+          "date": "2026-12-04",
+          "text": "STATE_SCRATCH widens by the direct page caller words between 34 and 88 that tools/golden/scratch-probe.mjs proved free of frame state over every golden trace (37 to 67, 6A to 6D, 71 to 76, 7A to 81, 84 and 85). Golden traces were re-recorded with unchanged code (only state hashes changed); recordings move to format 3, formats 1 and 2 replay without check comparison. Bytes that keep frame state (34 to 36, 68 and 69, 77 to 79, 82 and 83, 86 to 88) need named owners."
         }
       ]
     }

@@ -2449,3 +2449,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   words and the sprite pass sort keys and hide jump use service-words.mjs; all golden
   traces pass. The sprite pass draw offset (84) lies outside the state scratch and
   stays a scratch slot word.
+- 2026-12-04, phase 3 step 257 (direct page caller words as scratch): by user decision,
+  tools/golden/scratch-probe.mjs replays every golden trace twice in lockstep and
+  overwrites candidate bytes with random values at each NMI entry in one game; picture,
+  video, audio, SRAM and the remaining state must stay equal. Between 34 and 88 the
+  bytes 37 to 67, 6A to 6D, 71 to 76, 7A to 81, 84 and 85 passed and joined
+  STATE_SCRATCH; 34 to 36 (the Matrix text pointer), 68 and 69, 77 to 79, 82 and 83 and
+  86 to 88 keep frame state. The traces were re-recorded with unchanged code (record.mjs
+  keeps inputs and the other hashes); recordings move to format 3.

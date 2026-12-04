@@ -5,21 +5,23 @@ import { Recorder, parseRecording, replayRecording } from '../src/browser/record
 import { STATE_SCRATCH, recordingStateHash } from '../src/storage/recording-image.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 
-// Format 2 (user decision 2026-12-04) hashes the state without its scratch bytes;
-// format 1 files replay their inputs, but their checks are not compared.
-test('recordings of format 2 compare checks, format 1 checks are not compared', () => {
+// Format 3 (user decisions 2026-12-04) hashes the state without its scratch bytes;
+// files of formats 1 and 2 replay their inputs, but their checks are not compared.
+test('recordings of format 3 compare checks, formats 1 and 2 checks are not compared', () => {
   const text = JSON.stringify(new Recorder(1, null));
-  assert.equal(JSON.parse(text).format, 'shadowrun-recording-2');
+  assert.equal(JSON.parse(text).format, 'shadowrun-recording-3');
   const current = parseRecording(text);
   assert.equal(current.checksCompared, true);
-  const legacy = parseRecording(text.replace('recording-2', 'recording-1'));
-  assert.equal(legacy.checksCompared, false);
   const wrong = [1, 2, 3, 4, 5, 6, 7, 8].map((nmi) => [nmi, 0x12345678]);
   assert.ok(replayRecording(cartridge, { ...current, checks: wrong }, { until: 8 }).mismatch);
-  assert.equal(
-    replayRecording(cartridge, { ...legacy, checks: wrong }, { until: 8 }).mismatch,
-    null,
-  );
+  for (const format of ['recording-1', 'recording-2']) {
+    const legacy = parseRecording(text.replace('recording-3', format));
+    assert.equal(legacy.checksCompared, false);
+    assert.equal(
+      replayRecording(cartridge, { ...legacy, checks: wrong }, { until: 8 }).mismatch,
+      null,
+    );
+  }
 });
 
 test('the recording state hash leaves out the scratch bytes only', () => {

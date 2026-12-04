@@ -4,9 +4,10 @@
 // projects from the named state owners, in address order, with the bytes that are not
 // game state set to zero. Game and browser code know nothing of this layout.
 //
-// User decision 2026-12-04: format 2 leaves out STATE_SCRATCH, as the golden traces
-// do, so caller arguments may move into service owners of their own. Format 1 hashed
-// every byte; its checks are no longer compared (src/browser/recording.mjs).
+// User decision 2026-12-04: the recording format leaves out STATE_SCRATCH, as the
+// golden traces do, so caller arguments may move into service owners of their own.
+// Format 3 widened it by the direct page caller words below; the checks of formats 1
+// and 2 are no longer compared (src/browser/recording.mjs).
 import { readStateByte } from '../state/objects.mjs';
 import { fnv1a } from '../data/fnv.mjs';
 
@@ -15,15 +16,18 @@ import { fnv1a } from '../data/fnv.mjs';
 // interrupted A and S saved by the NMI and the NMI stack. Half-open ranges.
 export const STATE_SCRATCH = Object.freeze([
   [0x0000, 0x0034],
+  // Direct page caller words between 34 and 88 (user decision 2026-12-04): each byte
+  // here passed tools/golden/scratch-probe.mjs over every golden trace, that is, it is
+  // written before it is read within every frame. Left as state: 34 to 36 (the Matrix
+  // text pointer), 68 and 69, 6E to 70 (the NMI callback), 77 to 79, 82 and 83, 86 to 88.
+  [0x0037, 0x0068],
+  [0x006a, 0x006e],
+  [0x0071, 0x0077],
+  [0x007a, 0x0082],
+  [0x0084, 0x0086],
   [0x0089, 0x008c],
   [0x008f, 0x009a],
   [0x00db, 0x00f3],
-  // A direct page local word of several routines (the move's old coordinate, sprite,
-  // palette and scene scratch), each writing it before reading it.
-  [0x006b, 0x006d],
-  // A direct page local long pointer (the object tiles' picture, the camera, collision,
-  // sprite and scene loaders' locals), each writing it before reading it.
-  [0x0041, 0x0044],
   [0x0100, 0x01ca],
   [0x1c78, 0x1cbc],
 ]);

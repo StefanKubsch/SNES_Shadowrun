@@ -53,11 +53,12 @@ const EVENTS = new Map([
   ...SAVE_SLOT_EVENTS.map((name, slot) => [name, (game) => saveToSlot(game, slot)]),
   ...LANGUAGES.map((code) => [languageEvent(code), (game) => game.setLanguage(code)]),
 ]);
-// Format 2 (2026-12-04) hashes the state without its scratch bytes. Format 1 files
-// still replay their inputs and events; their checks hashed scratch bytes too and are
-// not compared.
-const RECORDING_FORMAT = 'shadowrun-recording-2',
-  LEGACY_FORMAT = 'shadowrun-recording-1',
+// Format 3 (2026-12-04) hashes the state without its scratch bytes, with the direct
+// page caller words the scratch probe proved free of frame state. Format 2 left out
+// fewer scratch bytes and format 1 none; such files still replay their inputs and
+// events, but their checks are not compared.
+const RECORDING_FORMAT = 'shadowrun-recording-3',
+  LEGACY_FORMATS = new Set(['shadowrun-recording-1', 'shadowrun-recording-2']),
   CHECK_EVERY = 1000;
 export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
   word,
@@ -122,7 +123,7 @@ export class Recorder {
 
 export function parseRecording(text) {
   const data = JSON.parse(text);
-  if (data?.format !== RECORDING_FORMAT && data?.format !== LEGACY_FORMAT)
+  if (data?.format !== RECORDING_FORMAT && !LEGACY_FORMATS.has(data?.format))
     throw new Error('Not a Shadowrun recording (' + RECORDING_FORMAT + ').');
   const events = data.events ?? [],
     language = data.language ?? ENGLISH;
