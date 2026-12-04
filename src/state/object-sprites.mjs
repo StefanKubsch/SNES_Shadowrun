@@ -9,6 +9,7 @@ import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
 import { ownedField } from './named-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
+import { windowsText } from './windows-text.mjs';
 import { textPointerUpperWord, textPointerUpperByte } from './matrix.mjs';
 import { serviceWords, lowByte } from './service-words.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
@@ -60,9 +61,8 @@ const FIELDS = {
     scratch: 107,
     oamOffset: 132,
   },
-  // The depth word at 35 (on the Matrix text pointer's bytes, step 265) and the
-  // camera y copy at 68 (frame state, step 257) stay shared.
-  SHARED_FIELDS = { cameraY: 104 },
+  // The depth word at 35 lies on the Matrix text pointer's bytes (step 265), the
+  // camera y copy at 68 on the action menu's window (windows-text.mjs, step 269).
   // Picture parts start at part 3; part n's priority is occlusion mask n - 3.
   FIRST_PART_OFFSET = 6,
   SPRITE_LIST = SPRITE_FIELDS.x.base,
@@ -140,9 +140,7 @@ export function objectSpriteState(mem) {
     },
     {
       ...words,
-      ...Object.fromEntries(
-        Object.entries(SHARED_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
+      cameraY: ownedField(wram, windowsText, 'actionWindow'),
       enteredObject: ownedField(wram, sceneRoomState, 'enteredObject'),
       enteredFlags: ownedField(wram, sceneRoomState, 'enteredFlags'),
       pictureBankByte: lowByte(words.pictureBank),

@@ -21,7 +21,9 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   run2f: run(0x2f, 2),
   run38: run(0x38, 1),
   // Slot 6E to 70 between these runs is the NMI callback (frontend.mjs), not scratch.
-  run47: run(0x47, 13),
+  // Slot 68 is the action menu's window (windows-text.mjs, step 269).
+  run47: run(0x47, 11),
+  run6b: run(0x6b, 1),
   // The slot at 77 and its tail at 79 are the scene's object list cursor
   // (service-pointers.mjs, step 267).
   run71: run(0x71, 2),

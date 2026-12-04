@@ -2527,3 +2527,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   (textStyle, textCharacter); the shot service's unarmed bonus and record bank word,
   the velocity sign height and the window drawing tile reach the same storage by name.
   The scratch slot run from AE is split around them. All golden traces pass.
+- 2026-12-04, phase 3 step 269 (action menu window): the word at 68 keeps frame state
+  in the badge, alley, bed and game over traces: the action menu's window while the
+  menu stays open. It is a windows-text field (actionWindow); the scene builder's flip
+  and tile palette, the sprite pass's camera y copy and the runner refill flag (its
+  low byte) reach it by name. All golden traces pass.

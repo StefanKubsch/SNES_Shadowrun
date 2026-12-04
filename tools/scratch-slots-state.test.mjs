@@ -157,6 +157,8 @@ test('all low workspace bytes have one owner, including tails and split words', 
     // The text style and character (step 268).
     textStyle: WINDOW_TEXT_FIELDS.textStyle,
     textCharacter: WINDOW_TEXT_FIELDS.textCharacter,
+    // The action menu's window (step 269).
+    actionWindow: WINDOW_TEXT_FIELDS.actionWindow,
   };
   for (const schema of [
     OBJECT_WORK_FIELDS,

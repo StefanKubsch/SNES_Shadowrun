@@ -4,6 +4,7 @@
 // the original scenes).
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
+import { windowsText } from './windows-text.mjs';
 import { textPointerUpperWord } from './matrix.mjs';
 import { fillStateBytes } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -25,10 +26,10 @@ export const SCENE_GEOMETRY = Object.freeze({
   wallCellBytes: 6,
   wallWordCells: 4,
 });
-// The drawing words at 35 (on the Matrix text pointer's bytes, step 265) and 68
-// (frame state, step 257) stay shared; the other drawing and shape words are the scene
+// The drawing words at 35 (on the Matrix text pointer's bytes, step 265) and 68 (on
+// the action menu's window, step 269) stay shared; the other drawing and shape words are the scene
 // builder's own (service-words.mjs).
-const DRAW_ARGUMENTS = { flip: 0x68, tilePalette: 0x68 };
+
 const drawWords = serviceWords({
   layerBase: 0x5c,
   layerBits: 0x65,
@@ -131,7 +132,8 @@ export function sceneBuildingState(wram) {
       draw: Object.defineProperties(
         {},
         {
-          ...fields(DRAW_ARGUMENTS),
+          flip: ownedField(wram, windowsText, 'actionWindow'),
+          tilePalette: ownedField(wram, windowsText, 'actionWindow'),
           x: textPointerUpperWord(wram),
           partFlip: textPointerUpperWord(wram),
           ...drawWords(wram),

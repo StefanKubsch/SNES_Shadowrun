@@ -12,8 +12,7 @@ import { fitListWindow, listTextIds } from '../data/menu-layout.mjs';
 import { WRAM_BANK } from '../constants/memory-map.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 export const ACTION_OVERRIDE_ROW = 7;
-const ACTION_MASK_ARGUMENT = 0x65,
-  ACTION_WINDOW_ARGUMENT = 0x68;
+const ACTION_MASK_ARGUMENT = 0x65;
 const FLAG_SEGMENTS = [
     [windowsText, WINDOW_TEXT_FIELDS, 'actionFlags'],
     [combatState, COMBAT_FIELDS, 'groupSlots'],
@@ -31,7 +30,7 @@ export function actionMenuState(mem) {
     { windows: windowManagerState(mem.wram) },
     {
       accepted: workspaceWord(mem.wram, ACTION_MASK_ARGUMENT),
-      window: workspaceWord(mem.wram, ACTION_WINDOW_ARGUMENT),
+      window: ownedField(mem.wram, windowsText, 'actionWindow'),
       override: ownedField(mem.wram, windowsText, 'actionFlags', ACTION_OVERRIDE_ROW),
     },
   );
