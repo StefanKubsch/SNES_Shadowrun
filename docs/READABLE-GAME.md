@@ -2730,3 +2730,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   1F). The pending writes address the triple by word offset; an odd offset, which the
   stack's word steps never form, stops the task. No game state module imports
   workspace-words.mjs any more. All golden traces pass.
+- 2026-12-04, phase 3 step 293 (address resolver retired): with no game state module
+  resolving a direct page or workspace address any more (steps 289 to 292),
+  workspace-words.mjs and its test are deleted. The golden traces keep the raw
+  workspace observer (observeRawWorkspace: no byte without an owner); the owner
+  resolution observer of step 244 went with the resolver, since nothing can name an
+  owner field by address now. workspace.mjs loses its unused scratch word and byte
+  views and keeps only the byte boundary view for the window map and status bar
+  buffers (phase 5) and the Matrix text queue and topic list contracts. All golden
+  traces pass.

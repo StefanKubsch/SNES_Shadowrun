@@ -182,7 +182,7 @@
         "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks.",
         "remaining": [
           "game/game-screen.mjs initialises the transfer-channel workspace (phase 5).",
-          "State schemas still carry layout bases used by the projection; the address resolver (workspace-words.mjs) and the compatibility view (workspace.mjs) remain."
+          "State schemas still carry layout bases used by the projection. The address resolver workspace-words.mjs is gone (step 293); the compatibility view workspace.mjs remains for the window map and status bar buffers (phase 5) and the Matrix text queue and topic list contracts."
         ]
       }
     ],

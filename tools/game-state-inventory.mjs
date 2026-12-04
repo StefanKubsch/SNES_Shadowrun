@@ -108,11 +108,6 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     phase: '5:presentation',
     reason: 'Window map composition reads and writes the map buffer at unwrapped run-time offsets.',
   },
-  'state/workspace-words.mjs': {
-    helpers: ['scratchByte'],
-    phase: '3:state-boundaries',
-    reason: 'Caller argument bytes in scratch slots that no owner field holds.',
-  },
   'state/workspace.mjs': {
     helpers: ['readStateByte', 'writeStateByte'],
     phase: '3:state-boundaries',

@@ -1,6 +1,6 @@
-// Compatibility view for game workspaces whose callers still supply the shared
-// storage. Named records use independent owners; raw scratch aliases remain until
-// the comparison projection and the remaining callers have migrated.
+// Compatibility view over the byte boundary for the buffers that callers still reach
+// at run-time offsets (the window map and status bar, phase 5) and the original-index
+// contracts (the Matrix text queue and topic list). Named records use their owners.
 import { readStateByte, writeStateByte } from './objects.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
@@ -26,19 +26,4 @@ export function workspaceMemory(wram) {
   };
   memories.set(wram, mem);
   return mem;
-}
-export function scratchWord(mem, at) {
-  return {
-    enumerable: true,
-    get: () => mem.read16Bank0(at),
-    set: (value) => mem.write16Bank0(at, value),
-  };
-}
-
-export function scratchByte(wram, at) {
-  return {
-    enumerable: true,
-    get: () => readStateByte(wram, at),
-    set: (value) => writeStateByte(wram, at, value & BYTE_MASK),
-  };
 }

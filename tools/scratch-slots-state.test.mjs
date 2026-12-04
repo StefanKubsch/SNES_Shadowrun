@@ -5,9 +5,9 @@ import {
   detachScratchSlots,
   scratchSlots,
   scratchSlot,
+  scratchSlotField,
+  lowPageWord,
 } from '../src/state/scratch-slots.mjs';
-import { objectWork } from '../src/state/object-work.mjs';
-import { workspaceWord } from '../src/state/workspace-words.mjs';
 import {
   UNPACKING_FIELDS,
   detachUnpackingWork,
@@ -111,28 +111,6 @@ test(`services share slot words and keep byte aliases across slot edges`, () => 
   assert.equal(shooting.kind, 0x0304);
 });
 
-test('workspace words resolve their owner and keep the byte path elsewhere', () => {
-  const mem = blankMemory(),
-    { wram } = mem;
-  detachObjectWork(wram);
-  const slots = detachScratchSlots(wram);
-  const slot = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x80)),
-    work = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x11)),
-    odd = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x81));
-  slot.v = 0x1234;
-  assert.equal(slots.run7a[2], 0x1234);
-  work.v = 0x5678;
-  assert.equal(objectWork(wram).pointerOffset[0], 0x5678);
-  // 81/82: the slot's high byte and the upload index's low byte.
-  objectWork(wram).uploadIndex[0] = 0x9a;
-  assert.equal(odd.v, 0x9a12);
-  odd.v = 0xbcde;
-  assert.equal(slot.v, 0xde34);
-  assert.equal(objectWork(wram).uploadIndex[0], 0xbc);
-  assert.equal(wram[0x80], 0);
-  assert.equal(wram[0x81], 0);
-});
-
 test('all low workspace bytes have one owner, including tails and split words', () => {
   const mem = blankMemory(),
     occupied = new Set();
@@ -180,8 +158,8 @@ test('all low workspace bytes have one owner, including tails and split words', 
         }
   for (let at = 0; at < 0xdb; at++) assert.ok(occupied.has(at), at.toString(16));
   // Descriptors created before detachment must follow the new owners.
-  const split = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x16)),
-    gap = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0xa0));
+  const split = Object.defineProperty({}, 'v', lowPageWord(mem.wram, 0x16)),
+    gap = Object.defineProperty({}, 'v', scratchSlotField(mem.wram, 0xa0));
   const work = detachObjectWork(mem.wram),
     slots = detachScratchSlots(mem.wram);
   split.v = 0xabcd;
