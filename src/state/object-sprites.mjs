@@ -5,9 +5,9 @@
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS, objectListWordField, tileEntryInLowMirror } from './object-lists.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { readStateWord } from './objects.mjs';
 import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
 import { windowsText } from './windows-text.mjs';
 import { textPointerUpperWord, textPointerUpperByte } from './matrix.mjs';
@@ -92,20 +92,18 @@ export function objectSpriteState(mem) {
   // 16-bit offset, so an object above or left of the map reaches the end of bank 7F
   // (offset FFF6 reaches its last words) and the wrapped offset comes back to the
   // table's start.
-  // Words inside the table read its owner; any other word reads whatever owns that
-  // bank 7F address. Only the last byte of bank 7F has no following byte there.
+  // Words inside the table read its owner; any other word reads the two bytes of that
+  // bank 7F address through the byte boundary, over whichever owners hold them
+  // (contract:original-index). Only the last byte of bank 7F has no following byte.
   const wall = (name) => {
-    const { base, count } = SCENE_ROOM_FIELDS[name],
-      outside = new Map();
+    const { base, count } = SCENE_ROOM_FIELDS[name];
     return (offset) => {
       const index = offset / 2;
       if (Number.isInteger(index) && index >= 0 && index < count)
         return sceneRoomState(wram)[name][index];
       const at = base + offset;
       if (at + 1 >= wram.length) taskStop('state_index_open', { name, index: offset });
-      let field = outside.get(offset);
-      if (!field) outside.set(offset, (field = workspaceWord(wram, at)));
-      return field.get();
+      return readStateWord(wram, at);
     };
   };
   // A sprite list byte at its offset in the list or in the size table.

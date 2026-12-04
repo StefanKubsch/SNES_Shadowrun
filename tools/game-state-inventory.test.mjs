@@ -103,6 +103,7 @@ test('live consumer boundaries and the phase 3 completion plan are explicit', ()
     'state/matrix-text.mjs',
     'state/object-lifecycle.mjs',
     'state/object-lists.mjs',
+    'state/object-sprites.mjs',
     'state/objects.mjs',
     'state/topics.mjs',
   ]);

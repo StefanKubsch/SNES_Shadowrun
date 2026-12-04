@@ -2715,3 +2715,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   original-index contract of object-lists.mjs in the state inventory and in the
   objects group's permanent contracts; object-lists.mjs no longer resolves addresses
   through workspace-words.mjs. All golden traces pass.
+- 2026-12-04, phase 3 step 291 (wall words outside their table): a wall map, height or
+  tile word outside its table, which an object above or left of the map reaches through
+  the original's long access in bank 7F, reads its two bytes through the byte boundary
+  over whichever owners hold them. It is an original-index contract of
+  object-sprites.mjs in the state inventory and the objects group; object-sprites.mjs
+  no longer resolves addresses through workspace-words.mjs. All golden traces pass.

@@ -74,6 +74,12 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     reason:
       'An odd or out-of-span draw or tile list entry (a damaged index) reaches the two bytes of the original absolute access over whichever owners hold them.',
   },
+  'state/object-sprites.mjs': {
+    helpers: ['readStateWord'],
+    phase: ORIGINAL_INDEX_CONTRACT,
+    reason:
+      'A wall table word outside its table (an object above or left of the map) reads the two bytes of the original long access in bank 7F over whichever owners hold them.',
+  },
   'state/frontend-phase.mjs': {
     helpers: ['readStateByte'],
     phase: '3:state-boundaries',
