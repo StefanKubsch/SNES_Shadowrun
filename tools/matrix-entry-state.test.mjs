@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { detachMatrix } from '../src/state/matrix.mjs';
-import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachMatrix, matrixState } from '../src/state/matrix.mjs';
+import { detachSceneRoom, sceneRoomState } from '../src/state/scene-room.mjs';
 import { detachObjectStorage, setObjectWord } from '../src/state/objects.mjs';
 import { partyState } from '../src/state/party.mjs';
 import { matrixEntryState } from '../src/state/matrix-entry.mjs';
@@ -81,24 +81,16 @@ test('matrix entry misses and zero records retain existing decker health', () =>
     if (miss !== 'runner') assert.equal(mem.read8(W.WRAM + W.DECKER_COMPUTER_SKILL), 0x42);
   }
 });
-// The caller arguments are object work words (step 271); a failing banked read of the
-// runner record table stands for a failure after the argument copies.
-test('matrix entry publishes earlier writes before a read failure and keeps separate memory paths', () => {
-  const { mem, a, state } = fixture(),
-    writes = [];
-  const other = {
-    write16: (...args) => writes.push(['word', ...args]),
-    write8: (...args) => writes.push(['byte', ...args]),
-  };
-  const separate = { mem: other, dataBank: 0x81 };
-  const view = matrixEntryState(mem, separate);
+// The caller arguments are object work words (step 271) and the published fields are
+// named owner fields (step 272); a failing banked read of the runner record table
+// stands for a failure after the argument copies.
+test('matrix entry publishes earlier writes before a read failure into the named owners', () => {
+  const { mem, a, state } = fixture();
+  const view = matrixEntryState(mem, { mem: null, dataBank: 0x81 });
   view.requestMatrix();
-  separate.dataBank = 0x82;
   view.memory = 0x1234;
-  assert.deepEqual(writes, [
-    ['word', 0x810000 + W.SCENE_REQUEST, W.SCENE_REQUEST_MATRIX],
-    ['byte', 0x820000 + W.DECKER_MEMORY, 0x34],
-  ]);
+  assert.equal(sceneRoomState(mem.wram).request[0], W.SCENE_REQUEST_MATRIX);
+  assert.equal(matrixState(mem.wram).deckerMemory[0], 0x34);
   assert.equal(matrixEntryState(mem, a), state);
   const read = mem.read8;
   mem.read8 = (at) => {

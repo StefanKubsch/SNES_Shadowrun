@@ -7,6 +7,8 @@ import { dataBankOf } from '../system/data-bank.mjs';
 import { bankObjectWord } from './objects.mjs';
 import { scriptRecordState } from './object-records.mjs';
 import { objectWork } from './object-work.mjs';
+import { matrixState } from './matrix.mjs';
+import { sceneRoomState } from './scene-room.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
 import { serviceWords, lowByte } from './service-words.mjs';
 import {
@@ -15,19 +17,23 @@ import {
   RUNNER_RECORD_POINTERS,
   RECORD_COMPUTER,
 } from '../data/runners.mjs';
-import { BYTE_MASK, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
+import { LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
 const recordWords = serviceWords({ recordPointer: 0xa2, recordBankWord: 0xa4 });
 const WORD_ARGUMENTS = { returnRoom: 'x', deckerObject: 'script' };
 const BYTE_ARGUMENTS = { systemByte: 'kind', extraNodesByte: 'y', messagesByte: 'height' };
-const BANK_BYTES = {
-  memory: W.DECKER_MEMORY,
-  messages: W.MATRIX_MESSAGES,
-  system: W.MATRIX_SYSTEM,
-  extraNodes: W.MATRIX_EXTRA_NODES,
-  computerSkill: W.DECKER_COMPUTER_SKILL,
-  health: W.DECKER_HEALTH,
+// The decker and scene fields the entry publishes. The original writes them through
+// its data bank 80, whose low 8 KB mirror WRAM, so they are the named owner fields
+// (step 272).
+const MATRIX_ENTRY_FIELDS = {
+  memory: 'deckerMemory',
+  messages: 'messages',
+  system: 'system',
+  extraNodes: 'extraNodes',
+  computerSkill: 'computerSkill',
+  health: 'deckerHealth',
+  deckerRecord: 'deckerRecord',
 };
-const BANK_WORDS = { request: W.SCENE_REQUEST, deckerRecord: W.DECKER_RECORD };
+const SCENE_ENTRY_FIELDS = { request: 'request', room: 'room' };
 const states = new WeakMap();
 export function matrixEntryState(mem, a) {
   let accessors = states.get(mem);
@@ -65,30 +71,17 @@ export function matrixEntryState(mem, a) {
         ]),
       ),
       ...Object.fromEntries(
-        Object.entries(BANK_BYTES).map(([name, at]) => [
+        Object.entries(MATRIX_ENTRY_FIELDS).map(([name, field]) => [
           name,
-          {
-            set(value) {
-              a.mem.write8(address(at), value & BYTE_MASK);
-            },
-          },
+          ownedField(mem.wram, matrixState, field),
         ]),
       ),
       ...Object.fromEntries(
-        Object.entries(BANK_WORDS).map(([name, at]) => [
+        Object.entries(SCENE_ENTRY_FIELDS).map(([name, field]) => [
           name,
-          {
-            set(value) {
-              a.mem.write16(address(at), value);
-            },
-          },
+          ownedField(mem.wram, sceneRoomState, field),
         ]),
       ),
-      room: {
-        set(value) {
-          mem.write16((W.WRAM + W.ROOM) & LONG_MASK, value);
-        },
-      },
       runnerComputer: {
         get() {
           const at = (recordBank.get() << WORD_BITS) | record.recordPointer.get();

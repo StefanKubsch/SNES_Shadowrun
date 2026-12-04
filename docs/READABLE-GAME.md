@@ -2545,3 +2545,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   record steps 265 to 271. The Matrix group stays open: Matrix entry still writes the
   decker and scene fields through the caller's data bank, which needs a decision as a
   compatibility contract or a named write path. All golden traces pass.
+- 2026-12-04, phase 3 step 272 (Matrix entry writes): the decker and scene fields
+  that Matrix entry publishes (deck memory, messages, system, extra nodes, computer
+  skill, health, decker record, scene request, room) are named owner writes. The
+  original writes them through its data bank 80, whose low 8 KB mirror WRAM, and the
+  native always runs with that bank. The runner table reads stay content reads (phase
+  4); the object record lookup keeps the objects group's data bank contract. All
+  golden traces pass.
+- Batch 265 to 272: the direct page words that keep frame state have named owners
+  (Matrix text pointer; room list, scene object and sound directory pointers; text
+  style, character, line pixels and pending bytes; action menu window), shared users
+  reach them by name, and Matrix entry no longer uses the bank zero bus or data bank
+  writes for its own state.
