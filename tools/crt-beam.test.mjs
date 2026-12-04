@@ -4,6 +4,7 @@ import {
   boxSample,
   gaussWeights,
   grownSpotWeight,
+  spotReach,
   halationKernel,
   lineRows,
   lineWeight,
@@ -221,20 +222,23 @@ test('spot growth scales sigma with the light, bounds it and validates its field
     assert.throws(() => spotGrowth(source, { ...monitor, spotGrowth: field }), pattern);
 });
 
-// Reaches follow the largest spot (reach = ceil(3 * maxScale * spot)), so
-// smaller spots keep more than three sigmas; these are stock-like pairs.
-test('grown spot weights keep each sample light and the Gaussian shape', () => {
-  for (const [s, reach] of [
-    [1.3, 9],
-    [2, 9],
-    [2.75, 9],
-    [3.1, 10],
-  ]) {
-    let sum = 0;
-    for (let m = -reach; m <= reach; m++) sum += grownSpotWeight(m, s, reach);
-    close(sum, 1, 2e-6);
-    close(grownSpotWeight(2, s, reach) / grownSpotWeight(0, s, reach), Math.exp(-2 / (s * s)));
+// The grown reach is five sigmas of the largest spot (spotReach); every
+// smaller spot keeps more. Stock-like spots from the low-current limit to the
+// largest current at the smallest and largest deflection.
+test('grown spot weights keep each sample light within their reach', () => {
+  for (const spot of [1.83, 2.08, 2.31]) {
+    const growth = { perLight: 1, maxScale: 1.5017 },
+      reach = spotReach(spot, growth);
+    assert.equal(reach, Math.ceil(5 * spot * 1.5017));
+    for (const s of [spot * Math.SQRT1_2, spot, spot * 1.5017]) {
+      let sum = 0;
+      for (let m = -reach; m <= reach; m++) sum += grownSpotWeight(m, s);
+      close(sum, 1, 1e-6);
+      close(grownSpotWeight(2, s) / grownSpotWeight(0, s), Math.exp(-2 / (s * s)));
+    }
   }
+  // Without growth the fixed spot keeps its three-sigma discrete kernel.
+  assert.equal(spotReach(2.08, { perLight: 0 }), spotWeights(2.08).reach);
 });
 
 // One lit source row on a flat mask: away from the row ends, the vertical

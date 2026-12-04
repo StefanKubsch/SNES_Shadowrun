@@ -31,8 +31,8 @@ import {
   peakGain,
   samplesPerRow,
   spotGrowth,
+  spotReach,
   spotSigma,
-  spotWeights,
 } from './beam.mjs';
 import { ANTIALIAS, pitchPixels, screenHeightMm } from './screen.mjs';
 import { DISPLAY_P3, MATRIX_ENTRIES, SRGB, phosphorToOutput } from './colour.mjs';
@@ -202,7 +202,7 @@ export function createCrt(
       // With spot growth the reach covers the spot at the largest current.
       spot: {
         sigma: spotSamples,
-        reach: spotWeights(spotSamples * kernels.growth.maxScale).reach,
+        reach: spotReach(spotSamples, kernels.growth),
       },
       lines: spot.lines,
       gain: deflectedGain(source, monitor, settings),
@@ -517,15 +517,11 @@ function tubeKernels(source, monitor) {
   limit('light reach', lightReach, LIGHT_MAX_REACH);
   const spot = spotSigma(source, monitor);
   const growth = spotGrowth(source, monitor);
-  const spotReach = spotWeights(spot.pixels * OVERSAMPLE * growth.maxScale).reach;
+  const spotKernelReach = spotReach(spot.pixels * OVERSAMPLE, growth);
   // The smallest deflection has the widest kernels in source units.
   const narrowest = { horizontalSize: MIN_DEFLECTION, verticalSize: MIN_DEFLECTION };
   const widestSpot = spotSigma(source, monitor, narrowest);
-  limit(
-    'spot reach',
-    spotWeights(widestSpot.pixels * OVERSAMPLE * growth.maxScale).reach,
-    SHADER_LIMITS.spotReach,
-  );
+  limit('spot reach', spotReach(widestSpot.pixels * OVERSAMPLE, growth), SHADER_LIMITS.spotReach);
   const halo = halationKernel(source, monitor);
   const widestHalo = halationKernel(source, monitor, narrowest);
   const haloReach = halo.energy ? [gaussWeights(halo.x).reach, gaussWeights(halo.y).reach] : null;
@@ -534,7 +530,18 @@ function tubeKernels(source, monitor) {
       limit('halo reach', gaussWeights(sigma).reach, SHADER_LIMITS.haloReach);
   limit('damper wire count', monitor.damperWires?.positions.length ?? 0, SHADER_LIMITS.wires);
   const margin = deflectionMargin(source, monitor, sigma, response.tau);
-  return { bits, sigma, response, lightReach, margin, spot, spotReach, growth, halo, haloReach };
+  return {
+    bits,
+    sigma,
+    response,
+    lightReach,
+    margin,
+    spot,
+    spotReach: spotKernelReach,
+    growth,
+    halo,
+    haloReach,
+  };
 }
 
 // Float targets and programs of the tube (shaders.mjs, pass order there).

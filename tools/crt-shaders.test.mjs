@@ -594,7 +594,8 @@ const grownSigma = (sigma, light) =>
 growthUniforms.spotScaleMax = grownSigma(1, 4);
 {
   const sigma = 2,
-    reach = Math.ceil(3 * sigma * growthUniforms.spotScaleMax);
+    // The renderer's grown reach: five sigmas of the largest spot (beam.mjs spotReach).
+    reach = Math.ceil(5 * sigma * growthUniforms.spotScaleMax);
   // The second impulse's green channel lies above maxLight and is clamped.
   const impulses = [
     [8, [0.2, 1, 3]],

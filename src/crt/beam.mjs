@@ -114,18 +114,23 @@ export const spotScale = ({ perLight, norm, maxLight }, light) =>
   Math.sqrt((1 + perLight * Math.min(Math.max(light, 0), maxLight)) * norm);
 
 // Horizontal weight of offset m for a sample whose own spot sigma is s, in
-// oversampled texels, over the fixed support -reach..reach. Instead of a
-// per-sample discrete sum, the normalization is the Gaussian integral over
-// [-reach - 1/2, reach + 1/2] plus the Euler-Maclaurin midpoint end term
-// (e / (12 s^2)) * exp(-e^2 / (2 s^2)) with e = reach + 1/2. Over all stock
-// deflections and currents the weights sum to 1 within 1.2e-6 (sampled).
-export function grownSpotWeight(m, s, reach) {
-  const end = reach + CENTRE,
-    tail = Math.exp((-end * end) / (2 * s * s));
-  const total =
-    s * Math.sqrt(2 * Math.PI) * erf(end / (s * Math.SQRT2)) + (end / (12 * s * s)) * tail; // magic-number-ok: Euler-Maclaurin 1/12
-  return Math.exp((-m * m) / (2 * s * s)) / total;
+// oversampled texels: the normal density, 1 / (s * sqrt(2 pi)) normalized.
+// The grown spot's reach (spotReach) is five sigmas of the largest spot, so
+// even that spot keeps all but 6e-7 of its light within the reach, and for
+// s >= 1.29 texels the midpoint sum equals the integral within 1e-14; no
+// per-sample discrete sum or erf is needed.
+export function grownSpotWeight(m, s) {
+  return Math.exp((-m * m) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
 }
+
+// Horizontal spot reach in oversampled texels for spot sigma sigmaSamples:
+// the fixed spot's discrete kernel (three sigmas), or with spot growth five
+// sigmas of the spot at the largest current (grownSpotWeight).
+export const GROWN_REACH_SIGMAS = 5;
+export const spotReach = (sigmaSamples, growth) =>
+  growth.perLight
+    ? Math.ceil(GROWN_REACH_SIGMAS * sigmaSamples * growth.maxScale)
+    : spotWeights(sigmaSamples).reach;
 
 // Horizontal spot sigma is in oversampled texels, not source pixels.
 export function spotWeights(sigmaSamples) {
@@ -162,6 +167,13 @@ export function lineRows(line, sigmaLines, footprint) {
   const reach = LINE_REACH * sigmaLines + footprint / 2;
   return [Math.ceil(line - reach - CENTRE), Math.floor(line + reach - CENTRE)];
 }
+
+// Whether a row whose spot has sigmaLines contributes at distance lines from the
+// output pixel centre (the same bound as lineRows, for that row's own spot).
+// A row exactly on the bound stays included despite rounding (REACH_TOLERANCE).
+export const REACH_TOLERANCE = 1e-6;
+export const lineReaches = (distance, sigmaLines, footprint) =>
+  Math.abs(distance) <= LINE_REACH * sigmaLines + footprint / 2 + REACH_TOLERANCE;
 
 // Integral of the unit hat (linear interpolation basis) from -infinity to x.
 function hatIntegral(x) {
@@ -211,19 +223,22 @@ export const deflectedGain = (source, monitor, size = {}) =>
 export const deflectionMargin = (source, monitor, sigmaVoltage, tau) =>
   lightMargin(
     sigmaVoltage,
-    spotSigma(source, monitor, { horizontalSize: MIN_DEFLECTION }).pixels *
-      spotGrowth(source, monitor).maxScale,
+    spotSigma(source, monitor, { horizontalSize: MIN_DEFLECTION }).pixels,
     tau,
+    spotGrowth(source, monitor),
   );
 
 // Space for the voltage's six-sigma tail followed by the finite spot kernel.
-export const lightMargin = (sigmaVoltage, sigmaSpot, tau = 0) =>
+export const lightMargin = (sigmaVoltage, sigmaSpot, tau = 0, growth = { perLight: 0 }) =>
   Math.max(
     MARGIN,
     Math.ceil(
       GAUSSIAN_REACH_SIGMAS * sigmaVoltage +
         RC_REACH_TAUS * tau +
-        Math.ceil(KERNEL_REACH_SIGMAS * sigmaSpot * OVERSAMPLE) / OVERSAMPLE,
+        (growth.perLight
+          ? spotReach(sigmaSpot * OVERSAMPLE, growth)
+          : Math.ceil(KERNEL_REACH_SIGMAS * sigmaSpot * OVERSAMPLE)) /
+          OVERSAMPLE,
     ),
   );
 export const samplesPerRow = (source, margin = MARGIN) => (source.width + 2 * margin) * OVERSAMPLE;
@@ -301,7 +316,8 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
     margin = deflectionMargin(source, monitor, sigmaBw, response.tau);
   const growth = spotGrowth(source, monitor),
     spotSamples = spot.pixels * OVERSAMPLE;
-  const { reach, weights } = spotWeights(spotSamples * growth.maxScale),
+  const { weights } = spotWeights(spotSamples),
+    reach = spotReach(spotSamples, growth),
     count = samplesPerRow(source, margin),
     gain = deflectedGain(source, monitor, size),
     rows = new Map();
@@ -332,7 +348,7 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
         sum +=
           growth.perLight === 0
             ? weights[m + reach] * light[at]
-            : grownSpotWeight(m, spotSamples * spotScale(growth, light[at]), reach) * light[at];
+            : grownSpotWeight(m, spotSamples * spotScale(growth, light[at])) * light[at];
       }
       spread[k] = sum;
     }
@@ -442,15 +458,13 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
           // The row's vertical spot follows its local light: the grille-weighted
           // mean divided by the grille transmission over the same box.
           const local = transmission > MIN_TRANSMISSION ? along / transmission : 0;
+          const rowSigma = spot.lines * spotScale(growth, local);
+          // Each row reaches LINE_REACH of its own spot; the visited rows cover
+          // the largest spot (lineRows above).
+          if (!lineReaches(line - (j + CENTRE), rowSigma, footprintY)) continue;
           sum +=
-            wiredLine(
-              line - (j + CENTRE),
-              spot.lines * spotScale(growth, local),
-              footprintY,
-              screenY,
-              monitor,
-              H / at.scaleY,
-            ) * along;
+            wiredLine(line - (j + CENTRE), rowSigma, footprintY, screenY, monitor, H / at.scaleY) *
+            along;
         }
         const gx = ((u - p.x) / p.width) * source.width,
           gl = ((v - p.y) / p.height) * source.height;

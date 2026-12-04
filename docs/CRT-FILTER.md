@@ -1440,13 +1440,20 @@ Realization ([beam.mjs](../src/crt/beam.mjs) reference, SPOT and BEAM in
 - L is clamped to `maxLight`, the largest light the source gain and the
   control ranges allow (contrast 2, brightness +0.1: 3.51 for the stock
   profile). All kernel reaches and the LIGHT margin use the spot at that
-  light (`maxScale` 1.50); the margin grows from two to three source
-  pixels and the light/spot targets from 2080 to 2096 samples.
-- Horizontally each light sample spreads with the spot of its own current.
-  Its weights over the fixed reach are normalized by the Gaussian integral
-  plus the Euler-Maclaurin midpoint end term instead of a per-sample
-  discrete sum; over all stock deflections and currents they sum to 1
-  within 1.2e-6 (sampled), so each sample's light is conserved.
+  light (`maxScale` 1.50); the LIGHT margin grows from two to four source
+  pixels and the light/spot targets from 2080 to 2112 samples.
+- Horizontally each light sample spreads with the normal density of its own
+  current's spot, `exp(-m^2 / (2 s^2)) / (s * sqrt(2 pi))` (`grownSpotWeight`).
+  The grown reach is five sigmas of the largest spot (`spotReach`, 16 to 18
+  oversampled texels instead of 7), so even that spot keeps all but 6e-7 of
+  its light and, for spots of at least 1.29 texels, the midpoint sum equals
+  the integral within 1e-14: each sample's light is conserved without a
+  per-sample discrete sum or erf (2026-12-05; before, a three-sigma reach
+  with an erf normalization cost about twice as much in SPOT).
+- Each row reaches LINE_REACH (four) sigmas of its own spot (`lineReaches`);
+  the visited rows cover the largest spot, but rows beyond their own reach
+  skip the vertical integral (with a 1e-6-line tolerance, so a row exactly on
+  the bound stays included as lineRows intends).
 - Vertically each source row's spot follows its local light at the output
   pixel: the grille-weighted interpolated light divided by the grille
   transmission of the same box. The vertical line weight keeps unit mass for
@@ -1501,7 +1508,18 @@ warmup, no disjoint queries), GPU median / p95 in ms:
 The precomputed LIGHT table does not measurably change the total: the LIGHT
 pass was already a small share. Spot growth costs about 0.2 ms at 1080p and
 0.5 ms at 4K, mainly from the wider row reach (four sigmas of the largest
-spot) and the per-tap normalization in SPOT. Textures: 9,872,128 bytes
+spot) and the per-tap normalization in SPOT. Per-pass timing on 2026-12-05
+(same GPU, 60 timed draws) and the cheaper grown spot above:
+
+| Pass (ms)        | Fixed spot    | Growth, 2026-12-04 | Growth, 2026-12-05 |
+| ---------------- | ------------- | ------------------ | ------------------ |
+| SPOT             | 0.016         | 0.147              | 0.081              |
+| BEAM 1080p / 4K  | 0.445 / 1.606 | 0.498 / 1.937      | 0.488 / 1.860      |
+| Total 1080p / 4K | 0.513 / 1.676 | 0.695 / 2.147      | 0.619 / 1.996      |
+
+The remaining BEAM cost is the texture reads of rows that may belong to a
+bright, wide spot; skipping them would need a per-segment light bound and is
+not done. Textures: 9,872,128 bytes
 before, 9,996,544 bytes after: the 67,072-byte RGBA32F response table and
 light/spot targets of 2096 instead of 2080 samples; the halo targets stay
 308 x 296. Logs:

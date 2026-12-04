@@ -73,7 +73,12 @@ test('constant convergence gives identical spatial and centre translation; fixed
 });
 
 test('the current profile convergence effect is resolved separately from quadrature error', () => {
-  const profile = { ...SONY_PVM_20M2E, halation: { ...SONY_PVM_20M2E.halation, energy: 0 } };
+  // The independent probe models a fixed spot (spot growth: crt-beam.test.mjs).
+  const profile = {
+    ...SONY_PVM_20M2E,
+    halation: { ...SONY_PVM_20M2E.halation, energy: 0 },
+    spotGrowth: null,
+  };
   const probe = createConvergenceProbe(SNES_PAL_RGB, profile, 'checker');
   for (const [width, height, x, y, codeLimit] of [
     [1440, 1080, 718, 541, 0.02],

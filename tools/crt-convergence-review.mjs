@@ -5,7 +5,12 @@ import { SNES_PAL_RGB as source, SONY_PVM_20M2E } from '../src/crt/profiles.mjs'
 import { srgbEncode } from '../src/crt/signal.mjs';
 
 const quick = process.argv.includes('--quick');
-const monitor = { ...SONY_PVM_20M2E, halation: { ...SONY_PVM_20M2E.halation, energy: 0 } };
+// The independent probe models a fixed spot (spot growth: crt-beam.test.mjs).
+const monitor = {
+  ...SONY_PVM_20M2E,
+  halation: { ...SONY_PVM_20M2E.halation, energy: 0 },
+  spotGrowth: null,
+};
 const orders = quick ? [4, 8] : [8, 12];
 const results = [];
 const start = performance.now();

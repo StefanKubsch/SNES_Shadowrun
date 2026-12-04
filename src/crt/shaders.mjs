@@ -2,7 +2,7 @@
 // beam.mjs (spot/halo), screen.mjs (grille/wires) and colour.mjs (output).
 // Intermediate textures contain linear values, including light above one.
 // Profile assumptions remain separate from these sampling approximations.
-import { BOX_MINIMUM, LINE_REACH } from './beam.mjs';
+import { BOX_MINIMUM, LINE_REACH, REACH_TOLERANCE } from './beam.mjs';
 
 export const LIGHT_MAX_REACH = 64;
 
@@ -132,23 +132,19 @@ uniform int reach;
 ${GROWTH}
 out vec4 color;
 
-${ERF}
-// Spot growth (beam.mjs grownSpotWeight): each sample spreads with the spot
-// of its own current over -reach..reach, normalized by the Gaussian integral
-// plus the Euler-Maclaurin midpoint end term.
+// Spot growth (beam.mjs grownSpotWeight): each sample spreads with the normal
+// density of its own current's spot; the reach covers five sigmas of the
+// largest spot. With k = 1 / (2 s^2) the weight is exp(-m^2 k) * sqrt(k / pi).
 vec3 grown(ivec2 at, int count) {
   vec3 sum = vec3(0.0);
-  float end = float(reach) + 0.5;
+  float scale = 0.5 / (sigma * sigma);
   for (int k = 0; k <= 128; k++) {
     if (k > 2 * reach) break;
     int offset = k - reach, x = at.x + offset;
     if (x < 0 || x >= count) continue;
     vec3 value = texelFetch(light, ivec2(x, at.y), 0).rgb;
-    vec3 s = sigma * spotScale(value);
-    vec3 edge = end * 0.7071067811865476 / s;
-    vec3 total = s * 2.5066282746310002 * vec3(erf(edge.r), erf(edge.g), erf(edge.b))
-      + end / (12.0 * s * s) * exp(-end * end / (2.0 * s * s));
-    sum += value * exp(-float(offset * offset) / (2.0 * s * s)) / total;
+    vec3 inverse = scale / ((1.0 + growth * clamp(value, 0.0, maxLight)) * growthNorm);
+    sum += value * exp(-float(offset * offset) * inverse) * sqrt(inverse * 0.3183098861837907);
   }
   return sum;
 }
@@ -473,7 +469,11 @@ float beam(int channel, vec2 at, float screenX, float screenY, float wireBound) 
     // Local light: grille-weighted mean over the box divided by its transmission.
     rowSigma = growth == 0.0 ? sigma
       : sigma * spotScale(transmission > 1e-6 ? value / transmission : 0.0);
-    sum += wiredLine(line - (float(row) + 0.5), screenY, wireBound) * value;
+    // Each row reaches LINE_REACH of its own spot (beam.mjs lineReaches).
+    float distance = line - (float(row) + 0.5);
+    if (abs(distance) > ${glslFloat(LINE_REACH)} * rowSigma + 0.5 * sampleFootprint.y
+      + ${glslFloat(REACH_TOLERANCE)}) continue;
+    sum += wiredLine(distance, screenY, wireBound) * value;
   }
   return sum;
 }
