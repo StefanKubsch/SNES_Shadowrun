@@ -1,10 +1,10 @@
 // Animation work pointers, tile-slot free list and queued picture uploads. Each
 // guarded access runs in source order; record creation performs no preflight.
-import { workspaceWord } from './workspace-words.mjs';
 import * as W from '../data/wram.mjs';
-import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlots } from './scratch-slots.mjs';
 import { uploadRecordWord, setUploadRecordWord, textPointerUpperWord } from './matrix.mjs';
-import { ownedField } from './named-fields.mjs';
+import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import {
   OBJECT_LIST_FIELDS,
@@ -25,6 +25,15 @@ const ANIMATION_FIELDS = [
   'reloadTiles',
 ];
 const POINTERS = ['pointer', 'picture', 'stream', 'reloadPicture'];
+// The byte after each cursor's bank byte, which the original writes with the bank as a
+// word: the tile count's low byte (14), the scratch slot at 38, the reload picture
+// offset's low byte (41) and the reload tile count's low byte (44).
+const BANK_WORD_HIGH = Object.freeze({
+  pointer: (wram) => ownedByte(wram, objectWork, 'tileCount', 0, 0),
+  picture: (wram) => ownedByte(wram, scratchSlots, 'run38', 0, 0),
+  stream: (wram) => ownedByte(wram, objectWork, 'reloadPictureOffset', 0, 0),
+  reloadPicture: (wram) => ownedByte(wram, objectWork, 'reloadTiles', 0, 0),
+});
 // A queued VRAM upload record's words (matrix.mjs, uploadRecordWord).
 const JOB_FIELDS = { source: 'sources', bank: 'banks', address: 'addresses' };
 const states = new WeakMap();
@@ -47,10 +56,10 @@ export function animationState(wram) {
             ? textPointerUpperWord(wram)
             : ownedField(wram, objectWork, name + 'Offset'),
         bank: ownedField(wram, objectWork, bank),
-        // This encoded content cursor's word includes a byte of the next field.
-        // The picture cursor's upper byte is still unowned compatibility storage; its
-        // offset lies on the Matrix text pointer's upper word (matrix.mjs).
-        bankWord: workspaceWord(wram, OBJECT_WORK_FIELDS[bank].base),
+        // This encoded content cursor's word includes the byte after the bank. The
+        // picture cursor's offset lies on the Matrix text pointer's upper word
+        // (matrix.mjs).
+        bankWord: joinedWord(ownedField(wram, objectWork, bank), BANK_WORD_HIGH[name](wram)),
       },
     );
     Object.defineProperty(value, 'address', {

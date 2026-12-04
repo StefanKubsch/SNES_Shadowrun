@@ -80,7 +80,7 @@
         "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
         "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
         "remaining": [
-          "Caller arguments in object work are bound by direct page address in about 30 state modules (shared argument owner).",
+          "Caller arguments are named by position (argumentWord in object-work.mjs, step 285) and other caller words by their object work, scratch slot or low page owner (steps 283 to 288). Left with address resolution: script call arguments by byte offset (script-calls.mjs; scripts pass more than six words), the object list fallback for odd and out-of-span words (object-lists.mjs) and wall words outside their table (object-sprites.mjs, an original-index case).",
           "The sprite pass words, including the OAM offset at 84, are service words of their own (step 259); its depth word at 35 and camera y copy at 68 reach the Matrix text pointer's and the action menu window's storage by name (steps 265, 269). The sign words negativeX and negativeY lie on the text line pixels and pending bytes (objectWorkField, step 270)."
         ],
         "permanent_contracts": [
@@ -94,7 +94,7 @@
         "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
         "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic.",
         "remaining": [
-          "Swarm lists named by owner (step 242). Camera scrolling, player facing, camera clamp, motion pass and static grid locals are service words of their own (steps 255, 258, 262). Caller arguments (camera projected words 0E and 11, the frame bank at 40, the node cursor at A0) are still scratch slot or object work words bound by address. Room transition start words alias the camera words 0E and 11 and the zone count aliases the tile stacks (ROOM-ENTRY-LIFT.md); they need a flow review before they move."
+          "Swarm lists named by owner (step 242). Camera scrolling, player facing, camera clamp, motion pass and static grid locals are service words of their own (steps 255, 258, 262); the camera projected words, grid arguments, frame bank word and node cursor are named by owner (step 287). Room transition start words alias the camera words 0E and 11 and the zone count aliases the tile stacks (ROOM-ENTRY-LIFT.md); they and the tile stack pending words keep their address layout until a flow review."
         ]
       },
       {
@@ -104,7 +104,7 @@
         "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
         "remaining": [
           "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary).",
-          "The glove search words and the start menu title colour words are service owners of their own (state/service-words.mjs, steps 255 and 256). Text drawing state kept over frames (line pixels, pending bytes, style, character) and the action menu window are windows-text fields (steps 268 to 270). The status display and main menu read health, karma, funds, timer and window from their owners (step 279)."
+          "The glove search words and the start menu title colour words are service owners of their own (steps 255, 256). Text drawing state kept over frames and the action menu window are windows-text fields (steps 268 to 270). Window, menu, notice, dialog and status caller words are named by position or owner (steps 285, 286)."
         ],
         "permanent_contracts": [
           "topics.mjs: a topic index past the list keeps the unwrapped buffer path (BUGFIXES.md keyword overflow)."
@@ -116,7 +116,7 @@
         "scope": "Combat, targeting, party, runners, actor state, spells, equipment and saved game fields.",
         "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout.",
         "remaining": [
-          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs. Party resource cost and result are caller scratch words bound by address (shared argument owner). Party and selected member read the window owner, and script records inside actorRecords are keyed by the state store (step 250)."
+          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs. Party resource, runner lifecycle, combat query and hit caller words are named by position or owner (step 285). Party and selected member read the window owner, and script records inside actorRecords are keyed by the state store (step 250)."
         ],
         "permanent_contracts": [
           "object-records.mjs: a script record identifier outside actorRecords (none, or an object without a task) reaches the byte the original indexed access reaches."
@@ -128,7 +128,7 @@
         "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
         "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
         "remaining": [
-          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261). Its words at 35 and 68 reach named storage (steps 265, 269); the room list and scene object cursors are service pointers (steps 266, 267). The blocks and attributes content cursors and the room transition start words are scratch slot words bound by address; content streams and transfer buffers need an explicit later-phase owner review."
+          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261); its content cursors, record cursor and build words are named by owner (step 287). The room transition start words keep their address layout until the flow review; content streams and transfer buffers need an explicit later-phase owner review."
         ]
       },
       {

@@ -2616,6 +2616,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   frame dispatch and instant text read the callback through the frame control owner
   instead of word and byte bus reads. The golden test's last exception for owner
   fields named by address is gone. All golden traces pass.
+- Batch 273 to 280: Matrix entry reads runner rows through content queries, the
+  Matrix count text and bank 7F buffers are named, and the Matrix completion group is
+  complete. The cutscene, title and start menu buffers are named screen buffers; the
+  status display, main menu and NMI callback read their owners by name, and no golden
+  trace names an owner field by address any more.
 - 2026-12-04, phase 3 step 281 (low direct page evidence): the frontend closure review
   found that STATE_SCRATCH had taken direct page 00 to 33 whole from the first golden
   trace definition, without probe evidence. The scratch probe (bisection, then the
@@ -2682,8 +2687,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   object work and scratch slot owners. The room transition start words, the zone words
   and the tile stack pending words keep their address layout until the flow review of
   ROOM-ENTRY-LIFT.md. All golden traces pass.
-- Batch 273 to 280: Matrix entry reads runner rows through content queries, the
-  Matrix count text and bank 7F buffers are named, and the Matrix completion group is
-  complete. The cutscene, title and start menu buffers are named screen buffers; the
-  status display, main menu and NMI callback read their owners by name, and no golden
-  trace names an owner field by address any more.
+- 2026-12-04, phase 3 step 288 (animation bank words): the animation cursors' bank
+  words join the bank byte with the byte after it by name (the tile count's low byte,
+  the scratch slot at 38, the reload picture offset's and reload tile count's low
+  bytes) instead of resolving the bank address. The open groups' remaining items in
+  PROJECT-STATUS.json now list only the address resolution left: script call
+  arguments by byte offset, the object list fallback, wall words outside their table,
+  and the room transition, zone and tile stack words before their flow review. All
+  golden traces pass.
+- Batch 281 to 288: the low direct page scratch is probe-proved (recording format 4)
+  and frame-state words share their owners as in the original; the frontend group is
+  complete; caller arguments are named by position and the other caller words of
+  interface, party, room, scene and motion state by owner.
