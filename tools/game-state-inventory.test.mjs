@@ -6,6 +6,8 @@ import {
   auditConsumerFindings,
   auditProviders,
   gameStateInventory,
+  ORIGINAL_INDEX_CONTRACT,
+  PROVIDER_BOUNDARIES,
 } from './game-state-inventory.mjs';
 
 test('state consumer inventory catches raw imports, bank access and byte-image indexing', () => {
@@ -91,6 +93,19 @@ test('live consumer boundaries and the phase 3 completion plan are explicit', ()
     assert.ok(group.scope && group.completion, group.id);
   }
   assert.ok(plan.exit_criteria.length > 0);
+  assert.ok(!plan.review.open_decision, 'the 2026-12-04 decision is recorded');
+  const contracts = Object.entries(PROVIDER_BOUNDARIES)
+    .filter(([, boundary]) => boundary.phase === ORIGINAL_INDEX_CONTRACT)
+    .map(([file]) => file)
+    .sort();
+  assert.deepEqual(contracts, [
+    'state/matrix-text.mjs',
+    'state/object-lifecycle.mjs',
+    'state/objects.mjs',
+    'state/topics.mjs',
+  ]);
+  const listed = plan.groups.flatMap((group) => group.permanent_contracts ?? []).join('\n');
+  for (const file of contracts) assert.match(listed, new RegExp(file.slice(6).replace('.', '\\.')));
   assert.ok(inventory.stateModules >= inventory.providersWithLegacyHelperImports.length);
 });
 

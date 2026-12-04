@@ -126,6 +126,14 @@ The scan is not a data-flow proof: arbitrary aliases, indirect calls and ambiguo
 content or presentation bus reads remain outside its automatic classification. Its
 helper **import** count differs from the baseline's lexical helper-name count.
 
+Decision (user, 2026-12-04): an index past its table that the original resolves
+through its data bank is original behaviour and a permanent compatibility contract
+(`contract:original-index` in PROVIDER_BOUNDARIES). This covers the object none
+index, the object list carry, the Matrix text queue carry and the topic list overflow.
+Each stays isolated in its provider, is listed under `permanent_contracts` of its
+group and does not block that group from closing. The inventory test pins the set,
+so a new path of this kind needs its own review.
+
 ## Open decisions
 
 - None.
@@ -2402,3 +2410,7 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   fields named by address, and script queries, swarm lists, title frames, Matrix
   nodes and the NMI callback in play options are named by owner. Glove, notice, hit,
   spell, funds and debug room state are keyed by the state store.
+- 2026-12-04, phase 3 step 249 (original out-of-range index contracts): the four
+  provider boundaries for out-of-range index paths are permanent contracts
+  (contract:original-index), recorded per group as permanent_contracts; the open
+  review decision is closed.

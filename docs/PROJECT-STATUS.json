@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: the group review (phase3_completion.review, each group's remaining list, 2026-12-03) names the remaining items. Next: decide on original out-of-range aliases, then work through remaining items group by group.",
+  "next_step": "Phase 3: out-of-range index paths are permanent contracts (decision 2026-12-04). Next: work through the remaining items group by group (phase3_completion.groups[].remaining).",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -80,9 +80,11 @@
         "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
         "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
         "remaining": [
-          "objects.mjs: an out-of-table object index reads through the data bank (provider boundary).",
-          "object-lifecycle.mjs: draw and tile lists through the data bank with index carry (provider boundary).",
           "Caller arguments in object work are bound by direct page address in about 30 state modules (shared argument owner)."
+        ],
+        "permanent_contracts": [
+          "objects.mjs: an out-of-table object index (such as none) reads the word the original reaches through its data bank.",
+          "object-lifecycle.mjs: removal reads and writes the draw and tile lists through the data bank with index carry."
         ]
       },
       {
@@ -100,8 +102,10 @@
         "scope": "Windows, text, menus, notices, glove, mouse controls and save previews.",
         "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
         "remaining": [
-          "topics.mjs: the topic list overflow path (provider boundary, BUGFIXES.md keyword overflow).",
           "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary)."
+        ],
+        "permanent_contracts": [
+          "topics.mjs: a topic index past the list keeps the unwrapped buffer path (BUGFIXES.md keyword overflow)."
         ]
       },
       {
@@ -128,7 +132,10 @@
         "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
         "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded.",
         "remaining": [
-          "matrix-text.mjs: text queue entries past the field keep the original word alias (provider boundary). Node rows and columns and object lists are named (steps 237, 243)."
+          "Node rows and columns and object lists are named (steps 237, 243). No other item is listed; a closure review against the completion criterion is pending."
+        ],
+        "permanent_contracts": [
+          "matrix-text.mjs: text queue entries past the field keep the original word alias over the neighbouring owners."
         ]
       },
       {
@@ -154,7 +161,7 @@
     ],
     "exit_criteria": [
       "All eight groups meet their completion criteria; no group closes merely because its public accessors have names.",
-      "Every remaining legacy-layout dependency has a specific data, presentation, input or audio contract and destination phase; no blanket exception for src/state.",
+      "Every remaining legacy-layout dependency has a specific data, presentation, input or audio contract and destination phase; no blanket exception for src/state. Original out-of-range index paths are permanent contracts (decision 2026-12-04).",
       "Golden traces, saved-game compatibility and recording replay pass without re-recording references for the migration.",
       "A structural inventory prevents new direct game-state memory accesses and the final milestone uses verify:release:full."
     ],
@@ -165,7 +172,10 @@
         "tools/game-state-inventory.mjs classifies every consumer bridge import (2: recording hash, screen transfer setup) and every provider bridge import (8 providers) with a reason and destination; new or stale entries fail its test.",
         "Game and frontend modules import only button, flag and setting values from the layout, no addresses."
       ],
-      "open_decision": "Out-of-range indexes that the original resolves through its data bank (object none index, object list and text queue carry, topic overflow) are original behaviour. Whether they count as permanent compatibility contracts that do not block closure is undecided; until then they keep their phase 3 destinations."
+      "decision": {
+        "date": "2026-12-04",
+        "text": "Out-of-range indexes that the original resolves through its data bank (object none index, object list and text queue carry, topic overflow) are original behaviour and permanent compatibility contracts (contract:original-index in tools/game-state-inventory.mjs). They stay isolated in their providers and do not block a group from closing."
+      }
     }
   }
 }

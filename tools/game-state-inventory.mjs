@@ -44,22 +44,27 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
 // State providers that still import a workspace bridge. Each names its contract and
 // the completion group or later phase that removes it; the rules match the consumer
 // boundaries (a new import or a stale entry fails the inventory).
+// User decision 2026-12-04: an index past its table that the original resolves through
+// its data bank is original behaviour and a permanent compatibility contract
+// (ORIGINAL_INDEX_CONTRACT). It stays isolated in its provider and does not block a
+// phase 3 group from closing.
+export const ORIGINAL_INDEX_CONTRACT = 'contract:original-index';
 export const PROVIDER_BOUNDARIES = Object.freeze({
   'state/matrix-text.mjs': {
     helpers: ['workspaceMemory'],
-    phase: '3:matrix',
+    phase: ORIGINAL_INDEX_CONTRACT,
     reason:
       'Text queue entries past the Matrix owner field keep the original word alias over the neighbouring owners.',
   },
   'state/object-lifecycle.mjs': {
     helpers: ['readBankListWord', 'writeBankListWord'],
-    phase: '3:objects',
+    phase: ORIGINAL_INDEX_CONTRACT,
     reason:
       'Removal reads and writes the draw/tile lists through the data bank with full index carry, as the original.',
   },
   'state/objects.mjs': {
     helpers: ['dataBankWord'],
-    phase: '3:objects',
+    phase: ORIGINAL_INDEX_CONTRACT,
     reason:
       'A script object index outside the table (such as none, FFFF) reads the word the original reaches through its data bank.',
   },
@@ -70,7 +75,7 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
   },
   'state/topics.mjs': {
     helpers: ['workspaceMemory'],
-    phase: '3:interface',
+    phase: ORIGINAL_INDEX_CONTRACT,
     reason:
       'Dialog topic and topic flag bytes keep the unwrapped buffer path a topic index past the list reaches.',
   },
