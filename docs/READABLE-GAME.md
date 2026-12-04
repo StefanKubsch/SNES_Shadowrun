@@ -2482,3 +2482,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   box and cell locals (11 to 21, 3E to 48, 5C to 60, 6B) are service words of their
   own; its node cursor at A0, shared with the moving grid, and its content pointers
   stay shared. All golden traces pass.
+- 2026-12-04, phase 3 step 263 (upper direct page scratch): the scratch probe over the
+  rest of the direct page found A0 to A7, AD, AF to D1 and D4 to DA free of frame state
+  over every golden trace; they joined STATE_SCRATCH. 8C to 8E, 9A to 9F, A8 to AC, AE,
+  D2 and D3 and F3 to FF keep frame state. Single-byte probes can miss a read whose
+  effect depends on the value: in the spell trace every byte passed alone while the
+  combined range failed, so every set is confirmed as a whole over all traces. The
+  traces were re-recorded with unchanged code; format 3 is still unreleased.

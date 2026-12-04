@@ -16,10 +16,11 @@ import { fnv1a } from '../data/fnv.mjs';
 // interrupted A and S saved by the NMI and the NMI stack. Half-open ranges.
 export const STATE_SCRATCH = Object.freeze([
   [0x0000, 0x0034],
-  // Direct page caller words between 34 and 88 (user decision 2026-12-04): each byte
-  // here passed tools/golden/scratch-probe.mjs over every golden trace, that is, it is
+  // Direct page caller words (user decision 2026-12-04): each byte from here to 0x00db
+  // passed tools/golden/scratch-probe.mjs over every golden trace, that is, it is
   // written before it is read within every frame. Left as state: 34 to 36 (the Matrix
-  // text pointer), 68 and 69, 6E to 70 (the NMI callback), 77 to 79, 82 and 83, 86 to 88.
+  // text pointer), 68 and 69, 6E to 70 (the NMI callback), 77 to 79, 82 and 83, 86 to
+  // 88, 8C to 8E, 9A to 9F, A8 to AC, AE, D2 and D3, and F3 to FF.
   [0x0037, 0x0068],
   [0x006a, 0x006e],
   [0x0071, 0x0077],
@@ -27,7 +28,10 @@ export const STATE_SCRATCH = Object.freeze([
   [0x0084, 0x0086],
   [0x0089, 0x008c],
   [0x008f, 0x009a],
-  [0x00db, 0x00f3],
+  [0x00a0, 0x00a8],
+  [0x00ad, 0x00ae],
+  [0x00af, 0x00d2],
+  [0x00d4, 0x00f3],
   [0x0100, 0x01ca],
   [0x1c78, 0x1cbc],
 ]);

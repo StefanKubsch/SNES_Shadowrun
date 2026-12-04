@@ -35,7 +35,7 @@ Format `shadowrun-recording-3` (user decisions 2026-12-04) hashes the projected
 128 KiB WRAM image with the scratch ranges zeroed that the golden traces leave
 out as well (STATE_SCRATCH in
 [recording-image.mjs](../src/storage/recording-image.mjs)): direct page scratch,
-including the caller words between 34 and 88 that tools/golden/scratch-probe.mjs
+including the direct page caller words that tools/golden/scratch-probe.mjs
 proved free of frame state, loader state and the stacks. This lets caller
 arguments move into service owners of their own. Files of format
 `shadowrun-recording-2` (fewer scratch bytes) and `shadowrun-recording-1` (every
