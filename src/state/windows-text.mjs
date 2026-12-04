@@ -93,6 +93,11 @@ export const WINDOW_TEXT_FIELDS = Object.freeze({
   mapSourceBank: field(WINDOW_MAP_SOURCE_BANK),
   bitsRemaining: field(TEXT_BITS_REMAINING),
   bitBuffer: field(TEXT_BIT_BUFFER),
+  // The text style word (DP AE) and the decoder's character pair (DP D2) keep frame
+  // state while a text is drawn over several frames (scratch probe, step 268); the
+  // shot, velocity and window drawing services use them within a frame.
+  textStyle: field(0xae),
+  textCharacter: field(0xd2),
   tileUpload: field(TEXT_TILE_UPLOAD),
   mapUpload: field(TEXT_MAP_UPLOAD),
   bufferUpload: field(TEXT_BUFFER_UPLOAD),

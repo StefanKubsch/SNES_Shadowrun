@@ -16,6 +16,7 @@ import {
 import { unpackingState } from '../src/state/unpacking.mjs';
 import { OBJECT_WORK_FIELDS, detachObjectWork } from '../src/state/object-work.mjs';
 import { FRONTEND_FIELDS } from '../src/state/frontend.mjs';
+import { WINDOW_TEXT_FIELDS } from '../src/state/windows-text.mjs';
 import { SERVICE_POINTER_FIELDS } from '../src/state/service-pointers.mjs';
 import { AUDIO_WORK_FIELDS } from '../src/state/audio-work.mjs';
 import { MATRIX_FIELDS } from '../src/state/matrix.mjs';
@@ -153,6 +154,9 @@ test('all low workspace bytes have one owner, including tails and split words', 
     ),
     directoryOffset: AUDIO_WORK_FIELDS.directoryOffset,
     directoryBank: AUDIO_WORK_FIELDS.directoryBank,
+    // The text style and character (step 268).
+    textStyle: WINDOW_TEXT_FIELDS.textStyle,
+    textCharacter: WINDOW_TEXT_FIELDS.textCharacter,
   };
   for (const schema of [
     OBJECT_WORK_FIELDS,
@@ -161,7 +165,7 @@ test('all low workspace bytes have one owner, including tails and split words', 
     textPointer,
     longPointers,
   ])
-    for (const { base, count, bytes, stride } of Object.values(schema))
+    for (const { base, count, bytes, stride = bytes } of Object.values(schema))
       for (let i = 0; i < count; i++)
         for (let b = 0; b < bytes; b++) {
           const at = base + i * stride + b;

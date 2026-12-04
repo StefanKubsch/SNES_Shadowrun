@@ -26,7 +26,9 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   // (service-pointers.mjs, step 267).
   run71: run(0x71, 2),
   run7a: run(0x7a, 3),
-  runAe: run(0xae, 15),
+  // Slots AE and D2 hold the text style and character (windows-text.mjs, step 268).
+  runB1: run(0xb1, 11),
+  runD5: run(0xd5, 2),
   // Complete the gaps and slot tails without duplicating any object-work byte.
   tail10: tails(0x10),
   tail16: tails(0x16),

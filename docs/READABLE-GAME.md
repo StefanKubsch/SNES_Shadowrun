@@ -2520,3 +2520,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   frames, is a service pointer field (sceneObjects). service-pointers.mjs gains a
   servicePointer view (offset, bank, long address) that room transition, scene builder
   and static grid share. All golden traces pass.
+- 2026-12-04, phase 3 step 268 (text style and character): per-range scratch probes
+  show the word at AE (text style) and the one at D2 (the decoder's character pair)
+  keeping frame state while a text is drawn over several frames (new game, badge,
+  alley, bed, game over, Matrix), and AA alone free. Both are windows-text fields
+  (textStyle, textCharacter); the shot service's unarmed bonus and record bank word,
+  the velocity sign height and the window drawing tile reach the same storage by name.
+  The scratch slot run from AE is split around them. All golden traces pass.

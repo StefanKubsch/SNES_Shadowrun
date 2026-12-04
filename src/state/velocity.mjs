@@ -5,6 +5,7 @@
 import { roomTransitionState } from './room-transition.mjs';
 import { objectWork } from './object-work.mjs';
 import { ownedField } from './named-fields.mjs';
+import { windowsText } from './windows-text.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 const WORK_FIELDS = {
   objectArgument: 'kind',
@@ -16,7 +17,6 @@ const WORK_FIELDS = {
   signY: 'negativeY',
 };
 const SLOT_FIELDS = {
-  signHeight: 0xae,
   halfDivisor: 0xb1,
   pointX: 0xb4,
   pointY: 0xb7,
@@ -36,6 +36,8 @@ export function velocityState(wram) {
         ]),
       ),
       ...scratchSlotFields(wram, SLOT_FIELDS),
+      // The sign height is the text style's storage (windows-text.mjs).
+      signHeight: ownedField(wram, windowsText, 'textStyle'),
     },
   );
   states.set(wram, state);
