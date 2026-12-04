@@ -2,6 +2,7 @@
 // owner, addressed by the original byte offsets (bounded over all rooms).
 import { collisionField } from './collision.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { COLLISION_BOX_BYTES, COLLISION_CELLS, CELL_COORDINATE_MASK } from '../data/wram.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
@@ -10,8 +11,10 @@ export const STATIC_GRID_LAYOUT = Object.freeze({
   lastCellOffset: COLLISION_CELLS * 2 - 2,
   coordinateMask: CELL_COORDINATE_MASK,
 });
-const GRID_SCRATCH = {
-  nextNode: 0xa0,
+// The node cursor at A0 is shared with the moving grid; the static grid's list,
+// box and cell locals are its own (service-words.mjs).
+const GRID_SHARED = { nextNode: 0xa0 };
+const gridWords = serviceWords({
   columnX0: 0x3e,
   columnX1: 0x41,
   rowY0: 0x44,
@@ -25,7 +28,7 @@ const GRID_SCRATCH = {
   parts: 0x6b,
   listBoxesLeft: 0x5c,
   dataWord: 0x5f,
-};
+});
 const GRID_POINTERS = { definition: 0x0e, objects: 0x77 },
   OWNER_OFFSET_SHIFT = 2;
 const BOX_FIELDS = ['x0', 'y0', 'bottom', 'x1', 'y1', 'top'];
@@ -90,8 +93,9 @@ export function staticGridState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(GRID_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(GRID_SHARED).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
+      ...gridWords(wram),
       boxEnd: at('staticBoxEnd', 0),
       nodeEnd: at('staticNodeEnd', 0),
     },

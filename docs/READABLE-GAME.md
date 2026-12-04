@@ -2478,3 +2478,7 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   to 75) are service words of their own; the allocator no longer reaches them over
   the bank zero bus. The cache's stack offset at 26 stays shared with the room
   placement. All golden traces pass.
+- 2026-12-04, phase 3 step 262 (static grid locals): the static collision grid's list,
+  box and cell locals (11 to 21, 3E to 48, 5C to 60, 6B) are service words of their
+  own; its node cursor at A0, shared with the moving grid, and its content pointers
+  stay shared. All golden traces pass.
