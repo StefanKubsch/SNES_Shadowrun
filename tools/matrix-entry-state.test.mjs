@@ -81,7 +81,9 @@ test('matrix entry misses and zero records retain existing decker health', () =>
     if (miss !== 'runner') assert.equal(mem.read8(W.WRAM + W.DECKER_COMPUTER_SKILL), 0x42);
   }
 });
-test('matrix entry publishes earlier writes before argument failure and keeps separate memory paths', () => {
+// The caller arguments are object work words (step 271); a failing banked read of the
+// runner record table stands for a failure after the argument copies.
+test('matrix entry publishes earlier writes before a read failure and keeps separate memory paths', () => {
   const { mem, a, state } = fixture(),
     writes = [];
   const other = {
@@ -100,11 +102,12 @@ test('matrix entry publishes earlier writes before argument failure and keeps se
   assert.equal(matrixEntryState(mem, a), state);
   const read = mem.read8;
   mem.read8 = (at) => {
-    if (at === 6) throw new Error('argument');
+    if (at === 0x800000 + R.RUNNER_RECORD_BANKS) throw new Error('runner record');
     return read(at);
   };
-  assert.throws(() => enterMatrix(mem, a), /argument/);
+  assert.throws(() => enterMatrix(mem, a), /runner record/);
   assert.equal(mem.read16(W.WRAM + W.ROOM), 0x3456);
   assert.equal(mem.read8(W.WRAM + W.DECKER_MEMORY), 0x40);
+  assert.equal(mem.read8(W.WRAM + W.MATRIX_MESSAGES), 0x56);
   assert.equal(mem.read16(W.WRAM + W.DECKER_RECORD), 0x5555);
 });

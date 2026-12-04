@@ -2538,3 +2538,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   work's sign words (negativeX, negativeY) left that owner, and object services reach
   them through objectWorkField. The glove place, combat query and status bar words at
   A8 name the same storage. All golden traces pass.
+- 2026-12-04, phase 3 step 271 (Matrix closure review): Matrix entry reads its caller
+  arguments as object work words instead of over the bank zero bus and keeps the
+  selected runner's record cursor (A2 to A4) in service words of its own; the Matrix
+  scene drops an empty address word table. The completion groups in PROJECT-STATUS.json
+  record steps 265 to 271. The Matrix group stays open: Matrix entry still writes the
+  decker and scene fields through the caller's data bank, which needs a decision as a
+  compatibility contract or a named write path. All golden traces pass.

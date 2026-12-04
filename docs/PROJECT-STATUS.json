@@ -81,7 +81,7 @@
         "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
         "remaining": [
           "Caller arguments in object work are bound by direct page address in about 30 state modules (shared argument owner).",
-          "The sprite pass words, including the OAM offset at 84, are service words of their own (step 259); its depth word at 35 keeps frame state and stays shared."
+          "The sprite pass words, including the OAM offset at 84, are service words of their own (step 259); its depth word at 35 and camera y copy at 68 reach the Matrix text pointer's and the action menu window's storage by name (steps 265, 269). The sign words negativeX and negativeY lie on the text line pixels and pending bytes (objectWorkField, step 270)."
         ],
         "permanent_contracts": [
           "objects.mjs: an out-of-table object index (such as none) reads the word the original reaches through its data bank.",
@@ -104,7 +104,7 @@
         "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
         "remaining": [
           "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary).",
-          "The glove search words and the start menu title colour words are service owners of their own (state/service-words.mjs, steps 255 and 256)."
+          "The glove search words and the start menu title colour words are service owners of their own (state/service-words.mjs, steps 255 and 256). Text drawing state kept over frames (line pixels, pending bytes, style, character) and the action menu window are windows-text fields (steps 268 to 270)."
         ],
         "permanent_contracts": [
           "topics.mjs: a topic index past the list keeps the unwrapped buffer path (BUGFIXES.md keyword overflow)."
@@ -128,7 +128,7 @@
         "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
         "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
         "remaining": [
-          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261). Its words at 35 and 68, the content cursors and the room transition arguments are scratch slot words bound by address; content streams and transfer buffers need an explicit later-phase owner review."
+          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261). Its words at 35 and 68 reach named storage (steps 265, 269); the room list and scene object cursors are service pointers (steps 266, 267). The blocks and attributes content cursors and the room transition start words are scratch slot words bound by address; content streams and transfer buffers need an explicit later-phase owner review."
         ]
       },
       {
@@ -137,7 +137,7 @@
         "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
         "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded.",
         "remaining": [
-          "Node rows and columns and object lists are named (steps 237, 243). The text pointer at direct page 34 to 36 keeps frame state in the Matrix (scratch probe, step 257) and is still bound by address; it needs a named Matrix owner apart from the object work word at 35 before the closure review."
+          "Node rows and columns and object lists are named (steps 237, 243). The text pointer (34 to 36) is the Matrix owner's (step 265); Matrix entry reads its caller arguments as object work words and keeps the runner record cursor in service words of its own (step 271). Open for closure: Matrix entry still writes decker and scene fields through the caller's data bank (bankObjectWord style), which needs a decision as a compatibility contract or a named write path."
         ],
         "permanent_contracts": [
           "matrix-text.mjs: text queue entries past the field keep the original word alias over the neighbouring owners."

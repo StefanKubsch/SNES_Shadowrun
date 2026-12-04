@@ -1,9 +1,14 @@
 // Matrix entry keeps caller reads and banked state accesses distinct. View creation
-// performs no I/O; caller words, byte copies and the record cursor remain live.
+// performs no I/O; caller words, byte copies and the record cursor remain live. The
+// caller arguments are object work words; the selected runner's record cursor (A2 to
+// A4) is the entry's own service words (step 271).
 import * as W from '../data/wram.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { bankObjectWord } from './objects.mjs';
 import { scriptRecordState } from './object-records.mjs';
+import { objectWork } from './object-work.mjs';
+import { ownedField, ownedByte } from './named-fields.mjs';
+import { serviceWords, lowByte } from './service-words.mjs';
 import {
   RUNNER_OBJECT_NUMBERS,
   RUNNER_RECORD_BANKS,
@@ -11,13 +16,9 @@ import {
   RECORD_COMPUTER,
 } from '../data/runners.mjs';
 import { BYTE_MASK, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
-const RECORD_POINTER = 0xa2,
-  RECORD_BANK = 0xa4;
-const WORD_ARGUMENTS = {
-  returnRoom: 2,
-  deckerObject: 8,
-};
-const BYTE_ARGUMENTS = { systemByte: 0, extraNodesByte: 4, messagesByte: 6 };
+const recordWords = serviceWords({ recordPointer: 0xa2, recordBankWord: 0xa4 });
+const WORD_ARGUMENTS = { returnRoom: 'x', deckerObject: 'script' };
+const BYTE_ARGUMENTS = { systemByte: 'kind', extraNodesByte: 'y', messagesByte: 'height' };
 const BANK_BYTES = {
   memory: W.DECKER_MEMORY,
   messages: W.MATRIX_MESSAGES,
@@ -33,6 +34,8 @@ export function matrixEntryState(mem, a) {
   if (!accessors) states.set(mem, (accessors = new WeakMap()));
   let state = accessors.get(a);
   if (state) return state;
+  const record = recordWords(mem.wram),
+    recordBank = lowByte(record.recordBankWord);
   const address = (offset) => ((dataBankOf(a) << WORD_BITS) + offset) & LONG_MASK,
     bankWord = (offset) => a.mem.read16(address(offset));
   state = Object.defineProperties(
@@ -42,21 +45,24 @@ export function matrixEntryState(mem, a) {
       },
       runnerNumber: (offset) => bankWord(RUNNER_OBJECT_NUMBERS + offset),
       selectRunner(offset) {
-        mem.write16Bank0(RECORD_POINTER, bankWord(RUNNER_RECORD_POINTERS + offset));
-        mem.write8(RECORD_BANK, mem.read8(address(RUNNER_RECORD_BANKS + offset)));
+        record.recordPointer.set(bankWord(RUNNER_RECORD_POINTERS + offset));
+        recordBank.set(mem.read8(address(RUNNER_RECORD_BANKS + offset)));
       },
       objectRecord: (slot) => bankObjectWord(a, 'record', slot),
       record: (id) => scriptRecordState(mem, id),
     },
     {
       ...Object.fromEntries(
-        Object.entries(WORD_ARGUMENTS).map(([name, at]) => [
+        Object.entries(WORD_ARGUMENTS).map(([name, field]) => [
           name,
-          { get: () => mem.read16Bank0(at) },
+          ownedField(mem.wram, objectWork, field),
         ]),
       ),
       ...Object.fromEntries(
-        Object.entries(BYTE_ARGUMENTS).map(([name, at]) => [name, { get: () => mem.read8(at) }]),
+        Object.entries(BYTE_ARGUMENTS).map(([name, field]) => [
+          name,
+          ownedByte(mem.wram, objectWork, field, 0, 0),
+        ]),
       ),
       ...Object.fromEntries(
         Object.entries(BANK_BYTES).map(([name, at]) => [
@@ -85,8 +91,8 @@ export function matrixEntryState(mem, a) {
       },
       runnerComputer: {
         get() {
-          const record = (mem.read8(RECORD_BANK) << WORD_BITS) | mem.read16Bank0(RECORD_POINTER);
-          return mem.read8((record + RECORD_COMPUTER) & LONG_MASK);
+          const at = (recordBank.get() << WORD_BITS) | record.recordPointer.get();
+          return mem.read8((at + RECORD_COMPUTER) & LONG_MASK);
         },
       },
     },
