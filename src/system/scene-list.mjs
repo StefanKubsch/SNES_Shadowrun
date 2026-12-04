@@ -34,7 +34,7 @@ export function copyPalette(mem, video, source, first, count) {
   const colours = [];
   do {
     const value = paletteSourceByte(mem, source, offset);
-    state.writeSceneColourByte(mem, shadow & WORD_MASK, value);
+    state.writeSceneColourByte(shadow & WORD_MASK, value);
     colours.push(value);
     shadow++;
     offset = (offset + 1) & WORD_MASK;

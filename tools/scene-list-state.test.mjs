@@ -10,6 +10,7 @@ import { sceneListCommands, SCENE_COMMAND_CALLBACK } from '../src/data/scene-com
 import { copyPalette, runSceneList } from '../src/system/scene-list.mjs';
 import * as W from '../src/data/wram.mjs';
 import { heldPad } from '../src/game/credits.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 
 const fixture = () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
@@ -52,16 +53,11 @@ test('scene lists keep full callback bank words and partial argument failures', 
   );
   assert.equal(state.callback, 0x991234);
 });
-test('scene palettes retain ordered writes before output and partial write failures', () => {
+test('scene palettes fill the shadow before output and keep partial copies', () => {
   const { mem } = fixture(),
     source = 0x7f8000;
   [0x12, 0x34, 0x56, 0x78].forEach((v, i) => mem.write8(source + i, v));
-  const writes = [],
-    write = mem.write8.bind(mem);
-  mem.write8 = (...args) => {
-    writes.push(args);
-    write(...args);
-  };
+  const shadow = (offset) => readStateByte(mem.wram, W.PALETTE_SHADOW + offset);
   assert.throws(
     () =>
       copyPalette(
@@ -71,12 +67,7 @@ test('scene palettes retain ordered writes before output and partial write failu
             setColourBytes(first, bytes) {
               assert.equal(first, 1);
               assert.deepEqual(bytes, [0x12, 0x34, 0x56, 0x78]);
-              assert.deepEqual(writes, [
-                [W.WRAM + W.PALETTE_SHADOW + 2, 0x12],
-                [W.WRAM + W.PALETTE_SHADOW + 3, 0x34],
-                [W.WRAM + W.PALETTE_SHADOW + 4, 0x56],
-                [W.WRAM + W.PALETTE_SHADOW + 5, 0x78],
-              ]);
+              assert.deepEqual([2, 3, 4, 5].map(shadow), [0x12, 0x34, 0x56, 0x78]);
               throw new Error('output');
             },
           },
@@ -87,11 +78,13 @@ test('scene palettes retain ordered writes before output and partial write failu
       ),
     /output/,
   );
-  writes.length = 0;
-  mem.write8 = (...args) => {
-    if (writes.length === 1) throw new Error('write');
-    writes.push(args);
-    write(...args);
+  // A source read that fails leaves the bytes copied before it in the shadow.
+  writeStateByte(mem.wram, W.PALETTE_SHADOW, 0);
+  writeStateByte(mem.wram, W.PALETTE_SHADOW + 1, 0);
+  const read = mem.read8.bind(mem);
+  mem.read8 = (at) => {
+    if (at === source + 1) throw new Error('read');
+    return read(at);
   };
   assert.throws(
     () =>
@@ -108,27 +101,20 @@ test('scene palettes retain ordered writes before output and partial write failu
         0,
         2,
       ),
-    /write/,
+    /read/,
   );
-  assert.deepEqual(writes, [[W.WRAM + W.PALETTE_SHADOW + 0, 0x12]]);
+  assert.deepEqual([0, 1].map(shadow), [0x12, 0]);
+  mem.read8 = read;
   const input = gameFrameState(mem.wram);
   input.padHeld = 0xabcd;
   assert.equal(heldPad(mem.wram), 0xabcd);
 });
 test('zero palette count transfers every byte with distinct source and shadow wrapping', () => {
   const { mem } = fixture();
-  let reads = 0,
-    writes = 0,
-    first,
-    last;
+  let reads = 0;
   mem.read8 = (at) => {
     assert.equal(at, (0xff8000 + reads) & 0xffffff);
     return reads++ & 0xff;
-  };
-  mem.write8 = (at, value) => {
-    if (writes === 0) first = [at, value];
-    last = [at, value];
-    writes++;
   };
   copyPalette(
     mem,
@@ -146,7 +132,9 @@ test('zero palette count transfers every byte with distinct source and shadow wr
     0,
   );
   assert.equal(reads, 65536);
-  assert.equal(writes, 65536);
-  assert.deepEqual(first, [W.WRAM + W.PALETTE_SHADOW + 65534, 0]);
-  assert.deepEqual(last, [W.WRAM + W.PALETTE_SHADOW + 65533, 255]);
+  // The shadow offset starts at FFFE and wraps; a copy that long runs on past the
+  // shadow, over the storage that follows it.
+  assert.equal(readStateByte(mem.wram, W.PALETTE_SHADOW + 65534), 0);
+  assert.equal(readStateByte(mem.wram, W.PALETTE_SHADOW + 65533), 255);
+  assert.equal(readStateByte(mem.wram, W.PALETTE_SHADOW), 2);
 });

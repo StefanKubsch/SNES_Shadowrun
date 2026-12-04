@@ -5,11 +5,11 @@ import { joinedWord, ownedField, ownedByte } from './named-fields.mjs';
 import { scratchSlots } from './scratch-slots.mjs';
 import { frontendState } from './frontend.mjs';
 import { clearColourWord } from './object-work.mjs';
-import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
+import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord, writeStateByte } from './objects.mjs';
 import * as W from '../data/wram.mjs';
-import { workspaceWord } from './workspace-words.mjs';
-import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-const CLEARED_SCENE_WORD = 0x2e;
+import { BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+// The slot tail at 2E is the fourth of the tails from 25.
+const CLEARED_SCENE_TAIL = 3;
 export const SCENE_SPRITE_BUFFER = FRONTEND_SPRITE_SOURCE;
 export const SCENE_LIST_BUFFER = Object.freeze({
   offset: W.SCENE_LAYER_HIGH,
@@ -29,8 +29,10 @@ export function frameControlState(wram) {
       },
       writeSceneSpriteWord: (offset, value) =>
         setFrontendSpriteWord(wram, 'entries', offset, value),
-      writeSceneColourByte: (mem, offset, value) =>
-        mem.write8(W.WRAM + W.PALETTE_SHADOW + offset, value),
+      // The palette shadow (from 0D1E) by byte offset. A long copy runs on past its 512
+      // bytes into the object storage that follows, as the original's does.
+      writeSceneColourByte: (offset, value) =>
+        writeStateByte(wram, W.PALETTE_SHADOW + offset, value & BYTE_MASK),
     },
     {
       callback: {
@@ -49,7 +51,11 @@ export function frameControlState(wram) {
       counterByte: ownedByte(wram, frontendState, 'randomState', 0, 0),
       counterHigh: ownedByte(wram, frontendState, 'randomState', 0, 1),
       clearColour: clearColourWord(wram),
-      clearedSceneWord: workspaceWord(wram, CLEARED_SCENE_WORD),
+      // The scene start clears the word at 2E: two scratch slot bytes (2E and 2F).
+      clearedSceneWord: joinedWord(
+        ownedField(wram, scratchSlots, 'tails25', CLEARED_SCENE_TAIL),
+        ownedField(wram, scratchSlots, 'tail2f'),
+      ),
     },
   );
   states.set(wram, state);

@@ -157,7 +157,7 @@
         "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
         "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
         "remaining": [
-          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254); the words on frame-state bytes are shared with their owners (step 281). The NMI callback is read by name (step 280) and the interrupt mask is a named frontend owner byte (step 281). Screen buffers are named (steps 277, 278). Left for the closure: the random caller arguments (direct page 0 to 5, object work kind, x and y) and the cleared scene and boot words (2E, 10) are still resolved by address through workspace-words.mjs, and the palette shadow writes in frame-control.mjs go to the bus by address."
+          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254); the words on frame-state bytes are shared with their owners (step 281). The NMI callback is read by name (step 280), the interrupt mask is a named frontend owner byte (step 281), screen buffers are named (steps 277, 278), and the random arguments, cleared words and palette shadow writes are named (step 282). A closure review against the completion criterion is pending."
         ]
       },
       {

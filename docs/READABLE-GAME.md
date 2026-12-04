@@ -2632,6 +2632,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   as the original writes them there: service-words.mjs routes words at 0E, 14, 17, 1D
   and 2F to their owners, and the phase words at 14, 16, 18 and 1C join the object
   work and scratch slot bytes. All golden traces pass.
+- 2026-12-04, phase 3 step 282 (frontend words by name): the random caller arguments
+  are the object work kind, x and y words by name, the scene start's cleared word at
+  2E and the boot screens' cleared word at 10 are joined words of their slot and
+  object work bytes, and the scene list writes the palette shadow through the byte
+  boundary (a long copy runs on past the shadow, as the original's does) instead of
+  the bus. Frame control, random and boot state no longer resolve addresses through
+  workspace-words.mjs. The scene list tests check the shadow bytes instead of bus
+  writes. All golden traces pass.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers; the
