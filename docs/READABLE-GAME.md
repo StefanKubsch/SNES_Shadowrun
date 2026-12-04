@@ -2794,3 +2794,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the byte boundary (the bus only once it leaves work RAM); it is an original-index
   contract of saved-script-variables.mjs in the state inventory and the rooms-scenes
   group. All golden traces pass.
+- 2026-12-04, phase 3 step 302 (interface closure): the interface group is complete.
+  Its state uses named records, its consumers including the browser have no raw
+  access, and save previews read through storage/srm.mjs. The window map buffer of
+  state-bar.mjs and window-screen.mjs stays an explicit presentation contract until
+  phase 5 (listed under `deferred`), and the topic list overflow a permanent
+  original-index contract. The evidence is under `closure` in PROJECT-STATUS.json.

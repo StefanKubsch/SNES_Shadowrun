@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: matrix, frontend, objects, motion and combat-party groups complete (steps 276, 284, 299). Next: interface and rooms-scenes boundaries, then state-boundaries (task heap, first-access hydration, workspace.mjs).",
+  "next_step": "Phase 3: matrix, frontend, objects, motion, combat-party and interface groups complete (steps 276, 284, 299, 302). Next: rooms-scenes boundaries, then state-boundaries (task heap, first-access hydration, workspace.mjs).",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -115,15 +115,25 @@
       },
       {
         "id": "interface",
-        "status": "open",
+        "status": "complete",
         "scope": "Windows, text, menus, notices, glove, mouse controls and save previews.",
         "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
-        "remaining": [
-          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary).",
-          "The glove search words and the start menu title colour words are service owners of their own (steps 255, 256). Text drawing state kept over frames and the action menu window are windows-text fields (steps 268 to 270). Window, menu, notice, dialog and status caller words are named by position or owner (steps 285, 286). Choice list rows are written into the topic choice words of the windows-text owner instead of bank zero bus writes (step 295)."
-        ],
+        "remaining": [],
         "permanent_contracts": [
           "topics.mjs: a topic index past the list reaches the neighbouring work RAM bytes through the byte boundary, the long access with index carry or the unwrapped dialog path (BUGFIXES.md keyword overflow); places in the list are the scene owner bytes (step 300)."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 302,
+          "evidence": [
+            "Interface state uses named records: windows, text drawing state, the action menu window and list storage in windows-text.mjs (steps 268 to 270), glove search and start menu colour words as service owners (steps 255, 256), window, menu, notice, dialog and status caller words by position or owner (steps 285, 286), choice list rows in the topic choice words (step 295) and topic places in the scene owner (step 300).",
+            "Consumers, including the browser, have no raw import, bank zero method or byte-image index (state inventory); save previews read through the named functions of storage/srm.mjs.",
+            "Drawing buffers are explicit presentation contracts: state-bar.mjs and window-screen.mjs write the window map buffer at run-time offsets through workspace.mjs until phase 5. Menu list texts are read through their list pointers as content references.",
+            "The topic list overflow past the list is a permanent original-index contract (BUGFIXES.md keyword overflow)."
+          ]
+        },
+        "deferred": [
+          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5:presentation)."
         ]
       },
       {
