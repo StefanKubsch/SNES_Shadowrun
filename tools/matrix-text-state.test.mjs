@@ -11,7 +11,7 @@ import { blankMemory } from './state-storage-contract.mjs';
 import { toWram } from './to-wram.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import * as W from '../src/data/wram.mjs';
-test(`matrix text preserves pointer wrap, bank word and stale reset fields`, () => {
+test(`matrix text preserves pointer wrap, bank byte and stale reset fields`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   detachObjectStorage(mem.wram);
   detachMatrix(mem.wram);
@@ -19,12 +19,13 @@ test(`matrix text preserves pointer wrap, bank word and stale reset fields`, () 
   const state = matrixTextWindowState(mem),
     m = { mem, wram: mem.wram };
   state.pointer = 0xffff;
+  // The bank is a byte field: a bank word keeps its low byte.
   state.pointerBank = 0xab7e;
   state.textDelay = 77;
   state.memoryShown = 9;
   resetTextWindow(m);
   assert.equal(state.pointer, 0xffff);
-  assert.equal(state.pointerBank, 0xab7e);
+  assert.equal(state.pointerBank, 0x7e);
   assert.equal(state.textDelay, 77);
   assert.equal(state.memoryShown, 9);
   state.textBusy = 1;
@@ -33,7 +34,7 @@ test(`matrix text preserves pointer wrap, bank word and stale reset fields`, () 
   mem.read8 = (at) => (at === 0x7effff ? 5 : at === 0x7e0000 ? 42 : original(at));
   assert.equal(typeText(m), true);
   assert.equal(state.pointer, 1);
-  assert.equal(state.pointerBank, 0xab7e);
+  assert.equal(state.pointerBank, 0x7e);
   assert.equal(state.textDelay, 42);
   assert.equal(state.textCursor, 0x802);
   assert.equal(state.dmaRecords, 0);

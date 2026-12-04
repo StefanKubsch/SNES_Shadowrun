@@ -2500,3 +2500,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   recording format 3), and the camera, motion pass, static grid, sprite pass, scene
   builder, action box query, tile cache, task allocator, text and several 6B locals
   moved into service words of their own.
+- 2026-12-04, phase 3 step 265 (Matrix text pointer owner): the scratch probe over 34
+  to 36 fails only in the Matrix trace; in the nine other traces the bytes hold no
+  frame state. The text pointer (word at 34, bank byte at 36) is now the Matrix
+  owner's (textPointer, textPointerBank in matrix.mjs); the scratch slot tail at 34
+  and the object work's unused picture offset name left the overlap. The word at 35,
+  which the animation pass (picture cursor), the action box query, the sprite pass and
+  the scene builder use within a frame, reaches the same bytes through the named view
+  textPointerUpperWord instead of an address. The bank is a byte field; the word
+  write's high byte at 37 lies in STATE_SCRATCH. All golden traces pass.

@@ -131,12 +131,17 @@ test('workspace words resolve their owner and keep the byte path elsewhere', () 
 test('all low workspace bytes have one owner, including tails and split words', () => {
   const mem = blankMemory(),
     occupied = new Set();
-  // The NMI callback (6E to 70) belongs to the frontend owner.
+  // The NMI callback (6E to 70) belongs to the frontend owner, the Matrix text
+  // pointer (34 to 36) to the Matrix owner.
   const callback = {
     nmiCallback: FRONTEND_FIELDS.nmiCallback,
     nmiCallbackBank: FRONTEND_FIELDS.nmiCallbackBank,
   };
-  for (const schema of [OBJECT_WORK_FIELDS, SCRATCH_SLOT_FIELDS, callback])
+  const textPointer = {
+    textPointer: MATRIX_FIELDS.textPointer,
+    textPointerBank: MATRIX_FIELDS.textPointerBank,
+  };
+  for (const schema of [OBJECT_WORK_FIELDS, SCRATCH_SLOT_FIELDS, callback, textPointer])
     for (const { base, count, bytes, stride } of Object.values(schema))
       for (let i = 0; i < count; i++)
         for (let b = 0; b < bytes; b++) {

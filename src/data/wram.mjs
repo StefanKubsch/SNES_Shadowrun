@@ -13,6 +13,11 @@ export const WRAM = 0x7e0000;
 export const DP_SELECTION_POINTER = 0xa2;
 export const DP_SELECTION_POINTER_BANK = 0xa4;
 
+// Long pointer of the Matrix text being typed (81:B2D1). Outside the Matrix text
+// window these bytes are scratch that other services use within a frame.
+export const DP_MATRIX_TEXT_POINTER = 0x34;
+export const DP_MATRIX_TEXT_POINTER_BANK = 0x36;
+
 // Room point list loaded by 80:A4BF and reread by the waypoint motion natives.
 export const DP_POINT_LIST = 0xf3;
 export const DP_POINT_LIST_BANK = 0xf5;

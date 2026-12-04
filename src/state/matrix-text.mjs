@@ -1,6 +1,5 @@
 import { ownedField } from './named-fields.mjs';
 import { matrixWorkWord } from './objects.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 // Matrix text ring, typing cursor, gauges and shared colour-cycle state.
 // Existing object/Matrix owners remain authoritative; encoded content stays separate.
 import * as W from '../data/wram.mjs';
@@ -12,10 +11,6 @@ export const MATRIX_TEXT_CONTENT = Object.freeze({
   countText: W.MATRIX_IC_TEXT_BUFFER,
   countTextEnd: W.MATRIX_IC_TEXT_END,
 });
-const FIELDS = {
-  pointer: 0x34,
-  pointerBank: 0x36,
-};
 const MATRIX_WORDS = {
   colourCycleA: 'colourCycleA',
   colourCycleB: 'colourCycleB',
@@ -30,8 +25,12 @@ const MATRIX_WORDS = {
   textPalette: 'textPalette',
   textScroll: 'textScroll',
 };
-// Owner fields of FIELDS by name: [owner, field, index].
+// Owner fields by name: [owner, field, index].
+// The text pointer (direct page 34 to 36) is the Matrix owner's: the scratch probe
+// finds frame state there only while a Matrix text is typed.
 const OWNED_FIELDS = {
+  pointer: [matrixState, 'textPointer'],
+  pointerBank: [matrixState, 'textPointerBank'],
   deathCounter: [matrixState, 'deathCounter'],
   dmaRecords: [matrixState, 'dmaRecords'],
   health: [matrixState, 'health'],
@@ -77,9 +76,6 @@ export function matrixTextWindowState(mem) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
-      ),
-      ...Object.fromEntries(
         Object.entries(OWNED_FIELDS).map(([name, [owner, field, index = 0]]) => [
           name,
           ownedField(mem.wram, owner, field, index),
@@ -89,9 +85,8 @@ export function matrixTextWindowState(mem) {
         Object.entries(MATRIX_WORDS).map(([n, name]) => [n, matrixWorkWord(mem.wram, name)]),
       ),
       messages: ownedField(mem.wram, matrixState, 'messages'),
-      pointerBankByte: workspaceByte(mem.wram, FIELDS.pointerBank),
       countDigit: { get: () => mem.read8(W.MATRIX_IC_TEXT_COUNT) },
-      address: { get: () => (state.pointerBankByte << WORD_BITS) | state.pointer },
+      address: { get: () => (state.pointerBank << WORD_BITS) | state.pointer },
     },
   );
   states.set(mem, state);

@@ -28,7 +28,8 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   tail10: tails(0x10),
   tail16: tails(0x16),
   tails19: tails(0x19, 4),
-  tails25: tails(0x25, 6),
+  // The tail at 34 is the Matrix text pointer's low byte (matrix.mjs).
+  tails25: tails(0x25, 5),
   tail3a: tails(0x3a),
   tail3d: tails(0x3d),
   tail46: tails(0x46),

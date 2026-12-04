@@ -4,12 +4,13 @@ import { serviceWords } from './service-words.mjs';
 // offsets are bounded over all rooms (collision.mjs, collisionField).
 import { collisionField } from './collision.mjs';
 import { sceneRoomState } from './scene-room.mjs';
+import { textPointerUpperWord } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
-// The caller's arguments and the word at 35 (which keeps frame state between
-// services, the scratch probe of step 257) stay shared; the query's bounds and cell
+// The caller's arguments and the word at 35 (the Matrix text pointer's bytes, scratch
+// for other services outside the Matrix, step 265) stay shared; the query's bounds and cell
 // locals are its own (service-words.mjs).
-const QUERY_ARGUMENTS = { objectArgument: 0, directionArgument: 2, highXHighY: 0x35 };
+const QUERY_ARGUMENTS = { objectArgument: 0, directionArgument: 2 };
 const queryWords = serviceWords({
   lowX: 0x11,
   highX: 0x14,
@@ -90,6 +91,7 @@ export function collisionQueryState(mem) {
       ...Object.fromEntries(
         Object.entries(QUERY_ARGUMENTS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
       ),
+      highXHighY: textPointerUpperWord(mem.wram),
       ...queryWords(mem.wram),
       player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
     },

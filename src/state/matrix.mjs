@@ -4,11 +4,14 @@
 // overlay these same fields in ordinary rooms. No duplicated matrix byte store.
 import * as W from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
+import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 const field = (base, count = 1, bytes = 2, stride = bytes) =>
   Object.freeze({ base, count, bytes, stride });
 export const MATRIX_FIELDS = Object.freeze({
+  textPointer: field(W.DP_MATRIX_TEXT_POINTER),
+  textPointerBank: field(W.DP_MATRIX_TEXT_POINTER_BANK, 1, 1),
   textBusy: field(W.MATRIX_TEXT_BUSY),
   textQueueEnd: field(W.MATRIX_TEXT_QUEUE_END),
   textQueueStart: field(W.MATRIX_TEXT_QUEUE_START),
@@ -70,6 +73,19 @@ export const matrixState = owner.table,
   detachMatrix = owner.detach,
   matrixByte = owner.byte,
   setMatrixByte = owner.setByte;
+
+// The word at direct page 35: the Matrix text pointer's high byte and its bank. The
+// scratch probe (step 265) finds frame state there only while a Matrix text is typed;
+// elsewhere the animation pass (picture cursor), the action box query, the sprite pass
+// and the scene builder use it within a frame, so it stays one storage for all.
+export function textPointerUpperWord(wram) {
+  return joinedWord(
+    ownedByte(wram, matrixState, 'textPointer', 0, 1),
+    ownedField(wram, matrixState, 'textPointerBank'),
+  );
+}
+// Its low byte alone (direct page 35).
+export const textPointerUpperByte = (wram) => ownedByte(wram, matrixState, 'textPointer', 0, 1);
 
 // Outside the Matrix the frame's VRAM upload records (animation.mjs queues them,
 // frame-jobs.mjs sends them) use these fields' storage: one word per record in each

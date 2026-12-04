@@ -6,6 +6,7 @@ import { detachObjectStorage, setObjectWord, readStateByte } from '../src/state/
 import { detachSprites } from '../src/state/sprites.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
+import { matrixState } from '../src/state/matrix.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { objectSpriteState } from '../src/state/object-sprites.mjs';
 import { enterObjectSpritesInPlace } from '../src/game/object-sprites.mjs';
@@ -67,7 +68,8 @@ test(`object sprite occlusion buffers stop outside the scene owner's fields`, ()
 
 // The sprite pass's words are its own service words (step 259): their aliases stay
 // inside the pass, apart from the object work words at the same addresses. The depth
-// word at 35 keeps frame state and stays shared.
+// word at 35 stays shared: its bytes are the Matrix text pointer's (high byte at 35,
+// bank at 36), which other services use as scratch outside the Matrix.
 test('sprite work keeps its byte aliases in its own words and shares the depth word', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     state = objectSpriteState(mem);
@@ -78,10 +80,11 @@ test('sprite work keeps its byte aliases in its own words and shares the depth w
   assert.equal(state.pictureBank, 0xcd34);
   state.screenXHigh = 0x56;
   assert.equal(state.screenX, 0x56cd);
+  const matrix = matrixState(mem.wram);
   state.depth = 0x9876;
-  assert.equal(work.pictureOffset[0], 0x9876);
+  assert.deepEqual([matrix.textPointer[0] >> 8, matrix.textPointerBank[0]], [0x76, 0x98]);
   state.priorityByte = 0x20;
-  assert.equal(work.pictureOffset[0], 0x9820);
+  assert.deepEqual([matrix.textPointer[0] >> 8, matrix.textPointerBank[0]], [0x20, 0x98]);
   state.oamOffset = 0x4321;
   assert.equal(mem.read16(W.WRAM + 132), 0);
   assert.equal(readStateByte(mem.wram, 17), 0);

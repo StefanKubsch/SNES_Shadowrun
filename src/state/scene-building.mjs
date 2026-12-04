@@ -4,6 +4,7 @@
 // the original scenes).
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
+import { textPointerUpperWord } from './matrix.mjs';
 import { fillStateBytes } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -24,10 +25,10 @@ export const SCENE_GEOMETRY = Object.freeze({
   wallCellBytes: 6,
   wallWordCells: 4,
 });
-// The drawing words at 35 and 68 keep frame state between services (the scratch
-// probe, step 257) and stay shared; the other drawing and shape words are the scene
+// The drawing words at 35 (on the Matrix text pointer's bytes, step 265) and 68
+// (frame state, step 257) stay shared; the other drawing and shape words are the scene
 // builder's own (service-words.mjs).
-const DRAW_ARGUMENTS = { x: 0x35, partFlip: 0x35, flip: 0x68, tilePalette: 0x68 };
+const DRAW_ARGUMENTS = { flip: 0x68, tilePalette: 0x68 };
 const drawWords = serviceWords({
   layerBase: 0x5c,
   layerBits: 0x65,
@@ -130,6 +131,8 @@ export function sceneBuildingState(wram) {
         {},
         {
           ...fields(DRAW_ARGUMENTS),
+          x: textPointerUpperWord(wram),
+          partFlip: textPointerUpperWord(wram),
           ...drawWords(wram),
           graphicDepthMode: ownedField(wram, servicePointers, 'graphicDepthMode'),
         },

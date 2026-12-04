@@ -7,8 +7,9 @@ import { OBJECT_LIST_FIELDS, objectListWordField, tileEntryInLowMirror } from '.
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
+import { textPointerUpperWord, textPointerUpperByte } from './matrix.mjs';
 import { serviceWords, lowByte } from './service-words.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -59,9 +60,9 @@ const FIELDS = {
     scratch: 107,
     oamOffset: 132,
   },
-  // The depth word at 35 and the camera y copy at 68 keep frame state between
-  // services (the scratch probe, step 257) and stay shared.
-  SHARED_FIELDS = { depth: 53, priority: 53, cameraY: 104 },
+  // The depth word at 35 (on the Matrix text pointer's bytes, step 265) and the
+  // camera y copy at 68 (frame state, step 257) stay shared.
+  SHARED_FIELDS = { cameraY: 104 },
   // Picture parts start at part 3; part n's priority is occlusion mask n - 3.
   FIRST_PART_OFFSET = 6,
   SPRITE_LIST = SPRITE_FIELDS.x.base,
@@ -148,7 +149,9 @@ export function objectSpriteState(mem) {
       screenXHigh: lowByte(words.screenXHigh),
       tileByte: lowByte(words.tile),
       paletteSlotByte: lowByte(words.paletteSlot),
-      priorityByte: workspaceByte(wram, SHARED_FIELDS.priority),
+      depth: textPointerUpperWord(wram),
+      priority: textPointerUpperWord(wram),
+      priorityByte: textPointerUpperByte(wram),
       scratchByte: lowByte(words.scratch),
     },
   );

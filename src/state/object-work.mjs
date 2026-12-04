@@ -17,7 +17,6 @@ export const OBJECT_WORK_FIELDS = Object.freeze({
   clockSum: field(0x20),
   itemRecord: field(0x29),
   itemFlags: field(0x2c),
-  pictureOffset: field(0x35),
   pictureBank: field(0x37, 1),
   pictureBit: field(0x3b),
   streamOffset: field(0x3e),

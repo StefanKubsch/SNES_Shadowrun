@@ -3,7 +3,7 @@
 import { workspaceWord } from './workspace-words.mjs';
 import * as W from '../data/wram.mjs';
 import { OBJECT_WORK_FIELDS, objectWork } from './object-work.mjs';
-import { uploadRecordWord, setUploadRecordWord } from './matrix.mjs';
+import { uploadRecordWord, setUploadRecordWord, textPointerUpperWord } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import {
@@ -42,10 +42,14 @@ export function animationState(wram) {
     const value = Object.defineProperties(
       {},
       {
-        offset: ownedField(wram, objectWork, name + 'Offset'),
+        offset:
+          name === 'picture'
+            ? textPointerUpperWord(wram)
+            : ownedField(wram, objectWork, name + 'Offset'),
         bank: ownedField(wram, objectWork, bank),
         // This encoded content cursor's word includes a byte of the next field.
-        // The picture cursor's upper byte is still unowned compatibility storage.
+        // The picture cursor's upper byte is still unowned compatibility storage; its
+        // offset lies on the Matrix text pointer's upper word (matrix.mjs).
         bankWord: workspaceWord(wram, OBJECT_WORK_FIELDS[bank].base),
       },
     );
