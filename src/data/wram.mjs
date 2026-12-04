@@ -13,8 +13,8 @@ export const WRAM = 0x7e0000;
 export const DP_SELECTION_POINTER = 0xa2;
 export const DP_SELECTION_POINTER_BANK = 0xa4;
 
-// Long pointer of the Matrix text being typed (81:B2D1). Outside the Matrix text
-// window these bytes are scratch that other services use within a frame.
+// Long pointer of the Matrix text being typed (src/matrix/matrix-text.mjs). Outside
+// the Matrix text window these bytes are scratch other services use within a frame.
 export const DP_MATRIX_TEXT_POINTER = 0x34;
 export const DP_MATRIX_TEXT_POINTER_BANK = 0x36;
 
