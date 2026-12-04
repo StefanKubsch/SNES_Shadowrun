@@ -133,16 +133,23 @@
       },
       {
         "id": "matrix",
-        "status": "open",
+        "status": "complete",
         "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
         "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded.",
-        "remaining": [
-          "Node rows and columns and object lists are named (steps 237, 243). The text pointer (34 to 36) is the Matrix owner's (step 265); Matrix entry reads its caller arguments as object work words, keeps the runner record cursor in service words of its own (step 271), writes named owner fields (step 272), reads runner rows through content queries (step 273), writes the IC count text through a named wall map overlay (step 274) and reaches its map and screen buffers in bank 7F only through state/matrix-bank.mjs (step 275). The object record lookup keeps the objects group's data bank contract.",
-          "The Matrix work words (colour cycles, text lines, cursor, scroll and the object list tail) are a union over the ordinary object table resolved by address (MATRIX_WORK in objects.mjs); they need a Matrix owner or an explicit phase transition before the group closes."
-        ],
+        "remaining": [],
         "permanent_contracts": [
           "matrix-text.mjs: text queue entries past the field keep the original word alias over the neighbouring owners."
-        ]
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 276,
+          "evidence": [
+            "Matrix state has named owners: decker, scene, text and world fields in matrix.mjs, node rows and columns and object lists by name (steps 237, 243), the text pointer (step 265), the entry arguments and record cursor (steps 271, 272) and the IC count text as a named wall map overlay (step 274).",
+            "Shared storage is explicit: the Matrix work words are a named overlay in the object owner (MATRIX_WORK in objects.mjs, time-shared like the front end words, since no room objects exist while the Matrix runs), and its map and screen buffers are reached only through state/matrix-bank.mjs (step 275).",
+            "Drawing and content work is bounded: runner rows are content queries (step 273), the Matrix control tables and animations are decoded content (matrix-tables.mjs, phase 4), and the buffers go to VRAM and H-DMA by their long address from matrix-bank.mjs (phase 5).",
+            "Layout bases of the owners and overlays belong to the state-boundaries group; the object record lookup keeps the objects group's data bank contract."
+          ]
+        }
       },
       {
         "id": "frontend",

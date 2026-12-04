@@ -2581,3 +2581,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   and world no longer hold long WRAM addresses, and the runtime's long word helpers
   are gone. tools/matrix-bank-state.test.mjs pins the original addresses. All golden
   traces pass.
+- 2026-12-04, phase 3 step 276 (Matrix group closure): the Matrix completion group is
+  complete. Its state has named owners, its shared storage is explicit (the Matrix work
+  words are a named overlay in the object owner, its bank 7F buffers are reached only
+  through matrix-bank.mjs), and its drawing and content work is bounded (content
+  queries and decoded tables for phase 4, buffer addresses for the transfers of phase
+  5). The text queue overflow stays a permanent contract. The owners' layout bases
+  remain with the state-boundaries group. The evidence is under `closure` in the
+  group's entry in PROJECT-STATUS.json.
