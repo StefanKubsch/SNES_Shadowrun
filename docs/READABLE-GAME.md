@@ -2805,3 +2805,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the field (7E or a low mirror, as for every live caller) now sets the scene owner's
   player object; any other bank keeps the bus write the original makes there. All
   golden traces pass.
+- 2026-12-04, phase 3 step 304 (rooms-scenes closure): the rooms-scenes group is
+  complete. Scene state has named owners, the scene and room code has no bus access
+  of its own, content streams stay in content modules until phase 4 and transfer
+  buffers are named presentation buffers until phase 5 (both under `deferred`). The
+  evidence is under `closure` in PROJECT-STATUS.json. Only the state-boundaries group
+  of phase 3 remains open.
+- Batch 297 to 304: caller bank list words, topic places, script variables and the
+  player object reach their owners when the bank maps work RAM (wramOffsetOf), the
+  spell level fallback reads through the byte boundary, and the objects, motion,
+  combat-party, interface and rooms-scenes groups are complete.

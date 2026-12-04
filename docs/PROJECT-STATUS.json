@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: matrix, frontend, objects, motion, combat-party and interface groups complete (steps 276, 284, 299, 302). Next: rooms-scenes boundaries, then state-boundaries (task heap, first-access hydration, workspace.mjs).",
+  "next_step": "Phase 3: all groups except state-boundaries complete (steps 276, 284, 299, 302, 304). Next: state-boundaries (task heap, first-access hydration, workspace.mjs, projection layout bases).",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -158,14 +158,25 @@
       },
       {
         "id": "rooms-scenes",
-        "status": "open",
+        "status": "complete",
         "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
         "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
-        "remaining": [
-          "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261); its content cursors, record cursor and build words are named by owner (step 287). The room transition start words are named by owner (step 292); content streams and transfer buffers need an explicit later-phase owner review."
-        ],
+        "remaining": [],
         "permanent_contracts": [
           "saved-script-variables.mjs: a script variable at an odd byte offset or past the field reaches the overlapping words and neighbouring work RAM bytes of the original long access in bank 7E with carry, through the byte boundary; even offsets in the field are the scene owner words (step 301)."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 304,
+          "evidence": [
+            "Scene state has named owners independent of workspace addresses: scene builder drawing and shape words and the tile cache lookup as service words (steps 259, 261), content cursors, record cursor and build words by owner (step 287), room start, zone and tile stack words by owner (step 292), the player object through the scene owner (step 303) and script variables in the field as scene owner words (step 301).",
+            "The scene and room code has no bus access of its own (source search, step 304) and no provider with a bridge or bank zero method other than original-index contracts (state inventory).",
+            "Content streams are isolated in content modules (actors, room actors, room entry, room lists and scenes) and become decoded records in phase 4; transfer buffers are named presentation buffers (named-buffers.mjs) whose long addresses serve only the transfers (phase 5)."
+          ]
+        },
+        "deferred": [
+          "Content streams in content/actors, room-actors, room-entry, room-lists and scenes (phase 4:data).",
+          "Transfer buffers through named-buffers.mjs and the scene tile upload lists (phase 5:presentation)."
         ]
       },
       {
