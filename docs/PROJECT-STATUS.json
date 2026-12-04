@@ -106,7 +106,7 @@
         "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
         "remaining": [
           "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary).",
-          "The glove search words and the start menu title colour words are service owners of their own (steps 255, 256). Text drawing state kept over frames and the action menu window are windows-text fields (steps 268 to 270). Window, menu, notice, dialog and status caller words are named by position or owner (steps 285, 286)."
+          "The glove search words and the start menu title colour words are service owners of their own (steps 255, 256). Text drawing state kept over frames and the action menu window are windows-text fields (steps 268 to 270). Window, menu, notice, dialog and status caller words are named by position or owner (steps 285, 286). Choice list rows are written into the topic choice words of the windows-text owner instead of bank zero bus writes (step 295)."
         ],
         "permanent_contracts": [
           "topics.mjs: a topic index past the list keeps the unwrapped buffer path (BUGFIXES.md keyword overflow)."

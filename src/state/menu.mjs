@@ -2,13 +2,14 @@
 // Texts and numeric values are reread for each row, preserving overlapping lists.
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { frontendState } from './frontend.mjs';
-import { ownedField } from './named-fields.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
 import { argumentByte, argumentWord } from './object-work.mjs';
 import { scratchSlotField } from './scratch-slots.mjs';
 import { windowManagerState } from './windows.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
 import { WRAM_BANK } from '../constants/memory-map.mjs';
+const CHOICE_VALUES_WORD = 22;
 const LIST_STORAGE = Object.freeze({
   member: { texts: WINDOW_TEXT_FIELDS.listNames.base, values: WINDOW_TEXT_FIELDS.listValues.base },
   action: {
@@ -16,8 +17,21 @@ const LIST_STORAGE = Object.freeze({
     values: WINDOW_TEXT_FIELDS.actionHotkeys.base,
   },
   spell: { texts: WINDOW_TEXT_FIELDS.spellChoices.base },
-  choice: { texts: 0x154, values: 0x180 },
+  // Choice rows are written into the topic choice words: texts from the first word,
+  // values from the 23rd (the original's buffers at 154 and 180).
+  choice: {
+    texts: WINDOW_TEXT_FIELDS.topicChoices.base,
+    values: WINDOW_TEXT_FIELDS.topicChoices.base + CHOICE_VALUES_WORD * 2,
+  },
 });
+const choiceWord = (wram, address, index) =>
+  indexedField(
+    wram,
+    WINDOW_TEXT_FIELDS,
+    windowsText,
+    'topicChoices',
+    (address - WINDOW_TEXT_FIELDS.topicChoices.base) / 2 + index,
+  );
 // The list arguments by position and the value pointer's scratch slot.
 const LIST_TEXTS = 4,
   LIST_BANK = 5,
@@ -87,12 +101,12 @@ export function navigationState(a) {
     // Member, action and spell rows are already serialized, including live aliases while a
     // window opens. Read them live; rewriting a terminator would change overflow.
     if (!serialized) {
-      items.forEach((item, index) => mem.write16Bank0(texts + 2 * index, item));
-      mem.write16Bank0(texts + 2 * items.length, 0);
+      items.forEach((item, index) => choiceWord(mem.wram, texts, index).set(item));
+      choiceWord(mem.wram, texts, items.length).set(0);
     }
     if (values) {
       if (!serialized)
-        values.forEach((value, index) => mem.write16Bank0(numbers + 2 * index, value));
+        values.forEach((value, index) => choiceWord(mem.wram, numbers, index).set(value));
       pointers.values = numbers;
     }
     state.window = window;

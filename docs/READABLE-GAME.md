@@ -2746,3 +2746,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   level reference through the object work blast centre word at A2 and the low page
   word at A4 (the slot tail with the blast damage's low byte, named in
   scratch-slots.mjs), its level through the first argument. All golden traces pass.
+- 2026-12-04, phase 3 step 295 (choice list rows): the menu writes choice list texts
+  and values into the topic choice words of the windows-text owner (the original's
+  buffers at 154 and 180 are its first and 23rd words), through the owner's index
+  guard, instead of bank zero bus writes. The list pointers keep their addresses for
+  the window list arguments. All golden traces pass.
