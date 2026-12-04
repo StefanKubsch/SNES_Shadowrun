@@ -1,7 +1,8 @@
 // Frame callback, interrupt control and scene-screen workspace.
 // The callback stays an opaque compatibility token. Its two bus read paths retain
 // their original access widths; scene sprites go to the front end's sprite buffer.
-import { ownedField, ownedByte } from './named-fields.mjs';
+import { joinedWord, ownedField, ownedByte } from './named-fields.mjs';
+import { scratchSlots } from './scratch-slots.mjs';
 import { frontendState } from './frontend.mjs';
 import { clearColourWord } from './object-work.mjs';
 import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord } from './objects.mjs';
@@ -22,11 +23,6 @@ export function frameControlState(wram) {
     bank = ownedField(wram, frontendState, 'nmiCallbackBank');
   state = Object.defineProperties(
     {
-      readCallback: (mem) =>
-        mem.read16(W.WRAM + W.NMI_CALLBACK) |
-        (mem.read8(W.WRAM + W.NMI_CALLBACK_BANK) << WORD_BITS),
-      readCallbackBankZero: (mem) =>
-        mem.read16Bank0(W.NMI_CALLBACK) | (mem.read8(W.NMI_CALLBACK_BANK) << WORD_BITS),
       // The frame counter (the random state word) steps once per frame job.
       advanceCounter() {
         frontendState(wram).randomState[0] = frontendState(wram).randomState[0] + 1;
@@ -46,7 +42,9 @@ export function frameControlState(wram) {
       },
       interruptMask: workspaceByte(wram, W.NMITIMEN_SHADOW),
       callbackOffset: pointer,
-      callbackBankWord: workspaceWord(wram, W.NMI_CALLBACK_BANK),
+      // The scene list writes the bank as a word: its high byte is the first byte of
+      // the scratch run at direct page 71 (step 280).
+      callbackBankWord: joinedWord(bank, ownedByte(wram, scratchSlots, 'run71', 0, 0)),
       counter: ownedField(wram, frontendState, 'randomState'),
       counterByte: ownedByte(wram, frontendState, 'randomState', 0, 0),
       counterHigh: ownedByte(wram, frontendState, 'randomState', 0, 1),

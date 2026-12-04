@@ -12,9 +12,6 @@ import { observeOwnerResolution } from '../../src/state/workspace-words.mjs';
 
 const TIMEOUT = 900000,
   HEX = 16;
-// Owner fields still reached through an address. The NMI callback bank word joins
-// the frontend owner's bank byte with the first byte of the scratch run at DP 71.
-const ADDRESS_NAMED_OWNER_FIELDS = new Set(['nmiCallbackBank:70']);
 export function goldenTest(name) {
   test(`the game replays the golden trace ${name} unchanged`, { timeout: TIMEOUT }, () => {
     const raw = new Set(),
@@ -32,10 +29,6 @@ export function goldenTest(name) {
     }
     assert.equal(difference, null, `golden trace ${name}: ${JSON.stringify(difference)}`);
     assert.deepEqual([...raw], [], `golden trace ${name} reached unowned workspace bytes`);
-    assert.deepEqual(
-      [...named].filter((field) => !ADDRESS_NAMED_OWNER_FIELDS.has(field)),
-      [],
-      `golden trace ${name} named owner fields by address`,
-    );
+    assert.deepEqual([...named], [], `golden trace ${name} named owner fields by address`);
   });
 }

@@ -157,7 +157,7 @@
         "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
         "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
         "remaining": [
-          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254) apart from the scratch slots of play. The NMI callback bank word stays split; a closure review against the completion criterion is pending. Cutscene, title and start menu screen buffers are named (state/named-buffers.mjs, steps 277, 278) and the cutscene and title tile slot count is an object work field by name (step 277)."
+          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254) apart from the scratch slots of play. The NMI callback bank word joins its owner byte with the scratch byte above it and the callback is read by name (step 280); a closure review against the completion criterion is pending. Cutscene, title and start menu screen buffers are named (state/named-buffers.mjs, steps 277, 278) and the cutscene and title tile slot count is an object work field by name (step 277)."
         ]
       },
       {
@@ -180,7 +180,7 @@
     "review": {
       "date": "2026-12-03",
       "evidence": [
-        "Golden traces reach no unowned workspace byte (observeRawWorkspace) and name no owner field by address except the NMI callback bank word (observeOwnerResolution, step 244).",
+        "Golden traces reach no unowned workspace byte (observeRawWorkspace) and name no owner field by address (observeOwnerResolution, step 244; the NMI callback bank word exception ended in step 280).",
         "tools/game-state-inventory.mjs classifies every consumer bridge import (1: screen transfer setup; the recording hash moved to the storage adapter in step 252) and every provider bridge import (10 providers, two of them the first-access imports of the phase and service owners) with a reason and destination; new or stale entries fail its test.",
         "Game and frontend modules import only button, flag and setting values from the layout, no addresses."
       ],

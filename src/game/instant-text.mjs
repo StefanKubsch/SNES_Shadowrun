@@ -27,7 +27,7 @@ export function serviceTextWait(frames, h, events, status, pc) {
   if (!TEXT_WAIT_BRANCHES.has(pc) || !BLOCKING_BRANCHES.get(pc)(status)) return false;
   if (frames.inNmi || !(frames.nmitimen & NMITIMEN_NMI_ENABLE)) return false;
   const { a } = h,
-    callback = frameControlState(a.mem.wram).readCallbackBankZero(a.mem);
+    callback = frameControlState(a.mem.wram).callback;
   // Only the game handler calls A9E1; other handlers keep their real frames.
   if (callback !== GAME_NMI_CALLBACK) return false;
   // The transfer counts as VBlank access (Book I PDF 121: VRAM data only in

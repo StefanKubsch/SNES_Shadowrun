@@ -2610,6 +2610,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   owners. They no longer keep a word bus read by address, which in live play reaches
   the same bytes (WRAM, or its mirror in bank 80). The unit tests that pinned those
   bus addresses now check the owner values. All golden traces pass.
+- 2026-12-04, phase 3 step 280 (NMI callback): the scene list's callback bank word
+  joins the frontend owner's bank byte with the first byte of the scratch run at
+  direct page 71 (joinedWord) instead of resolving direct page 70 by address, and
+  frame dispatch and instant text read the callback through the frame control owner
+  instead of word and byte bus reads. The golden test's last exception for owner
+  fields named by address is gone. All golden traces pass.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
-  complete. The cutscene, title and start menu buffers are named screen buffers.
+  complete. The cutscene, title and start menu buffers are named screen buffers; the
+  status display, main menu and NMI callback read their owners by name, and no golden
+  trace names an owner field by address any more.

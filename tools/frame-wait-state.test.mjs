@@ -60,24 +60,14 @@ test('disabled frame wait polls byte-wide blank state without frame dispatch', (
   assert.deepEqual(reads, Array(3).fill([0x4212, 1, 0x81eec2]));
   assert.equal(state.counter, 0xabcd);
 });
-test('instant text preserves callback bus path, early gating and failure cleanup', () => {
+// The callback is the frame control owner's field (step 280).
+test('instant text reads the callback owner, gates early and cleans up on failure', () => {
   const { wram } = fixture(),
     requests = frameJobsState(wram),
-    reads = [],
+    control = frameControlState(wram),
     frames = { inNmi: false, nmitimen: 0x80, nmis: 7, audioSamples: 9 };
-  let pointer = 0xc152,
-    bank = 0x80;
-  const mem = {
-      wram,
-      read16Bank0(address) {
-        reads.push(['word', address]);
-        return pointer;
-      },
-      read8(address) {
-        reads.push(['byte', address]);
-        return bank;
-      },
-    },
+  control.callback = 0x80c152;
+  const mem = { wram },
     video = {
       readVramToWram() {
         assert.equal(frames.inNmi, true);
@@ -95,25 +85,15 @@ test('instant text preserves callback bus path, early gating and failure cleanup
     frames.nmitimen = enabled;
     assert.equal(serviceTextWait(frames, h, {}, status, pc), false);
   }
-  assert.deepEqual(reads, []);
   frames.inNmi = false;
   frames.nmitimen = 0x80;
-  for (const target of [
-    [0xc151, 0x80],
-    [0xc152, 0x81],
-  ]) {
-    [pointer, bank] = target;
+  for (const target of [0x80c151, 0x81c152]) {
+    control.callback = target;
     assert.equal(serviceTextWait(frames, h, {}, 0, 0x81acb2), false);
   }
-  pointer = 0xc152;
-  bank = 0x80;
-  reads.length = 0;
+  control.callback = 0x80c152;
   requests.bufferReadback = 1;
   assert.throws(() => serviceTextWait(frames, h, {}, 0, 0x81acb2), /output failed/);
-  assert.deepEqual(reads, [
-    ['word', 0x6e],
-    ['byte', 0x70],
-  ]);
   assert.equal(frames.inNmi, false);
   assert.equal(requests.bufferReadback, 1);
   video.readVramToWram = () => {

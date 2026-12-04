@@ -81,28 +81,15 @@ test('scene screen keeps sprite fields and reads clear colour after output', () 
   assert.deepEqual(calls, [1, 1]);
   assert.deepEqual([state.clearColour, state.clearedSceneWord], [0, 0]);
 });
-test('frame dispatch reads the callback over the bus and steps the counter in its owner', () => {
-  const { wram, raw, state } = fixture(),
-    reads = [];
+// The callback is the frame control owner's field (step 280).
+test('frame dispatch reads the callback owner and steps the counter in its owner', () => {
+  const { wram, raw, state } = fixture();
   state.callback = 0x81e839;
   state.counter = 0xffff;
-  const mem = {
-    wram,
-    read16(address) {
-      reads.push(['word', address]);
-      return raw.read16(address);
-    },
-    read8(address) {
-      reads.push(['byte', address]);
-      return raw.read8(address);
-    },
-  };
+  assert.equal(raw.read16(W.WRAM + W.NMI_CALLBACK), 0xe839);
+  const mem = { wram };
   runFrameJobs({ mem }, 1);
   assert.equal(state.counter, 0);
-  assert.deepEqual(reads, [
-    ['word', W.WRAM + W.NMI_CALLBACK],
-    ['byte', W.WRAM + W.NMI_CALLBACK_BANK],
-  ]);
   state.callback = 0;
   assert.throws(
     () => runFrameJobs({ mem }, 0),

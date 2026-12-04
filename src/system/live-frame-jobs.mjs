@@ -32,7 +32,7 @@ const FRAME_JOBS = new Map([
 export function runFrameJobs(a, carry) {
   const mem = a.mem,
     state = frameControlState(mem.wram),
-    target = state.readCallback(mem),
+    target = state.callback,
     run = FRAME_JOBS.get(target);
   if (!run) taskStop('live_frame_callback_frontier', { target });
   state.advanceCounter();
