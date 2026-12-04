@@ -6,6 +6,7 @@
 import * as W from '../data/wram.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { workspaceWord } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 import {
   FRONTEND_SPRITE_SOURCE,
   OBJECT_SCHEMA,
@@ -49,9 +50,9 @@ const FIELDS = {
   text: W.DP_MENU_TEXT,
   textXor: W.DP_MENU_TEXT_XOR,
   timeout: W.DP_MENU_TIMEOUT,
-  titleColour: 0x0e,
-  titleBaseColour: 0x1e,
 };
+// The title colour words of the menu, an owner of the menu's own (service-words.mjs).
+const titleColourWords = serviceWords({ titleColour: 0x0e, titleBaseColour: 0x1e });
 const TITLE_FRAME_SEGMENTS = Object.freeze([
     [objectTable, OBJECT_SCHEMA, 'frameCount'],
     [objectTable, OBJECT_SCHEMA, 'pictureChange'],
@@ -84,6 +85,7 @@ export function startMenuState(mem) {
     },
     {
       ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
+      ...titleColourWords(wram),
       frameCounter: frontendWorkWord(wram, 'frameCounter'),
       frameByte: frontendWorkByte(wram, 'frameCounter', 0),
       held: ownedField(wram, frontendState, 'padHeld'),

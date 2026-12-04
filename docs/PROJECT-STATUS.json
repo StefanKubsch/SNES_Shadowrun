@@ -80,7 +80,8 @@
         "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
         "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
         "remaining": [
-          "Caller arguments in object work are bound by direct page address in about 30 state modules (shared argument owner)."
+          "Caller arguments in object work are bound by direct page address in about 30 state modules (shared argument owner).",
+          "The sprite pass sort keys and hide jump are service owners of their own (step 256); its draw offset at 84 lies outside the state scratch."
         ],
         "permanent_contracts": [
           "objects.mjs: an out-of-table object index (such as none) reads the word the original reaches through its data bank.",
@@ -102,7 +103,8 @@
         "scope": "Windows, text, menus, notices, glove, mouse controls and save previews.",
         "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
         "remaining": [
-          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary)."
+          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5 boundary).",
+          "The glove search words and the start menu title colour words are service owners of their own (state/service-words.mjs, steps 255 and 256)."
         ],
         "permanent_contracts": [
           "topics.mjs: a topic index past the list keeps the unwrapped buffer path (BUGFIXES.md keyword overflow)."

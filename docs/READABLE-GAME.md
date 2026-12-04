@@ -2445,3 +2445,7 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   words use it; all golden traces pass. Room transition start words and the main
   loop zone words were tried and reverted: their unit tests pin aliases with the
   camera words and the tile stacks that ROOM-ENTRY-LIFT.md describes as real flows.
+- 2026-12-04, phase 3 step 256 (more service owners): the start menu's title colour
+  words and the sprite pass sort keys and hide jump use service-words.mjs; all golden
+  traces pass. The sprite pass draw offset (84) lies outside the state scratch and
+  stays a scratch slot word.
