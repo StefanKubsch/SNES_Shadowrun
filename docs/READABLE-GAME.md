@@ -2648,6 +2648,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   object work kind, x, y and height words, and the audio upload source joins the slot
   bytes at 89 to 8B by name. Start menu and sound state no longer resolve addresses
   through workspace-words.mjs. All golden traces pass.
+- 2026-12-04, phase 3 step 284 (frontend closure): the frontend completion group is
+  complete. Its control state has named owners (input, display shadows, fade, frame
+  counter, random byte, interrupt mask, NMI callback, phase words and the frontend
+  work words in the object owner), its caller words are named object work and low
+  page words, the callback stays an opaque frame job token and the hardware transport
+  goes through the port, and packed sources are named presentation buffers. The reset
+  residue in the stack stays a permanent platform contract. The evidence is under
+  `closure` in the group's entry in PROJECT-STATUS.json.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers; the

@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: frame-free direct page words are scratch (steps 257, 263). Next: named owners for direct page words with frame state (docs/READABLE-GAME.md, step 263), then the groups' remaining items.",
+  "next_step": "Phase 3: matrix and frontend groups complete (steps 276, 284); direct page scratch probe-proved (steps 257, 263, 281). Next: remaining items of the other groups (docs/READABLE-GAME.md).",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -153,12 +153,24 @@
       },
       {
         "id": "frontend",
-        "status": "open",
+        "status": "complete",
         "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
         "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
-        "remaining": [
-          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254); the words on frame-state bytes are shared with their owners (step 281). The NMI callback is read by name (step 280), the interrupt mask is a named frontend owner byte (step 281), screen buffers are named (steps 277, 278), and the random arguments, cleared words and palette shadow writes are named (step 282). A closure review against the completion criterion is pending."
-        ]
+        "remaining": [],
+        "permanent_contracts": [
+          "boot.mjs: reset leaves the code bank in the two stack bytes below 01FF (publishResetResidue), a platform reset residue written once, not a game-state field."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 284,
+          "evidence": [
+            "Frontend control state has named owners: input, display shadows, fade, options, frame counter and random byte in frontend.mjs, the interrupt mask (NMITIMEN shadow, step 281) and the NMI callback with its bank (step 280); the prologue, title and cutscene phase words (frontend-phase.mjs, step 254), the intro and scene words of FRONTEND_WORK in the object owner, the start menu rows and title frames.",
+            "Caller words are named, not resolved by address: random and sound arguments are object work words, the cleared words, start menu words and the phase words on frame-state bytes are low page words of scratch-slots.mjs (steps 282, 283). Frame control, random, boot, start menu and sound state no longer use workspace-words.mjs.",
+            "Callback identity and hardware transport are isolated: the callback is an opaque frame job token read through frame control (live-frame-jobs.mjs), NMITIMEN and HDMA writes go through the port, the palette shadow is written through the byte boundary (step 282).",
+            "Packed sources and screen buffers are named presentation buffers with long addresses only for the transfers (named-buffers.mjs, steps 277, 278); the start menu cartridge colour tables stay content reads (phase 4).",
+            "The low direct page scratch is probe-proved (step 281); layout bases of the owners belong to the state-boundaries group."
+          ]
+        }
       },
       {
         "id": "state-boundaries",
