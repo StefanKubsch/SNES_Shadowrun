@@ -80,6 +80,12 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     reason:
       'A wall table word outside its table (an object above or left of the map) reads the two bytes of the original long access in bank 7F over whichever owners hold them.',
   },
+  'state/spell-selection.mjs': {
+    helpers: ['readStateByte'],
+    phase: ORIGINAL_INDEX_CONTRACT,
+    reason:
+      'A saved spell level reference outside the spell levels of the leader reads the work RAM byte the original long read in bank 7E reaches.',
+  },
   'state/frontend-phase.mjs': {
     helpers: ['readStateByte'],
     phase: '3:state-boundaries',

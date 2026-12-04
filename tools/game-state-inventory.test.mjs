@@ -106,6 +106,7 @@ test('live consumer boundaries and the phase 3 completion plan are explicit', ()
     'state/object-lists.mjs',
     'state/object-sprites.mjs',
     'state/objects.mjs',
+    'state/spell-selection.mjs',
     'state/topics.mjs',
   ]);
   const listed = plan.groups.flatMap((group) => group.permanent_contracts ?? []).join('\n');

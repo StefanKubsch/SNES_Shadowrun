@@ -2771,3 +2771,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   follows the bus map of VmMemory) is now the named list word there; only a word that
   leaves work RAM stays a bus access, under the existing original-index contract. All
   golden traces pass.
+- 2026-12-04, phase 3 step 298 (spell level fallback): a saved spell level reference
+  outside the leader's spell levels read its level byte through the bus at 7E plus
+  the reference; it now reads the same work RAM byte through the byte boundary. The
+  path is an original-index contract of spell-selection.mjs in the state inventory
+  and the combat-party group. All golden traces pass.

@@ -8,7 +8,8 @@ import { memberRecordAddress } from '../content/runners.mjs';
 import { SPELL_NAMES, jakeState } from './jake.mjs';
 import { objectWork, argumentWord } from './object-work.mjs';
 import { lowPageWord } from './scratch-slots.mjs';
-import { WRAM_BASE, WRAM_BANK } from '../constants/memory-map.mjs';
+import { readStateByte } from './objects.mjs';
+import { WRAM_BANK } from '../constants/memory-map.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
 const SPELL_OFFSET = 12,
@@ -47,13 +48,16 @@ export function spellSelectionState(mem) {
     {
       script: combat('spellScript'),
       name: combat('spellName'),
+      // The level the saved reference points to: one of the leader's spell levels, or
+      // for any other reference the work RAM byte the original's long read in bank 7E
+      // reaches, through the byte boundary (contract:original-index).
       level: {
         get() {
           const pointer = reference.get(),
             index = pointer - ((memberRecordAddress(mem, 0) + SPELL_OFFSET) & WORD_MASK);
           return index >= 0 && index < SPELL_NAMES.length
             ? jakeState(mem).spells[SPELL_NAMES[index]]
-            : mem.read8(WRAM_BASE + pointer);
+            : readStateByte(mem.wram, pointer);
         },
       },
     },
