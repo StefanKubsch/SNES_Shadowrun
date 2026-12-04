@@ -46,7 +46,9 @@ test('scratch slots import once, own disjoint words and round-trip diagnostic sn
   assert.throws(() => scratchSlot(0xdb), { reason: 'scratch_slot_required' });
   // Grid slots owned by the object work arguments are not scratch slots.
   assert.throws(() => scratchSlot(0x11), { reason: 'scratch_slot_required' });
-  assert.deepEqual(scratchSlot(0x80), { name: 'run71', index: 5 });
+  assert.deepEqual(scratchSlot(0x80), { name: 'run7a', index: 2 });
+  // The scene object list cursor at 77 is a service pointer (step 267).
+  assert.throws(() => scratchSlot(0x77), { reason: 'scratch_slot_required' });
 });
 
 test('the live constructor installs the slot owner before services run', () => {
@@ -117,7 +119,7 @@ test('workspace words resolve their owner and keep the byte path elsewhere', () 
     work = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x11)),
     odd = Object.defineProperty({}, 'v', workspaceWord(mem.wram, 0x81));
   slot.v = 0x1234;
-  assert.equal(slots.run71[5], 0x1234);
+  assert.equal(slots.run7a[2], 0x1234);
   work.v = 0x5678;
   assert.equal(objectWork(wram).pointerOffset[0], 0x5678);
   // 81/82: the slot's high byte and the upload index's low byte.
@@ -143,10 +145,11 @@ test('all low workspace bytes have one owner, including tails and split words', 
     textPointer: MATRIX_FIELDS.textPointer,
     textPointerBank: MATRIX_FIELDS.textPointerBank,
   };
-  // The room list cursors and the sound directory pointer (step 266).
+  // The scene object and room list cursors and the sound directory pointer (steps 266
+  // and 267).
   const longPointers = {
     ...Object.fromEntries(
-      Object.entries(SERVICE_POINTER_FIELDS).filter(([name]) => name.startsWith('room')),
+      Object.entries(SERVICE_POINTER_FIELDS).filter(([name]) => /^(room|sceneObjects)/.test(name)),
     ),
     directoryOffset: AUDIO_WORK_FIELDS.directoryOffset,
     directoryBank: AUDIO_WORK_FIELDS.directoryBank,

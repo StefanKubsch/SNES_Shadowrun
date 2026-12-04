@@ -1,6 +1,7 @@
 // Static collision boxes, linked nodes and cells over the independent collision
 // owner, addressed by the original byte offsets (bounded over all rooms).
 import { collisionField } from './collision.mjs';
+import { servicePointer } from './service-pointers.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { serviceWords } from './service-words.mjs';
 import { roomTransitionState } from './room-transition.mjs';
@@ -29,7 +30,7 @@ const gridWords = serviceWords({
   listBoxesLeft: 0x5c,
   dataWord: 0x5f,
 });
-const GRID_POINTERS = { definition: 0x0e, objects: 0x77 },
+const GRID_POINTERS = { definition: 0x0e },
   OWNER_OFFSET_SHIFT = 2;
 const BOX_FIELDS = ['x0', 'y0', 'bottom', 'x1', 'y1', 'top'];
 const states = new WeakMap();
@@ -62,7 +63,7 @@ export function staticGridState(wram) {
     {
       room: roomTransitionState(wram),
       definition: pointer(GRID_POINTERS.definition),
-      objects: pointer(GRID_POINTERS.objects),
+      objects: servicePointer(wram, 'sceneObjects'),
       readHead: (offset) => head(offset).get(),
       writeHead: (offset, value) => head(offset).set(value),
       writeOwner(offset, value) {

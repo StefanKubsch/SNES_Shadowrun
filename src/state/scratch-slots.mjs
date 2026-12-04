@@ -22,7 +22,10 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   run38: run(0x38, 1),
   // Slot 6E to 70 between these runs is the NMI callback (frontend.mjs), not scratch.
   run47: run(0x47, 13),
-  run71: run(0x71, 6),
+  // The slot at 77 and its tail at 79 are the scene's object list cursor
+  // (service-pointers.mjs, step 267).
+  run71: run(0x71, 2),
+  run7a: run(0x7a, 3),
   runAe: run(0xae, 15),
   // Complete the gaps and slot tails without duplicating any object-work byte.
   tail10: tails(0x10),
@@ -34,7 +37,8 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   tail3d: tails(0x3d),
   tail46: tails(0x46),
   tails49: tails(0x49, 13),
-  tails73: tails(0x73, 5),
+  tails73: tails(0x73, 2),
+  tails7c: tails(0x7c, 2),
   // Words from 84 to A1, without the room list cursors (86 to 88, 9A to 9F) and the
   // sound directory pointer (8C to 8E), which keep frame state (step 266).
   word84: run(0x84, 1),

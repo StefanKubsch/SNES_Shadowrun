@@ -2515,3 +2515,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   fields (roomHeader, roomActorsEnd, roomScriptList); the sound directory pointer (8C
   to 8E) is the audio work owner's (directoryOffset, directoryBank). The scratch slot
   run of words from 84 to A1 is split around them. All golden traces pass.
+- 2026-12-04, phase 3 step 267 (scene object list cursor): the object list cursor at
+  77 to 79, which the scene load sets and the static collision grid reads in later
+  frames, is a service pointer field (sceneObjects). service-pointers.mjs gains a
+  servicePointer view (offset, bank, long address) that room transition, scene builder
+  and static grid share. All golden traces pass.

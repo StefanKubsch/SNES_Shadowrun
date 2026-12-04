@@ -1,11 +1,11 @@
 // Room/scene transitions over the existing saved, camera and display owners.
-// Encoded room-list cursors and shared start/camera scratch remain compatibility
-// bridges until content and presentation are migrated.
+// The room list cursors are service pointers (service-pointers.mjs); the shared
+// start scratch remains a compatibility bridge until content is migrated.
 import { cameraMaps } from './camera-maps.mjs';
-import { servicePointers } from './service-pointers.mjs';
+import { servicePointer } from './service-pointers.mjs';
 import { audioWork } from './audio-work.mjs';
 import * as W from '../data/wram.mjs';
-import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
 import { workspaceWord } from './workspace-words.mjs';
 import { ownedField, joinedWord } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
@@ -62,28 +62,14 @@ export function roomTransitionState(wram) {
   descriptors.mapUploadHeld = ownedField(wram, cameraMaps, 'uploadHeld');
   const options = field(FRONTEND_FIELDS, frontendState, 'options');
   descriptors.restoreMusic = { get: () => (options.get() & W.OPTION_MUSIC_RESTORE) !== 0 };
-  // The room list, point and sight list cursors of the service pointer owner.
-  const servicePointer = (name) => {
-    const pointer = Object.defineProperties(
-      {},
-      {
-        offset: ownedField(wram, servicePointers, name + 'Offset'),
-        bank: ownedField(wram, servicePointers, name + 'Bank'),
-      },
-    );
-    Object.defineProperty(pointer, 'address', {
-      get: () => pointer.offset | (pointer.bank << WORD_BITS),
-    });
-    return pointer;
-  };
   state = Object.defineProperties(
     {
       camera: cameraState(wram),
-      header: servicePointer('roomHeader'),
-      actorsEnd: servicePointer('roomActorsEnd'),
-      scriptList: servicePointer('roomScriptList'),
-      points: servicePointer('points'),
-      sight: servicePointer('sight'),
+      header: servicePointer(wram, 'roomHeader'),
+      actorsEnd: servicePointer(wram, 'roomActorsEnd'),
+      scriptList: servicePointer(wram, 'roomScriptList'),
+      points: servicePointer(wram, 'points'),
+      sight: servicePointer(wram, 'sight'),
     },
     descriptors,
   );

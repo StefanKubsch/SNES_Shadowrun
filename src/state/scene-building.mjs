@@ -8,7 +8,7 @@ import { textPointerUpperWord } from './matrix.mjs';
 import { fillStateBytes } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { servicePointers } from './service-pointers.mjs';
+import { servicePointers, servicePointer } from './service-pointers.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { serviceWords } from './service-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -59,7 +59,7 @@ const drawWords = serviceWords({
   stackFull: 0x5f,
   oldTile: 0x62,
 });
-const CONTENT_CURSORS = { blocks: 0x11, attributes: 0x14, objects: 0x77 };
+const CONTENT_CURSORS = { blocks: 0x11, attributes: 0x14 };
 const shapeWords = serviceWords({ value: 0x23, cells: 0x26, rows: 0x29, width: 0x2c });
 const BUILD_FIELDS = { count: 0x17, scratch: 0x6b },
   RECORD_CURSOR = 0x0e;
@@ -126,7 +126,8 @@ export function sceneBuildingState(wram) {
       definition: blocks,
       attributes,
       graphic: attributes,
-      objects: cursor(CONTENT_CURSORS.objects),
+      // The object list cursor keeps frame state (service-pointers.mjs).
+      objects: servicePointer(wram, 'sceneObjects'),
       draw: Object.defineProperties(
         {},
         {
