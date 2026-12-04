@@ -2782,3 +2782,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   original-index contracts, and the motion modules have no work RAM bus access or
   compatibility path. The evidence is under `closure` in each group's entry in
   PROJECT-STATUS.json.
+- 2026-12-04, phase 3 step 300 (topic places by owner): topic and topic flag places in
+  the list are the scene owner's bytes for the dialog and the topic list services.
+  A place past the list keeps the original's access, now through the byte boundary:
+  the topic list's long access in bank 7E with index carry (the bus only once it
+  leaves work RAM), the dialog's unwrapped path. topics.mjs no longer uses the
+  compatibility view workspace.mjs. All golden traces pass.

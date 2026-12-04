@@ -123,7 +123,7 @@
           "The glove search words and the start menu title colour words are service owners of their own (steps 255, 256). Text drawing state kept over frames and the action menu window are windows-text fields (steps 268 to 270). Window, menu, notice, dialog and status caller words are named by position or owner (steps 285, 286). Choice list rows are written into the topic choice words of the windows-text owner instead of bank zero bus writes (step 295)."
         ],
         "permanent_contracts": [
-          "topics.mjs: a topic index past the list keeps the unwrapped buffer path (BUGFIXES.md keyword overflow)."
+          "topics.mjs: a topic index past the list reaches the neighbouring work RAM bytes through the byte boundary, the long access with index carry or the unwrapped dialog path (BUGFIXES.md keyword overflow); places in the list are the scene owner bytes (step 300)."
         ]
       },
       {

@@ -110,10 +110,10 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
       'The compatibility task allocator copies the script arguments into the new frame of the task heap in bank zero.',
   },
   'state/topics.mjs': {
-    helpers: ['workspaceMemory'],
+    helpers: ['readStateByte', 'writeStateByte'],
     phase: ORIGINAL_INDEX_CONTRACT,
     reason:
-      'Dialog topic and topic flag bytes keep the unwrapped buffer path a topic index past the list reaches.',
+      'A topic or topic flag place past the list reaches the neighbouring work RAM bytes through the byte boundary (the long access in bank 7E with index carry; the dialog path unwrapped).',
   },
   'state/window-screen.mjs': {
     helpers: ['read16Bank0', 'workspaceMemory', 'write16Bank0'],
