@@ -41,3 +41,15 @@ export const CODE_BANK = 0x80;
 export const CODE_BANK_PAIR = 0x8080;
 export const WRAM_BANK_PAIR = 0x7e7e;
 export const WRAM_HIGH_BANK_PAIR = 0x7f7f;
+
+/**
+ * The WRAM offset a long address reaches, as VmMemory maps it: banks $7E/$7F hold the
+ * work RAM, and the low 8 KiB of every bank without bit 6 mirror its first 8 KiB.
+ * -1 for any other address (ROM, registers, SRAM, unmapped).
+ */
+export function wramOffsetOf(address) {
+  const bank = address >>> 16,
+    offset = address & 0xffff;
+  if (bank === WRAM_BANK || bank === WRAM_HIGH_BANK) return address - WRAM_BASE;
+  return !(bank & BANK_WITHOUT_IO) && offset < LOW_RAM_END ? offset : -1;
+}

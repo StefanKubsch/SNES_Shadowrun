@@ -2764,3 +2764,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   named by owner, and the address resolver workspace-words.mjs is retired. The member
   record cursor, spell cast words and choice list rows are written by owner, and the
   state inventory now classifies bank zero bus methods in state providers.
+- 2026-12-04, phase 3 step 297 (draw and tile lists through the caller bank): object
+  creation, the animation's draw reads and removal reach the draw and tile lists
+  through the caller's data bank with index carry, as the original. A word that bank
+  maps onto work RAM (bank 7E/7F or a low mirror; wramOffsetOf in memory-map.mjs
+  follows the bus map of VmMemory) is now the named list word there; only a word that
+  leaves work RAM stays a bus access, under the existing original-index contract. All
+  golden traces pass.

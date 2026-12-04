@@ -85,7 +85,7 @@
         ],
         "permanent_contracts": [
           "objects.mjs: an out-of-table object index (such as none) reads the word the original reaches through its data bank.",
-          "object-lifecycle.mjs: removal reads and writes the draw and tile lists through the data bank with index carry.",
+          "object-lists.mjs and object-lifecycle.mjs: creation, animation and removal reach the draw and tile lists through the caller data bank with index carry; a word in work RAM is the named list word, a word outside it stays a bus access (step 297).",
           "object-lists.mjs: an odd or out-of-span draw or tile list entry (a damaged index) reads and writes the two bytes of the original absolute access through the byte boundary.",
           "object-sprites.mjs: a wall table word outside its table (an object above or left of the map) reads the two bytes of the original long access in bank 7F through the byte boundary."
         ]

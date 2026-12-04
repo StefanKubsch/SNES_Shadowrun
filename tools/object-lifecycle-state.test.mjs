@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
-import { detachObjectStorage, setObjectWord, objectWord } from '../src/state/objects.mjs';
+import {
+  detachObjectStorage,
+  setObjectWord,
+  objectWord,
+  writeStateWord,
+} from '../src/state/objects.mjs';
 import { objectLifecycleState, LIFECYCLE_FLAGS } from '../src/state/object-lifecycle.mjs';
 import { releaseObjectGraphics, removeObject } from '../src/game/object-release.mjs';
 import { haltObject, resumeObject } from '../src/game/object-halt.mjs';
@@ -55,19 +60,18 @@ test(`object lifecycle retains free-list order, draw rotation and waiting parent
   resumeObject(a, 2);
   assert.equal(waits.get(2), 1);
   assert.equal(objectWord(mem, 'flags', 2), 0x80);
+  // The index carries into the next bank: from bank 7E into 7F (work RAM 1:1563), from
+  // bank 7F into bank 80, whose low mirror reaches 0:1563. Both words are work RAM.
   const reads = [];
-  mem.read16 = (at) => {
-    reads.push(at);
-    return 0x1234;
-  };
+  mem.read16 = (at) => reads.push(at);
+  const at = W.VRAM_SLOT_NEXT - 1;
+  writeStateWord(mem.wram, 0x10000 + at, 0x1234);
+  writeStateWord(mem.wram, at, 0x5678);
   a.dataBank = 0x7e;
   assert.equal(state.readNext(0xffff), 0x1234);
   a.dataBank = 0x7f;
-  assert.equal(state.readNext(0xffff), 0x1234);
-  assert.deepEqual(reads, [
-    0x7e0000 + W.VRAM_SLOT_NEXT + 0xffff,
-    0x7f0000 + W.VRAM_SLOT_NEXT + 0xffff,
-  ]);
+  assert.equal(state.readNext(0xffff), 0x5678);
+  assert.deepEqual(reads, []);
 });
 
 test('lifecycle caller fields follow late detachment and overlapping publications', () => {

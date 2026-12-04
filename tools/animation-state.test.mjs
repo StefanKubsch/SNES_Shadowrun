@@ -8,6 +8,7 @@ import {
   setObjectWord,
   objectWord,
   readStateByte,
+  writeStateWord,
 } from '../src/state/objects.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
@@ -67,16 +68,14 @@ test(`animation end and upload guard preserve live aliases and partial writes`, 
   assert.throws(() => (state.job(1).source = 1), stop);
 });
 
-test('picture reload draw reads keep byte access and captured caller bank with index carry', () => {
+test('picture reload draw reads carry the caller bank index into the named work RAM word', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present);
   const state = animationState(mem.wram),
     services = { dataBank: 0x7e },
     reads = [];
-  mem.read8 = (at) => {
-    reads.push(at);
-    services.dataBank = 0x7f;
-    return reads.length;
-  };
+  mem.read8 = (at) => reads.push(at);
+  // 7E:14B2 + FFFF carries to 7F:14B1, work RAM 1:14B1 and 1:14B2.
+  writeStateWord(mem.wram, 0x114b1, 0x0201);
   assert.equal(state.readDrawObject(mem, services, 0xffff), 0x0201);
-  assert.deepEqual(reads, [0x7f14b1, 0x7f14b2]);
+  assert.deepEqual(reads, []);
 });

@@ -5,6 +5,7 @@ import { objectCreationState } from '../src/state/object-creation.mjs';
 import { objectLifecycleState } from '../src/state/object-lifecycle.mjs';
 import * as W from '../src/data/wram.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
+import { readStateByte } from '../src/state/objects.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { detachMatrix, matrixState } from '../src/state/matrix.mjs';
 import { spritePassState } from '../src/state/sprite-pass.mjs';
@@ -82,28 +83,29 @@ test('object lists retain captured byte-read banks, live word banks and store wi
     read16: () => assert.fail('lifecycle must use the accessor memory'),
   };
   services.mem = {
+    wram,
     read16: (at) => {
       calls.push(['word', at]);
       return 0x5678;
     },
     write16: (at, value) => calls.push(['lifecycle', at, value]),
   };
+  // Bank FF: the word leaves work RAM (ROM, then a carry to 00:0000), two bus bytes.
   const offset = 0xffff - W.DRAW_LIST;
   assert.equal(animationState(wram).readDrawObject(mem, services, offset), 0x3412);
   assert.deepEqual(calls.splice(0), [
     ['byte', 0xffffff],
     ['byte', 0],
   ]);
+  // Bank 7E: 7E:FFFF and 7F:0000 are consecutive work RAM bytes, the named word there.
   objectCreationState(wram).writeDrawObject(mem, services, offset, 0x12345);
   const lifecycle = objectLifecycleState(mem, services);
-  assert.equal(lifecycle.readDraw(offset), 0x5678);
+  assert.equal(lifecycle.readDraw(offset), 0x2345);
+  assert.deepEqual([readStateByte(wram, 0xffff), readStateByte(wram, 0x10000)], [0x45, 0x23]);
+  // Bank 7F: the word wraps from 7F:FFFF to 00:0000, so it stays a bus access.
   services.dataBank = 0x7f;
   lifecycle.writeDraw(offset, 0x12345);
-  assert.deepEqual(calls, [
-    ['creation', 0x7effff, 0x12345],
-    ['word', 0x7effff],
-    ['lifecycle', 0x7fffff, 0x2345],
-  ]);
+  assert.deepEqual(calls, [['lifecycle', 0x7fffff, 0x2345]]);
 });
 
 test(`object list consumers share live indices and retain distinct guards`, () => {
@@ -187,21 +189,23 @@ test('the draw list owner is shared by every consumer and keeps both access path
   assert.equal(drawEntryInLowMirror(last, 1), false);
   assert.equal(tileEntryInLowMirror(W.VRAM_SLOT_NEXT, 0x2000 - W.VRAM_SLOT_NEXT - 2), true);
   assert.equal(tileEntryInLowMirror(W.VRAM_SLOT_NEXT, 0x2000 - W.VRAM_SLOT_NEXT - 1), false);
-  // Bank methods address the caller's data bank at each access and wrap in 24 bits.
+  // Bank methods address the caller's data bank at each access and wrap in 24 bits: a
+  // word in work RAM (the low mirror of bank 80, or the wrap to 00:0000) is the named
+  // word there, any other word stays a bus access.
   const calls = [],
     services = { dataBank: 0x80 },
     bus = {
+      wram: mem.wram,
       read16: (at) => (calls.push(['read', at]), 0x2468),
       write16: (at, value) => calls.push(['write', at, value]),
     };
-  assert.equal(list.readBank(bus, services, 2), 0x2468);
+  assert.equal(list.readBank(bus, services, 4), 0x13ab);
   services.dataBank = 0xff;
   list.writeBank(bus, services, 0x10000 - W.DRAW_LIST, 0x55);
+  assert.equal(objectWork(mem.wram).kind[0], 0x55);
   assert.equal(objectTileChain.readBank(bus, services, 4), 0x2468);
   objectTileChain.writeBank(bus, services, 6, 0x66);
   assert.deepEqual(calls, [
-    ['read', 0x800000 + W.DRAW_LIST + 2],
-    ['write', 0, 0x55],
     ['read', 0xff0000 + W.VRAM_SLOT_NEXT + 4],
     ['write', 0xff0000 + W.VRAM_SLOT_NEXT + 6, 0x66],
   ]);

@@ -114,7 +114,7 @@ test(`draw publication can replace the script before argument collection`, () =>
   assert.equal(objectWord(mem, 'task', LAST_CREATION_SLOT), 0);
 });
 
-for (const phase of ['content', 'draw', 'append']) {
+for (const phase of ['content', 'append']) {
   test(`creation retains completed writes after ${phase} failure`, () => {
     const { mem, a, state } = fixture();
     setObjectWord(mem, 'kind', LAST_CREATION_SLOT, 0xffff);
@@ -129,10 +129,6 @@ for (const phase of ['content', 'draw', 'append']) {
     };
     if (phase === 'content')
       mem.read8 = () => {
-        throw failure;
-      };
-    if (phase === 'draw')
-      mem.write16 = () => {
         throw failure;
       };
     assert.throws(

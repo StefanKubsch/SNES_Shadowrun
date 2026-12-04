@@ -1,9 +1,10 @@
-// Shared object draw order and graphics-slot chains. Caller-bank bus operations
-// stay distinct from workspace operations; indices retain their original aliases.
+// Shared object draw order and graphics-slot chains. Caller-bank operations resolve
+// the caller's data bank at each access; indices retain their original aliases.
 import { readStateWord, writeStateWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
+import { wramOffsetOf } from '../constants/memory-map.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { ownedField } from './named-fields.mjs';
 
@@ -46,13 +47,32 @@ export const OBJECT_LIST_FIELDS = Object.freeze({
 });
 const address = (services, base, offset = 0) =>
   ((dataBankOf(services) << WORD_BITS) + base + offset) & LONG_MASK;
-export const readBankListWord = (mem, services, base, offset = 0) =>
-  mem.read16(address(services, base, offset));
-export const writeBankListWord = (mem, services, base, offset, value) =>
-  mem.write16(address(services, base, offset), value);
+// A list word the caller's data bank maps onto work RAM (bank 7E/7F or a low mirror;
+// the data bank of live callers is 80) is the named list word there. Only a word that
+// leaves work RAM (an index carried past the mirror or into ROM) stays a bus access,
+// as the original reaches it (contract:original-index).
+function bankListField(mem, at) {
+  const low = wramOffsetOf(at);
+  return low >= 0 && wramOffsetOf((at + 1) & LONG_MASK) === low + 1
+    ? objectListWordField(mem.wram, low)
+    : null;
+}
+export function readBankListWord(mem, services, base, offset = 0) {
+  const at = address(services, base, offset),
+    field = bankListField(mem, at);
+  return field ? field.get() : mem.read16(at);
+}
+export function writeBankListWord(mem, services, base, offset, value) {
+  const at = address(services, base, offset),
+    field = bankListField(mem, at);
+  if (field) field.set(value);
+  else mem.write16(at, value);
+}
+// Two byte reads: the high byte's address carries into the next bank.
 export function readBankDrawBytes(mem, services, offset) {
-  const at = address(services, OBJECT_LIST_FIELDS.draw, offset);
-  return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+  const at = address(services, OBJECT_LIST_FIELDS.draw, offset),
+    field = bankListField(mem, at);
+  return field ? field.get() : mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 }
 export const drawIndexField = (wram) => objectListWordField(wram, OBJECT_LIST_FIELDS.lastDraw);
 
@@ -67,7 +87,8 @@ export const tileEntryInLowMirror = (base, index) => base + index + 1 < LOW_MIRR
 // The shared object draw order. Workspace methods read and write the word through
 // the state buffer (the original's bank-0 direct page and absolute accesses);
 // bank methods address the caller's actual data bank anew at each access (long
-// and data-bank accesses), so a damaged index reaches whatever that bank maps there.
+// and data-bank accesses): a word in work RAM is the named list word, and a damaged
+// index past it reaches whatever that bank maps there.
 const drawLists = new WeakMap();
 export function objectDrawList(wram) {
   let list = drawLists.get(wram);

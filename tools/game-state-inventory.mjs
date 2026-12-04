@@ -54,7 +54,7 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     helpers: ['readBankListWord', 'writeBankListWord'],
     phase: ORIGINAL_INDEX_CONTRACT,
     reason:
-      'Removal reads and writes the draw/tile lists through the data bank with full index carry, as the original.',
+      'Removal reads and writes the draw/tile lists through the data bank with full index carry, as the original; a word in work RAM is the named list word, any other stays a bus access.',
   },
   'state/objects.mjs': {
     helpers: ['dataBankWord'],
