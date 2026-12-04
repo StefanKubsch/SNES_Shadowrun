@@ -6,7 +6,7 @@ import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
 import * as W from '../data/wram.mjs';
 import { FRONTEND_SPRITE_SOURCE, matrixWorkWord } from './objects.mjs';
 import { matrixObjectListWord } from './matrix-world.mjs';
-import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
+import { setMatrixCountTextWord } from './scene-room.mjs';
 export const MATRIX_SCENE = Object.freeze({
   jackOutButton: W.PAD_X,
   spriteSource: FRONTEND_SPRITE_SOURCE,
@@ -75,9 +75,7 @@ export function matrixSceneState(mem) {
   state = Object.defineProperties(
     {
       writeCountText(offset, value) {
-        const at = W.MATRIX_IC_TEXT_BUFFER + offset;
-        mem.write8(at & LONG_MASK, value & BYTE_MASK);
-        mem.write8((at + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
+        setMatrixCountTextWord(mem.wram, offset, value);
       },
     },
     {

@@ -5,6 +5,7 @@
 // save format; their live storage is independent of the raw compatibility bytes.
 import * as W from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
+import { taskStop } from '../system/task-stop.mjs';
 const field = (base, count = 1, bytes = 2, stride = bytes) =>
   Object.freeze({ base, count, bytes, stride });
 export const SCENE_ROOM_FIELDS = Object.freeze({
@@ -72,6 +73,26 @@ export const sceneRoomState = owner.table,
   detachSceneRoom = owner.detach,
   sceneRoomByte = owner.byte,
   setSceneRoomByte = owner.setByte;
+
+// The Matrix keeps its IC count text ("FOUND X IC!", the count digit and a space at
+// byte 8, the terminator at byte 14) in wall map words A0 to A7; no room is built while
+// it runs. The Matrix text queue points at it by its original long address. An odd or
+// out-of-text offset stops the task.
+export const MATRIX_COUNT_TEXT = Object.freeze({
+  firstWord: (W.MATRIX_IC_TEXT_BUFFER - W.WALL_MAP) / 2,
+  bytes: W.MATRIX_IC_TEXT_END - W.MATRIX_IC_TEXT_BUFFER + 2,
+  countByte: W.MATRIX_IC_TEXT_COUNT - W.MATRIX_IC_TEXT_BUFFER,
+});
+function countTextIndex(offset) {
+  if (!Number.isInteger(offset) || offset < 0 || offset >= MATRIX_COUNT_TEXT.bytes || offset & 1)
+    taskStop('state_index_open', { name: 'matrixCountText', index: offset });
+  return MATRIX_COUNT_TEXT.firstWord + offset / 2;
+}
+export const matrixCountTextWord = (wram, offset) =>
+  sceneRoomState(wram).wallMap[countTextIndex(offset)];
+export function setMatrixCountTextWord(wram, offset, value) {
+  sceneRoomState(wram).wallMap[countTextIndex(offset)] = value;
+}
 
 // The start menu keeps its two random sequence words in the first two wall map
 // words; no room is built while it runs.

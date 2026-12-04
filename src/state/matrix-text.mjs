@@ -5,8 +5,9 @@ import { matrixWorkWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
+import { MATRIX_COUNT_TEXT, matrixCountTextWord } from './scene-room.mjs';
 
-import { WORD_BITS } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
 export const MATRIX_TEXT_CONTENT = Object.freeze({
   countText: W.MATRIX_IC_TEXT_BUFFER,
   countTextEnd: W.MATRIX_IC_TEXT_END,
@@ -85,7 +86,9 @@ export function matrixTextWindowState(mem) {
         Object.entries(MATRIX_WORDS).map(([n, name]) => [n, matrixWorkWord(mem.wram, name)]),
       ),
       messages: ownedField(mem.wram, matrixState, 'messages'),
-      countDigit: { get: () => mem.read8(W.MATRIX_IC_TEXT_COUNT) },
+      countDigit: {
+        get: () => matrixCountTextWord(mem.wram, MATRIX_COUNT_TEXT.countByte) & BYTE_MASK,
+      },
       address: { get: () => (state.pointerBank << WORD_BITS) | state.pointer },
     },
   );

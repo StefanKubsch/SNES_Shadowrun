@@ -2,6 +2,7 @@ import { ownedField } from './named-fields.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { frontendState } from './frontend.mjs';
+import { MATRIX_COUNT_TEXT, setMatrixCountTextWord } from './scene-room.mjs';
 import {
   OBJECT_SCHEMA,
   frontendSpriteWord,
@@ -13,7 +14,6 @@ import {
 // Object/node offsets remain compatibility bridges; sprites use the front end's
 // sprite buffer in the object owner.
 import * as W from '../data/wram.mjs';
-import { BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 export const MATRIX_RULES = Object.freeze({
   animating: W.MATRIX_OBJECT_ANIMATING,
   shown: W.MATRIX_OBJECT_SHOWN,
@@ -161,8 +161,7 @@ export function matrixWorldState(mem) {
         write: (offset, value) => setFrontendSpriteWord(mem.wram, 'sizes', offset, value),
       },
       writeIcCount(value) {
-        mem.write8(W.MATRIX_IC_TEXT_COUNT & LONG_MASK, value & BYTE_MASK);
-        mem.write8((W.MATRIX_IC_TEXT_COUNT + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
+        setMatrixCountTextWord(mem.wram, MATRIX_COUNT_TEXT.countByte, value);
       },
     },
     Object.fromEntries(

@@ -2565,3 +2565,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Matrix work words (colour cycles, text lines, cursor, scroll) are still a union over
   the ordinary object table resolved by address (MATRIX_WORK in objects.mjs). All
   golden traces pass.
+- 2026-12-04, phase 3 step 274 (Matrix count text): the IC count text ("FOUND X IC!"
+  with the count digit at byte 8) is a named overlay of the wall map words A0 to A7
+  in scene-room.mjs (matrixCountTextWord), like the start menu's random words; no
+  room is built while the Matrix runs. The Matrix scene's template copy, the world's
+  count write and the text edit's digit read no longer write or read WRAM by
+  address. The Matrix text queue still points at the text by its original long
+  address, which is queue state. All golden traces pass.

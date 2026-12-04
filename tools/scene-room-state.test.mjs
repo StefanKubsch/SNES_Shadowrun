@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENE_ROOM_FIELDS, sceneRoomState, detachSceneRoom } from '../src/state/scene-room.mjs';
+import {
+  SCENE_ROOM_FIELDS,
+  MATRIX_COUNT_TEXT,
+  sceneRoomState,
+  detachSceneRoom,
+  matrixCountTextWord,
+  setMatrixCountTextWord,
+} from '../src/state/scene-room.mjs';
 import { COMBAT_FIELDS, detachCombat } from '../src/state/combat.mjs';
 import { detachCollisionStorage, collisionTable } from '../src/state/collision.mjs';
 import { storageContract, blankMemory, WRAM } from './state-storage-contract.mjs';
@@ -34,6 +41,20 @@ test('wall maps retain frontend random, matrix text and system map aliases', () 
   }
   assert.equal(state.wallMap[0], 0x1234);
   assert.equal(state.wallMap[(W.MATRIX_IC_TEXT_BUFFER - W.WALL_MAP) / 2], 0x1234);
+});
+
+// The IC count text is a named overlay of the wall map (step 274); the Matrix text
+// queue still reads it through its original long address.
+test('the Matrix count text overlays wall map words at its original address', () => {
+  const mem = blankMemory();
+  detachSceneRoom(mem.wram);
+  setMatrixCountTextWord(mem.wram, MATRIX_COUNT_TEXT.countByte, 0x2033);
+  assert.equal(mem.read16(W.MATRIX_IC_TEXT_COUNT), 0x2033);
+  mem.write16(W.MATRIX_IC_TEXT_BUFFER, 0x4f46);
+  assert.equal(matrixCountTextWord(mem.wram, 0), 0x4f46);
+  assert.equal(MATRIX_COUNT_TEXT.bytes, 16);
+  for (const offset of [-2, 1, 16])
+    assert.throws(() => matrixCountTextWord(mem.wram, offset), { reason: 'state_index_open' });
 });
 
 test('odd grid and record boundary words share their next owner', () => {
