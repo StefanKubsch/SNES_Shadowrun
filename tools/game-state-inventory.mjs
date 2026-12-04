@@ -62,6 +62,12 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     reason:
       'A script object index outside the table (such as none, FFFF) reads the word the original reaches through its data bank.',
   },
+  'state/frame-control.mjs': {
+    helpers: ['writeStateByte'],
+    phase: ORIGINAL_INDEX_CONTRACT,
+    reason:
+      'Scene lists write the palette shadow (from 0D1E, object storage while they run) by byte offset; a long copy runs on past it over the following owners, as the original.',
+  },
   'state/frontend-phase.mjs': {
     helpers: ['readStateByte'],
     phase: '3:state-boundaries',

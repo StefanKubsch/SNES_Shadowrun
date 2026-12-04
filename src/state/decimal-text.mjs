@@ -1,9 +1,12 @@
 // Decimal conversion shares low/high input words with status and text callers.
 // Complete words use their shared owner; byte publications retain every alias.
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { argumentByte, argumentWords, objectWork } from './object-work.mjs';
+import { ownedField } from './named-fields.mjs';
 import { windowManagerState } from './windows.mjs';
-const FIELDS = { low: 2, high: 4, remainderLow: 0xa2, digitOffset: 0xa5 };
-const LOW_BYTE = 2;
+// The number is the second and third caller argument (by position); the remainder and
+// the digit offset are the object work words at A2 and A5.
+const ARGUMENTS = { low: 1, high: 2 };
+const LOW_ARGUMENT = 1;
 const states = new WeakMap();
 export function decimalTextState(wram) {
   let state = states.get(wram);
@@ -11,10 +14,10 @@ export function decimalTextState(wram) {
   state = Object.defineProperties(
     { text: windowManagerState(wram) },
     {
-      ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
-      lastDigit: workspaceByte(wram, LOW_BYTE),
+      ...argumentWords(wram, ARGUMENTS),
+      remainderLow: ownedField(wram, objectWork, 'blastCentre'),
+      digitOffset: ownedField(wram, objectWork, 'blastDamage'),
+      lastDigit: argumentByte(wram, LOW_ARGUMENT, 0),
     },
   );
   states.set(wram, state);

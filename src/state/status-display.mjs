@@ -1,7 +1,8 @@
 // Equipment display arguments share the text/window workspace. The selected spell
 // uses its combat owner; health, karma and funds are read from their named owners
 // (step 279).
-import { workspaceWord } from './workspace-words.mjs';
+import { argumentWords } from './object-work.mjs';
+import { scratchSlotField } from './scratch-slots.mjs';
 import { windowManagerState } from './windows.mjs';
 import { scriptServiceState } from './script-services.mjs';
 import { combatState } from './combat.mjs';
@@ -10,14 +11,15 @@ import { sceneRoomState } from './scene-room.mjs';
 import { scriptRecordState } from './object-records.mjs';
 import { objectWord } from './objects.mjs';
 const KIND_SCRATCH = 0x6b;
+// The caller arguments by position.
 const ARGUMENTS = {
   argument: 0,
-  value: 2,
-  high: 4,
-  visibleRows: 6,
-  maximumMagic: 8,
-  list: 8,
-  listBank: 0x0a,
+  value: 1,
+  high: 2,
+  visibleRows: 3,
+  maximumMagic: 4,
+  list: 4,
+  listBank: 5,
 };
 const states = new WeakMap();
 export function statusDisplayState(mem) {
@@ -30,10 +32,8 @@ export function statusDisplayState(mem) {
       readHealth: (object) => scriptRecordState(mem, objectWord(mem, 'record', object)).count,
     },
     {
-      ...Object.fromEntries(
-        Object.entries(ARGUMENTS).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
-      ),
-      kindIndex: workspaceWord(mem.wram, KIND_SCRATCH),
+      ...argumentWords(mem.wram, ARGUMENTS),
+      kindIndex: scratchSlotField(mem.wram, KIND_SCRATCH),
       spellName: ownedField(mem.wram, combatState, 'spellName'),
       player: { get: () => scriptServiceState(mem).player },
       targetTag: { get: () => scriptServiceState(mem).targetTag },

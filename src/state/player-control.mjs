@@ -4,7 +4,7 @@ import { serviceWords } from './service-words.mjs';
 import { gloveState } from './glove.mjs';
 import { combatState } from './combat.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { argumentWords } from './object-work.mjs';
 const FACING_SCRATCH = {
   gloveX: 0x1a,
   gloveY: 0x1d,
@@ -14,7 +14,8 @@ const FACING_SCRATCH = {
   sizeY: 0x11,
 };
 const facingWords = serviceWords(FACING_SCRATCH);
-const CONTROL_ARGUMENTS = { actorArgument: 0, valueArgument: 2 };
+// The caller arguments by position.
+const CONTROL_ARGUMENTS = { actorArgument: 0, valueArgument: 1 };
 const states = new WeakMap();
 export function playerControlState(mem) {
   let state = states.get(mem);
@@ -29,8 +30,7 @@ export function playerControlState(mem) {
     spellScript: 'spellScript',
   }))
     descriptors[name] = ownedField(mem.wram, combatState, field);
-  for (const [name, at] of Object.entries(CONTROL_ARGUMENTS))
-    descriptors[name] = workspaceWord(mem.wram, at);
+  Object.assign(descriptors, argumentWords(mem.wram, CONTROL_ARGUMENTS));
   state = Object.defineProperties(
     {
       glove: gloveState(mem.wram),

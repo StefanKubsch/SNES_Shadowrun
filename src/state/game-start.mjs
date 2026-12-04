@@ -3,7 +3,7 @@
 import { sceneRoomState } from './scene-room.mjs';
 import { combatState } from './combat.mjs';
 import { ownedField, joinedWord } from './named-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { argumentWord } from './object-work.mjs';
 import { clearScriptVariableWords } from './saved-script-variables.mjs';
 import { roomTransitionState } from './room-transition.mjs';
 import { frontendState } from './frontend.mjs';
@@ -33,7 +33,7 @@ export function gameStartupState(wram) {
       },
     },
     {
-      choice: workspaceWord(wram, 0),
+      choice: argumentWord(wram, 0),
       musicOptions: ownedField(wram, frontendState, 'options'),
       timer: ownedField(wram, sceneRoomState, 'timer'),
       // The first two topic bytes, written as one word.

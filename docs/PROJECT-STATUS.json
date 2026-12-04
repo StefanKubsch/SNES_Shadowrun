@@ -158,7 +158,8 @@
         "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
         "remaining": [],
         "permanent_contracts": [
-          "boot.mjs: reset leaves the code bank in the two stack bytes below 01FF (publishResetResidue), a platform reset residue written once, not a game-state field."
+          "boot.mjs: reset leaves the code bank in the two stack bytes below 01FF (publishResetResidue), a platform reset residue written once, not a game-state field.",
+          "frame-control.mjs: scene lists write the palette shadow by byte offset through the byte boundary; a long copy runs on past it over the following owners (contract:original-index)."
         ],
         "closure": {
           "date": "2026-12-04",

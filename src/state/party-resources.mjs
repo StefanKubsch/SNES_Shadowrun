@@ -4,7 +4,7 @@
 import { sceneRoomState } from './scene-room.mjs';
 import { windowsText } from './windows-text.mjs';
 import { ownedField } from './named-fields.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { argumentByte, argumentWord } from './object-work.mjs';
 const EQUIPMENT_MEMBER_MASK = 0x3fff;
 const states = new WeakMap(),
   funds = new WeakMap();
@@ -32,8 +32,8 @@ export function partyResourcesState(mem) {
       karma: ownedField(mem.wram, sceneRoomState, 'karma'),
       fundsLow: ownedField(mem.wram, sceneRoomState, 'funds'),
       fundsHigh: ownedField(mem.wram, sceneRoomState, 'funds', 1),
-      cost: workspaceByte(mem.wram, 0),
-      result: workspaceWord(mem.wram, 0),
+      cost: argumentByte(mem.wram, 0, 0),
+      result: argumentWord(mem.wram, 0),
       selectedMember: {
         get: () => memberIndex.get() >>> 1,
       },

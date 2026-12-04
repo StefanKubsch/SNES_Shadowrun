@@ -5,23 +5,20 @@ import { sceneRoomState } from './scene-room.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
 import { windowsText } from './windows-text.mjs';
 import { actorRecordState } from './actor-records.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { argumentByte, argumentWords, objectWork } from './object-work.mjs';
+import { scratchSlots } from './scratch-slots.mjs';
 import { serviceWords } from './service-words.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
-const FIELDS = {
-  objectArgument: 0,
-  amount: 2,
-  recordOffset: 2,
-  recordPointer: 0xa2,
-  resourceMaximum: 4,
-};
+// The caller arguments by position; the record pointer is the object work word at A2
+// and its bank the slot tail at A4.
+const ARGUMENTS = { objectArgument: 0, amount: 1, recordOffset: 1, resourceMaximum: 2 };
 // The resource record pointer and its bank byte (6B to 6D) are the lookup's own words
 // (service-words.mjs); the bank is the high byte of the word at 6C, because 6E is
 // not scratch. The refill flag at 68 is the low byte of the action menu's window word
 // (windows-text.mjs, step 269), which it uses within a frame.
 const resourceWords = serviceWords({ resourcePointer: 0x6b, bankWord: 0x6c });
-const RECORD_BANK = 0xa4;
-const WEAPON_BYTES = { kind: 2, damage: 4, range: 6 };
+// The weapon bytes are the low bytes of the second to fourth caller arguments.
+const WEAPON_ARGUMENTS = { kind: 1, damage: 2, range: 3 };
 const states = new WeakMap();
 export function runnerLifecycleState(wram) {
   let state = states.get(wram);
@@ -32,19 +29,21 @@ export function runnerLifecycleState(wram) {
       weapon: Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.entries(WEAPON_BYTES).map(([name, at]) => [name, workspaceByte(wram, at)]),
+          Object.entries(WEAPON_ARGUMENTS).map(([name, position]) => [
+            name,
+            argumentByte(wram, position, 0),
+          ]),
         ),
       ),
       record: (id) => actorRecordState(wram, id),
     },
     {
-      ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
+      ...argumentWords(wram, ARGUMENTS),
+      recordPointer: ownedField(wram, objectWork, 'blastCentre'),
       resourcePointer: resource.resourcePointer,
       resourceDoubleMagic: resource.resourcePointer,
       player: ownedField(wram, sceneRoomState, 'playerObject'),
-      recordBank: workspaceByte(wram, RECORD_BANK),
+      recordBank: ownedField(wram, scratchSlots, 'tailsA4', 0),
       resourceBank: {
         enumerable: true,
         get: () => resource.bankWord.get() >>> BYTE_BITS,

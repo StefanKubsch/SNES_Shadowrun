@@ -2656,6 +2656,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   goes through the port, and packed sources are named presentation buffers. The reset
   residue in the stack stays a permanent platform contract. The evidence is under
   `closure` in the group's entry in PROJECT-STATUS.json.
+- 2026-12-04, phase 3 step 285 (caller arguments by position): object-work.mjs names
+  the caller arguments by position (argumentWord, argumentByte, argumentWords: the
+  six words at direct page 0 to 0B). Confirmation, main menu and save diagnostics,
+  status display, member and karma menus, game start, text decoding and drawing,
+  decimal text, party resources, saved services, combat query, runner lifecycle, hits,
+  glove, player control and topics take their arguments by position and their other
+  words from the object work and scratch slot owners by name, instead of resolving
+  direct page addresses through workspace-words.mjs. The palette shadow write of step
+  282 is registered as an original-index contract in the state inventory. All golden
+  traces pass.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers; the

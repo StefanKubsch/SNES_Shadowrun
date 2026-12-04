@@ -99,6 +99,7 @@ test('live consumer boundaries and the phase 3 completion plan are explicit', ()
     .map(([file]) => file)
     .sort();
   assert.deepEqual(contracts, [
+    'state/frame-control.mjs',
     'state/matrix-text.mjs',
     'state/object-lifecycle.mjs',
     'state/objects.mjs',

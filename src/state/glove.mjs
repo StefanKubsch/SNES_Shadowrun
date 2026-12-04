@@ -6,7 +6,7 @@ import { ACTION_OVERRIDE_ROW } from './action-menu.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { noticeState } from './notices.mjs';
 import { frontendState } from './frontend.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { argumentWords, objectWork } from './object-work.mjs';
 import { cameraState } from './camera.mjs';
 import { windowManagerState } from './windows.mjs';
 import { textDecodingState } from './text-decoding.mjs';
@@ -21,10 +21,12 @@ const SEARCH_SCRATCH = {
 };
 const searchWords = serviceWords(SEARCH_SCRATCH);
 // The action local at 6B is the glove interaction's own word (service-words.mjs).
-const INTERACTION_SCRATCH = { result: 0 },
+// The interaction result is the first caller argument (by position).
+const INTERACTION_ARGUMENTS = { result: 0 },
   interactionWords = serviceWords({ actionScratch: 0x6b });
 // The place's pixel x lies on the text line pixels word (windows-text.mjs, step 270).
-const PLACE_SCRATCH = { halfPixelX: 0xa2, pixelY: 0xa5 };
+// The place's half pixel x and pixel y are the object work words at A2 and A5.
+const PLACE_WORDS = { halfPixelX: 'blastCentre', pixelY: 'blastDamage' };
 import { combatState } from './combat.mjs';
 import { windowsText } from './windows-text.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
@@ -42,7 +44,10 @@ export function gloveState(wram) {
         {
           pixelX: ownedField(wram, windowsText, 'textLinePixels'),
           ...Object.fromEntries(
-            Object.entries(PLACE_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
+            Object.entries(PLACE_WORDS).map(([name, field]) => [
+              name,
+              ownedField(wram, objectWork, field),
+            ]),
           ),
         },
       ),
@@ -55,9 +60,7 @@ export function gloveState(wram) {
       },
     },
     {
-      ...Object.fromEntries(
-        Object.entries(INTERACTION_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      ),
+      ...argumentWords(wram, INTERACTION_ARGUMENTS),
       ...interactionWords(wram),
       player: ownedField(wram, sceneRoomState, 'playerObject'),
       memberMenuActive: ownedField(wram, windowsText, 'memberActive'),

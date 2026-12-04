@@ -2,7 +2,8 @@
 // compatibility import/projection; live creation reads the named arrays directly.
 // Other callers' overlapping words reach this same owner through the byte boundary.
 import { workOwner } from './work-owner.mjs';
-import { ownedField } from './named-fields.mjs';
+import { ownedField, ownedByte } from './named-fields.mjs';
+import { taskStop } from '../system/task-stop.mjs';
 import { windowsText } from './windows-text.mjs';
 const field = (base, bytes = 2) => Object.freeze({ base, count: 1, bytes, stride: bytes });
 export const OBJECT_WORK_FIELDS = Object.freeze({
@@ -37,6 +38,21 @@ export const objectWork = owner.table,
   detachObjectWork = owner.detach,
   objectWorkByte = owner.byte,
   setObjectWorkByte = owner.setByte;
+
+// The caller arguments: services pass up to six word arguments in the first object work
+// words (direct page 0 to 0B), by position. A layout names a service's arguments by
+// position ({ name: position }); a byte view takes the low (0) or high (1) byte.
+const ARGUMENT_FIELDS = Object.freeze(['kind', 'x', 'y', 'height', 'script', 'directionsBank']);
+const argumentField = (position) =>
+  ARGUMENT_FIELDS[position] ?? taskStop('argument_position_open', { position });
+export const argumentWord = (wram, position) =>
+  ownedField(wram, objectWork, argumentField(position));
+export const argumentByte = (wram, position, byte) =>
+  ownedByte(wram, objectWork, argumentField(position), 0, byte);
+export const argumentWords = (wram, layout) =>
+  Object.fromEntries(
+    Object.entries(layout).map(([name, position]) => [name, argumentWord(wram, position)]),
+  );
 
 // The object services' sign words (negativeX at A8, negativeY at AB) lie on the text
 // drawing's line pixels and pending bytes, which keep frame state (windows-text.mjs,

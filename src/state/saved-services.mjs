@@ -3,20 +3,16 @@
 // their original width and unwrapped address; constructing a view performs no I/O.
 import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { argumentWords } from './object-work.mjs';
 import { actorRecordField } from './actor-record-schema.mjs';
-const ARGUMENTS = { payment: 0, actor: 0, holder: 2, result: 0 };
+// The caller arguments by position.
+const ARGUMENTS = { payment: 0, actor: 0, holder: 1, result: 0 };
 const VEST_RECORD = 0x381e;
 const callers = new WeakMap();
 export function savedServiceState(wram) {
   let state = callers.get(wram);
   if (state) return state;
-  state = Object.defineProperties(
-    {},
-    Object.fromEntries(
-      Object.entries(ARGUMENTS).map(([name, at]) => [name, workspaceWord(wram, at)]),
-    ),
-  );
+  state = Object.defineProperties({}, argumentWords(wram, ARGUMENTS));
   callers.set(wram, state);
   return state;
 }
