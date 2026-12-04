@@ -26,9 +26,11 @@ test(`moving grid keeps reverse insertion and stops outside the collision owner`
   assert.equal(state.node(2).next, 0);
   assert.equal(state.nextNode, 4);
   assert.equal(state.boxOffset, W.MOVING_BOX_FIRST + 2 * W.COLLISION_BOX_BYTES);
+  // The pass's locals are its own service words; the animation pass's frame bank
+  // argument no longer overlaps the first column word.
   state.columnX1 = 0xabcd;
   state.frameBank = 0x8c;
-  assert.equal(state.columnX1, 0xab00);
+  assert.equal(state.columnX1, 0xabcd);
   state.writeOwner(W.MOVING_BOX_FIRST, 0x1234);
   assert.equal(mem.read16(W.COLLISION_BOX_OBJECT + W.MOVING_BOX_FIRST / 4), 0x1234);
   // Moving boxes and nodes stay inside the owner over all rooms

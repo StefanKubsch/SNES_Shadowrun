@@ -87,8 +87,9 @@ test('room cursor banks and camera copies follow late owners without refreshing 
   state.cameraBoxBank = 0x9a;
   state.camera.copyBoxSource();
   assert.equal(state.camera.boxAddress, 0x9a5678);
-  assert.equal(objectWork(mem.wram).streamOffset[0], 0x5678);
-  assert.equal(objectWork(mem.wram).streamBank[0], 0x9a);
+  // The box copy is the camera's own service word, apart from the object work words.
+  assert.equal(objectWork(mem.wram).streamOffset[0], 0);
+  assert.equal(objectWork(mem.wram).streamBank[0], 0);
   assert.equal(mem.wram[0x3e], 0);
   // A failed second source byte keeps the completed low-byte publication.
   cameraMaps(mem.wram).box = {

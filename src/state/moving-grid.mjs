@@ -1,6 +1,7 @@
 // Moving collision grid and motion-pass workspace. Cells, boxes, nodes and owners
-// index the collision owner (bounded over all rooms, collision.mjs); the motion
-// pass words resolve to their owners or the scratch slots.
+// index the collision owner (bounded over all rooms, collision.mjs). The motion
+// pass arguments resolve to their owners or the scratch slots; its locals are the
+// pass's own service words (service-words.mjs).
 import { ownedField } from './named-fields.mjs';
 import * as W from '../data/wram.mjs';
 import {
@@ -11,6 +12,7 @@ import {
 } from './object-lists.mjs';
 import { collisionField, collisionTable } from './collision.mjs';
 import { workspaceWord } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const MOVING_GRID_LAYOUT = Object.freeze({
   cells: W.COLLISION_CELLS,
@@ -20,12 +22,10 @@ export const MOVING_GRID_LAYOUT = Object.freeze({
 });
 export const MOTION_FLAGS = Object.freeze({ halted: W.OBJECT_HALTED, inGrid: W.OBJECT_IN_GRID });
 const OWNER_SHIFT = 2;
-const MOTION_FIELDS = {
-  x: 0x1a,
-  y: 0x1d,
-  boxOffset: 0x20,
+// frameBank is the animation pass's argument (object-motion.mjs sets it).
+const MOTION_ARGUMENTS = { x: 0x1a, y: 0x1d, boxOffset: 0x20, frameBank: 0x40, nextNode: 0xa0 };
+const motionLocals = serviceWords({
   columnX0: 0x3e,
-  frameBank: 0x40,
   columnX1: 0x41,
   rowY0: 0x44,
   rowY1: 0x47,
@@ -34,10 +34,9 @@ const MOTION_FIELDS = {
   cell11: 0x53,
   cell10: 0x56,
   cell01: 0x59,
-  nextNode: 0xa0,
-};
+});
 const BOX_FIELDS = ['x0', 'x1', 'y0', 'y1', 'bottom', 'top'];
-// Owner fields of MOTION_FIELDS by name: [owner, field, index].
+// Owner fields of the motion pass by name: [owner, field, index].
 const OWNED_MOTION_FIELDS = {
   staticNodeEnd: [collisionTable, 'staticNodeEnd'],
 };
@@ -86,8 +85,9 @@ export function movingGridState(wram) {
     },
     {
       ...Object.fromEntries(
-        Object.entries(MOTION_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(MOTION_ARGUMENTS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
+      ...motionLocals(wram),
       ...Object.fromEntries(
         Object.entries(OWNED_MOTION_FIELDS).map(([name, [owner, field, index = 0]]) => [
           name,

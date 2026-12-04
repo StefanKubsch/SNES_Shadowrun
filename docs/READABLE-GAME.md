@@ -2457,3 +2457,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   STATE_SCRATCH; 34 to 36 (the Matrix text pointer), 68 and 69, 77 to 79, 82 and 83 and
   86 to 88 keep frame state. The traces were re-recorded with unchanged code (record.mjs
   keeps inputs and the other hashes); recordings move to format 3.
+- 2026-12-04, phase 3 step 258 (camera and motion pass locals): the camera's box copy
+  and clamp words (3E to 4B) and the motion pass's cell and column locals (3E to 5A)
+  are service words of their own. The camera's projected coordinates (0E, 11) stay
+  shared with the room transition start, and the animation pass's frame bank (40),
+  which the motion pass sets for it, stays a shared argument. All golden traces pass.
