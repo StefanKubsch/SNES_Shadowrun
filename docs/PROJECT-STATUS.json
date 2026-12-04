@@ -157,7 +157,7 @@
         "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
         "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
         "remaining": [
-          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254) apart from the scratch slots of play. The NMI callback bank word stays split; a closure review against the completion criterion is pending."
+          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254) apart from the scratch slots of play. The NMI callback bank word stays split; a closure review against the completion criterion is pending. The cutscene buffers in bank 7E are named in state/cutscene.mjs and the cutscene and title tile slot count is an object work field by name (step 277)."
         ]
       },
       {

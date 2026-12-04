@@ -2589,3 +2589,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   5). The text queue overflow stays a permanent contract. The owners' layout bases
   remain with the state-boundaries group. The evidence is under `closure` in the
   group's entry in PROJECT-STATUS.json.
+- 2026-12-04, phase 3 step 277 (cutscene buffers): the cutscene's buffers in bank 7E
+  (picture map and line scroll H-DMA table, text map, TM H-DMA table, unpacked credits
+  text and character map) are named in state/cutscene.mjs (cutsceneBuffer, with
+  cutsceneBufferAddress for the transfers). The cutscene animation no longer reads or
+  writes the bus by long address. The cutscene and title views take the free tile
+  slot count from the object work owner by name instead of an address view. All
+  golden traces pass.

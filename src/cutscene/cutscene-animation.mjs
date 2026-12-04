@@ -1,7 +1,12 @@
 // Cutscene sound, scroll, portrait, sprite and credits animations.
 import { taskStop } from '../system/task-stop.mjs';
 import { decodeOnce, tableEntries } from '../data/named-tables.mjs';
-import { cutsceneState, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
+import {
+  cutsceneBuffer,
+  cutsceneBufferAddress,
+  cutsceneState,
+  CUTSCENE_RESOURCES,
+} from '../state/cutscene.mjs';
 import {
   BG_2,
   LAYER_BG1,
@@ -29,19 +34,15 @@ import {
 } from '../constants/bits.mjs';
 
 const ANIMATION_BANK = 0x810000;
-// Scene buffers in bank 7E: the picture map (also the H-DMA table of channel 6 that
-// scrolls BG2 per line, three bytes an entry), the 32 by 32 text map after it, the
-// credits text and its character map, and the TM H-DMA table of 81:D37D (main
-// layers for 76 lines, then 64 single lines, two bytes an entry).
-export const SCENE_PICTURE = CUTSCENE_RESOURCES.picture,
-  SCENE_TEXT_MAP = CUTSCENE_RESOURCES.textMap,
-  MAP_BYTES = CUTSCENE_RESOURCES.mapBytes,
+// Scene buffers (cutsceneBuffer in state/cutscene.mjs): the picture map (also the
+// H-DMA table of channel 6 that scrolls BG2 per line, three bytes an entry), the 32 by
+// 32 text map after it, the credits text and its character map, and the TM H-DMA table
+// of 81:D37D (main layers for 76 lines, then 64 single lines, two bytes an entry).
+export const MAP_BYTES = CUTSCENE_RESOURCES.mapBytes,
   CREDITS_BUFFER = CUTSCENE_RESOURCES.creditsOffset,
   CHARACTER_MAP = CUTSCENE_RESOURCES.characterMapOffset,
-  SCENE_LAYERS = LAYER_BG1 | LAYER_BG2 | LAYER_OBJ,
-  SCENE_TM_HDMA = CUTSCENE_RESOURCES.layerTable;
-const SCENE_TM_LINES = SCENE_TM_HDMA + 2,
-  SCROLL_HDMA = SCENE_PICTURE,
+  SCENE_LAYERS = LAYER_BG1 | LAYER_BG2 | LAYER_OBJ;
+const TM_LINES_OFFSET = 2,
   HDMA_ENTRY_BYTES = 3,
   TM_TOP_LINES = 0x4c,
   TM_LINE_PAIRS_LAST = 0x7e,
@@ -125,11 +126,6 @@ const PICTURE_ROWS = 0x1e,
   ROW_MIRROR = 0x3e,
   PICTURE_BYTES = 0x780;
 
-const longWord = (mem, address) => mem.read8(address) | (mem.read8(address + 1) << BYTE_BITS);
-const setLongWord = (mem, address, value) => {
-  mem.write8(address, value & BYTE_MASK);
-  mem.write8(address + 1, (value >>> BYTE_BITS) & BYTE_MASK);
-};
 const swap = (value) => ((value << BYTE_BITS) | (value >>> BYTE_BITS)) & WORD_MASK;
 
 // Scene tables of bank 81 by name (src/data/tables.mjs); a scene index outside a
@@ -169,12 +165,12 @@ const mirrored = (wram) => (cutsceneState(wram).scene & WORD_SIGN) !== 0;
 export function fillTextMap(m) {
   const { mem, video } = m;
   for (let at = MAP_BYTES - 2; at >= 0; at -= 2)
-    setLongWord(mem, SCENE_TEXT_MAP + at, TILE_PRIORITY);
-  setLongWord(mem, SCENE_TM_HDMA, (SCENE_LAYERS << BYTE_BITS) | TM_TOP_LINES);
-  setLongWord(mem, SCENE_TM_LINES + 2 + TM_LINE_PAIRS_LAST, 0);
+    cutsceneBuffer(mem, 'textMap').setWord(at, TILE_PRIORITY);
+  cutsceneBuffer(mem, 'layerTable').setWord(0, (SCENE_LAYERS << BYTE_BITS) | TM_TOP_LINES);
+  cutsceneBuffer(mem, 'layerTable').setWord(TM_LINES_OFFSET + 2 + TM_LINE_PAIRS_LAST, 0);
   for (let at = TM_LINE_PAIRS_LAST; at >= 0; at -= 2)
-    setLongWord(mem, SCENE_TM_LINES + at, TM_LINE);
-  video.transfer(TM_CHANNEL, { to: 'mainLayers', source: SCENE_TM_HDMA }, [
+    cutsceneBuffer(mem, 'layerTable').setWord(TM_LINES_OFFSET + at, TM_LINE);
+  video.transfer(TM_CHANNEL, { to: 'mainLayers', source: cutsceneBufferAddress('layerTable') }, [
     'source',
     'mode',
     'target',
@@ -209,14 +205,14 @@ export function sendMirroredPicture(m) {
   const { mem, video } = m;
   for (let row = PICTURE_ROWS - 1; row >= 0; row--)
     for (let n = 0, at = row * ROW_BYTES; n < HALF_ROW_WORDS; n++, at += 2) {
-      const left = longWord(mem, SCENE_PICTURE + at) ^ TILE_H_FLIP,
+      const left = cutsceneBuffer(mem, 'picture').word(at) ^ TILE_H_FLIP,
         mirror = at ^ ROW_MIRROR,
-        right = longWord(mem, SCENE_PICTURE + mirror) ^ TILE_H_FLIP;
-      setLongWord(mem, SCENE_PICTURE + mirror, left);
-      setLongWord(mem, SCENE_PICTURE + at, right);
+        right = cutsceneBuffer(mem, 'picture').word(mirror) ^ TILE_H_FLIP;
+      cutsceneBuffer(mem, 'picture').setWord(mirror, left);
+      cutsceneBuffer(mem, 'picture').setWord(at, right);
     }
   const words = [];
-  for (let at = 0; at < PICTURE_BYTES; at += 2) words.push(longWord(mem, SCENE_PICTURE + at));
+  for (let at = 0; at < PICTURE_BYTES; at += 2) words.push(cutsceneBuffer(mem, 'picture').word(at));
   video.setVramWords(0, words);
 }
 
@@ -247,7 +243,7 @@ function lineScrollTerms(wram, bias) {
   return { scroll: (scroll & BYTE_MASK) << BYTE_BITS, step };
 }
 function enableLineScroll(video, channels) {
-  video.transfer(SCROLL_CHANNEL, { to: 'bg2Scroll', source: SCROLL_HDMA }, [
+  video.transfer(SCROLL_CHANNEL, { to: 'bg2Scroll', source: cutsceneBufferAddress('lineScroll') }, [
     'mode',
     'target',
     'bank',
@@ -262,9 +258,9 @@ function scrollHead(m) {
   video.setVerticalScroll(BG_2, (HEAD_SCROLL_Y - speed) & BYTE_MASK);
   let lines = (speed - HEAD_LINES_OFFSET) & BYTE_MASK;
   if (lines === 0 || lines & 0x80) lines = 1; // magic-number-ok: bit 7, the sign of the 8-bit count
-  mem.write8(SCROLL_HDMA, lines);
-  mem.write8(SCROLL_HDMA + 1, 0);
-  mem.write8(SCROLL_HDMA + 2, 0);
+  cutsceneBuffer(mem, 'lineScroll').setByte(0, lines);
+  cutsceneBuffer(mem, 'lineScroll').setByte(1, 0);
+  cutsceneBuffer(mem, 'lineScroll').setByte(2, 0);
 }
 
 // 81:CFCC: engine sound and shaking sprites.
@@ -288,20 +284,20 @@ function animatePitch(m) {
   m.sound(APU_COMMAND_SOUND_VOICES, PITCH_VOICES);
   m.sound(APU_COMMAND_SOUND_VOLUME, PITCH_SOUND);
   const terms = lineScrollTerms(wram, LINE_STEP_BIAS);
-  video.transfer(SCROLL_CHANNEL, { source: SCROLL_HDMA }, ['source']);
+  video.transfer(SCROLL_CHANNEL, { source: cutsceneBufferAddress('lineScroll') }, ['source']);
   video.setVerticalScroll(BG_2, PITCH_BG2_SCROLL_Y);
-  mem.write8(SCROLL_HDMA, PITCH_TOP_LINES);
-  mem.write8(SCROLL_HDMA + 1, terms.scroll >>> BYTE_BITS);
-  mem.write8(SCROLL_HDMA + 2, 0);
+  cutsceneBuffer(mem, 'lineScroll').setByte(0, PITCH_TOP_LINES);
+  cutsceneBuffer(mem, 'lineScroll').setByte(1, terms.scroll >>> BYTE_BITS);
+  cutsceneBuffer(mem, 'lineScroll').setByte(2, 0);
   let scroll = terms.scroll,
     at = 0;
   for (let n = 0; n < PITCH_LINES; n++, at += HDMA_ENTRY_BYTES) {
-    setLongWord(mem, SCROLL_HDMA + HDMA_ENTRY_BYTES + at, 1);
+    cutsceneBuffer(mem, 'lineScroll').setWord(HDMA_ENTRY_BYTES + at, 1);
     scroll = (scroll + terms.step) & WORD_MASK;
-    setLongWord(mem, SCROLL_HDMA + HDMA_ENTRY_BYTES + 1 + at, swap(scroll));
+    cutsceneBuffer(mem, 'lineScroll').setWord(HDMA_ENTRY_BYTES + 1 + at, swap(scroll));
   }
   // The end mark lands one entry behind the next free one, as in the original.
-  mem.write8(SCROLL_HDMA + 2 * HDMA_ENTRY_BYTES + at, 0);
+  cutsceneBuffer(mem, 'lineScroll').setByte(2 * HDMA_ENTRY_BYTES + at, 0);
   enableLineScroll(video, HDMA_CHANNELS_6_7);
   const step = (state.position >>> BYTE_BITS) & PITCH_STEPS_MASK,
     displacement = shake(m, cutsceneTables(mem).pitchDisplacements, PITCH_DISPLACEMENT_MASK, step);
@@ -312,13 +308,13 @@ function animateLineScroll(m) {
   const state = cutsceneState(m.wram);
   const { mem, wram, video } = m,
     terms = lineScrollTerms(wram, 0);
-  video.transfer(SCROLL_CHANNEL, { source: SCROLL_HDMA }, ['source']);
+  video.transfer(SCROLL_CHANNEL, { source: cutsceneBufferAddress('lineScroll') }, ['source']);
   scrollHead(m);
-  mem.write8(SCROLL_HDMA + HDMA_ENTRY_BYTES + LINE_SCROLL_LAST_ENTRY, 0);
+  cutsceneBuffer(mem, 'lineScroll').setByte(HDMA_ENTRY_BYTES + LINE_SCROLL_LAST_ENTRY, 0);
   let scroll = terms.scroll;
   for (let at = LINE_SCROLL_LAST_ENTRY; at !== 0; at -= HDMA_ENTRY_BYTES) {
-    setLongWord(mem, SCROLL_HDMA + at, 1);
-    setLongWord(mem, SCROLL_HDMA + 1 + at, swap(scroll));
+    cutsceneBuffer(mem, 'lineScroll').setWord(at, 1);
+    cutsceneBuffer(mem, 'lineScroll').setWord(1 + at, swap(scroll));
     scroll = (scroll + terms.step) & WORD_MASK;
   }
   enableLineScroll(video, HDMA_CHANNELS_6_7);
@@ -354,14 +350,14 @@ function tint(mem, count, value) {
   const flipped = (count ^ TM_LINE_MASK) & WORD_MASK,
     carry = flipped >= TM_LINE_HALF ? 1 : 0,
     line = (((flipped << 1) | carry) & TM_LINE_MASK) << 1;
-  setLongWord(mem, SCENE_TM_LINES + line, value);
+  cutsceneBuffer(mem, 'layerTable').setWord(TM_LINES_OFFSET + line, value);
 }
 // A credits text line: its characters (from the character map) centred in the
 // 32 columns from start. Returns the next text offset and the next line start
 // (81:D336 and 81:D351).
 function drawCreditsLine(mem, text, start) {
   // Absolute indexed reads: the offset may run on into bank 7F.
-  const textByte = (offset) => mem.read8(CUTSCENE_RESOURCES.sourceBase + CREDITS_BUFFER + offset);
+  const textByte = (offset) => cutsceneBuffer(mem, 'credits').byte(offset);
   let columns = TEXT_COLUMNS,
     end = text;
   while (textByte(end) !== 0) {
@@ -373,10 +369,7 @@ function drawCreditsLine(mem, text, start) {
   for (let c = textByte(offset); c !== 0; c = textByte(offset)) {
     // The character's map byte replaces the low byte of the tile word only.
     const index = ((c - FIRST_CHARACTER) << 1) & BYTE_MASK;
-    mem.write8(
-      (SCENE_TEXT_MAP + at) & 0xffffff,
-      mem.read8(CUTSCENE_RESOURCES.sourceBase + CHARACTER_MAP + index),
-    ); // magic-number-ok: 24-bit address mask
+    cutsceneBuffer(mem, 'textMap').setByte(at, cutsceneBuffer(mem, 'characterMap').byte(index));
     at = (at + 2) & WORD_MASK;
     offset = (offset + 1) & WORD_MASK;
   }
@@ -393,17 +386,22 @@ function animateCredits(m) {
   // The channel mode and target are one 16-bit store.
   video.transfer(
     0,
-    { to: 'vram', source: SCENE_TEXT_MAP, bytes: MAP_BYTES, address: TEXT_MAP_VRAM },
+    {
+      to: 'vram',
+      source: cutsceneBufferAddress('textMap'),
+      bytes: MAP_BYTES,
+      address: TEXT_MAP_VRAM,
+    },
     ['address', 'modeAndTarget', 'source', 'bytes', 'increment', 'bank', 'start'],
   );
   const scroll = (state.position >>> POSITION_SCROLL_SHIFT) ^ SCROLL_MIRROR;
-  video.transfer(SCROLL_CHANNEL, { source: SCROLL_HDMA }, ['source']);
+  video.transfer(SCROLL_CHANNEL, { source: cutsceneBufferAddress('lineScroll') }, ['source']);
   scrollHead(m);
-  mem.write8(SCROLL_HDMA + HDMA_ENTRY_BYTES, CREDITS_TEXT_LINES);
-  setLongWord(mem, SCROLL_HDMA + HDMA_ENTRY_BYTES + 1, (scroll << 1) & WORD_MASK);
-  setLongWord(mem, SCROLL_HDMA + 2 * HDMA_ENTRY_BYTES, 1);
-  setLongWord(mem, SCROLL_HDMA + 2 * HDMA_ENTRY_BYTES + 1, scroll);
-  mem.write8(SCROLL_HDMA + CREDITS_HDMA_ENTRIES * HDMA_ENTRY_BYTES, 0);
+  cutsceneBuffer(mem, 'lineScroll').setByte(HDMA_ENTRY_BYTES, CREDITS_TEXT_LINES);
+  cutsceneBuffer(mem, 'lineScroll').setWord(HDMA_ENTRY_BYTES + 1, (scroll << 1) & WORD_MASK);
+  cutsceneBuffer(mem, 'lineScroll').setWord(2 * HDMA_ENTRY_BYTES, 1);
+  cutsceneBuffer(mem, 'lineScroll').setWord(2 * HDMA_ENTRY_BYTES + 1, scroll);
+  cutsceneBuffer(mem, 'lineScroll').setByte(CREDITS_HDMA_ENTRIES * HDMA_ENTRY_BYTES, 0);
   enableLineScroll(video, HDMA_CHANNELS_5_7);
   state.scrollY = 0;
   if (state.counter === 0) {
@@ -411,7 +409,7 @@ function animateCredits(m) {
     state.counter = CREDITS_PAGE_FRAMES;
     fillTextMap(m);
     let text = state.animationStep;
-    const header = longWord(mem, CUTSCENE_RESOURCES.sourceBase + CREDITS_BUFFER + text);
+    const header = cutsceneBuffer(mem, 'credits').word(text);
     if ((header & BYTE_MASK) === 0) return;
     let lines = header & BYTE_MASK,
       start = (CREDITS_CENTRE - (lines << LINES_SHIFT)) & WORD_MASK;

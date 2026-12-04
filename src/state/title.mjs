@@ -2,8 +2,7 @@
 // Packed fonts, maps, palette and sprite sources remain presentation bridges.
 import * as W from '../data/wram.mjs';
 import { FRONTEND_SPRITE_SOURCE } from './objects.mjs';
-import { OBJECT_LIST_FIELDS } from './object-lists.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { objectWork } from './object-work.mjs';
 import { frontendPhaseWords } from './frontend-phase.mjs';
 import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
@@ -49,7 +48,7 @@ export function titleState(wram) {
       prologueDelay: prologue.delay,
       prologueScroll: prologue.scroll,
       ...frontendPhaseWords(wram, 'title'),
-      tileSlots: workspaceWord(wram, OBJECT_LIST_FIELDS.freeCount),
+      tileSlots: ownedField(wram, objectWork, 'freeCount'),
       held: ownedField(wram, frontendState, 'padHeld'),
     },
   );
