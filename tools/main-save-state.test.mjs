@@ -32,16 +32,11 @@ test(`save diagnostics retain adjacent high bytes and notify unchanged saves`, (
   );
   assert.equal(mem.read8(0x12), 0x7b);
   assert.equal(mem.read8(0x16), 0x8c);
-  const state = mainMenuState(mem),
-    read = mem.read16.bind(mem),
-    reads = [];
-  mem.read16 = (at) => {
-    reads.push(at);
-    return read(at);
-  };
-  void state.timer;
-  void state.window;
-  assert.deepEqual(reads, [0x800000 + W.TIMER, 0x800000 + W.MAIN_MENU_WINDOW]);
+  // The timer and the main menu window are named owner fields (step 279).
+  const state = mainMenuState(mem);
+  mem.write16(W.WRAM + W.TIMER, 0x4321);
+  state.window = 0x2468;
+  assert.deepEqual([state.timer, mem.read16(W.WRAM + W.MAIN_MENU_WINDOW)], [0x4321, 0x2468]);
 });
 
 test('main menu cancellation composes window opening, navigation and release', () => {

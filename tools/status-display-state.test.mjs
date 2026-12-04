@@ -9,7 +9,7 @@ import { noticeState } from '../src/state/notices.mjs';
 import { setObjectWord, detachObjectStorage } from '../src/state/objects.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
-import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachSceneRoom, sceneRoomState } from '../src/state/scene-room.mjs';
 import { JAKE_OBJECT_NUMBER } from '../src/data/runners.mjs';
 import * as W from '../src/data/wram.mjs';
 
@@ -21,26 +21,20 @@ const fixture = () => {
   detachObjectStorage(side.mem.wram);
   return side;
 };
-test(`status retains word bus reads and shared arguments`, () => {
+// Health, karma and funds come from their named owners (step 279); a none record
+// reads the byte the original's indexed access reaches.
+test(`status reads named owners and shared arguments`, () => {
   const { mem } = fixture(),
     state = statusDisplayState(mem);
   setObjectWord(mem, 'record', 2, 0xffff);
-  const read = mem.read16.bind(mem),
-    reads = [];
-  mem.read16 = (at) => {
-    reads.push(at);
-    return at === 0x7f0001 ? 0xabcd : read(at);
-  };
+  mem.write8(0x7f0001, 0xcd);
   assert.equal(state.readHealth(2), 0xcd);
-  void state.karma;
-  void state.fundsLow;
-  void state.fundsHigh;
-  assert.deepEqual(reads.slice(-4), [
-    0x7f0001,
-    W.WRAM + W.KARMA,
-    W.WRAM + W.NUYEN,
-    W.WRAM + W.NUYEN + 2,
-  ]);
+  const scene = sceneRoomState(mem.wram);
+  scene.karma[0] = 0x1234;
+  scene.funds[0] = 0x5678;
+  scene.funds[1] = 0x9a;
+  assert.deepEqual([state.karma, state.fundsLow, state.fundsHigh], [0x1234, 0x5678, 0x9a]);
+  assert.equal(mem.read16(W.WRAM + W.NUYEN), 0x5678);
   state.maximumMagic = 0x1234;
   assert.equal(state.list, 0x1234);
   state.opening.top = 0x9876;

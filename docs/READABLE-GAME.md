@@ -2604,6 +2604,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   (menuBuffer). Title and start menu no longer read or write the bus by long address;
   the start menu's two cartridge colour tables stay content reads (phase 4). All
   golden traces pass.
-- Batch 273 to 278: Matrix entry reads runner rows through content queries, the
+- 2026-12-04, phase 3 step 279 (status and main menu owners): the status display
+  reads health through the script record of the object, karma and funds through the
+  scene room owner, and the main menu reads the play timer and its window from their
+  owners. They no longer keep a word bus read by address, which in live play reaches
+  the same bytes (WRAM, or its mirror in bank 80). The unit tests that pinned those
+  bus addresses now check the owner values. All golden traces pass.
+- Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers.

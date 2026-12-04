@@ -1,15 +1,14 @@
-// Equipment display arguments share the text/window workspace. The player query
-// keeps its caller-bank bus access; the selected spell uses its combat owner.
+// Equipment display arguments share the text/window workspace. The selected spell
+// uses its combat owner; health, karma and funds are read from their named owners
+// (step 279).
 import { workspaceWord } from './workspace-words.mjs';
 import { windowManagerState } from './windows.mjs';
 import { scriptServiceState } from './script-services.mjs';
 import { combatState } from './combat.mjs';
 import { ownedField } from './named-fields.mjs';
-import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { scriptRecordState } from './object-records.mjs';
 import { objectWord } from './objects.mjs';
-import { STATE_COUNT } from '../data/actors.mjs';
-import { WRAM_BASE } from '../constants/memory-map.mjs';
-import { BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 const KIND_SCRATCH = 0x6b;
 const ARGUMENTS = {
   argument: 0,
@@ -28,10 +27,7 @@ export function statusDisplayState(mem) {
     {
       text: windowManagerState(mem.wram),
       opening: windowManagerState(mem.wram).opening,
-      readHealth(object) {
-        const record = objectWord(mem, 'record', object);
-        return mem.read16((WRAM_BASE + STATE_COUNT + record) & LONG_MASK) & BYTE_MASK;
-      },
+      readHealth: (object) => scriptRecordState(mem, objectWord(mem, 'record', object)).count,
     },
     {
       ...Object.fromEntries(
@@ -42,11 +38,9 @@ export function statusDisplayState(mem) {
       player: { get: () => scriptServiceState(mem).player },
       targetTag: { get: () => scriptServiceState(mem).targetTag },
       targetObject: { get: () => scriptServiceState(mem).targetObject },
-      // These status reads deliberately retain word-wide bus access, even when
-      // the saved state has an independent owner.
-      karma: { get: () => mem.read16(WRAM_BASE + SCENE_ROOM_FIELDS.karma.base) },
-      fundsLow: { get: () => mem.read16(WRAM_BASE + SCENE_ROOM_FIELDS.funds.base) },
-      fundsHigh: { get: () => mem.read16(WRAM_BASE + SCENE_ROOM_FIELDS.funds.base + 2) },
+      karma: ownedField(mem.wram, sceneRoomState, 'karma'),
+      fundsLow: ownedField(mem.wram, sceneRoomState, 'funds', 0),
+      fundsHigh: ownedField(mem.wram, sceneRoomState, 'funds', 1),
     },
   );
   states.set(mem, state);
