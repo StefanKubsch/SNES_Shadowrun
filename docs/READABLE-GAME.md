@@ -2776,3 +2776,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the reference; it now reads the same work RAM byte through the byte boundary. The
   path is an original-index contract of spell-selection.mjs in the state inventory
   and the combat-party group. All golden traces pass.
+- 2026-12-04, phase 3 step 299 (objects, motion and combat-party closure): the three
+  groups are complete. Their state and caller words have named owners, the state
+  inventory lists no provider of theirs with a bridge or bank zero method other than
+  original-index contracts, and the motion modules have no work RAM bus access or
+  compatibility path. The evidence is under `closure` in each group's entry in
+  PROJECT-STATUS.json.

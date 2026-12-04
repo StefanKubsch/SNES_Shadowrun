@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: matrix and frontend groups complete (steps 276, 284); direct page scratch probe-proved (steps 257, 263, 281). Next: remaining items of the other groups (docs/READABLE-GAME.md).",
+  "next_step": "Phase 3: matrix, frontend, objects, motion and combat-party groups complete (steps 276, 284, 299). Next: interface and rooms-scenes boundaries, then state-boundaries (task heap, first-access hydration, workspace.mjs).",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -76,28 +76,42 @@
     "groups": [
       {
         "id": "objects",
-        "status": "open",
+        "status": "complete",
         "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
         "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
-        "remaining": [
-          "Caller arguments are named by position (argumentWord in object-work.mjs, step 285) and other caller words by their object work, scratch slot or low page owner (steps 283 to 288); script and native call arguments by position, the seventh and eighth on the scratch slot words at 0C and 0E (script-calls.mjs, step 289). The object list fallback for odd and out-of-span entries, which only a damaged index reaches, is an original-index contract over the byte boundary (step 290). A wall table word outside its table reads bank 7F through the byte boundary, also an original-index contract (step 291).",
-          "The sprite pass words, including the OAM offset at 84, are service words of their own (step 259); its depth word at 35 and camera y copy at 68 reach the Matrix text pointer's and the action menu window's storage by name (steps 265, 269). The sign words negativeX and negativeY lie on the text line pixels and pending bytes (objectWorkField, step 270)."
-        ],
+        "remaining": [],
         "permanent_contracts": [
           "objects.mjs: an out-of-table object index (such as none) reads the word the original reaches through its data bank.",
           "object-lists.mjs and object-lifecycle.mjs: creation, animation and removal reach the draw and tile lists through the caller data bank with index carry; a word in work RAM is the named list word, a word outside it stays a bus access (step 297).",
           "object-lists.mjs: an odd or out-of-span draw or tile list entry (a damaged index) reads and writes the two bytes of the original absolute access through the byte boundary.",
           "object-sprites.mjs: a wall table word outside its table (an object above or left of the map) reads the two bytes of the original long access in bank 7F through the byte boundary."
-        ]
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 299,
+          "evidence": [
+            "Object game state has named owners: the object table and its records, object work (creation, action and caller words), the sprite pass and drawing service words (steps 259, 265, 269, 270) and the draw order, tile chains and picture jobs on the Matrix overlay owner.",
+            "Inter-service arguments are named: caller arguments by position (step 285), script and native call arguments by position, the seventh and eighth on the scratch slots at 0C and 0E (step 289), and other caller words by object work, scratch slot or low page owner (steps 283 to 288). The address resolver workspace-words.mjs is retired (step 293).",
+            "Caller bank list accesses reach the named list word in work RAM (step 297); the state inventory lists no object provider with a bridge or bank zero method other than original-index contracts.",
+            "The remaining paths past a table are permanent original-index contracts: the out-of-table object index, the caller bank list carry outside work RAM, damaged list entries (step 290) and wall words outside their table (step 291)."
+          ]
+        }
       },
       {
         "id": "motion",
-        "status": "open",
+        "status": "complete",
         "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
         "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic.",
-        "remaining": [
-          "Swarm lists named by owner (step 242). Camera scrolling, player facing, camera clamp, motion pass and static grid locals are service words of their own (steps 255, 258, 262); the camera projected words, grid arguments, frame bank word and node cursor are named by owner (step 287). The room transition start words, the zone search words and the tile stack pending words share the direct page words 0E to 21 as in the original (ROOM-ENTRY-LIFT.md) and are named by their scratch slot, object work and low page owners (step 292)."
-        ]
+        "remaining": [],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 299,
+          "evidence": [
+            "Motion, trail, grid and camera state use named records and service words: swarm lists (step 242), camera scrolling, facing, clamp, motion pass and static grid locals (steps 255, 258, 262), projected words, grid arguments, frame bank word and node cursor (step 287).",
+            "The room start, zone search and tile stack words share the direct page words 0E to 21 as in the original and are named by owner (step 292).",
+            "Formation and the other motion modules have no bridge import, bank zero method, work RAM bus access or compatibility path (state inventory and source search, step 299); the original quirks of the room entry are documented in ROOM-ENTRY-LIFT.md."
+          ]
+        }
       },
       {
         "id": "interface",
@@ -114,16 +128,23 @@
       },
       {
         "id": "combat-party",
-        "status": "open",
+        "status": "complete",
         "scope": "Combat, targeting, party, runners, actor state, spells, equipment and saved game fields.",
         "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout.",
-        "remaining": [
-          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs. Party resource, runner lifecycle, combat query and hit caller words are named by position or owner (step 285). Party and selected member read the window owner, and script records inside actorRecords are keyed by the state store (step 250). The member record cursor is written through its service pointer and the spell cast reference, bank word and level through the object work, scratch slot and argument owners instead of bank zero bus writes (step 294)."
-        ],
+        "remaining": [],
         "permanent_contracts": [
           "object-records.mjs: a script record identifier outside actorRecords (none, or an object without a task) reaches the byte the original indexed access reaches.",
           "spell-selection.mjs: a saved spell level reference outside the spell levels of the leader reads the work RAM byte the original long read in bank 7E reaches, through the byte boundary (step 298)."
-        ]
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 299,
+          "evidence": [
+            "Saved and game fields have single named owners in saved-game.mjs and the runner, party, combat and actor owners; the .srm layout lives only in storage/srm.mjs.",
+            "Caller state is named: party resource, runner lifecycle, combat query and hit caller words by position or owner (step 285), party and selected member through the window owner and script records keyed by the state store (step 250), the member record cursor and spell cast words by owner (step 294).",
+            "Opaque content references are isolated: runner record addresses come from content/runners.mjs; a saved spell level reference outside the leader spell levels and a script record outside actorRecords are original-index contracts (steps 250, 298)."
+          ]
+        }
       },
       {
         "id": "rooms-scenes",
