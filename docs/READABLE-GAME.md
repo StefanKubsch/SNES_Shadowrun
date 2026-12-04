@@ -2557,3 +2557,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   style, character, line pixels and pending bytes; action menu window), shared users
   reach them by name, and Matrix entry no longer uses the bank zero bus or data bank
   writes for its own state.
+- 2026-12-04, phase 3 step 273 (Matrix entry runner rows): Matrix entry finds the
+  decker's runner row and its record cursor through the content queries of
+  content/runner-records.mjs (findRunnerRecordIndex, runnerRecordCursor) instead of
+  its own reads over the caller's data bank, which live play always sets to 80. The
+  state module no longer imports the data bank. The Matrix group stays open: the
+  Matrix work words (colour cycles, text lines, cursor, scroll) are still a union over
+  the ordinary object table resolved by address (MATRIX_WORK in objects.mjs). All
+  golden traces pass.
