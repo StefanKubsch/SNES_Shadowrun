@@ -53,7 +53,11 @@ const EVENTS = new Map([
   ...SAVE_SLOT_EVENTS.map((name, slot) => [name, (game) => saveToSlot(game, slot)]),
   ...LANGUAGES.map((code) => [languageEvent(code), (game) => game.setLanguage(code)]),
 ]);
-const RECORDING_FORMAT = 'shadowrun-recording-1',
+// Format 2 (2026-12-04) hashes the state without its scratch bytes. Format 1 files
+// still replay their inputs and events; their checks hashed scratch bytes too and are
+// not compared.
+const RECORDING_FORMAT = 'shadowrun-recording-2',
+  LEGACY_FORMAT = 'shadowrun-recording-1',
   CHECK_EVERY = 1000;
 export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
   word,
@@ -118,7 +122,7 @@ export class Recorder {
 
 export function parseRecording(text) {
   const data = JSON.parse(text);
-  if (data?.format !== RECORDING_FORMAT)
+  if (data?.format !== RECORDING_FORMAT && data?.format !== LEGACY_FORMAT)
     throw new Error('Not a Shadowrun recording (' + RECORDING_FORMAT + ').');
   const events = data.events ?? [],
     language = data.language ?? ENGLISH;
@@ -134,13 +138,21 @@ export function parseRecording(text) {
   const gameplay = gameplaySettings(
     data.gameplay === undefined ? ORIGINAL_GAMEPLAY : data.gameplay,
   );
-  return { ...data, gameplay, language, events, sram: data.sram ? fromBase64(data.sram) : null };
+  return {
+    ...data,
+    gameplay,
+    language,
+    events,
+    sram: data.sram ? fromBase64(data.sram) : null,
+    checksCompared: data.format === RECORDING_FORMAT,
+  };
 }
 
 // Replays a recording on the cartridge data up to NMI until (default: its end). Returns the game,
 // the NMIs reached, the first check that differs ({nmi, expected, actual}) and the first pad read
 // whose NMI differs from the recorded one (the replay left the recorded path there). With stop the
-// replay ends at the first differing check.
+// replay ends at the first differing check. Checks of a format 1 recording are not compared
+// (checksCompared false).
 export function replayRecording(
   cartridge,
   recording,
@@ -148,7 +160,7 @@ export function replayRecording(
 ) {
   const inputs = recording.inputs,
     events = recording.events ?? [],
-    checks = new Map(recording.checks);
+    checks = new Map(recording.checksCompared === false ? [] : recording.checks);
   let read = 0,
     next = 0,
     nextEvent = 0,

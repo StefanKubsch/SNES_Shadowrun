@@ -13,28 +13,15 @@ import { gzipSync, gunzipSync, constants as zlib } from 'node:zlib';
 import { LiveGame } from '../../src/video/live-game.mjs';
 import { renderFrame } from '../../src/video/frame-renderer.mjs';
 import { fnv1a, FNV_OFFSET } from '../../src/data/fnv.mjs';
+import { STATE_SCRATCH } from '../../src/storage/recording-image.mjs';
 
 export const TRACE_FORMAT = 'shadowrun-golden-trace-1';
 export const SNAPSHOT_EVERY = 1000;
 // The five hashes of a frame, in their order in `frames`.
 export const CATEGORIES = Object.freeze(['picture', 'state', 'video', 'audio', 'sram']);
-// WRAM that is not game state (docs/MATRIX-LIFT.md, "What the same result means"):
-// direct page scratch, the unpacker and sample loader state, the main stack, the
-// interrupted A and S saved by the NMI and the NMI stack. Half-open ranges.
-export const SCRATCH = Object.freeze([
-  [0x0000, 0x0034],
-  [0x0089, 0x008c],
-  [0x008f, 0x009a],
-  [0x00db, 0x00f3],
-  // A direct page local word of several routines (the move's old coordinate, sprite,
-  // palette and scene scratch), each writing it before reading it.
-  [0x006b, 0x006d],
-  // A direct page local long pointer (the object tiles' picture, the camera, collision,
-  // sprite and scene loaders' locals), each writing it before reading it.
-  [0x0041, 0x0044],
-  [0x0100, 0x01ca],
-  [0x1c78, 0x1cbc],
-]);
+// WRAM that is not game state: the ranges the recording format leaves out as well
+// (src/storage/recording-image.mjs).
+export const SCRATCH = STATE_SCRATCH;
 const HASH_BYTES = Uint32Array.BYTES_PER_ELEMENT,
   HEX = 16,
   ADDRESS_DIGITS = 4,

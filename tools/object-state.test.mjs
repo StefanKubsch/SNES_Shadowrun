@@ -21,7 +21,7 @@ import { toWram, restoreWram } from './to-wram.mjs';
 import { queueVramCopy } from '../src/platform/matrix-transfers.mjs';
 import { hideAllSprites } from '../src/system/nmi.mjs';
 import { DMA_RECORD_COUNT, OAM_SHADOW } from '../src/data/wram.mjs';
-import { recordingStateHash } from '../src/storage/recording-image.mjs';
+import { recordingStateHash, maskStateScratch } from '../src/storage/recording-image.mjs';
 import { fnv1a } from '../src/data/fnv.mjs';
 
 const WRAM = 0x7e0000,
@@ -54,7 +54,7 @@ test('detached fields import once, own their bytes and project without changing 
   assert.equal(objects.x[0], VALUE);
   assert.deepEqual(toWram(mem), toWram(mem));
   assert.throws(() => toWram(mem, mem.wram), /projection_destination_aliases_state/);
-  assert.equal(recordingStateHash(mem.wram), fnv1a(toWram(mem)));
+  assert.equal(recordingStateHash(mem.wram), fnv1a(maskStateScratch(toWram(mem))));
 });
 
 test('byte aliases, low mirrors and odd words reach the same detached objects', () => {

@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cartridge } from './cartridge-harness.mjs';
+import { Recorder, parseRecording, replayRecording } from '../src/browser/recording.mjs';
+import { STATE_SCRATCH, recordingStateHash } from '../src/storage/recording-image.mjs';
+import { LiveGame } from '../src/video/live-game.mjs';
+
+// Format 2 (user decision 2026-12-04) hashes the state without its scratch bytes;
+// format 1 files replay their inputs, but their checks are not compared.
+test('recordings of format 2 compare checks, format 1 checks are not compared', () => {
+  const text = JSON.stringify(new Recorder(1, null));
+  assert.equal(JSON.parse(text).format, 'shadowrun-recording-2');
+  const current = parseRecording(text);
+  assert.equal(current.checksCompared, true);
+  const legacy = parseRecording(text.replace('recording-2', 'recording-1'));
+  assert.equal(legacy.checksCompared, false);
+  const wrong = [1, 2, 3, 4, 5, 6, 7, 8].map((nmi) => [nmi, 0x12345678]);
+  assert.ok(replayRecording(cartridge, { ...current, checks: wrong }, { until: 8 }).mismatch);
+  assert.equal(
+    replayRecording(cartridge, { ...legacy, checks: wrong }, { until: 8 }).mismatch,
+    null,
+  );
+});
+
+test('the recording state hash leaves out the scratch bytes only', () => {
+  const game = new LiveGame(cartridge, {}),
+    wram = game.memory.wram,
+    mem = game.memory,
+    hash = recordingStateHash(wram);
+  for (const [from] of STATE_SCRATCH)
+    mem.write8(0x7e0000 + from, mem.read8(0x7e0000 + from) ^ 0xff);
+  assert.equal(recordingStateHash(wram), hash);
+  const [, end] = STATE_SCRATCH[0];
+  mem.write8(0x7e0000 + end, mem.read8(0x7e0000 + end) ^ 0xff);
+  assert.notEqual(recordingStateHash(wram), hash);
+});

@@ -19,8 +19,9 @@ or rewrite saved story progress.
 The configuration has `version: 1`. The worker records the exact configuration;
 replay uses it rather than the browser preference. Recordings without this
 field use the original behaviour for both switches. Unknown versions or
-non-boolean choices are rejected. The retained recording format is
-`shadowrun-recording-1`, with the optional `gameplay` field added.
+non-boolean choices are rejected. The recording format is
+`shadowrun-recording-2` since 2026-12-04 (docs/RECORDING.md), with the optional
+`gameplay` field.
 Changing correction behaviour requires a new version; old recordings must
 not silently adopt different corrections under the same version number.
 

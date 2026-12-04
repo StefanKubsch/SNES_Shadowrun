@@ -20,7 +20,7 @@ let frame = 0;
 try {
   const {nmis, mismatch, offPath} = replayRecording(cartridge, recording, {until, languages, onFrame: f => { frame = f.nmi; }});
   console.log(`replayed to NMI ${nmis}`);
-  console.log(mismatch ? `first WRAM difference at NMI ${mismatch.nmi}` : 'all WRAM checks equal');
+  console.log(!recording.checksCompared ? 'format 1 recording: WRAM checks not compared' : mismatch ? `first WRAM difference at NMI ${mismatch.nmi}` : 'all WRAM checks equal');
   if (offPath) console.log(`off the recorded path at pad read ${offPath.read}: NMI ${offPath.actual} instead of ${offPath.expected}`);
 } catch (error) {
   console.log(`native run stopped after NMI ${frame}: ${error.reason ?? error.message}`);

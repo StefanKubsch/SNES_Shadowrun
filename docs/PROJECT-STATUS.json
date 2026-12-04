@@ -164,7 +164,7 @@
     "exit_criteria": [
       "All eight groups meet their completion criteria; no group closes merely because its public accessors have names.",
       "Every remaining legacy-layout dependency has a specific data, presentation, input or audio contract and destination phase; no blanket exception for src/state. Original out-of-range index paths are permanent contracts (decision 2026-12-04).",
-      "Golden traces, saved-game compatibility and recording replay pass without re-recording references for the migration.",
+      "Golden traces, saved-game compatibility and recording replay pass without re-recording references for the migration. Recording replay means format 2 checks; format 1 files replay without check comparison (decision 2026-12-04).",
       "A structural inventory prevents new direct game-state memory accesses and the final milestone uses verify:release:full."
     ],
     "review": {
@@ -177,7 +177,13 @@
       "decision": {
         "date": "2026-12-04",
         "text": "Out-of-range indexes that the original resolves through its data bank (object none index, object list and text queue carry, topic overflow) are original behaviour and permanent compatibility contracts (contract:original-index in tools/game-state-inventory.mjs). They stay isolated in their providers and do not block a group from closing."
-      }
+      },
+      "decisions": [
+        {
+          "date": "2026-12-04",
+          "text": "Recording format 2 hashes the state without STATE_SCRATCH (the golden trace scratch ranges, src/storage/recording-image.mjs). Format 1 files replay their inputs; their checks are not compared. Caller arguments may therefore move into service owners of their own."
+        }
+      ]
     }
   }
 }

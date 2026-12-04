@@ -2428,3 +2428,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the projected 128 KiB image like srm.mjs owns the save layout. The hash is unchanged
   (FNV-1a in address order), so existing recordings replay; the browser consumer
   boundary is gone.
+- 2026-12-04, phase 3 step 253 (recording format 2): by user decision, recordings hash
+  the state without the scratch ranges the golden traces leave out (STATE_SCRATCH, now
+  defined once in src/storage/recording-image.mjs and used by tools/golden/trace.mjs).
+  Format 1 files still replay their inputs; their checks are not compared. This frees
+  the caller arguments in direct page scratch to move into service owners.
