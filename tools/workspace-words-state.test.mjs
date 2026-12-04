@@ -11,7 +11,7 @@ import { detachObjectStorage, objectTable } from '../src/state/objects.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { titleState } from '../src/state/title.mjs';
-import { FRONTEND_PHASE_WORDS } from '../src/state/frontend-phase.mjs';
+import { FRONTEND_PHASE_WORDS, frontendPhaseTable } from '../src/state/frontend-phase.mjs';
 import { cutsceneState } from '../src/state/cutscene.mjs';
 import { introObjectState } from '../src/state/intro-objects.mjs';
 import { blankMemory, WRAM } from './state-storage-contract.mjs';
@@ -55,12 +55,19 @@ test('frontend records share detached object and split motion fields after late 
   assert.equal(cutscene.held, 0x9876);
   assert.equal(intro.held, 0x9876);
   assert.equal(frontendState(mem.wram).padHeld[0], 0x9876);
-  // Speed straddles the scratch tail and the object-work slot-change word.
+  // The phase words are an owner of their own (recording format 2): the cutscene speed
+  // no longer reaches the object-work slot-change word, and names of different phases
+  // keep sharing their word.
+  const slotChange = objectWork(mem.wram).slotChange[0];
   cutscene.speed = 0xabcd;
-  assert.equal(objectWork(mem.wram).slotChange[0] & 0xff, 0xab);
-  assert.equal(mem.read16(WRAM + FRONTEND_PHASE_WORDS.cutscene.speed), 0xabcd);
+  assert.equal(objectWork(mem.wram).slotChange[0], slotChange);
+  assert.equal(frontendPhaseTable(mem.wram)[FRONTEND_PHASE_WORDS.cutscene.speed], 0xabcd);
   cutscene.position = 0x1357;
   assert.equal(title.prologueDelay, 0x1357);
+  assert.equal(title.speed, 0x1357);
+  cutscene.scrollLow = 0x22;
+  cutscene.scrollHigh = 0x11;
+  assert.equal(cutscene.scrollY, 0x1122);
   intro.near.slot(0).animation = 0x2468;
   assert.equal(objectTable(mem.wram).frameCount.at(-1), 0x2468);
   assert.equal(mem.wram[W.INTRO_NEAR_ANIMATIONS], 0);

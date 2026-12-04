@@ -147,7 +147,7 @@
         "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
         "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
         "remaining": [
-          "Prologue, title and cutscene phase words are named per phase in state/frontend-phase.mjs (step 251), the one module that knows their direct page words 14 to 1F; they still resolve per byte onto the scratch slot and object-work owners they time-share with play. The NMI callback bank word stays split."
+          "Prologue, title and cutscene phase words have their own owner (state/frontend-phase.mjs, step 254) apart from the scratch slots of play. The NMI callback bank word stays split; a closure review against the completion criterion is pending."
         ]
       },
       {

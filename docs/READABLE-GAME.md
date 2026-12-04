@@ -2433,3 +2433,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   defined once in src/storage/recording-image.mjs and used by tools/golden/trace.mjs).
   Format 1 files still replay their inputs; their checks are not compared. This frees
   the caller arguments in direct page scratch to move into service owners.
+- 2026-12-04, phase 3 step 254 (frontend phase owner): the six prologue, title and
+  cutscene words are an owner of their own, created on first access from the bytes
+  there; they no longer alias the scratch slots and object-work words of play. Names of
+  different phases still share their word. All golden traces pass unchanged; this is
+  the first caller workspace moved out of direct page scratch after recording format 2.
