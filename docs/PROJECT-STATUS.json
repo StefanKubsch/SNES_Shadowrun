@@ -114,7 +114,10 @@
         "scope": "Combat, targeting, party, runners, actor state, spells, equipment and saved game fields.",
         "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout.",
         "remaining": [
-          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs; party resources read the selected member through the bus and script records keep their original long accesses (partyResourcesState, scriptRecordState)."
+          "Saved fields are named in saved-game.mjs and the .srm layout lives in storage/srm.mjs. Party resource cost and result are caller scratch words bound by address (shared argument owner). Party and selected member read the window owner, and script records inside actorRecords are keyed by the state store (step 250)."
+        ],
+        "permanent_contracts": [
+          "object-records.mjs: a script record identifier outside actorRecords (none, or an object without a task) reaches the byte the original indexed access reaches."
         ]
       },
       {

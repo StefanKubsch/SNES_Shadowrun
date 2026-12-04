@@ -139,7 +139,8 @@ test(`actor property predicates reread the reference after the nonzero guard`, (
     return read(at);
   };
   assert.equal(isActorStateProperty(mem, 0, 0xbeef), 0xffff);
-  assert.deepEqual(visits, [0x8db020, 0x8db021, 0x8db020, 0x8db021, 0x7e2e08, 0x7e2e09]);
+  // The record itself lies in actorRecords and is read from the state store.
+  assert.deepEqual(visits, [0x8db020, 0x8db021, 0x8db020, 0x8db021]);
 });
 
 test('actor record queries use only two live bytes, including full address carry', () => {

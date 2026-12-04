@@ -2414,3 +2414,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   provider boundaries for out-of-range index paths are permanent contracts
   (contract:original-index), recorded per group as permanent_contracts; the open
   review decision is closed.
+- 2026-12-04, phase 3 step 250 (party resources and script records over the store): the
+  selected and equipment member read the window owner's member index instead of a bank
+  80 bus word. Script records inside the scene owner's actorRecords (all 704 records
+  the actor table names) read and write the state store; other identifiers keep the
+  original indexed access as a permanent contract.
