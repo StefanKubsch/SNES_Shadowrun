@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findEdge, withStartPage } from './browser-frame.mjs';
-import { createCrt } from '../src/crt/crt.mjs';
+import { createCrt, samePixels } from '../src/crt/crt.mjs';
 import { SNES_PAL_RGB, SONY_PVM_20M2E } from '../src/crt/profiles.mjs';
 
 // Renderer boundaries of src/crt/crt.mjs (docs/CRT-FILTER.md, Renderer review).
@@ -33,6 +33,61 @@ test('the renderer rejects unknown outputs and profiles beyond the shader limits
     /damper wire count 3 exceeds shader limit 2/,
   );
 });
+
+test('frame comparison is byte equality, independent of views and alignment', () => {
+  const a = new Uint8Array(4 * 16).map((_, i) => i * 7);
+  const shifted = new Uint8Array(a.length + 1);
+  shifted.set(a, 1);
+  assert.equal(samePixels(a, a.slice()), true);
+  assert.equal(samePixels(a, shifted.subarray(1)), true);
+  assert.equal(samePixels(new Uint8ClampedArray(a), a), true);
+  for (const at of [0, 33, a.length - 1]) {
+    const changed = a.slice();
+    changed[at] ^= 1;
+    assert.equal(samePixels(a, changed), false);
+    assert.equal(samePixels(shifted.subarray(1), changed), false);
+  }
+  assert.equal(samePixels(a, a.subarray(4)), false);
+  assert.equal(samePixels(a, null), false);
+});
+
+test(
+  'an unchanged frame runs no GPU pass, a changed byte redraws',
+  { skip: findEdge() ? false : 'Microsoft Edge not found', timeout: 120000 },
+  async () => {
+    await withStartPage({ exe: findEdge() }, async ({ evalJs }) => {
+      const result = await evalJs(`(async()=>{
+        const {createCrt}=await import('/src/crt/crt.mjs');
+        const {SNES_PAL_RGB,SONY_PVM_20M2E}=await import('/src/crt/profiles.mjs');
+        const canvas=document.createElement('canvas');canvas.style.cssText='position:fixed;left:0;top:0;width:320px';document.body.append(canvas);
+        const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false});
+        let passes=0;const drawArrays=gl.drawArrays.bind(gl);gl.drawArrays=(...args)=>{passes++;return drawArrays(...args);};
+        const crt=createCrt(canvas,{source:SNES_PAL_RGB,monitor:SONY_PVM_20M2E,output:'srgb'});
+        await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+        const pixels=new Uint8ClampedArray(256*224*4);for(let i=0;i<pixels.length;i+=4)pixels.set([(i/4)%256,90,30,255],i);
+        const counts={};
+        passes=0;crt.draw(pixels);counts.first=passes;const before=crt.snapshot();
+        passes=0;crt.draw(pixels.slice());counts.copy=passes;
+        // Refilling the retained array in place with equal bytes is still unchanged.
+        passes=0;pixels.set(pixels.slice());crt.draw(pixels);counts.refilled=passes;
+        const unchangedSource=crt.source()===pixels;
+        passes=0;pixels[4*300]^=0xf8;crt.draw(pixels);counts.changed=passes;
+        crt.setEnabled(false);passes=0;crt.draw(pixels);counts.plainSame=passes;
+        crt.setEnabled(true);const after=crt.snapshot();
+        let differs=false;for(let i=0;i<after.length&&!differs;i++)differs=after[i]!==before[i];
+        crt.destroy();canvas.remove();
+        return {counts,unchangedSource,differs};
+      })()`);
+      assert.ok(result.counts.first > 0);
+      assert.equal(result.counts.copy, 0);
+      assert.equal(result.counts.refilled, 0);
+      assert.equal(result.unchangedSource, true);
+      assert.equal(result.counts.changed, result.counts.first);
+      assert.equal(result.counts.plainSame, 0);
+      assert.equal(result.differs, true);
+    });
+  },
+);
 
 // Real Edge/WebGL2. An asymmetric colour detects a wrong colour-space tag:
 // drawImage into an sRGB 2D canvas converts a P3-tagged buffer, but leaves an
@@ -83,7 +138,7 @@ test(
       const {createCrt}=await import('/src/crt/crt.mjs');
       const {SNES_PAL_RGB,SONY_PVM_20M2E}=await import('/src/crt/profiles.mjs');
       const {tubeReference}=await import('/src/crt/beam.mjs');
-      const {srgbEncode}=await import('/src/crt/signal.mjs');
+      const {srgbEncode,outputByte}=await import('/src/crt/signal.mjs');
       const {DISPLAY_P3,SRGB}=await import('/src/crt/colour.mjs');
       // Two animation frames let the canvas take its CSS size. A stall fails
       // after 10 s and names the page state instead of reaching the test limit.
@@ -122,7 +177,7 @@ test(
       const compare=(crt,canvas,monitor,space,step=17)=>{
         crt.draw(pattern);const bytes=crt.snapshot(),reference=tubeReference(pattern,SNES_PAL_RGB,monitor,space),W=canvas.width,H=canvas.height;
         let diff=0;for(let y=0;y<H;y+=step)for(let x=0;x<W;x++){const light=reference.pixel(crt.layout,W,H,x,y);
-          for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*W+x)*4+c]-Math.round(srgbEncode(light[c])*255)));}
+          for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*W+x)*4+c]-outputByte(srgbEncode(light[c]),x,y,c)));}
         return diff;
       };
       out.p3.diff=compare(view.crt,view.canvas,SONY_PVM_20M2E,DISPLAY_P3);
@@ -159,14 +214,14 @@ test(
       // A synthetic profile with sigma two source pixels has substantial
       // voltage beyond seven intervals and needs larger intermediate margins.
       const source={...SNES_PAL_RGB,width:32,height:24,dotClockHz:32,standard:{activeLineS:1,activeLines:24,aspect:4/3}};
-      const broad={...SONY_PVM_20M2E,rgbBandwidthHz:32*Math.sqrt(Math.LN2)/(4*Math.PI),resolutionTvLines:4,resolutionContrast:0.4,halation:null,convergence:null,damperWires:null};
+      const broad={...SONY_PVM_20M2E,rgbBandwidthHz:32*Math.sqrt(Math.LN2)/(4*Math.PI),resolutionTvLines:4,resolutionContrast:0.4,halation:null,convergence:null,damperWires:null,spotGrowth:null};
       const pixels=new Uint8ClampedArray(32*24*4);
       for(let y=0;y<24;y++)for(let x=0;x<32;x++)pixels.set([255,x<16?255:0,(x*8)&255,255],(y*32+x)*4);
       view=make(broad,'srgb',64,source);await frames();view.crt.setControls({brightness:0.1,contrast:1.2});view.crt.draw(pixels);
       const bytes=view.crt.snapshot(),ref=tubeReference(pixels,source,broad,SRGB,{brightness:0.1,contrast:1.2});
       let diff=0;for(let y=0;y<view.canvas.height;y++)for(let x=0;x<view.canvas.width;x++){
         const light=ref.pixel(view.crt.layout,view.canvas.width,view.canvas.height,x,y);
-        for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*view.canvas.width+x)*4+c]-Math.round(srgbEncode(light[c])*255)));}
+        for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*view.canvas.width+x)*4+c]-outputByte(srgbEncode(light[c]),x,y,c)));}
       out.broadDiff=diff;view.crt.destroy();view.canvas.remove();
       return out;})()`),
     );
@@ -221,10 +276,10 @@ test(
     assert.deepEqual(srgb.on[1].copied, srgb.on[1].raw, 'sRGB tube bytes are not converted');
     assert.deepEqual(srgb.off, ['srgb', { raw: [200, 60, 120], copied: [200, 60, 120] }]);
 
-    // Frame, light, spot and three halo targets; programs PLAIN, LIGHT, SPOT,
+    // Frame, LIGHT response table, light, spot and three halo targets; programs PLAIN, LIGHT, SPOT,
     // HALO_BASE, two HALO_BLUR and BEAM. destroy() deletes each exactly once.
     assert.deepEqual(p3.created, {
-      texStorage2D: 6,
+      texStorage2D: 7,
       deleteTexture: 0,
       createFramebuffer: 5,
       deleteFramebuffer: 0,
@@ -233,7 +288,7 @@ test(
     });
     assert.deepEqual(p3.deleted, {
       texStorage2D: 0,
-      deleteTexture: 6,
+      deleteTexture: 7,
       createFramebuffer: 0,
       deleteFramebuffer: 5,
       createProgram: 0,
@@ -241,7 +296,7 @@ test(
     });
     assert.equal(p3.afterDestroy, 'crt: renderer was destroyed');
     assert.deepEqual(reduced.created, {
-      texStorage2D: 3,
+      texStorage2D: 4,
       deleteTexture: 0,
       createFramebuffer: 2,
       deleteFramebuffer: 0,

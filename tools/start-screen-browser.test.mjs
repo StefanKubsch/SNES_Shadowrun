@@ -22,7 +22,7 @@ test(
       const c=document.querySelector('#screen'),crt=c.crt,status=document.querySelector('#status'),button=document.querySelector('#start');
       const {tubeReference}=await import('/src/crt/beam.mjs');
       const {SNES_PAL_RGB,SONY_PVM_20M2E}=await import('/src/crt/profiles.mjs');
-      const {srgbEncode}=await import('/src/crt/signal.mjs');
+      const {srgbEncode,outputByte}=await import('/src/crt/signal.mjs');
       const {SRGB,DISPLAY_P3}=await import('/src/crt/colour.mjs');
       const original=crt.setOverlay;let overlay;
       crt.setOverlay=function(pixels){overlay=pixels?.slice();return original.call(this,pixels);};
@@ -32,7 +32,7 @@ test(
       const ref=tubeReference(overlay,SNES_PAL_RGB,SONY_PVM_20M2E,crt.output==='display-p3'?DISPLAY_P3:SRGB,crt.controls);
       let difference=0;
       for(let y=0;y<H;y+=31)for(let x=0;x<W;x+=11){const light=ref.pixel(crt.layout,W,H,x,y),at=(y*W+x)*4;
-        for(let channel=0;channel<3;channel++)difference=Math.max(difference,Math.abs(shown[at+channel]-Math.round(srgbEncode(light[channel])*255)));}
+        for(let channel=0;channel<3;channel++)difference=Math.max(difference,Math.abs(shown[at+channel]-outputByte(srgbEncode(light[channel]),x,y,channel)));}
       const {START_BUTTON}=await import('/src/browser/start-screen.mjs');
       const {sourceToOutput}=await import('/src/crt/geometry.mjs');
       const point=sourceToOutput(crt.layout,SNES_PAL_RGB,START_BUTTON.x+START_BUTTON.width/2,START_BUTTON.y+START_BUTTON.height/2);

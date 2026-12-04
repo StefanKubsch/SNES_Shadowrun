@@ -7,6 +7,7 @@ import { testTempDir } from './temp-dir.mjs';
 import { probeCrtShaders } from './crt-shader-probe.mjs';
 import * as shaders from '../src/crt/shaders.mjs';
 import { heldCircuitVoltage } from './crt-video-oracle.mjs';
+import { lightResponse, outputByte } from '../src/crt/signal.mjs';
 
 // These expectations use spatial quadrature and known rational coefficients,
 // not production signal/beam/screen helpers or the full renderer reference.
@@ -97,6 +98,17 @@ for (const [
     12,
   ],
 ]) {
+  // The production response table supplies the interval weights; the
+  // expectation below integrates the held levels independently.
+  const table = lightResponse({
+    sigma,
+    tau: sourceTau,
+    reach,
+    count: (width + 4) * 8,
+    margin: 2,
+    oversample: 8,
+    width,
+  });
   fixtures.push({
     name: `light held-level quadrature, ${name}`,
     shader: 'LIGHT',
@@ -104,12 +116,10 @@ for (const [
     height,
     uniforms: {
       size: [width, height],
-      sigma,
       reach,
       brightness,
       contrast,
       sourceGain,
-      sourceTau,
       gamma: 2.25,
       oversample: 8,
       margin: 2,
@@ -122,6 +132,12 @@ for (const [
         width,
         height,
         bytes: data.flatMap((rgb) => [...rgb.map((v) => (v << 3) | (v >> 2)), 255]),
+      },
+      {
+        name: 'response',
+        width: table.width,
+        height: table.height,
+        floats: Array.from(table.data),
       },
     ],
     expected: (column, row) => {
@@ -478,6 +494,50 @@ for (const footprint of [
   });
 }
 
+// The production DITHER block in a minimal pass. Each value's 255 multiple
+// has a fraction j/1024, so adding an offset (k + 0.5)/1024 stays at least
+// 0.5/1024 away from an integer: float rounding cannot move the floor, and
+// the GPU must reproduce outputByte's integer-hash pattern byte for byte.
+const ditherSize = [37, 23];
+const ditherValue = (x, y, channel) =>
+  (((x * 7 + y * 13 + channel * 101) % 256) + ((x * 31 + y * 17 + channel * 5) % 1024) / 1024) /
+  255;
+fixtures.push({
+  name: 'dither reproduces the output byte pattern exactly',
+  shader: 'DITHER_PROBE',
+  source: `#version 300 es
+precision highp float;
+uniform sampler2D levels;
+uniform vec2 rows;
+${shaders.DITHER}
+out vec4 color;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  color = vec4(quantize(texelFetch(levels, at, 0).rgb, ivec2(at.x, int(rows.x) - 1 - at.y)), 1.0);
+}
+`,
+  width: ditherSize[0],
+  height: ditherSize[1],
+  uniforms: { dither: 1, rows: [ditherSize[1], 0] },
+  textures: [
+    {
+      name: 'levels',
+      width: ditherSize[0],
+      height: ditherSize[1],
+      floats: rgba(ditherSize[0], ditherSize[1], (x, y) =>
+        [0, 1, 2].map((channel) => Math.min(1, ditherValue(x, y, channel))),
+      ),
+    },
+  ],
+  // Probe row y is the bottom-up framebuffer row; outputByte counts from the top.
+  expected: (x, y) =>
+    [0, 1, 2].map(
+      (channel) =>
+        outputByte(Math.min(1, ditherValue(x, y, channel)), x, ditherSize[1] - 1 - y, channel) /
+        255,
+    ),
+});
+
 const edge = findEdge();
 for (const [width, height] of [
   [20, 8],
@@ -526,6 +586,101 @@ for (const [width, height] of [
     },
   });
 }
+// Spot growth: sigma(L) = sigma * sqrt((1 + growth * min(L, maxLight)) * norm).
+// Independent expectations: discrete Gaussian sums and spatial quadrature.
+const growthUniforms = { growth: 1.5, growthNorm: 0.4, maxLight: 4 };
+const grownSigma = (sigma, light) =>
+  sigma * Math.sqrt((1 + growthUniforms.growth * Math.min(light, 4)) * growthUniforms.growthNorm);
+growthUniforms.spotScaleMax = grownSigma(1, 4);
+{
+  const sigma = 2,
+    reach = Math.ceil(3 * sigma * growthUniforms.spotScaleMax);
+  // The second impulse's green channel lies above maxLight and is clamped.
+  const impulses = [
+    [8, [0.2, 1, 3]],
+    [22, [1.5, 5, 0]],
+  ];
+  fixtures.push({
+    name: 'spot growth spreads each sample with the spot of its own light',
+    shader: 'SPOT',
+    width: 31,
+    height: 1,
+    uniforms: { sigma, reach, ...growthUniforms },
+    textures: [
+      {
+        name: 'light',
+        width: 31,
+        height: 1,
+        floats: rgba(31, 1, (x) => impulses.find(([at]) => at === x)?.[1] ?? [0, 0, 0]),
+      },
+    ],
+    expected: (x) =>
+      [0, 1, 2].map((channel) => {
+        let sum = 0;
+        for (const [at, values] of impulses) {
+          const s = grownSigma(sigma, values[channel]);
+          let total = 0;
+          for (let m = -reach; m <= reach; m++) total += Math.exp((-m * m) / (2 * s * s));
+          if (Math.abs(x - at) <= reach)
+            sum += (values[channel] * Math.exp(-((x - at) ** 2) / (2 * s * s))) / total;
+        }
+        return sum;
+      }),
+  });
+}
+for (const [width, height] of [
+  [4, 2],
+  [20, 3],
+]) {
+  const lights = [0.2, 0.9, 3];
+  fixtures.push({
+    name: `beam row spot follows the local light, ${width} by ${height} source in one pixel`,
+    shader: 'BEAM',
+    width: 1,
+    height: 1,
+    uniforms: {
+      picture: [0, 0, 1, 1],
+      size: [width, height],
+      screenMm: [4, 3],
+      haloMargin: [0, 0],
+      sigma: 0.5,
+      footprint: [width, height],
+      gain: 1,
+      oversample: 8,
+      margin: 2,
+      pitch: 0.01,
+      antialias: 0.8,
+      haloEnergy: 0,
+      colour: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      redX: [0, 0, 0, 0],
+      redY: [0, 0, 0, 0],
+      blueX: [0, 0, 0, 0],
+      blueY: [0, 0, 0, 0],
+      wires: [0.25, 0.75, 0, 1],
+      ...growthUniforms,
+    },
+    textures: [
+      {
+        name: 'spread',
+        width: (width + 4) * 8,
+        height,
+        floats: rgba((width + 4) * 8, height, () => lights),
+      },
+      { name: 'halo', width: 1, height: 1, floats: [0, 0, 0, 1] },
+    ],
+    // Each channel's rows keep their light inside the picture according to
+    // that channel's grown spot; the light above white is clipped by encode.
+    expected: () =>
+      lights.map((light) => {
+        const s = grownSigma(0.5, light);
+        let area = 0;
+        for (let row = 0; row < height; row++)
+          area += integrate((at) => density(at - row - 0.5, s), 0, height) / height;
+        return encode((light * area) / 3);
+      }),
+  });
+}
+
 test(
   'isolated CRT shader passes agree with independent spatial expectations',
   { skip: edge ? false : 'Microsoft Edge not found', timeout: 120000 },
@@ -540,7 +695,10 @@ test(
     await withStartPage({ exe: edge, root, commandTimeout: 30000 }, async ({ evalJs, logDir }) => {
       for (const fixture of fixtures) {
         await writeFile(join(logDir, 'shader-checkpoint.txt'), fixture.name);
-        const sources = { VERTEX: shaders.VERTEX, [fixture.shader]: shaders[fixture.shader] };
+        const sources = {
+          VERTEX: shaders.VERTEX,
+          [fixture.shader]: fixture.source ?? shaders[fixture.shader],
+        };
         const [actual] = await evalJs(
           `(${probeCrtShaders.toString()})(${JSON.stringify([fixture])}, ${JSON.stringify(sources)})`,
         );

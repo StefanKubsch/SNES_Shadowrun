@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import {
   boxSample,
   gaussWeights,
+  grownSpotWeight,
   halationKernel,
   lineRows,
   lineWeight,
   peakGain,
   samplesPerRow,
+  spotGrowth,
+  spotScale,
   spotSigma,
   spotWeights,
   tubeReference,
@@ -190,6 +193,85 @@ test('output pixels conserve direct beam energy at every output size', () => {
     for (const total of totals) close(total, totals[0], 1e-4 * totals[0]);
     assert.ok(totals[0] > 0.01, `lit pixel energy ${totals[0]}`);
   }
+});
+
+test('spot growth scales sigma with the light, bounds it and validates its fields', () => {
+  const grown = { ...monitor, spotGrowth: { perLight: 2, referenceLight: 0.5 } };
+  const growth = spotGrowth(source, grown);
+  // No rgbOutput: unit source gain. Largest light: contrast 2 times
+  // (white + brightness 0.1)^gamma, with this monitor's gamma 2.
+  close(growth.maxLight, 2 * 1.1 ** 2);
+  close(growth.norm, 0.5);
+  close(spotScale(growth, 0.5), 1);
+  close(spotScale(growth, 0), Math.sqrt(0.5));
+  close(spotScale(growth, -3), Math.sqrt(0.5));
+  close(spotScale(growth, 1e9), spotScale(growth, growth.maxLight));
+  close(growth.maxScale, Math.sqrt((1 + 2 * growth.maxLight) * 0.5));
+  assert.deepEqual(spotGrowth(source, monitor), {
+    perLight: 0,
+    norm: 1,
+    maxLight: 0,
+    maxScale: 1,
+  });
+  for (const [field, pattern] of [
+    [{ perLight: -1, referenceLight: 1 }, /perLight/],
+    [{ perLight: Infinity, referenceLight: 1 }, /perLight/],
+    [{ perLight: 1, referenceLight: 0 }, /referenceLight/],
+  ])
+    assert.throws(() => spotGrowth(source, { ...monitor, spotGrowth: field }), pattern);
+});
+
+// Reaches follow the largest spot (reach = ceil(3 * maxScale * spot)), so
+// smaller spots keep more than three sigmas; these are stock-like pairs.
+test('grown spot weights keep each sample light and the Gaussian shape', () => {
+  for (const [s, reach] of [
+    [1.3, 9],
+    [2, 9],
+    [2.75, 9],
+    [3.1, 10],
+  ]) {
+    let sum = 0;
+    for (let m = -reach; m <= reach; m++) sum += grownSpotWeight(m, s, reach);
+    close(sum, 1, 2e-6);
+    close(grownSpotWeight(2, s, reach) / grownSpotWeight(0, s, reach), Math.exp(-2 / (s * s)));
+  }
+});
+
+// One lit source row on a flat mask: away from the row ends, the vertical
+// profile of an output column is the box-integrated Gaussian of the spot
+// grown for that row's light, here (level / 255)^2 with gamma 2.
+test('with spot growth a dim line is narrower than a bright one', () => {
+  const grown = {
+    ...monitor,
+    grillePitchMm: 1e-6,
+    spotGrowth: { perLight: 3, referenceLight: 1 },
+  };
+  const spot = spotSigma(source, grown).lines;
+  const W = 64,
+    H = 480,
+    footprint = 6 / H;
+  const widths = [];
+  for (const level of [40, 255]) {
+    const frame = new Uint8ClampedArray(8 * 6 * 4);
+    for (let x = 0; x < 8; x++) frame[(2 * 8 + x) * 4 + 1] = level;
+    const ref = tubeReference(frame, source, grown);
+    const light = (level / 255) ** 2,
+      sigma = spot * Math.sqrt((1 + 3 * light) / 4);
+    const boxed = (distance) =>
+      integrate((at) => density(at, sigma), distance - footprint / 2, distance + footprint / 2) /
+      footprint;
+    const at = (y) => ref.pixel(layout, W, H, W / 2, y)[1];
+    const centre = 200;
+    for (const y of [180, 190, 205, 215, 225]) {
+      const distance = ((y + 0.5) * 6) / H - 2.5,
+        middle = ((centre + 0.5) * 6) / H - 2.5;
+      // The renderer box-integrates with the A&S erf (absolute error 1.5e-7)
+      // over 1/80 line, about 2e-5 relative here.
+      close(at(y) / at(centre), boxed(distance) / boxed(middle), 1e-4);
+    }
+    widths.push(sigma);
+  }
+  assert.ok(widths[0] < 0.6 * widths[1], `dim ${widths[0]} bright ${widths[1]}`);
 });
 
 test('halation dimensions convert mm through underscan and retain a zero-energy fallback', () => {

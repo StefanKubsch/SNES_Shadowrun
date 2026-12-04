@@ -4,7 +4,13 @@
 // transfer functions. Source RC and monitor Gaussian electronics stay separate.
 // Signal coordinates use source pixel edges; see docs/VIDEO-OUTPUT.md.
 import { DEFAULT_CONTROLS } from './controls.mjs';
-import { GAUSSIAN_REACH_SIGMAS, RC_REACH_TAUS, SOURCE_LEVEL_BITS } from '../constants/crt.mjs';
+import {
+  CENTRE,
+  GAUSSIAN_REACH_SIGMAS,
+  RC_REACH_TAUS,
+  RGB_CHANNELS,
+  SOURCE_LEVEL_BITS,
+} from '../constants/crt.mjs';
 
 // Abramowitz/Stegun 7.1.26 coefficients of erf (see erf below).
 const ERF_P = 0.3275911,
@@ -151,6 +157,39 @@ export function lineVoltage(voltageAt, x, sigma, reach = undefined, tau = 0) {
   return sum;
 }
 
+// Weights per light sample are unchanged by picture content and controls,
+// so they are computed once in double precision rather than per GPU fragment.
+export const RESPONSE_LANES = 4;
+
+// LIGHT pass response table (shaders.mjs): for sample column k at
+// x = (k + 0.5) / oversample - margin, entry i <= 2 * reach is the held-interval
+// weight of source pixel floor(x) - reach + i, exactly as in lineVoltage; entry
+// 2 * reach + 1 is the picture coverage. Entry i of column k lies in texel row
+// floor(i / 4), lane i % 4, of a count-wide RGBA32F texture.
+export function lightResponse({ sigma, tau = 0, reach, count, margin, oversample, width }) {
+  const entries = 2 * reach + 2,
+    rows = Math.ceil(entries / RESPONSE_LANES),
+    data = new Float32Array(rows * count * RESPONSE_LANES);
+  const put = (column, entry, value) => {
+    data[
+      (Math.floor(entry / RESPONSE_LANES) * count + column) * RESPONSE_LANES +
+        (entry % RESPONSE_LANES)
+    ] = value;
+  };
+  for (let column = 0; column < count; column++) {
+    const x = (column + CENTRE) / oversample - margin;
+    const first = Math.floor(x) - reach;
+    let upperCdf = signalStep(x - first, sigma, tau);
+    for (let entry = 0; entry <= 2 * reach; entry++) {
+      const lowerCdf = signalStep(x - first - entry - 1, sigma, tau);
+      put(column, entry, upperCdf - lowerCdf);
+      upperCdf = lowerCdf;
+    }
+    put(column, entries - 1, pictureCoverage(x, width, sigma, tau));
+  }
+  return { data, width: count, height: rows };
+}
+
 export function tubeLight(voltage, gamma) {
   return Math.pow(Math.max(voltage, 0), gamma);
 }
@@ -169,6 +208,34 @@ export function controlledLight(
 
 export const pictureCoverage = (x, width, sigma, tau = 0) =>
   signalStep(x, sigma, tau) - signalStep(x - width, sigma, tau);
+
+// Output dither (shaders.mjs DITHER): the analogue picture has no 8-bit steps,
+// so each encoded channel is rounded up with probability equal to its
+// fraction: floor(255 * value + offset) with offset in (0, 1). The mean is
+// unchanged, black stays 0 and white stays 255. The offsets are a fixed
+// pattern from an integer hash (lowbias32, Chris Wellons) of the pixel, with
+// rows counted from the top, and three 10-bit lanes for the three channels.
+// Integer arithmetic makes the JS and GLSL offsets identical.
+const DITHER_ROW_SHIFT = 16,
+  DITHER_LANE_BITS = 10,
+  DITHER_LANE_MASK = (1 << DITHER_LANE_BITS) - 1,
+  DITHER_LANES = 1 << DITHER_LANE_BITS,
+  OUTPUT_LEVELS = 255;
+export function ditherOffsets(x, y) {
+  let h = (x | (y << DITHER_ROW_SHIFT)) >>> 0;
+  h ^= h >>> 16; // magic-number-ok: lowbias32 shift
+  h = Math.imul(h, 0x7feb352d) >>> 0; // magic-number-ok: lowbias32 multiplier
+  h ^= h >>> 15; // magic-number-ok: lowbias32 shift
+  h = Math.imul(h, 0x846ca68b) >>> 0; // magic-number-ok: lowbias32 multiplier
+  h ^= h >>> 16; // magic-number-ok: lowbias32 shift
+  return Array.from(
+    { length: RGB_CHANNELS },
+    (_, lane) => (((h >>> (lane * DITHER_LANE_BITS)) & DITHER_LANE_MASK) + CENTRE) / DITHER_LANES,
+  );
+}
+// Output byte of an sRGB/Display P3 encoded value at pixel (x, y from the top).
+export const outputByte = (encoded, x, y, channel) =>
+  Math.floor(Math.min(Math.max(encoded, 0), 1) * OUTPUT_LEVELS + ditherOffsets(x, y)[channel]);
 
 export function srgbEncode(light) {
   const clippedLight = Math.min(Math.max(light, 0), 1);

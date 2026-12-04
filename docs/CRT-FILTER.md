@@ -204,11 +204,16 @@ factory raster previously left blank. The runtime approximation is retained.
      picture the signal is 0 (blanking); the picture edge is softened with it.
      This source-pixel integration is separate from output sampling: the
      beam stage averages its light over each output pixel's area (see
-     Output-area review).
+     Output-area review). The interval weights and picture coverage depend
+     only on the sample column, so the renderer computes them once in double
+     precision ([signal.mjs](../src/crt/signal.mjs) `lightResponse`) and the
+     LIGHT pass reads them from a small RGBA32F table instead of evaluating
+     the RC/Gaussian step response per fragment.
    - Tube: L = V^2.25 with black 0 (Raney measurement, see stage 4;
      previously the general BT.1886 with 2.4); then the sRGB transfer
      (IEC 61966-2-1) for the screen. Midtones thus become darker than in the
-     pixel picture, as on a tube.
+     pixel picture, as on a tube. The final 8-bit step is dithered (see
+     [Output dither](#output-dither)).
 3. **Done, beam** ([beam.mjs](../src/crt/beam.mjs) as the reference):
    - Spot size from the resolution: 600 TV lines are 300 periods per picture
      height, 7.69 MHz along the line; the low-pass leaves 0.815 there. At 5 %
@@ -219,9 +224,9 @@ factory raster previously left blank. The runtime approximation is retained.
      then the spot spreads the light. Three passes: light per source line
      with 8 samples per pixel (float target), spot horizontally, spot
      vertically over every line within four spot sigmas of the output pixel.
-   - Scanlines follow from this: in a white area the light between two lines
-     falls to about 74 % of the line centre. The line centre of a white area
-     is white (the output reference).
+   - Scanlines follow from this: in a reference-white area the light
+     between two lines falls to about 74 % of the line centre. The line
+     centre of a reference-white area is white (the output reference).
    - Each output pixel averages beam light times the filtered grille and wire
      transmission over its area, then adds the separately averaged halo.
      Gaussian products and the linear spot interpolant times the Fourier mask
@@ -229,8 +234,9 @@ factory raster previously left blank. The runtime approximation is retained.
      This slightly reduces
      scanline modulation at 1080p (about 3.5 output pixels per raster line)
      and keeps area brightness at every output size.
-   - Brightness-dependent spot size (blooming): without a source for the
-     relation between beam current and spot, not modelled for now.
+   - Brightness-dependent spot size (blooming): a labelled hypothesis since
+     2026-12-04, see [Beam current and spot size](#beam-current-and-spot-size).
+     Dim lines become thinner with deeper gaps, bright lines wider.
 4. **Partly done, screen** ([screen.mjs](../src/crt/screen.mjs),
    [colour.mjs](../src/crt/colour.mjs)):
    - Aperture grille of 0.4 mm over 384 mm visible width, R, G, B each a
@@ -1391,6 +1397,114 @@ with this baseline.
 - 50 Hz on 60 Hz: the game keeps running at 50 Hz; the judder from pictures
   of unequal length is not a filter question.
 
+## Beam current and spot size
+
+User decision 2026-12-04: model the growth of the spot with the beam current
+as an explicitly labelled hypothesis. No 20FZ5 or PVM measurement of spot
+size against current was found. Patents on colour CRT guns
+([US6525459B1](https://patents.google.com/patent/US6525459)) and electron gun
+literature confirm only the direction: the spot grows with the current. The
+form follows the classic Langmuir limit (D. B. Langmuir, "Theoretical
+limitations of cathode-ray tubes", Proc. IRE 25(8), 1937): at a fixed beam
+convergence angle the attainable current density is bounded, so the
+space-charge and thermal part of the spot area grows in proportion to the
+current. Added in quadrature to a current-independent part (aberrations,
+magnification), this gives a linear variance:
+
+```
+sigma(L)^2 = sigma0^2 * (1 + perLight * L)
+sigma(L)   = sigma_spec * sqrt((1 + perLight * L) / (1 + perLight * referenceLight))
+```
+
+L is the controlled light of that gun relative to reference white (proportional
+to its current; contrast and brightness act before it). The spot inferred
+from 600 TV lines, `sigma_spec`, holds at `referenceLight` = 1, so a
+reference-white field keeps the earlier picture and calibration (peakGain).
+`perLight` = 1 is an assumed coefficient: the low-current spot is
+1/sqrt(2) of the specified one. Profile field: `SONY_PVM_20M2E.spotGrowth`.
+
+| Light L                           | Spot sigma (lines) | Gap between lines in a flat field |
+| --------------------------------- | ------------------ | --------------------------------- |
+| 0.05                              | 0.262              | 32 % of the line centre           |
+| 0.3                               | 0.291              | 46 %                              |
+| 1 (reference white)               | 0.361              | 74 %                              |
+| 1.46 (stock 1CHIP white, 0.829 V) | 0.400              | 84 %                              |
+
+Realization ([beam.mjs](../src/crt/beam.mjs) reference, SPOT and BEAM in
+[shaders.mjs](../src/crt/shaders.mjs)):
+
+- L is clamped to `maxLight`, the largest light the source gain and the
+  control ranges allow (contrast 2, brightness +0.1: 3.51 for the stock
+  profile). All kernel reaches and the LIGHT margin use the spot at that
+  light (`maxScale` 1.50); the margin grows from two to three source
+  pixels and the light/spot targets from 2080 to 2096 samples.
+- Horizontally each light sample spreads with the spot of its own current.
+  Its weights over the fixed reach are normalized by the Gaussian integral
+  plus the Euler-Maclaurin midpoint end term instead of a per-sample
+  discrete sum; over all stock deflections and currents they sum to 1
+  within 1.2e-6 (sampled), so each sample's light is conserved.
+- Vertically each source row's spot follows its local light at the output
+  pixel: the grille-weighted interpolated light divided by the grille
+  transmission of the same box. The vertical line weight keeps unit mass for
+  every sigma, so energy is conserved. Using the horizontally spread light,
+  rather than each source sample's own current, is an approximation at
+  sharp brightness edges within one row.
+- Halation is unchanged. A profile without `spotGrowth` keeps the fixed spot
+  exactly (growth 0 uses the earlier shader path).
+
+Tests: [crt-beam.test.mjs](../tools/crt-beam.test.mjs) checks scale, light
+bound, validation, weight normalization and the vertical profile of dim and
+bright lines against independent quadrature;
+[crt-shaders.test.mjs](../tools/crt-shaders.test.mjs) checks SPOT against
+discrete Gaussian sums (including a clamped sample) and BEAM's per-channel
+row spot against spatial quadrature; the browser tests compare the full
+renderer with the reference. The independent curved-area and broad-profile
+probes keep a fixed spot (`spotGrowth: null`), as their subject is geometry
+and wide electronics.
+
+## Output dither
+
+The analogue picture has no 8-bit steps, but the 8-bit output buffer quantizes
+dark gradients (halation, scanline flanks). BEAM therefore ends with
+`floor(255 * value + offset) / 255` per channel, the offset in (0, 1) from a
+fixed integer-hash pattern (lowbias32, three 10-bit lanes, rows counted
+from the top). Each value rounds up with probability equal to its fraction,
+so the mean light is unchanged; black stays 0 and full white 255. The
+pattern is static, without temporal flicker. JS and GLSL use the same
+integer arithmetic ([signal.mjs](../src/crt/signal.mjs) `outputByte`,
+`DITHER` in [shaders.mjs](../src/crt/shaders.mjs)); a shader probe checks
+the bytes exactly, and the browser comparisons use `outputByte`. Plain
+output stays bit exact. Not tuned to any particular display: the output
+encoding remains IEC 61966-2-1 sRGB (or Display P3).
+
+## Unchanged frames and measurement (2026-12-04)
+
+`draw()` compares the new frame's bytes with a private copy of the previous
+draw (word-wise, about 57,000 comparisons). An unchanged frame runs no
+upload and no GPU pass; the canvas keeps its picture. Static screens such
+as menus and dialogs thus cost no GPU time. The copy keeps the comparison
+correct even when a caller refills the same array; the benchmark now
+changes one byte in every warmup draw.
+
+Same tool as above (Edge, RTX 4070, ANGLE/D3D11, 40 samples, two seconds of
+warmup, no disjoint queries), GPU median / p95 in ms:
+
+| CRT output  | Before (2026-12-04) | Table and dither, growth off | Complete block |
+| ----------- | ------------------- | ---------------------------- | -------------- |
+| 1440 x 1080 | 0.537 / 0.539       | 0.544 / 0.546                | 0.743 / 0.746  |
+| 2880 x 2160 | 1.624 / 1.655       | 1.649 / 1.821                | 2.146 / 2.593  |
+
+The precomputed LIGHT table does not measurably change the total: the LIGHT
+pass was already a small share. Spot growth costs about 0.2 ms at 1080p and
+0.5 ms at 4K, mainly from the wider row reach (four sigmas of the largest
+spot) and the per-tap normalization in SPOT. Textures: 9,872,128 bytes
+before, 9,996,544 bytes after: the 67,072-byte RGBA32F response table and
+light/spot targets of 2096 instead of 2080 samples; the halo targets stay
+308 x 296. Logs:
+`.cache/logs/crt-bloom-before-benchmark.log`,
+`.cache/logs/crt-bloom-off-benchmark.log` and
+`.cache/logs/crt-bloom-after-benchmark.log`.
+
 ## Model assumptions and source limits
 
 User decision of 2026-11-02: real-device measurements are not feasible.
@@ -1417,9 +1531,12 @@ they are not open measurement tasks or software completion requirements.
   gain and known external RC network, while documenting the unresolved
   ASIC/S-RGB/buffer response, coupling, clamp and brightness settling.
   C11 is assumed replaced by 470 nF; residual ghosting is treated as negligible.
-- Growth of the spot with the beam current (blooming) and the measuring
-  condition of the 600 TV lines (residual contrast, brightness); measured
-  RGB transfer curve to replace the Gaussian -3 dB approximation.
+- Growth of the spot with the beam current (blooming): the linear-variance
+  form and its coefficient are a hypothesis, not a 20FZ5 measurement (see
+  [Beam current and spot size](#beam-current-and-spot-size)). The measuring
+  condition of the 600 TV lines (residual contrast, brightness) is unknown;
+  the model assumes it holds at reference white. A measured RGB transfer
+  curve would replace the Gaussian -3 dB approximation.
 - Aperture correction (0 to +6 dB per the service manual): the operating
   instructions say this control has no effect on RGB. No correction is modelled.
 - Measured BRIGHT/CONTRAST knob characteristics and the exact blanking/pedestal
@@ -1452,12 +1569,15 @@ they are not open measurement tasks or software completion requirements.
   exact vertical and horizontal output-area integrals, energy conservation
   from 512 x 384 down to 3 x 2 outputs, box quadrature, physical halo dimensions, nonlinear-before-spot impulse,
   output centres, additive halo and independent result/frame ownership.
-- `crt-shaders.test.mjs`: isolated real Edge float-target fixtures with
+- `crt-shaders.test.mjs`: the production DITHER block reproduces
+  `outputByte` byte for byte; spot growth in SPOT and BEAM (see Beam current
+  and spot size); isolated real Edge float-target fixtures with
   independent per-pass expectations for voltage, spot, halo and final output;
   includes orientation, zero-border losses, nonlinear order, late clipping
   output-area integration beyond the former traversal caps, and a wider
   electronics response checked against held-level quadrature.
-- `crt-signal-boundaries.test.mjs`: independent Gaussian quadrature for held
+- `crt-signal-boundaries.test.mjs`: the LIGHT response table against
+  `lineVoltage` and the picture coverage; independent Gaussian quadrature for held
   source levels, both picture edges, unnormalized truncation losses, partial
   monitor controls and clipping only at output encoding.
 - `crt-video-output.test.mjs`: PAL source/receiver load equations, nominal
@@ -1473,7 +1593,9 @@ they are not open measurement tasks or software completion requirements.
   falls with distance, a few percent), wires (position, strength, area equal
   to the wire width at the tested resolutions), convergence (below Sony's
   typical figures in this assumed field, corners different).
-- `crt-renderer.test.mjs`: unknown outputs and profiles beyond the shader
+- `crt-renderer.test.mjs`: byte equality of frames across views and
+  alignment; in real Edge an unchanged frame runs no GPU pass and a changed
+  byte redraws; unknown outputs and profiles beyond the shader
   limits are rejected; in real Edge an asymmetric colour copied into an sRGB
   2D canvas proves the P3 tag on tube output, its removal for plain output
   and its return; P3 and reduced-profile (zero halation, one wire, no

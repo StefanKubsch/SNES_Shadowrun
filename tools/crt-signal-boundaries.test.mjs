@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  RESPONSE_LANES,
   controlledLight,
+  lightResponse,
   lineVoltage,
   pictureCoverage,
   srgbEncode,
@@ -21,6 +23,41 @@ function integrateGaussian(from, to, x, sigma) {
   }
   return (sum * step) / 3;
 }
+
+test('the LIGHT response table reproduces lineVoltage and the picture coverage', () => {
+  // Stock-like and wide responses, with and without the causal RC.
+  for (const [sigma, tau, reach] of [
+    [0.0705, 0.0183, 3],
+    [0.65, 0, 4],
+    [0.2, 0.5, 12],
+  ]) {
+    const width = 5,
+      margin = 3,
+      oversample = 8,
+      count = (width + 2 * margin) * oversample;
+    const table = lightResponse({ sigma, tau, reach, count, margin, oversample, width });
+    assert.equal(table.width, count);
+    assert.equal(table.height, Math.ceil((2 * reach + 2) / RESPONSE_LANES));
+    const entry = (column, i) =>
+      table.data[
+        (Math.floor(i / RESPONSE_LANES) * count + column) * RESPONSE_LANES + (i % RESPONSE_LANES)
+      ];
+    const levels = [0.3, 1, 0, 0.7, 0.45];
+    const voltageAt = (pixel) => levels[pixel] ?? 0;
+    for (let column = 0; column < count; column++) {
+      const x = (column + 0.5) / oversample - margin;
+      const first = Math.floor(x) - reach;
+      let sum = 0;
+      for (let i = 0; i <= 2 * reach; i++) sum += voltageAt(first + i) * entry(column, i);
+      const expected = lineVoltage(voltageAt, x, sigma, reach, tau);
+      // Float32 storage of weights in [0, 1]: a few ulps per term.
+      assert.ok(Math.abs(sum - expected) < 1e-6, `${sigma}/${tau} column ${column}`);
+      assert.ok(
+        Math.abs(entry(column, 2 * reach + 1) - pictureCoverage(x, width, sigma, tau)) < 1e-7,
+      );
+    }
+  }
+});
 
 test('low-pass integrates held source pixels rather than point samples', () => {
   const sigma = 0.65;

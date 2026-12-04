@@ -102,6 +102,14 @@ export const SONY_PVM_20M2E = {
     blue: [0.15, 0.065],
   },
 
+  // Hypothesis, user-approved 2026-12-04, not a 20FZ5 measurement: the spot
+  // variance grows linearly with the gun's current (Langmuir-limited spot area
+  // proportional to current, added in quadrature to a current-independent
+  // part). The inferred 600-TV-line spot holds at reference white; perLight 1
+  // makes it sqrt(2) times the low-current spot. The coefficient is assumed;
+  // see docs/CRT-FILTER.md, "Beam current and spot size".
+  spotGrowth: { perLight: 1, referenceLight: 1 },
+
   // User-approved approximations (2026-10-30), not measurements of the 20FZ5.
   // A broad Gaussian stands in for faceplate scattering; sigma and energy
   // are assumptions, not a derived total-internal-reflection point spread.

@@ -18,6 +18,34 @@ const ERF = `float erf(float x) {
 }
 `;
 
+// Output dither, identical to signal.mjs outputByte: floor(255 * value +
+// offset) / 255 with the integer-hash offsets of ditherOffsets. pixel counts
+// rows from the top. dither 0 (the uniform default) returns the value as is.
+export const DITHER = `uniform float dither;
+vec3 quantize(vec3 encoded, ivec2 pixel) {
+  if (dither == 0.0) return encoded;
+  uint h = uint(pixel.x) | (uint(pixel.y) << 16u);
+  h ^= h >> 16u;
+  h *= 0x7feb352du;
+  h ^= h >> 15u;
+  h *= 0x846ca68bu;
+  h ^= h >> 16u;
+  vec3 offset = (vec3(uvec3(h, h >> 10u, h >> 20u) & 1023u) + 0.5) / 1024.0;
+  return floor(clamp(encoded, 0.0, 1.0) * 255.0 + offset) / 255.0;
+}
+`;
+
+// Spot growth with beam current, as beam.mjs spotGrowth/spotScale. growth 0
+// (the uniform default) is the fixed spot; spotScaleMax bounds the reaches.
+const GROWTH = `uniform float growth, growthNorm, maxLight, spotScaleMax;
+vec3 spotScale(vec3 light) {
+  return sqrt((1.0 + growth * clamp(light, 0.0, maxLight)) * growthNorm);
+}
+float spotScale(float light) {
+  return sqrt((1.0 + growth * clamp(light, 0.0, maxLight)) * growthNorm);
+}
+`;
+
 // Full-target rectangle. Final picture coordinates start at the top left.
 // Intermediate passes address data rows directly through gl_FragCoord.
 export const VERTEX = `#version 300 es
@@ -50,48 +78,20 @@ void main() {
 `;
 
 // Light per source row: held DAC levels, Gaussian electronics, monitor controls
-// and gun characteristic. sigma/margin are in source pixels. Each output texel
-// is a point sample, not the integral over a final horizontal output pixel.
-// The renderer supplies the same sigma-derived reach as lineVoltage. Profiles
-// beyond LIGHT_MAX_REACH are rejected before allocating GPU resources.
+// and gun characteristic. margin is in source pixels. Each output texel is a
+// point sample, not the integral over a final horizontal output pixel. The
+// RC/Gaussian interval weights come precomputed from the response texture
+// (signal.mjs lightResponse), with the same sigma-derived reach as lineVoltage.
+// Profiles beyond LIGHT_MAX_REACH are rejected before allocating GPU resources.
 export const LIGHT = `#version 300 es
 precision highp float;
-uniform sampler2D frame;
+uniform sampler2D frame, response;
 uniform vec2 size;
-uniform float sigma, levelDivisor, levelSteps, gamma, oversample, margin;
+uniform float levelDivisor, levelSteps, gamma, oversample, margin;
 uniform float brightness, contrast;
-uniform float sourceGain, sourceTau;
+uniform float sourceGain;
 uniform int reach;
 out vec4 color;
-
-${ERF}
-float cdf(float x) {
-  return 0.5 * (1.0 + erf(x * 0.7071067811865476));
-}
-
-// Stable RC/Gaussian step response, matching signal.mjs. The source RC is
-// causal; it is not folded into the monitor bandwidth or inferred beam spot.
-float erfcx(float x) {
-  if (x < 2.0) return exp(x * x) * (1.0 - erf(x));
-  float denominator = x;
-  for (int k = 12; k >= 1; k--) {
-    if (x >= 4.0 && k > 6) continue;
-    denominator = x + (float(k) * 0.5) / denominator;
-  }
-  return 0.5641895835477563 / denominator;
-}
-float stepResponse(float x) {
-  float z = x / sigma;
-  if (sourceTau == 0.0) return cdf(z);
-  if (z <= -8.0) return 0.0;
-  if (x >= 8.0 * sigma + 24.0 * sourceTau) return 1.0;
-  float ratio = sigma / sourceTau;
-  float at = (ratio - z) * 0.7071067811865476;
-  float tail = at >= 0.0
-    ? 0.5 * exp(-0.5 * z * z) * erfcx(at)
-    : exp(ratio * (0.5 * ratio - z)) * cdf(z - ratio);
-  return clamp(cdf(z) - tail, 0.0, 1.0);
-}
 
 vec3 voltage(int x, int row) {
   if (x < 0 || x >= int(size.x)) return vec3(0.0);
@@ -99,22 +99,23 @@ vec3 voltage(int x, int row) {
   return floor(floor(encoded * 255.0 + 0.5) / levelDivisor) / levelSteps;
 }
 
+// Held-interval weights and picture coverage of this sample column, from
+// signal.mjs lightResponse: entry i lies in texel row i / 4, lane i % 4.
+float weight(int column, int entry) {
+  return texelFetch(response, ivec2(column, entry >> 2), 0)[entry & 3];
+}
+
 void main() {
-  int row = int(gl_FragCoord.y);
+  int row = int(gl_FragCoord.y), column = int(gl_FragCoord.x);
   float x = gl_FragCoord.x / oversample - margin;
   int first = int(floor(x)) - reach;
   vec3 filtered = vec3(0.0);
-  // Adjacent held intervals share a CDF boundary: eight evaluations instead
-  // of fourteen. The finite sum retains truncation and blanking losses.
-  float left = stepResponse(x - float(first));
+  // The finite sum retains truncation and blanking losses.
   for (int offset = 0; offset <= ${2 * LIGHT_MAX_REACH}; offset++) {
     if (offset > 2 * reach) break;
-    float i = float(first + offset);
-    float right = stepResponse(x - i - 1.0);
-    filtered += voltage(first + offset, row) * (left - right);
-    left = right;
+    filtered += voltage(first + offset, row) * weight(column, offset);
   }
-  float coverage = stepResponse(x) - stepResponse(x - size.x);
+  float coverage = weight(column, 2 * reach + 1);
   vec3 drive = max(sourceGain * filtered + brightness * coverage, vec3(0.0));
   color = vec4(contrast * pow(drive, vec3(gamma)), 1.0);
 }
@@ -128,11 +129,37 @@ precision highp float;
 uniform sampler2D light;
 uniform float sigma;
 uniform int reach;
+${GROWTH}
 out vec4 color;
+
+${ERF}
+// Spot growth (beam.mjs grownSpotWeight): each sample spreads with the spot
+// of its own current over -reach..reach, normalized by the Gaussian integral
+// plus the Euler-Maclaurin midpoint end term.
+vec3 grown(ivec2 at, int count) {
+  vec3 sum = vec3(0.0);
+  float end = float(reach) + 0.5;
+  for (int k = 0; k <= 128; k++) {
+    if (k > 2 * reach) break;
+    int offset = k - reach, x = at.x + offset;
+    if (x < 0 || x >= count) continue;
+    vec3 value = texelFetch(light, ivec2(x, at.y), 0).rgb;
+    vec3 s = sigma * spotScale(value);
+    vec3 edge = end * 0.7071067811865476 / s;
+    vec3 total = s * 2.5066282746310002 * vec3(erf(edge.r), erf(edge.g), erf(edge.b))
+      + end / (12.0 * s * s) * exp(-end * end / (2.0 * s * s));
+    sum += value * exp(-float(offset * offset) / (2.0 * s * s)) / total;
+  }
+  return sum;
+}
 
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
   int count = textureSize(light, 0).x;
+  if (growth != 0.0) {
+    color = vec4(grown(at, count), 1.0);
+    return;
+  }
   vec3 sum = vec3(0.0);
   float total = 0.0;
   // Only offsets -reach..reach, in ascending order: the constant bound is the
@@ -207,8 +234,8 @@ void main() {
 `;
 
 // Final output: average beam*grille*wire transmission plus additive halo over
-// the output pixel's area, then colour conversion and sRGB
-// transfer (also used by Display P3). gain normalizes the bare white line
+// the output pixel's area, then colour conversion, sRGB transfer (also used
+// by Display P3) and, with dither 1, the dithered 8-bit output step. gain normalizes the bare white line
 // centre at zero footprint, not the final masked picture. footprint is the
 // output pixel's width in source pixels and height in raster lines.
 // Convergence is in mm on the full usable screen. Grille/wires stay fixed.
@@ -223,6 +250,10 @@ uniform vec2 size, screenMm, haloMargin;
 uniform vec2 footprint;
 vec2 sampleFootprint;
 uniform float sigma, gain, oversample, margin, pitch, antialias, haloEnergy;
+${GROWTH}
+// Vertical spot sigma of the row being summed: sigma, or with spot growth
+// sigma times the scale of the row's local light (set in beam()).
+float rowSigma;
 float samplePitch;
 uniform vec2 curvature, outputSize;
 uniform mat3 colour;
@@ -354,11 +385,27 @@ float along(Box box, int row, int channel) {
   return sum;
 }
 
+// Grille transmission of the box: the sum of along()'s sample weights.
+float boxTransmission(Box box) {
+  int count = textureSize(spread, 0).x;
+  float total = 0.0;
+  if (box.to - box.from < 4) {
+    for (int i = 0; i < 4; i++) {
+      int index = box.from + i;
+      if (index >= 0 && index < count) total += box.near[i];
+    }
+    return total;
+  }
+  for (int index = max(box.from, 0); index <= min(box.to, count - 1); index++)
+    total += grilleHat(box, index);
+  return total;
+}
+
 // Mean vertical beam density over the output pixel's height.
 float lineWeight(float distance) {
   if (sampleFootprint.y < ${glslFloat(BOX_MINIMUM)})
-    return exp(-distance * distance / (2.0 * sigma * sigma)) / (sigma * 2.5066282746310002);
-  float scale = 0.7071067811865476 / sigma, halfHeight = 0.5 * sampleFootprint.y;
+    return exp(-distance * distance / (2.0 * rowSigma * rowSigma)) / (rowSigma * 2.5066282746310002);
+  float scale = 0.7071067811865476 / rowSigma, halfHeight = 0.5 * sampleFootprint.y;
   return (erf((distance + halfHeight) * scale) - erf((distance - halfHeight) * scale))
     / (2.0 * sampleFootprint.y);
 }
@@ -385,9 +432,9 @@ float wiredLine(float distance, float y, float bound) {
   if (bound > 1.0 || sampleFootprint.y < ${glslFloat(BOX_MINIMUM)}) {
     bool point = sampleFootprint.y < ${glslFloat(BOX_MINIMUM)};
     float scale = point ? 1.0 : sampleFootprint.y;
-    float first = point ? -0.5 : max(-0.5 * sampleFootprint.y, -distance - 8.0 * sigma);
-    float last = point ? 0.5 : min(0.5 * sampleFootprint.y, -distance + 8.0 * sigma);
-    int count = max(1, int(ceil((last - first) / min(point ? 1.0 : sigma, scale / 32.0))));
+    float first = point ? -0.5 : max(-0.5 * sampleFootprint.y, -distance - 8.0 * rowSigma);
+    float last = point ? 0.5 : min(0.5 * sampleFootprint.y, -distance + 8.0 * rowSigma);
+    int count = max(1, int(ceil((last - first) / min(point ? 1.0 : rowSigma, scale / 32.0))));
     float halfWidth = (last - first) / (2.0 * float(count)), sum = 0.0;
     const float nodes[4] = float[4](0.1834346424956498, 0.525532409916329, 0.7966664774136267, 0.9602898564975363);
     const float weights[4] = float[4](0.362683783378362, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763);
@@ -395,20 +442,20 @@ float wiredLine(float distance, float y, float bound) {
       float middle = first + float(2 * i + 1) * halfWidth;
       for (int n = 0; n < 4; n++) {
         float a = middle - halfWidth * nodes[n], b = middle + halfWidth * nodes[n];
-        float left = (point ? bare : density(distance + a, sigma)) * (1.0 - wireShadow(y + a / scale));
-        float right = (point ? bare : density(distance + b, sigma)) * (1.0 - wireShadow(y + b / scale));
+        float left = (point ? bare : density(distance + a, rowSigma)) * (1.0 - wireShadow(y + a / scale));
+        float right = (point ? bare : density(distance + b, rowSigma)) * (1.0 - wireShadow(y + b / scale));
         sum += halfWidth * weights[n] * (left + right);
       }
     }
     return sum / scale;
   }
   float wireSigma = sampleFootprint.y * antialias;
-  float variance = sigma * sigma + wireSigma * wireSigma;
-  float productSigma = sigma * wireSigma * inversesqrt(variance);
+  float variance = rowSigma * rowSigma + wireSigma * wireSigma;
+  float productSigma = rowSigma * wireSigma * inversesqrt(variance);
   float sum = bare;
   for (int wire = 0; wire < 2; wire++) {
     float offset = sampleFootprint.y * offsets[wire];
-    float middle = (distance * wireSigma * wireSigma + offset * sigma * sigma) / variance;
+    float middle = (distance * wireSigma * wireSigma + offset * rowSigma * rowSigma) / variance;
     sum -= sampleWires[2] * density(distance - offset, sqrt(variance)) * mass(middle, productSigma, sampleFootprint.y);
   }
   return sum;
@@ -417,11 +464,16 @@ float wiredLine(float distance, float y, float bound) {
 float beam(int channel, vec2 at, float screenX, float screenY, float wireBound) {
   float line = at.y * size.y, sum = 0.0;
   Box box = horizontalBox(at.x * size.x, channel, screenX);
-  float reach = ${glslFloat(LINE_REACH)} * sigma + 0.5 * sampleFootprint.y;
+  float reach = ${glslFloat(LINE_REACH)} * sigma * max(1.0, spotScaleMax) + 0.5 * sampleFootprint.y;
+  float transmission = growth != 0.0 ? boxTransmission(box) : 0.0;
   int first = max(0, int(ceil(line - reach - 0.5)));
   int last = min(int(size.y) - 1, int(floor(line + reach - 0.5)));
   for (int row = first; row <= last; row++) {
-    sum += wiredLine(line - (float(row) + 0.5), screenY, wireBound) * along(box, row, channel);
+    float value = along(box, row, channel);
+    // Local light: grille-weighted mean over the box divided by its transmission.
+    rowSigma = growth == 0.0 ? sigma
+      : sigma * spotScale(transmission > 1e-6 ? value / transmission : 0.0);
+    sum += wiredLine(line - (float(row) + 0.5), screenY, wireBound) * value;
   }
   return sum;
 }
@@ -445,6 +497,7 @@ vec3 haloAt(vec2 at) {
   return sum;
 }
 
+${DITHER}
 vec3 srgb(vec3 light) {
   light = clamp(light, 0.0, 1.0);
   return mix(1.055 * pow(light, vec3(1.0 / 2.4)) - 0.055, 12.92 * light,
@@ -492,6 +545,7 @@ void main() {
   vec3 scattered = vec3(0.0);
   if (haloEnergy != 0.0) scattered = haloEnergy * haloAt(green) / 3.0;
   vec3 light = gain * (direct + scattered);
-  color = vec4(srgb(colour * light), 1.0);
+  ivec2 pixel = ivec2(int(gl_FragCoord.x), int(outputSize.y) - 1 - int(gl_FragCoord.y));
+  color = vec4(quantize(srgb(colour * light), pixel), 1.0);
 }
 `;

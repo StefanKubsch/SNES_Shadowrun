@@ -34,11 +34,11 @@ test(
     crt.setEnabled(true);await frames();out=crt.snapshot();
     const W=canvas.width,H=canvas.height,box=canvas.getBoundingClientRect(),tube={width:W,height:H,wrong:0,checked:0,black:[]};
     const p=crt.layout.picture,left=Math.ceil(p.x*W-0.5),top=Math.ceil(p.y*H-0.5);tube.left=left;tube.top=top;
-    const {tubeReference}=await import('/src/crt/beam.mjs'),{srgbEncode}=await import('/src/crt/signal.mjs');
+    const {tubeReference}=await import('/src/crt/beam.mjs'),{srgbEncode,outputByte}=await import('/src/crt/signal.mjs');
     const {sourceToOutput}=await import('/src/crt/geometry.mjs');
     const ref=tubeReference(pattern,SNES_PAL_RGB,SONY_PVM_20M2E);tube.spot=crt.spot;tube.diff=0;
     for(let y=0;y<H;y+=13)for(let x=0;x<W;x++){const at=(y*W+x)*4,light=ref.pixel(crt.layout,W,H,x,y);tube.checked++;
-      for(let c=0;c<3;c++)tube.diff=Math.max(tube.diff,Math.abs(out[at+c]-Math.round(srgbEncode(light[c])*255)));}
+      for(let c=0;c<3;c++)tube.diff=Math.max(tube.diff,Math.abs(out[at+c]-outputByte(srgbEncode(light[c]),x,y,c)));}
     for(let sy=0;sy<224;sy+=7)for(let sx=0;sx<256;sx+=5){
       const projected=sourceToOutput(crt.layout,SNES_PAL_RGB,sx+0.5,sy+0.5);
       const x=Math.floor(projected.x*W),y=Math.floor(projected.y*H);
@@ -50,7 +50,7 @@ test(
     for(const controls of [{brightness:0.08,contrast:1.7},{brightness:-0.06,contrast:0.6},{brightness:0.1,contrast:0},{brightness:0,contrast:1,horizontalSize:0.9751,verticalSize:1.3534},{brightness:0.05,contrast:1.2,horizontalSize:0.9,verticalSize:0.9}]){
       crt.setControls(controls);const changed=crt.snapshot(),reference=tubeReference(pattern,SNES_PAL_RGB,SONY_PVM_20M2E,undefined,controls);
       let diff=0;for(let y=0;y<H;y+=53)for(let x=0;x<W;x+=7){const light=reference.pixel(crt.layout,W,H,x,y),at=(y*W+x)*4;
-        for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(changed[at+c]-Math.round(srgbEncode(light[c])*255)));}
+        for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(changed[at+c]-outputByte(srgbEncode(light[c]),x,y,c)));}
       let missed=0;for(let sy=3;sy<224;sy+=31)for(let sx=2;sx<256;sx+=37){const projected=sourceToOutput(crt.layout,SNES_PAL_RGB,sx+0.5,sy+0.5);
         const back=crt.toSource(box.left+projected.x*box.width,box.top+projected.y*box.height);if(Math.floor(back.x)!==sx||Math.floor(back.y)!==sy)missed++;}
       tube.adjusted.push({controls,diff,missed});

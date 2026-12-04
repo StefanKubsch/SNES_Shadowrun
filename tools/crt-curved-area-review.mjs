@@ -4,8 +4,12 @@
 // corners reach the strongest curvature and misconvergence of the tube.
 import { createCurvedAreaProbe } from './crt/curved-area.mjs';
 import { maxDeflection, surfaceToOutput } from '../src/crt/geometry.mjs';
-import { SNES_PAL_RGB as source, SONY_PVM_20M2E as monitor } from '../src/crt/profiles.mjs';
+import { SNES_PAL_RGB as source, SONY_PVM_20M2E } from '../src/crt/profiles.mjs';
 import { srgbEncode } from '../src/crt/signal.mjs';
+
+// The independent probe models a fixed spot; spot growth with beam current is
+// checked separately (crt-beam.test.mjs, crt-shaders.test.mjs).
+const monitor = { ...SONY_PVM_20M2E, spotGrowth: null };
 
 const size = process.argv.includes('--full-screen')
   ? maxDeflection(source, source.standard, monitor)

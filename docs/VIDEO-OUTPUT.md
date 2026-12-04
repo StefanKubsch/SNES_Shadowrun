@@ -126,6 +126,16 @@ DAC linearity or the later 1CHIP circuit. The native PPU already applies
 2100 brightness and expands each resulting 5-bit code as `v<<3|v>>2`.
 The filter recovers that code; it does not apply brightness twice.
 
+DAC linearity (search of 2026-12-04): a claim attributed to byuu of a
+non-linear SNES ramp with darker greys has no located primary source. A
+[nesdev measurement](https://forums.nesdev.org/viewtopic.php?t=18423) with a
+224-step grey-ramp test ROM and an oscilloscope found the DAC "very linear"
+within the author's measuring ability, with small overshoots at some code
+transitions (about 4 mV at 7 to 8, 11 mV at 15 to 16). Limits: one console,
+composite output into 75 ohms, no PAL 1CHIP RGB revision named, no table of
+voltages per code. It supports, but does not prove, the linear `code / 31`
+model; the overshoots are not modelled.
+
 ## Selected model
 
 | Parameter                                | Value                         | Basis                                                |
@@ -197,8 +207,11 @@ the omitted mathematical mass there is below 3.8e-11. This avoids expensive
 evaluations far from pixel edges. This is a numerical
 approximation, with sampled checks rather than a global floating-point bound.
 
-Reference and LIGHT shader use the same cumulative response for adjacent
-held intervals and the brightness window. Support covers six Gaussian
+Reference and LIGHT pass use the same cumulative response for adjacent
+held intervals and the brightness window. Since 2026-12-04 the renderer
+evaluates it once per sample column in double precision
+(`lightResponse`) and the LIGHT pass reads the weights from a small
+RGBA32F table ([CRT-FILTER.md](CRT-FILTER.md#unchanged-frames-and-measurement-2026-12-04)). Support covers six Gaussian
 sigmas plus 20 RC time constants; omitted mathematical tail mass is below
 about 4.1e-9, separately from numerical error. Derived margins include that
 support, and unsupported reaches still fail explicitly. The stock profile

@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import { createCurvedAreaProbe, intersectCylinder } from './crt/curved-area.mjs';
 import { tubeReference } from '../src/crt/beam.mjs';
 import { surfaceToOutput, outputToSurface, outputLayout } from '../src/crt/geometry.mjs';
-import { SNES_PAL_RGB as source, SONY_PVM_20M2E as monitor } from '../src/crt/profiles.mjs';
-import { srgbEncode } from '../src/crt/signal.mjs';
+import { SNES_PAL_RGB as source, SONY_PVM_20M2E } from '../src/crt/profiles.mjs';
+import { outputByte, srgbEncode } from '../src/crt/signal.mjs';
 import { findEdge, withStartPage } from './browser-frame.mjs';
+
+// The independent probe models a fixed spot; spot growth with beam current is
+// checked separately (crt-beam.test.mjs, crt-shaders.test.mjs).
+const monitor = { ...SONY_PVM_20M2E, spotGrowth: null };
 
 const maxError = (a, b) => Math.max(...a.map((v, c) => Math.abs(v - b[c])));
 const codeError = (a, b) => maxError(a.map(srgbEncode), b.map(srgbEncode)) * 255;
@@ -130,7 +134,7 @@ test(
             actual = result.pixels.slice((y * W + x) * 4, (y * W + x) * 4 + 3),
             local = probe
               .pixel(W, H, x, y, 'local', 12, true)
-              .map((v) => Math.round(srgbEncode(v) * 255));
+              .map((v, c) => outputByte(srgbEncode(v), x, y, c));
           assert.ok(
             maxError(actual, local) <= 1,
             `${pattern} ${W}x${H} (${x},${y}): ${actual} vs ${local}`,

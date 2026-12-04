@@ -11,7 +11,7 @@ export const DEFAULT_CONTROLS = Object.freeze({
 // Smallest deflection factor. Render targets and kernel margins are sized for
 // it, because the fixed-mm spot and halo are widest in source units there.
 export const MIN_DEFLECTION = 0.9;
-const CONTROL_LIMITS = Object.freeze({
+export const CONTROL_LIMITS = Object.freeze({
   brightness: Object.freeze([-0.1, 0.1]),
   contrast: Object.freeze([0, 2]),
   // Generic bounds; the renderer narrows the upper ends to its profile's

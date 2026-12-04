@@ -19,7 +19,7 @@
 // always shown as sRGB. Only the tube converts phosphor light into Display P3,
 // and only where the browser can tag the drawing buffer accordingly.
 import { monitorSurface, outputLayout, outputToSource } from './geometry.mjs';
-import { bandwidthSigma, sourceResponse, voltageReach } from './signal.mjs';
+import { bandwidthSigma, lightResponse, sourceResponse, voltageReach } from './signal.mjs';
 import { MIN_DEFLECTION, normalizeControls } from './controls.mjs';
 import {
   OVERSAMPLE,
@@ -30,6 +30,7 @@ import {
   halationKernel,
   peakGain,
   samplesPerRow,
+  spotGrowth,
   spotSigma,
   spotWeights,
 } from './beam.mjs';
@@ -53,6 +54,8 @@ const QUAD_VERTICES = 4;
 // RGBA alpha offset, and the rounding term of the 8-bit overlay blend.
 const ALPHA = 3,
   BLEND_ROUNDING = 127;
+// Bytes per 32-bit word in the frame comparison.
+const WORD_BYTES = 4;
 
 const OUTPUTS = new Set(['auto', 'srgb', 'display-p3']);
 
@@ -136,6 +139,8 @@ export function createCrt(
   let overlay = null;
   let composite = null;
   let displayed = null;
+  // Copy of the bytes of the last draw() call, for skipping unchanged frames.
+  let drawn = null;
   // H.SIZE and V.SIZE stop where the picture fills the usable screen.
   const limits = monitor
     ? deflectionLimits(source, monitor)
@@ -170,7 +175,11 @@ export function createCrt(
       halo = halationKernel(source, monitor, settings),
       spotSamples = spot.pixels * OVERSAMPLE;
     deflection = {
-      spot: { sigma: spotSamples, reach: spotWeights(spotSamples).reach },
+      // With spot growth the reach covers the spot at the largest current.
+      spot: {
+        sigma: spotSamples,
+        reach: spotWeights(spotSamples * kernels.growth.maxScale).reach,
+      },
       lines: spot.lines,
       gain: deflectedGain(source, monitor, settings),
       haloX: { sigma: halo.x, reach: gaussWeights(halo.x).reach },
@@ -204,6 +213,8 @@ export function createCrt(
       return;
     }
     const { light, spread, halo, beam } = passes;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, light.response.texture);
     pass(light.program, light, frame, settings);
     pass(spread.program, spread, light, deflection.spot);
     // Without halation BEAM skips its halo reads; any complete texture serves.
@@ -338,12 +349,21 @@ export function createCrt(
       render();
     },
     // The array is kept without copying for redraws; callers must not reuse
-    // it for another frame while it is the last one drawn.
+    // it for another frame while it is the last one drawn. A frame whose bytes
+    // equal the previous draw leaves the canvas showing its unchanged picture:
+    // no upload or GPU pass runs. A private copy makes the comparison hold
+    // even if a caller refills the same array. Resizes, controls and overlays
+    // redraw themselves.
     draw(pixels) {
       alive();
       if (pixels.length !== source.width * source.height * RGBA_BYTES)
         throw Error('crt: picture size does not match source profile');
       last = pixels;
+      if (drawn && samePixels(pixels, drawn)) {
+        if (!overlay) displayed = pixels;
+        return;
+      }
+      (drawn ??= new Uint8Array(pixels.length)).set(pixels);
       upload();
       render();
     },
@@ -396,7 +416,7 @@ export function createCrt(
       if (destroyed) return;
       destroyed = true;
       last = null;
-      overlay = composite = displayed = null;
+      overlay = composite = displayed = drawn = null;
       resized.disconnect();
       if (!gl) return;
       for (const release of owned) release();
@@ -404,6 +424,22 @@ export function createCrt(
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
+}
+
+// Byte equality of two frames; whole words where both views are aligned.
+export function samePixels(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  if (a === b) return true;
+  const words = a.byteOffset % WORD_BYTES === 0 && b.byteOffset % WORD_BYTES === 0;
+  if (words) {
+    const length = a.byteLength / WORD_BYTES;
+    const left = new Uint32Array(a.buffer, a.byteOffset, length),
+      right = new Uint32Array(b.buffer, b.byteOffset, length);
+    for (let i = 0; i < length; i++) if (left[i] !== right[i]) return false;
+    return true;
+  }
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 // Kernel sizes derived from the profiles, checked against SHADER_LIMITS.
@@ -422,11 +458,16 @@ function tubeKernels(source, monitor) {
   const lightReach = voltageReach(sigma, response.tau);
   limit('light reach', lightReach, LIGHT_MAX_REACH);
   const spot = spotSigma(source, monitor);
-  const spotReach = spotWeights(spot.pixels * OVERSAMPLE).reach;
+  const growth = spotGrowth(source, monitor);
+  const spotReach = spotWeights(spot.pixels * OVERSAMPLE * growth.maxScale).reach;
   // The smallest deflection has the widest kernels in source units.
   const narrowest = { horizontalSize: MIN_DEFLECTION, verticalSize: MIN_DEFLECTION };
   const widestSpot = spotSigma(source, monitor, narrowest);
-  limit('spot reach', spotWeights(widestSpot.pixels * OVERSAMPLE).reach, SHADER_LIMITS.spotReach);
+  limit(
+    'spot reach',
+    spotWeights(widestSpot.pixels * OVERSAMPLE * growth.maxScale).reach,
+    SHADER_LIMITS.spotReach,
+  );
   const halo = halationKernel(source, monitor);
   const widestHalo = halationKernel(source, monitor, narrowest);
   const haloReach = halo.energy ? [gaussWeights(halo.x).reach, gaussWeights(halo.y).reach] : null;
@@ -435,25 +476,53 @@ function tubeKernels(source, monitor) {
       limit('halo reach', gaussWeights(sigma).reach, SHADER_LIMITS.haloReach);
   limit('damper wire count', monitor.damperWires?.positions.length ?? 0, SHADER_LIMITS.wires);
   const margin = deflectionMargin(source, monitor, sigma, response.tau);
-  return { bits, sigma, response, lightReach, margin, spot, spotReach, halo, haloReach };
+  return { bits, sigma, response, lightReach, margin, spot, spotReach, growth, halo, haloReach };
 }
 
 // Float targets and programs of the tube (shaders.mjs, pass order there).
 // The three halo passes and their targets exist only with nonzero energy.
 function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
-  const { bits, sigma, response, lightReach, margin, spot, spotReach, halo, haloReach } = kernels;
+  const { bits, sigma, response, lightReach, margin, spot, spotReach, growth, halo, haloReach } =
+    kernels;
+  // Spot growth uniforms (beam.mjs spotGrowth); growth 0 keeps a fixed spot.
+  const grown = {
+    growth: growth.perLight,
+    growthNorm: growth.norm,
+    maxLight: growth.maxLight,
+    spotScaleMax: growth.maxScale,
+  };
   const size = [source.width, source.height];
   const haloMargin = [halo.marginX, halo.marginY];
   const count = samplesPerRow(source, margin);
 
   // Passes 1 and 2: light and spot samples along each source line.
   const light = target(gl, owned, count, source.height);
+  const table = lightResponse({
+    sigma,
+    tau: response.tau,
+    reach: lightReach,
+    count,
+    margin,
+    oversample: OVERSAMPLE,
+    width: source.width,
+  });
+  light.response = texture(gl, owned, gl.RGBA32F, table.width, table.height);
+  gl.texSubImage2D(
+    gl.TEXTURE_2D,
+    0,
+    0,
+    0,
+    table.width,
+    table.height,
+    gl.RGBA,
+    gl.FLOAT,
+    table.data,
+  );
   light.program = program(gl, owned, LIGHT, {
     frame: 0,
+    response: 1,
     size,
-    sigma,
     sourceGain: response.gain,
-    sourceTau: response.tau,
     reach: lightReach,
     levelDivisor: 1 << (SOURCE_LEVEL_BITS - bits),
     levelSteps: (1 << bits) - 1,
@@ -466,6 +535,7 @@ function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
     light: 0,
     sigma: spot.pixels * OVERSAMPLE,
     reach: spotReach,
+    ...grown,
   });
 
   // Halation: mean per source pixel, then horizontal and vertical Gaussians.
@@ -513,6 +583,9 @@ function tubePasses(gl, owned, source, monitor, kernels, space, surface) {
     curvature: [surface?.radius ?? 0, surface?.distance ?? 0],
     haloMargin,
     haloEnergy: halo.energy,
+    // Dithered 8-bit output step (signal.mjs outputByte).
+    dither: 1,
+    ...grown,
     redX: red.x,
     redY: red.y,
     blueX: blue.x,
@@ -596,7 +669,7 @@ function program(gl, owned, fragment, values) {
 
 // Named uniforms: nine values as a row-major mat3, other lists as vectors;
 // samplers and reach as integers, other scalars as floats.
-const INTEGER = new Set(['frame', 'light', 'spread', 'halo', 'image', 'reach']);
+const INTEGER = new Set(['frame', 'response', 'light', 'spread', 'halo', 'image', 'reach']);
 function set(gl, linked, values) {
   for (const [name, value] of Object.entries(values)) {
     const at = gl.getUniformLocation(linked, name);

@@ -28,7 +28,7 @@ import {
   sourceResponse,
   voltageReach,
 } from './signal.mjs';
-import { MIN_DEFLECTION, normalizeControls } from './controls.mjs';
+import { CONTROL_LIMITS, MIN_DEFLECTION, normalizeControls } from './controls.mjs';
 
 // Control limits for the deflection sizes: from MIN_DEFLECTION up to the
 // full-screen fill of this source and monitor on each axis.
@@ -56,6 +56,8 @@ import { RGBA_BYTES } from '../constants/ppu.mjs';
 const PEAK_MIN_REACH = 6;
 // Halation is added as gain * energy * halo / 3 (docs/CRT-FILTER.md, as in the shader).
 const HALO_DIVISOR = 3;
+// Grille transmission below which a box's local light counts as zero.
+const MIN_TRANSMISSION = 1e-6;
 
 export const OVERSAMPLE = 8;
 export const MARGIN = 2;
@@ -81,6 +83,48 @@ export function spotSigma(source, monitor, size = {}) {
     lines: (heightFraction * standard.activeLines) / (size.verticalSize ?? 1),
     pixels: heightFraction / pixelWidth / (size.horizontalSize ?? 1),
   };
+}
+
+// Spot growth with beam current: a labelled hypothesis (docs/CRT-FILTER.md,
+// "Beam current and spot size"). The spot variance grows linearly with the
+// gun's current, sigma(L)^2 = sigma0^2 * (1 + perLight * L), where L is the
+// controlled light relative to reference white, proportional to that gun's
+// current. The inferred 600-TV-line spot (spotSigma) holds at referenceLight.
+// L is clamped to [0, maxLight], the largest light the source and the control
+// ranges can produce, so maxScale bounds every kernel reach. Without
+// monitor.spotGrowth the spot keeps its fixed size (scale 1).
+export function spotGrowth(source, monitor) {
+  const growth = monitor.spotGrowth;
+  if (!growth) return { perLight: 0, norm: 1, maxLight: 0, maxScale: 1 };
+  const { perLight, referenceLight } = growth;
+  if (!(perLight >= 0) || !Number.isFinite(perLight))
+    throw Error('crt: spotGrowth.perLight must be finite and nonnegative');
+  if (!(referenceLight > 0) || !Number.isFinite(referenceLight))
+    throw Error('crt: spotGrowth.referenceLight must be finite and positive');
+  const maxLight =
+    CONTROL_LIMITS.contrast[1] *
+    (sourceResponse(source, monitor).gain + CONTROL_LIMITS.brightness[1]) ** monitor.gamma;
+  const norm = 1 / (1 + perLight * referenceLight);
+  const scale = { perLight, norm, maxLight };
+  return { ...scale, maxScale: Math.max(1, spotScale(scale, maxLight)) };
+}
+
+// Spot sigma factor at light L (see spotGrowth).
+export const spotScale = ({ perLight, norm, maxLight }, light) =>
+  Math.sqrt((1 + perLight * Math.min(Math.max(light, 0), maxLight)) * norm);
+
+// Horizontal weight of offset m for a sample whose own spot sigma is s, in
+// oversampled texels, over the fixed support -reach..reach. Instead of a
+// per-sample discrete sum, the normalization is the Gaussian integral over
+// [-reach - 1/2, reach + 1/2] plus the Euler-Maclaurin midpoint end term
+// (e / (12 s^2)) * exp(-e^2 / (2 s^2)) with e = reach + 1/2. Over all stock
+// deflections and currents the weights sum to 1 within 1.2e-6 (sampled).
+export function grownSpotWeight(m, s, reach) {
+  const end = reach + CENTRE,
+    tail = Math.exp((-end * end) / (2 * s * s));
+  const total =
+    s * Math.sqrt(2 * Math.PI) * erf(end / (s * Math.SQRT2)) + (end / (12 * s * s)) * tail; // magic-number-ok: Euler-Maclaurin 1/12
+  return Math.exp((-m * m) / (2 * s * s)) / total;
 }
 
 // Horizontal spot sigma is in oversampled texels, not source pixels.
@@ -162,12 +206,13 @@ export const deflectedGain = (source, monitor, size = {}) =>
   peakGain(spotSigma(source, monitor).lines) /
   ((size.horizontalSize ?? 1) * (size.verticalSize ?? 1));
 
-// Light-sample margin for the widest horizontal spot (smallest H.SIZE), so
-// the LIGHT render target never changes with the control.
+// Light-sample margin for the widest horizontal spot (smallest H.SIZE and the
+// largest current), so the LIGHT render target never changes with the controls.
 export const deflectionMargin = (source, monitor, sigmaVoltage, tau) =>
   lightMargin(
     sigmaVoltage,
-    spotSigma(source, monitor, { horizontalSize: MIN_DEFLECTION }).pixels,
+    spotSigma(source, monitor, { horizontalSize: MIN_DEFLECTION }).pixels *
+      spotGrowth(source, monitor).maxScale,
     tau,
   );
 
@@ -254,7 +299,9 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
     bits = source.levelBits ?? SOURCE_LEVEL_BITS,
     lightReach = voltageReach(sigmaBw, response.tau),
     margin = deflectionMargin(source, monitor, sigmaBw, response.tau);
-  const { reach, weights } = spotWeights(spot.pixels * OVERSAMPLE),
+  const growth = spotGrowth(source, monitor),
+    spotSamples = spot.pixels * OVERSAMPLE;
+  const { reach, weights } = spotWeights(spotSamples * growth.maxScale),
     count = samplesPerRow(source, margin),
     gain = deflectedGain(source, monitor, size),
     rows = new Map();
@@ -280,7 +327,12 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
       let sum = 0;
       for (let m = -reach; m <= reach; m++) {
         const at = k + m;
-        if (at >= 0 && at < count) sum += weights[m + reach] * light[at];
+        if (at < 0 || at >= count) continue;
+        // With growth each sample spreads with the spot of its own current.
+        sum +=
+          growth.perLight === 0
+            ? weights[m + reach] * light[at]
+            : grownSpotWeight(m, spotSamples * spotScale(growth, light[at]), reach) * light[at];
       }
       spread[k] = sum;
     }
@@ -371,23 +423,29 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
           cv = v - dy / screenHeightMm(monitor);
         const sx = ((cu - p.x) / p.width) * source.width,
           line = ((cv - p.y) / p.height) * source.height,
-          [first, last] = lineRows(line, spot.lines, footprintY);
+          [first, last] = lineRows(line, spot.lines * growth.maxScale, footprintY);
         const centre = (sx + margin) * OVERSAMPLE - CENTRE,
           width = footprintX * OVERSAMPLE;
         const left = Math.max(0, Math.floor(centre - width / 2));
         const right = Math.min(count - 1, Math.ceil(centre + width / 2));
         const weights = [];
-        for (let k = left; k <= right; k++)
+        let transmission = 0;
+        for (let k = left; k <= right; k++) {
           weights.push(grilleHat(c, screenX, pitch, centre, width, k));
+          transmission += weights.at(-1);
+        }
         let sum = 0;
         for (let j = Math.max(first, 0); j <= Math.min(last, source.height - 1); j++) {
           const data = row(j, c).spread;
           let along = 0;
           for (let k = left; k <= right; k++) along += data[k] * weights[k - left];
+          // The row's vertical spot follows its local light: the grille-weighted
+          // mean divided by the grille transmission over the same box.
+          const local = transmission > MIN_TRANSMISSION ? along / transmission : 0;
           sum +=
             wiredLine(
               line - (j + CENTRE),
-              spot.lines,
+              spot.lines * spotScale(growth, local),
               footprintY,
               screenY,
               monitor,

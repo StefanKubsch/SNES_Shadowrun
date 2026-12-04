@@ -188,10 +188,13 @@ async function measure(samples) {
   const textures = [];
   const allocate = gl.texStorage2D.bind(gl);
   gl.texStorage2D = (target, levels, format, width, height) => {
-    const bytesPerTexel = format === gl.RGBA16F ? 8 : format === gl.RGBA8 ? 4 : null;
-    if (levels !== 1 || bytesPerTexel === null) throw Error('Unaccounted texture format');
+    const [name, bytesPerTexel] =
+      { [gl.RGBA32F]: ['RGBA32F', 16], [gl.RGBA16F]: ['RGBA16F', 8], [gl.RGBA8]: ['RGBA8', 4] }[
+        format
+      ] ?? [];
+    if (levels !== 1 || !name) throw Error('Unaccounted texture format');
     textures.push({
-      format: format === gl.RGBA16F ? 'RGBA16F' : 'RGBA8',
+      format: name,
       width,
       height,
       bytes: width * height * bytesPerTexel,
@@ -233,7 +236,9 @@ async function measure(samples) {
         // A few frames are not enough: the GPU starts in a low clock state and
         // the first case measured several times its warm service time.
         const warm = performance.now() + WARMUP_MS;
+        // The renderer skips byte-identical frames, so every draw changes one byte.
         while (performance.now() < warm) {
+          pixels[0] ^= 1;
           crt.draw(pixels);
           gl.finish();
         }
@@ -242,7 +247,7 @@ async function measure(samples) {
           queries = [];
         if (timer) gl.getParameter(timer.GPU_DISJOINT_EXT);
         for (let i = 0; i < samples; i++) {
-          pixels[0] = (i * 8) & 255;
+          pixels[0] = (i * 8 + 4) & 255; // never the warmup values 0 and 1
           const query = timer ? gl.createQuery() : null;
           if (query) gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
           const start = performance.now();
