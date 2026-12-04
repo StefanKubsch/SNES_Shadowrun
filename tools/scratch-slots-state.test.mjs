@@ -69,12 +69,18 @@ test(`services share slot words and keep byte aliases across slot edges`, () => 
     decoding = textDecodingState(wram),
     windows = windowDrawingState(wram),
     screen = windowScreenState(wram);
+  // The text service's words are its own (step 264), apart from the slot words; they
+  // take the bytes there on their first access.
+  assert.equal(drawing.glyphBits, 0);
   velocity.pointX = 0x4321;
   assert.equal(hits.result, 0x4321);
-  assert.equal(drawing.glyphBits, 0x4321);
+  assert.equal(drawing.glyphBits, 0);
+  drawing.glyphBits = 0x4321;
   assert.equal(drawing.glyphHighByte, 0x43);
   velocity.pointHeight = 0x2468;
   assert.equal(shooting.offsetX, 0x2468);
+  assert.equal(decoding.width, 0);
+  drawing.workWord = 0x2468;
   assert.equal(decoding.width, 0x2468);
   windows.tile = 0x1357;
   assert.equal(decoding.characterPair, 0x1357);

@@ -6,31 +6,24 @@ import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { ownedField, indexedField } from './named-fields.mjs';
 import { scratchSlotFields } from './scratch-slots.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
-const DRAWING_SCRATCH = {
-  initialMask: 0xa2,
-  wordState: 0xa5,
-  linePixels: 0xa8,
-  pendingBytes: 0xab,
-  windowArgument: 0,
-};
-const SLOT_SCRATCH = {
-  style: 0xae,
-  glyphRow: 0xb1,
-  glyphBits: 0xb4,
-  pixelOffset: 0xb7,
-  workWord: 0xba,
-  lineWidth: 0xbd,
-  linePosition: 0xc0,
-  characterIndex: 0xd2,
-};
-const BYTE_SCRATCH = {
-  wordStateByte: 0xa5,
-  styleByte: 0xae,
-  glyphRowByte: 0xb1,
-  glyphBitsByte: 0xb4,
-  glyphHighByte: 0xb5,
-  workLowByte: 0xba,
-};
+import { lowByte, highByte } from './service-words.mjs';
+import { textWords } from './text-decoding.mjs';
+// The words at A8, AB, AE and D2 keep frame state (the scratch probe, step 263) and
+// stay shared with the window argument; the other drawing words are the text
+// service's own (textWords in text-decoding.mjs).
+const DRAWING_SCRATCH = { linePixels: 0xa8, pendingBytes: 0xab, windowArgument: 0 };
+const SLOT_SCRATCH = { style: 0xae, characterIndex: 0xd2 };
+const BYTE_SCRATCH = { styleByte: 0xae };
+const OWN_WORDS = [
+  'initialMask',
+  'wordState',
+  'glyphRow',
+  'glyphBits',
+  'pixelOffset',
+  'workWord',
+  'lineWidth',
+  'linePosition',
+];
 const states = new WeakMap();
 export function textDrawingState(wram) {
   let state = states.get(wram);
@@ -41,6 +34,13 @@ export function textDrawingState(wram) {
   Object.assign(descriptors, scratchSlotFields(wram, SLOT_SCRATCH));
   for (const [name, at] of Object.entries(BYTE_SCRATCH))
     descriptors[name] = workspaceByte(wram, at);
+  const words = textWords(wram);
+  for (const name of OWN_WORDS) descriptors[name] = words[name];
+  descriptors.wordStateByte = lowByte(words.wordState);
+  descriptors.glyphRowByte = lowByte(words.glyphRow);
+  descriptors.glyphBitsByte = lowByte(words.glyphBits);
+  descriptors.glyphHighByte = highByte(words.glyphBits);
+  descriptors.workLowByte = lowByte(words.workWord);
   for (const [name, field] of Object.entries({
     readbackRequest: 'bufferReadback',
     uploadRequest: 'bufferUpload',

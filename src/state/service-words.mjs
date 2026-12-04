@@ -57,3 +57,16 @@ export function serviceWords(layout) {
       }),
     );
 }
+
+// Byte views of a service word descriptor; a write keeps the word's other byte.
+const HIGH_BYTE = BYTE_MASK << BYTE_BITS;
+export const lowByte = (word) => ({
+  enumerable: true,
+  get: () => word.get() & BYTE_MASK,
+  set: (value) => word.set((word.get() & HIGH_BYTE) | (value & BYTE_MASK)),
+});
+export const highByte = (word) => ({
+  enumerable: true,
+  get: () => word.get() >>> BYTE_BITS,
+  set: (value) => word.set((word.get() & BYTE_MASK) | ((value & BYTE_MASK) << BYTE_BITS)),
+});

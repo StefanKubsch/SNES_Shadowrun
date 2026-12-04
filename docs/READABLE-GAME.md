@@ -2489,3 +2489,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   effect depends on the value: in the spell trace every byte passed alone while the
   combined range failed, so every set is confirmed as a whole over all traces. The
   traces were re-recorded with unchanged code; format 3 is still unreleased.
+- 2026-12-04, phase 3 step 264 (text and combat query words): the text decoder's and
+  the text drawing's locals (A2, A5, B1 to C1, CF to D1) are one text service's own
+  words (textWords in text-decoding.mjs; the drawing's work word is the decoder's
+  width), and the combat query's two distance words are its own. The words at A8,
+  AB, AE and D2 keep frame state and stay shared. service-words.mjs gains low and
+  high byte views. All golden traces pass.
+- Batch 257 to 264: STATE_SCRATCH grew by the direct page bytes the scratch probe
+  proved free of frame state (golden traces re-recorded with unchanged code,
+  recording format 3), and the camera, motion pass, static grid, sprite pass, scene
+  builder, action box query, tile cache, task allocator, text and several 6B locals
+  moved into service words of their own.

@@ -9,8 +9,8 @@ import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
 import { ownedField } from './named-fields.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
-import { serviceWords } from './service-words.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { serviceWords, lowByte } from './service-words.mjs';
+import { BYTE_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const SPRITE_FLAGS = Object.freeze({
   cellBits: W.CELL_BITS,
@@ -69,12 +69,6 @@ const FIELDS = {
 // The sprite pass's words (direct page addresses in decimal), its own service words
 // (service-words.mjs); the sprite list (sprite-pass.mjs) shares the OAM offset.
 export const spriteDrawWords = serviceWords(FIELDS);
-// The low byte of a word descriptor; a write keeps the high byte.
-const lowByte = (word) => ({
-  enumerable: true,
-  get: () => word.get() & BYTE_MASK,
-  set: (value) => word.set((word.get() & (BYTE_MASK << BYTE_BITS)) | (value & BYTE_MASK)),
-});
 const states = new WeakMap();
 export function objectSpriteState(mem) {
   let state = states.get(mem);

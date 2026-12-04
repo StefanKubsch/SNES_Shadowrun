@@ -44,12 +44,15 @@ test(`menu, combat and text callers retain shared words and byte publications`, 
   // The state bar value is the count byte of an actor record (byte 2 of the record).
   mem.write8(0x7e33de, 0x78);
   assert.equal(bar.readValue(0x33dc), 0x78);
+  // The combat query's distance words are its own service words (step 264).
   combat.memberDistance = 0x1357;
-  assert.equal(decimal.remainderLow, 0x1357);
-  assert.equal(bar.maximumSegments, 0x1357);
+  assert.equal(combat.memberDistance, 0x1357);
+  assert.equal(decimal.remainderLow, 0);
+  assert.equal(bar.maximumSegments, 0);
   combat.nearestDistance = 0x2468;
-  assert.equal(decimal.digitOffset, 0x2468);
-  assert.equal(bar.maximumRemainder, 0x2468);
+  assert.equal(combat.nearestDistance, 0x2468);
+  assert.equal(decimal.digitOffset, 0);
+  assert.equal(bar.maximumRemainder, 0);
   combat.nearestMember = 0x369c;
   assert.equal(bar.value, 0x369c);
   main.list = 0x55aa;
