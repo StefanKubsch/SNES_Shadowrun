@@ -121,8 +121,8 @@ imports/re-exports, explicit byte-image indexing and bank-zero methods in game,
 browser, frontend, intro, Matrix and script consumers. Screen transfer setup is the one
 individually classified remaining boundary; the recording format's state hash belongs
 to the storage adapter src/storage/recording-image.mjs, beside the .srm serializer.
-State providers that import a workspace bridge are listed with a reason and
-destination in PROVIDER_BOUNDARIES; other layers require their own migration review.
+State providers that import a workspace bridge or call a bank zero bus method are
+listed with a reason and destination in PROVIDER_BOUNDARIES; other layers require their own migration review.
 The scan is not a data-flow proof: arbitrary aliases, indirect calls and ambiguous
 content or presentation bus reads remain outside its automatic classification. Its
 helper **import** count differs from the baseline's lexical helper-name count.
@@ -2751,3 +2751,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   buffers at 154 and 180 are its first and 23rd words), through the owner's index
   guard, instead of bank zero bus writes. The list pointers keep their addresses for
   the window list arguments. All golden traces pass.
+- 2026-12-04, phase 3 step 296 (bank zero methods in providers): the state inventory
+  now records the bank zero bus methods (read16Bank0, write16Bank0) a state provider
+  calls, like its bridge imports (scanStateProvider), so the gap that hid the bus
+  writes of steps 294 and 295 is closed. The remaining calls are classified: the
+  window map and status bar buffers (phase 5), the Matrix text queue
+  (original-index contract) and the compatibility task allocator, which copies the
+  script arguments into the new task frame of the heap (state-boundaries).

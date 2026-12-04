@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   scanStateConsumer,
+  scanStateProvider,
   auditConsumerFindings,
   auditProviders,
   gameStateInventory,
@@ -128,4 +129,13 @@ test('provider boundaries reject new bridge imports and stale entries', () => {
   assert.deepEqual(auditProviders([], boundaries).unusedProviderBoundaries, [
     'state/example.mjs:dataBankWord',
   ]);
+});
+
+test('providers that call bank zero bus methods are classified like bridge imports', () => {
+  const source = `
+    import { workspaceMemory, ownedField } from './workspace.mjs';
+    export const set = (mem) => mem.write16Bank0(0xa2, mem['read16Bank0'](0));
+  `;
+  assert.deepEqual(scanStateProvider(source), ['read16Bank0', 'workspaceMemory', 'write16Bank0']);
+  assert.deepEqual(scanStateProvider(`export const x = (mem) => mem.read16(0x7e0000);`), []);
 });

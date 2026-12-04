@@ -45,7 +45,7 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
 export const ORIGINAL_INDEX_CONTRACT = 'contract:original-index';
 export const PROVIDER_BOUNDARIES = Object.freeze({
   'state/matrix-text.mjs': {
-    helpers: ['workspaceMemory'],
+    helpers: ['read16Bank0', 'workspaceMemory', 'write16Bank0'],
     phase: ORIGINAL_INDEX_CONTRACT,
     reason:
       'Text queue entries past the Matrix owner field keep the original word alias over the neighbouring owners.',
@@ -93,9 +93,15 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
       'Service words are taken once from the projected bytes on first access, so a word read before it is written holds what the original reads.',
   },
   'state/state-bar.mjs': {
-    helpers: ['workspaceMemory'],
+    helpers: ['workspaceMemory', 'write16Bank0'],
     phase: '5:presentation',
     reason: 'Status bar tiles go into the window map buffer at an unwrapped run-time offset.',
+  },
+  'state/task-allocation.mjs': {
+    helpers: ['write16Bank0'],
+    phase: '3:state-boundaries',
+    reason:
+      'The compatibility task allocator copies the script arguments into the new frame of the task heap in bank zero.',
   },
   'state/topics.mjs': {
     helpers: ['workspaceMemory'],
@@ -104,7 +110,7 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
       'Dialog topic and topic flag bytes keep the unwrapped buffer path a topic index past the list reaches.',
   },
   'state/window-screen.mjs': {
-    helpers: ['workspaceMemory'],
+    helpers: ['read16Bank0', 'workspaceMemory', 'write16Bank0'],
     phase: '5:presentation',
     reason: 'Window map composition reads and writes the map buffer at unwrapped run-time offsets.',
   },
@@ -198,20 +204,30 @@ export function auditConsumerFindings(findings, boundaries = CONSUMER_BOUNDARIES
   });
   return { unclassified, unusedBoundaries: [...remaining] };
 }
+// The bridge helpers a state provider imports, and the bank zero bus methods it calls:
+// those reach direct page and workspace bytes by address, so they are classified the
+// same way.
+export function scanStateProvider(source) {
+  const tree = ast(source),
+    helpers = tree.body
+      .filter((node) => node.type === 'ImportDeclaration')
+      .flatMap((node) => node.specifiers.map((s) => s.imported?.name))
+      .filter((name) => BRIDGE_IMPORTS.has(name));
+  walk(tree, (node) => {
+    if (node.type === 'MemberExpression' && BANK_METHODS.has(property(node)))
+      helpers.push(property(node));
+  });
+  return [...new Set(helpers)].sort();
+}
 export function gameStateInventory(root = ROOT) {
   const src = join(root, 'src'),
     stateFiles = list(join(src, 'state'));
   const relative = (path) => path.slice(src.length + 1).replaceAll('\\', '/');
   const providers = stateFiles
-    .map((file) => {
-      const imports = ast(readFileSync(file, 'utf8')).body.filter(
-        (node) => node.type === 'ImportDeclaration',
-      );
-      const helpers = imports
-        .flatMap((node) => node.specifiers.map((s) => s.imported?.name))
-        .filter((name) => BRIDGE_IMPORTS.has(name));
-      return { file: relative(file), helpers: [...new Set(helpers)].sort() };
-    })
+    .map((file) => ({
+      file: relative(file),
+      helpers: scanStateProvider(readFileSync(file, 'utf8')),
+    }))
     .filter(({ helpers }) => helpers.length);
   const findings = CONSUMER_ROOTS.flatMap((dir) => list(join(src, dir))).flatMap((file) =>
     scanStateConsumer(readFileSync(file, 'utf8'), relative(file)),
