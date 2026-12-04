@@ -2788,3 +2788,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the topic list's long access in bank 7E with index carry (the bus only once it
   leaves work RAM), the dialog's unwrapped path. topics.mjs no longer uses the
   compatibility view workspace.mjs. All golden traces pass.
+- 2026-12-04, phase 3 step 301 (script variables by owner): a script variable at an
+  even byte offset in the field is the scene owner's named word. An odd offset or one
+  past the field keeps the original's long access in bank 7E with carry, now through
+  the byte boundary (the bus only once it leaves work RAM); it is an original-index
+  contract of saved-script-variables.mjs in the state inventory and the rooms-scenes
+  group. All golden traces pass.

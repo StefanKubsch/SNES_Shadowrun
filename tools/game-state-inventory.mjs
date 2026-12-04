@@ -80,6 +80,12 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     reason:
       'A wall table word outside its table (an object above or left of the map) reads the two bytes of the original long access in bank 7F over whichever owners hold them.',
   },
+  'state/saved-script-variables.mjs': {
+    helpers: ['readStateByte', 'writeStateByte'],
+    phase: ORIGINAL_INDEX_CONTRACT,
+    reason:
+      'A script variable at an odd byte offset or past the field reaches the overlapping words and neighbouring work RAM bytes of the original long access in bank 7E with carry.',
+  },
   'state/spell-selection.mjs': {
     helpers: ['readStateByte'],
     phase: ORIGINAL_INDEX_CONTRACT,

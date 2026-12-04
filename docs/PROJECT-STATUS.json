@@ -153,6 +153,9 @@
         "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
         "remaining": [
           "Scene builder drawing and shape words and the tile cache lookup are service words of their own (steps 259, 261); its content cursors, record cursor and build words are named by owner (step 287). The room transition start words are named by owner (step 292); content streams and transfer buffers need an explicit later-phase owner review."
+        ],
+        "permanent_contracts": [
+          "saved-script-variables.mjs: a script variable at an odd byte offset or past the field reaches the overlapping words and neighbouring work RAM bytes of the original long access in bank 7E with carry, through the byte boundary; even offsets in the field are the scene owner words (step 301)."
         ]
       },
       {

@@ -1,9 +1,13 @@
-// Saved script words share the scene owner. Script byte offsets retain overlapping
-// words and full address carry; the debug room names its two established words.
+// Saved script words share the scene owner. A script's even byte offset in the field is
+// the named word; an odd offset or one past the field keeps the original's long access
+// in bank 7E with full address carry, which reaches the overlapping words and the
+// neighbouring owners through the byte boundary (contract:original-index), or the bus
+// once it leaves work RAM. The debug room names its two established words.
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { ownedField } from './named-fields.mjs';
-import { WRAM_BASE } from '../constants/memory-map.mjs';
+import { readStateByte, writeStateByte } from './objects.mjs';
+import { WRAM_BASE, wramOffsetOf } from '../constants/memory-map.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 
 const DEBUG_ROOM_UNLOCK = 0x18,
@@ -32,17 +36,33 @@ export function clearScriptVariableWords(wram, count) {
 export function savedScriptVariables(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const address = (offset) =>
-    (WRAM_BASE + SCENE_ROOM_FIELDS.scriptVariables.base + offset) & LONG_MASK;
+  const { base, count } = SCENE_ROOM_FIELDS.scriptVariables,
+    named = (offset) =>
+      Number.isInteger(offset) && offset >= 0 && !(offset & 1) && offset < count * 2,
+    address = (offset) => (WRAM_BASE + base + offset) & LONG_MASK;
+  const readByte = (at) => {
+      const offset = wramOffsetOf(at);
+      return offset >= 0 ? readStateByte(mem.wram, offset) : mem.read8(at);
+    },
+    writeByte = (at, value) => {
+      const offset = wramOffsetOf(at);
+      if (offset >= 0) writeStateByte(mem.wram, offset, value);
+      else mem.write8(at, value);
+    };
   state = {
     read(offset) {
+      if (named(offset)) return sceneRoomState(mem.wram).scriptVariables[offset / 2];
       const at = address(offset);
-      return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
+      return readByte(at) | (readByte((at + 1) & LONG_MASK) << BYTE_BITS);
     },
     write(offset, value) {
+      if (named(offset)) {
+        sceneRoomState(mem.wram).scriptVariables[offset / 2] = value;
+        return;
+      }
       const at = address(offset);
-      mem.write8(at, value & BYTE_MASK);
-      mem.write8((at + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
+      writeByte(at, value & BYTE_MASK);
+      writeByte((at + 1) & LONG_MASK, (value >>> BYTE_BITS) & BYTE_MASK);
     },
     // The first count named words; the game start clears 32 of them.
     clearWords: (count) => clearScriptVariableWords(mem.wram, count),

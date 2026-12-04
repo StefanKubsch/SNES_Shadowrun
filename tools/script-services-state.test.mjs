@@ -1,3 +1,4 @@
+import { readStateByte } from '../src/state/objects.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -64,11 +65,13 @@ test(`script services retain carried variable bytes and owner-backed queries`, (
     writes.push([at, value]);
     write(at, value);
   };
+  // Offset FFFF carries from bank 7E to 7F:3BBA, work RAM bytes through the boundary.
   storeScriptVariable(mem, 0xffff, 0x1234);
-  assert.deepEqual(writes, [
-    [0x7f3bba, 0x34],
-    [0x7f3bbb, 0x12],
-  ]);
+  assert.deepEqual(writes, []);
+  assert.deepEqual(
+    [readStateByte(mem.wram, 0x13bba), readStateByte(mem.wram, 0x13bbb)],
+    [0x34, 0x12],
+  );
   assert.equal(scriptVariable(mem, 0xffff), 0x1234);
   setVariableBits(mem, 0xffff, 0x8001);
   keepVariableBits(mem, 0xffff, 0x80ff);

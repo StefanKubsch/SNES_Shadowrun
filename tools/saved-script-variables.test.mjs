@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { savedScriptVariables, debugRoomVariables } from '../src/state/saved-script-variables.mjs';
 import { scriptVariable, storeScriptVariable } from '../src/game/script-variables.mjs';
-import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachSceneRoom, sceneRoomState } from '../src/state/scene-room.mjs';
 import { blankMemory } from './state-storage-contract.mjs';
 import {
   unlockDebugRoom,
@@ -11,7 +11,7 @@ import {
   debugRoomReachable,
 } from '../src/browser/debug-room.mjs';
 import * as W from '../src/data/wram.mjs';
-import { readStateWord } from '../src/state/objects.mjs';
+import { readStateByte, readStateWord, writeStateByte } from '../src/state/objects.mjs';
 
 test(`saved script words retain odd aliases, adjacent records and debug return state`, () => {
   const mem = blankMemory(),
@@ -46,38 +46,32 @@ test(`saved script words retain odd aliases, adjacent records and debug return s
   assert.equal(debugRoomReachable(game), false);
 });
 
-test('saved script byte access wraps the full address and retains a low write on failure', () => {
-  const values = new Map([
-      [0xffffff, 0x12],
-      [0, 0x34],
-    ]),
-    calls = [];
-  let fail = false;
+test('saved script byte access wraps the full address: the bus outside work RAM only', () => {
+  const calls = [],
+    wram = new Uint8Array(0x20000);
   const mem = {
+    wram,
     read8(at) {
       calls.push(['read', at]);
-      const value = values.get(at);
-      if (at === 0xffffff) values.set(0, 0x56);
-      return value;
+      return 0x12;
     },
-    write8(at, value) {
-      calls.push(['write', at, value]);
-      if (fail && at === 0) throw new Error('high byte failed');
-      values.set(at, value);
-    },
+    write8: (at, value) => calls.push(['write', at, value]),
   };
+  // FF:FFFF lies outside work RAM (bus); the carry to 00:0000 reaches its low mirror.
+  writeStateByte(wram, 0, 0x56);
   const offset = 0xffffff - W.WRAM - W.SCRIPT_VARIABLES;
   assert.equal(scriptVariable(mem, offset), 0x5612);
-  fail = true;
-  assert.throws(() => storeScriptVariable(mem, offset, 0x1abcd), /high byte failed/);
-  assert.equal(values.get(0xffffff), 0xcd);
-  assert.equal(values.get(0), 0x56);
+  storeScriptVariable(mem, offset, 0x1abcd);
+  assert.equal(readStateByte(wram, 0), 0xab);
   assert.deepEqual(calls, [
     ['read', 0xffffff],
-    ['read', 0],
     ['write', 0xffffff, 0xcd],
-    ['write', 0, 0xab],
   ]);
+  // An even offset in the field is the named word of the scene owner.
+  storeScriptVariable(mem, 4, 0x2468);
+  assert.equal(sceneRoomState(wram).scriptVariables[2], 0x2468);
+  assert.equal(scriptVariable(mem, 4), 0x2468);
+  assert.equal(calls.length, 2);
 });
 
 test('debug room publishes the saved return, then changes the room in the owner', () => {
