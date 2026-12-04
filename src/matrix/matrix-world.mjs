@@ -4,12 +4,17 @@
 // is 16 pixels and the persona acts only on the tile grid.
 import { taskStop } from '../system/task-stop.mjs';
 import { protectedJakeHealth } from '../game/cheats.mjs';
-import { longWord, setLongWord } from './matrix-runtime.mjs';
+import {
+  MATRIX_BUFFERS,
+  matrixBankAddress,
+  matrixBankWord,
+  setMatrixBankWord,
+} from '../state/matrix-bank.mjs';
 import { queueVramCopy } from '../platform/matrix-transfers.mjs';
 import { queueText } from './matrix-text.mjs';
 import { entryOf } from './matrix-tables.mjs';
 import { matrixWorldState, MATRIX_RULES, MATRIX_WORLD_CONTENT } from '../state/matrix-world.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import {
   APU_COMMAND_SOUND,
   APU_COMMAND_SOUND_LEVEL,
@@ -25,13 +30,11 @@ import {
   SCREEN_MAP_BYTES,
 } from '../constants/ppu.mjs';
 
-// The map: 32 x 32 words in bank 7F; bits 0-9 are the tile, bits 10-15 its BG
+// The map: 32 x 32 words in the Matrix bank (state/matrix-bank.mjs); bits 0-9 are the tile, bits 10-15 its BG
 // attributes. Tile 59 marks the persona's start; tiles 21-27 are the nodes whose
 // column and row the upload records.
-export const MAP_BANK = 0x7f,
-  MATRIX_MAP_VRAM = 0x2000;
-const MAP_BASE = MAP_BANK << WORD_BITS,
-  MAP_TILES = 0x20,
+export const MATRIX_MAP_VRAM = 0x2000;
+const MAP_TILES = 0x20,
   MAP_ROW_BYTES = MAP_TILES * 2,
   MAP_ROW_SHIFT = 5,
   TILE_NUMBER_MASK = 0x3ff,
@@ -129,9 +132,8 @@ const VISIBLE_START = 0xfff8,
   VISIBLE_BOTTOM = 0xd8,
   OAM_HIDDEN = 0xf0ff,
   OAM_HIGH_SLOT_MASK = 3;
-// Map edits: a ring of 64 bytes in bank 7F that the VRAM copies read from.
-const MAP_EDIT_TILES = 0x7f019a,
-  MAP_EDIT_RING_BYTES = 0x40,
+// Map edits: a ring of 64 bytes in the Matrix bank that the VRAM copies read from.
+const MAP_EDIT_RING_BYTES = 0x40,
   MAP_EDIT_BYTES = 2;
 // Sounds: voices 0-3 at full volume; an IC strike plays sound 12; the IC count plays
 // sound 16 at full level with the pitch byte 50 + 2 per IC.
@@ -184,7 +186,7 @@ export const tilemapEntry = (value) =>
   (((((value & TILE_ROW_BITS) << 1) | (value & TILE_COLUMN_BITS)) << 1) |
     (value & TILE_ATTRIBUTE_BITS)) &
   WORD_MASK;
-// Write a map (long address) to the BG map at a VRAM word address and record the
+// Write a map (offset in the Matrix bank) to the BG map at a VRAM word address and record the
 // column and row of each node tile.
 export function uploadMap(m, map, vram) {
   const state = matrixWorldState(m.mem);
@@ -196,7 +198,7 @@ export function uploadMap(m, map, vram) {
   let offset = 0;
   for (let row = 0; row < MAP_TILES; row++)
     for (let column = 0; column < MAP_TILES; column++, offset += 2) {
-      const value = longWord(mem, map + offset);
+      const value = matrixBankWord(mem, map + offset);
       video.setVramWord((row * MAP_TILES) | column | vram, tilemapEntry(value));
       const tile = value & TILE_NUMBER_MASK;
       if (tile >= FIRST_NODE_TILE && tile < NODE_TILE_END) {
@@ -210,35 +212,35 @@ export function uploadMap(m, map, vram) {
 export function placePersonaAtStart(m) {
   const state = matrixWorldState(m.mem);
   const { mem } = m,
-    map = MAP_BASE + state.map;
+    map = state.map;
   let offset = 0;
   while (offset !== SCREEN_MAP_BYTES) {
-    if ((longWord(mem, map + offset) & TILE_NUMBER_MASK) === PERSONA_TILE) break;
+    if ((matrixBankWord(mem, map + offset) & TILE_NUMBER_MASK) === PERSONA_TILE) break;
     offset += 2;
   }
   state.persona.y = (offset & MAP_ROW_OFFSET_MASK) >>> ROW_OFFSET_PIXEL_SHIFT;
   state.persona.x = (offset & MAP_COLUMN_OFFSET_MASK) << COLUMN_OFFSET_PIXEL_SHIFT;
 }
-// The map address (bank 7F) of the tile under the centre of object slot, plus a byte
+// The map offset in the Matrix bank of the tile under the centre of object slot, plus a byte
 // offset.
 function tileAddress(m, slot, offset) {
   const state = matrixWorldState(m.mem);
   const column = ((state.object(slot).x + HALF_TILE) & WORD_MASK) >>> TILE_PIXEL_SHIFT,
     row = (((state.object(slot).y + HALF_TILE) & TILE_ROW_MASK) << 1) & WORD_MASK,
     index = (((row | column) << 1) & WORD_MASK) + ((offset + state.map) & WORD_MASK);
-  return MAP_BASE + (index & WORD_MASK);
+  return index & WORD_MASK;
 }
 const readTile = (m, slot, offset) =>
-  longWord(m.mem, tileAddress(m, slot, offset)) & TILE_NUMBER_MASK;
+  matrixBankWord(m.mem, tileAddress(m, slot, offset)) & TILE_NUMBER_MASK;
 const writeTile = (m, slot, offset, value) =>
-  setLongWord(m.mem, tileAddress(m, slot, offset), value);
+  setMatrixBankWord(m.mem, tileAddress(m, slot, offset), value);
 // The tile beside node at a byte offset in the map.
 function readNodeSideTile(m, node, offset) {
   const state = matrixWorldState(m.mem);
   const rows = (state.node(node).row << MAP_ROW_SHIFT) & WORD_MASK,
     index = (((rows + state.node(node).column) & WORD_MASK) << 1) & WORD_MASK,
     pointer = (index + ((offset + state.map) & WORD_MASK)) & WORD_MASK;
-  return longWord(m.mem, MAP_BASE + pointer) & TILE_NUMBER_MASK;
+  return matrixBankWord(m.mem, pointer) & TILE_NUMBER_MASK;
 }
 // Show a changed map word under object slot plus a tile step: it goes to the edit
 // ring and its VRAM copy is queued.
@@ -248,11 +250,11 @@ function showMapEdit(m, slot, tileStep, value) {
   let edit = (state.mapEdit + MAP_EDIT_BYTES) & WORD_MASK;
   if (edit >= MAP_EDIT_RING_BYTES) edit = 0;
   state.mapEdit = edit;
-  setLongWord(mem, MAP_EDIT_TILES + edit, tilemapEntry(value));
+  setMatrixBankWord(mem, MATRIX_BUFFERS.mapEdits + edit, tilemapEntry(value));
   const column = ((state.object(slot).x + HALF_TILE) & WORD_MASK) >>> TILE_PIXEL_SHIFT,
     row = (((state.object(slot).y + HALF_TILE) & TILE_ROW_MASK) << 1) & WORD_MASK,
     vram = ((row | column | MATRIX_MAP_VRAM) + tileStep) & WORD_MASK;
-  queueVramCopy(m.wram, MAP_EDIT_BYTES, MAP_EDIT_TILES + edit, vram);
+  queueVramCopy(m.wram, MAP_EDIT_BYTES, matrixBankAddress(MATRIX_BUFFERS.mapEdits + edit), vram);
   state.dmaRecords = 1;
 }
 
@@ -443,10 +445,10 @@ export function openNodeGates(m, bits) {
 function dropRoomIcs(m) {
   const state = matrixWorldState(m.mem);
   const { mem } = m;
-  let pointer = tileAddress(m, PERSONA, 0) & WORD_MASK,
+  let pointer = tileAddress(m, PERSONA, 0),
     x = state.persona.x,
     y = state.persona.y;
-  const tileAt = (offset) => longWord(mem, MAP_BASE + pointer + offset) & TILE_NUMBER_MASK,
+  const tileAt = (offset) => matrixBankWord(mem, pointer + offset) & TILE_NUMBER_MASK,
     isEdge = () => tileAt(0) <= TILE_FAST_PATH;
   while (!isEdge()) {
     pointer = (pointer - 2) & WORD_MASK;

@@ -137,7 +137,7 @@
         "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
         "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded.",
         "remaining": [
-          "Node rows and columns and object lists are named (steps 237, 243). The text pointer (34 to 36) is the Matrix owner's (step 265); Matrix entry reads its caller arguments as object work words, keeps the runner record cursor in service words of its own (step 271), writes named owner fields (step 272), reads runner rows through content queries (step 273) and writes the IC count text through a named wall map overlay (step 274). The object record lookup keeps the objects group's data bank contract.",
+          "Node rows and columns and object lists are named (steps 237, 243). The text pointer (34 to 36) is the Matrix owner's (step 265); Matrix entry reads its caller arguments as object work words, keeps the runner record cursor in service words of its own (step 271), writes named owner fields (step 272), reads runner rows through content queries (step 273), writes the IC count text through a named wall map overlay (step 274) and reaches its map and screen buffers in bank 7F only through state/matrix-bank.mjs (step 275). The object record lookup keeps the objects group's data bank contract.",
           "The Matrix work words (colour cycles, text lines, cursor, scroll and the object list tail) are a union over the ordinary object table resolved by address (MATRIX_WORK in objects.mjs); they need a Matrix owner or an explicit phase transition before the group closes."
         ],
         "permanent_contracts": [

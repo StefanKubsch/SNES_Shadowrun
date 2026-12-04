@@ -5,7 +5,12 @@
 import { taskStop } from '../system/task-stop.mjs';
 import { VmFault } from '../vm/memory.mjs';
 import { MATRIX_COUNT_TEXT } from '../data/matrix-text-edits.mjs';
-import { longWord, setLongWord } from './matrix-runtime.mjs';
+import {
+  MATRIX_BUFFERS,
+  matrixBankAddress,
+  matrixBankWord,
+  setMatrixBankWord,
+} from '../state/matrix-bank.mjs';
 import { matrixMessageList, matrixMessageWord, matrixTextWord } from '../content/matrix.mjs';
 import { queueVramCopy } from '../platform/matrix-transfers.mjs';
 import { matrixTextWindowState, MATRIX_TEXT_CONTENT } from '../state/matrix-text.mjs';
@@ -36,9 +41,6 @@ const INTRO_TEXT_COLUMNS = 0x10,
   INTRO_TEXT_LINES = 0x18,
   NEW_LINE_DELAY = 3,
   FIRST_CHARACTER = 0x20,
-  // The BG3 tile word of each character, and the row the typed characters gather in.
-  CHARACTER_TILES = 0x7effc0,
-  TEXT_ROW = 0x7f015a,
   // The fixed source word of the BG3 clear.
   CLEAR_SOURCE = 0x81b258,
   // Message lists (src/content/matrix.mjs): a count, then text address and bank.
@@ -50,19 +52,20 @@ const COMMAND_PALETTE_LAST = 3,
   COMMAND_NEW_LINE = 4,
   COMMAND_PAUSE = 5,
   COMMAND_BACK = 6;
-// Gauges: a row of tiles in bank 7F (cap, full tiles, one partial tile, empty tiles,
+// Gauges: a row of tiles in the Matrix bank (cap, full tiles, one partial tile, empty tiles,
 // mirrored cap) for a width in pixels; health is 100 pixels wide, memory 64.
-const GAUGE_WIDTH = 0x7f01dc,
-  GAUGE_FULL = 0x7f00c0,
-  GAUGE_PARTIAL = 0x7f00c2,
-  GAUGE_EMPTY = 0x7f00d0,
-  GAUGE_CAP = 0x7f00d2,
-  GAUGE_BANK = 0x7f,
+const {
+    gaugeWidth: GAUGE_WIDTH,
+    gaugeFull: GAUGE_FULL,
+    gaugePartial: GAUGE_PARTIAL,
+    gaugeEmpty: GAUGE_EMPTY,
+    gaugeCap: GAUGE_CAP,
+  } = MATRIX_BUFFERS,
   HEALTH_GAUGE_WIDTH = 100,
-  HEALTH_GAUGE_ROW = 0x1de,
+  HEALTH_GAUGE_ROW = MATRIX_BUFFERS.healthGauge,
   HEALTH_GAUGE_VRAM = 0xec1,
   MEMORY_GAUGE_WIDTH = 0x40,
-  MEMORY_GAUGE_ROW = 0x1fa,
+  MEMORY_GAUGE_ROW = MATRIX_BUFFERS.memoryGauge,
   MEMORY_GAUGE_VRAM = 0xf01,
   TILE_SHIFT = 3,
   PIXEL_MASK = TILE_SIZE - 1;
@@ -262,9 +265,11 @@ export function typeText(m) {
       continue;
     }
     const tile =
-      longWord(mem, CHARACTER_TILES + character * 2) | TILE_PRIORITY | textState.textPalette;
+      matrixBankWord(mem, MATRIX_BUFFERS.characterTiles + (character - FIRST_CHARACTER) * 2) |
+      TILE_PRIORITY |
+      textState.textPalette;
     const fill = textState.textFill;
-    setLongWord(mem, TEXT_ROW + fill, tile);
+    setMatrixBankWord(mem, MATRIX_BUFFERS.textRow + fill, tile);
     textState.textFill = fill + 2;
     advanceText(mem);
     textState.textCount = textState.textCount + 2;
@@ -274,7 +279,7 @@ export function typeText(m) {
   }
   const bytes = textState.textCount;
   if (bytes !== 0) {
-    queueVramCopy(wram, bytes, TEXT_ROW, start);
+    queueVramCopy(wram, bytes, matrixBankAddress(MATRIX_BUFFERS.textRow), start);
     textState.dmaRecords++;
   }
   return true;
@@ -289,22 +294,22 @@ export function clearTextMap(m) {
   );
 }
 
-// Draw a gauge row for value pixels at the row offset in bank 7F and queue it for
+// Draw a gauge row for value pixels at the row offset in the Matrix bank and queue it for
 // VRAM. The row width comes from GAUGE_WIDTH.
 function drawGauge(m, value, row, vram) {
   const textState = matrixTextWindowState(m.mem);
   const { mem } = m,
-    put = (offset, tile) => setLongWord(mem, (GAUGE_BANK << WORD_BITS) + row + offset, tile);
-  let tiles = longWord(mem, GAUGE_WIDTH) >>> TILE_SHIFT,
+    put = (offset, tile) => setMatrixBankWord(mem, row + offset, tile);
+  let tiles = matrixBankWord(mem, GAUGE_WIDTH) >>> TILE_SHIFT,
     full = value >>> TILE_SHIFT,
     offset = 2;
-  const partial = longWord(mem, GAUGE_PARTIAL + ((value & PIXEL_MASK) ^ PIXEL_MASK) * 2),
-    cap = longWord(mem, GAUGE_CAP);
+  const partial = matrixBankWord(mem, GAUGE_PARTIAL + ((value & PIXEL_MASK) ^ PIXEL_MASK) * 2),
+    cap = matrixBankWord(mem, GAUGE_CAP);
   put(0, cap);
   put(((tiles + 1) * 2) & WORD_MASK, cap | TILE_H_FLIP);
   let filled = false;
   if (full !== 0) {
-    const tile = longWord(mem, GAUGE_FULL);
+    const tile = matrixBankWord(mem, GAUGE_FULL);
     do {
       put(offset, tile);
       offset = (offset + 2) & WORD_MASK;
@@ -318,7 +323,7 @@ function drawGauge(m, value, row, vram) {
     offset = (offset + 2) & WORD_MASK;
     tiles = (tiles - 1) & WORD_MASK;
     if (tiles !== 0) {
-      const tile = longWord(mem, GAUGE_EMPTY);
+      const tile = matrixBankWord(mem, GAUGE_EMPTY);
       do {
         put(offset, tile);
         offset = (offset + 2) & WORD_MASK;
@@ -326,8 +331,8 @@ function drawGauge(m, value, row, vram) {
       } while (tiles !== 0);
     }
   }
-  const bytes = (((longWord(mem, GAUGE_WIDTH) >>> TILE_SHIFT) + 2) * 2) & WORD_MASK;
-  queueVramCopy(m.wram, bytes, (GAUGE_BANK << WORD_BITS) | row, vram);
+  const bytes = (((matrixBankWord(mem, GAUGE_WIDTH) >>> TILE_SHIFT) + 2) * 2) & WORD_MASK;
+  queueVramCopy(m.wram, bytes, matrixBankAddress(row), vram);
   textState.dmaRecords++;
 }
 // One step of a shown value towards its value.
@@ -343,8 +348,8 @@ export function updateGauges(m) {
   const { mem } = m;
   stepShown(textState, 'memoryShown', 'memory');
   stepShown(textState, 'deathCounter', 'health');
-  setLongWord(mem, GAUGE_WIDTH, HEALTH_GAUGE_WIDTH);
+  setMatrixBankWord(mem, GAUGE_WIDTH, HEALTH_GAUGE_WIDTH);
   drawGauge(m, textState.deathCounter >>> 1, HEALTH_GAUGE_ROW, HEALTH_GAUGE_VRAM);
-  setLongWord(mem, GAUGE_WIDTH, MEMORY_GAUGE_WIDTH);
+  setMatrixBankWord(mem, GAUGE_WIDTH, MEMORY_GAUGE_WIDTH);
   drawGauge(m, textState.memoryShown, MEMORY_GAUGE_ROW, MEMORY_GAUGE_VRAM);
 }

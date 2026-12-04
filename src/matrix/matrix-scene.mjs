@@ -21,7 +21,6 @@ import {
   updateGauges,
 } from './matrix-text.mjs';
 import {
-  MAP_BANK,
   MATRIX_MAP_VRAM,
   drawObjects,
   openNodeGates,
@@ -34,6 +33,12 @@ import {
   useNodeAhead,
 } from './matrix-world.mjs';
 import { matrixSceneState, MATRIX_SCENE } from '../state/matrix-scene.mjs';
+import {
+  MATRIX_BANK,
+  MATRIX_BUFFERS,
+  matrixBankAddress,
+  setMatrixBankByte,
+} from '../state/matrix-bank.mjs';
 import { BG3SC, BG3VOFS } from '../constants/hardware-registers.mjs';
 import {
   CGADSUB_BACKDROP,
@@ -56,7 +61,7 @@ import { unpack } from '../system/unpack.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
 import { setMusicMode } from '../apu/music-mode.mjs';
 import { fadeIn, fadeOut } from '../video/fades.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // Audio mode 8, the register list 81:CDB2 (it also installs the NMI callback), and the
 // packed streams (src/data/lz-streams.mjs) into bank 7F: the text characters to
@@ -68,8 +73,6 @@ const MATRIX_AUDIO_MODE = 8,
   BACK_MAP_STREAM = 0x89ec1b,
   SYSTEM_MAPS_STREAM = 0x89e14e,
   EXTRA_MAP_STREAM = 0x89eb4b,
-  MAP_BUFFER = 0x216,
-  EXTRA_MAP_BUFFER = 0x8216,
   MATRIX_BACK_MAP_VRAM = 0x2400,
   SYSTEM_MAP_SHIFT = 11;
 // X jacks out: the persona leaves the grid (position 8000) and 60 frames run on.
@@ -80,9 +83,8 @@ const TEXT_JACKED_OUT = 0x81c61c,
 // channel 5 the BG3 scroll from 7F:0150 (6 lines, 44 lines of the message window,
 // the rest). The persona starts as object 1 facing right with the animation 81:BE71.
 const BG3_MAP_TABLE = 0x81c101,
-  SCROLL_TABLE = 0x7f0150,
   HDMA_ENTRY_BYTES = 3,
-  WINDOW_SCROLL = SCROLL_TABLE + HDMA_ENTRY_BYTES + 1,
+  WINDOW_SCROLL = MATRIX_BUFFERS.scrollTable + HDMA_ENTRY_BYTES + 1,
   SCROLL_TABLE_BYTES = 10,
   TOP_LINES = 6,
   WINDOW_LINES = 0x44,
@@ -156,9 +158,15 @@ function* setUpScreen(m, wait) {
   yield () => {
     const { mem, video } = m;
     video.setUpHdma(MAP_CHANNEL, 0, BG3SC, BG3_MAP_TABLE);
-    video.setUpHdma(SCROLL_CHANNEL, DMAP_WRITE_TWICE, BG3VOFS, SCROLL_TABLE);
+    video.setUpHdma(
+      SCROLL_CHANNEL,
+      DMAP_WRITE_TWICE,
+      BG3VOFS,
+      matrixBankAddress(MATRIX_BUFFERS.scrollTable),
+    );
     const table = [TOP_LINES, 0, 0, WINDOW_LINES, 0, 0, HDMA_LINE_COUNT_MASK, 0, 0, 0];
-    for (let n = 0; n < SCROLL_TABLE_BYTES; n++) mem.write8(SCROLL_TABLE + n, table[n]);
+    for (let n = 0; n < SCROLL_TABLE_BYTES; n++)
+      setMatrixBankByte(mem, MATRIX_BUFFERS.scrollTable + n, table[n]);
     video.enableHdma((1 << SCROLL_CHANNEL) | (1 << MAP_CHANNEL));
     state.scrollY = 0;
     state.scrollX = 0;
@@ -208,20 +216,20 @@ export function* playMatrix(h, events) {
   };
   for (const [stream, target] of [
     [TEXT_CHARACTERS_STREAM, 0],
-    [BACK_MAP_STREAM, MAP_BUFFER],
-    [SYSTEM_MAPS_STREAM, MAP_BUFFER],
-    [EXTRA_MAP_STREAM, EXTRA_MAP_BUFFER],
+    [BACK_MAP_STREAM, MATRIX_BUFFERS.map],
+    [SYSTEM_MAPS_STREAM, MATRIX_BUFFERS.map],
+    [EXTRA_MAP_STREAM, MATRIX_BUFFERS.extraMap],
   ]) {
-    yield () => unpack(m.mem, stream, MAP_BANK, target);
+    yield () => unpack(m.mem, stream, MATRIX_BANK, target);
     if (stream === BACK_MAP_STREAM)
-      yield () => uploadMap(m, (MAP_BANK << WORD_BITS) | MAP_BUFFER, MATRIX_BACK_MAP_VRAM);
+      yield () => uploadMap(m, MATRIX_BUFFERS.map, MATRIX_BACK_MAP_VRAM);
   }
   yield () => {
     const system = state.system;
     // The original adds with the carry its shifts leave (bit 5 of the system number).
     const carry = (system >>> (WORD_BITS - SYSTEM_MAP_SHIFT)) & 1;
-    state.map = (system << SYSTEM_MAP_SHIFT) + MAP_BUFFER + carry;
-    uploadMap(m, (MAP_BANK << WORD_BITS) | state.map, MATRIX_MAP_VRAM);
+    state.map = (system << SYSTEM_MAP_SHIFT) + MATRIX_BUFFERS.map + carry;
+    uploadMap(m, state.map, MATRIX_MAP_VRAM);
     resetTextWindow(m);
     queueSystemMessages(m);
   };
@@ -320,8 +328,8 @@ export function updateMatrixFrame(h) {
   video.setColours(PALETTE_1_TEXT, GREEN_FULL);
   const textScroll = state.textScroll;
   video.setVerticalScroll(TEXT_LAYER, textScroll);
-  mem.write8(WINDOW_SCROLL, textScroll & BYTE_MASK);
-  mem.write8(WINDOW_SCROLL + 1, textScroll >>> BYTE_BITS);
+  setMatrixBankByte(mem, WINDOW_SCROLL, textScroll);
+  setMatrixBankByte(mem, WINDOW_SCROLL + 1, textScroll >>> BYTE_BITS);
   video.setScroll(NEAR_LAYER, state.scrollX, state.scrollY);
   video.setScroll(FAR_LAYER, state.farScrollX, state.farScrollY);
   const frame = state.randomState;

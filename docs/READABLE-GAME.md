@@ -2572,3 +2572,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   count write and the text edit's digit read no longer write or read WRAM by
   address. The Matrix text queue still points at the text by its original long
   address, which is queue state. All golden traces pass.
+- 2026-12-04, phase 3 step 275 (Matrix bank): the Matrix keeps its map and screen
+  buffers in bank 7F, where a room keeps its wall map, heights and tiles.
+  state/matrix-bank.mjs names the buffers (character tiles with the gauge tiles, count
+  text, scroll H-DMA table, text row, map edit ring, gauge width and rows, the maps)
+  and gives Matrix code word and byte access by bank offset; the transfer queues get
+  the buffers' long addresses from it (presentation, phase 5). The Matrix scene, text
+  and world no longer hold long WRAM addresses, and the runtime's long word helpers
+  are gone. tools/matrix-bank-state.test.mjs pins the original addresses. All golden
+  traces pass.
