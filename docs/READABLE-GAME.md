@@ -2758,3 +2758,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   window map and status bar buffers (phase 5), the Matrix text queue
   (original-index contract) and the compatibility task allocator, which copies the
   script arguments into the new task frame of the heap (state-boundaries).
+- Batch 289 to 296: script and native call arguments are named by position; the
+  object list fallback and wall words outside their table are original-index
+  contracts over the byte boundary; the room start, zone and tile stack words are
+  named by owner, and the address resolver workspace-words.mjs is retired. The member
+  record cursor, spell cast words and choice list rows are written by owner, and the
+  state inventory now classifies bank zero bus methods in state providers.
