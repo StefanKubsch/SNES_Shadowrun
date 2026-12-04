@@ -65,23 +65,26 @@ test(`object sprite occlusion buffers stop outside the scene owner's fields`, ()
   assert.equal(state.depth, 0xab20);
 });
 
-test('sprite work shares cross-owner words and byte aliases through resident owners', () => {
+// The sprite pass's words are its own service words (step 259): their aliases stay
+// inside the pass, apart from the object work words at the same addresses. The depth
+// word at 35 keeps frame state and stays shared.
+test('sprite work keeps its byte aliases in its own words and shares the depth word', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     state = objectSpriteState(mem);
   state.pictureBank = 0x1234;
   const work = objectWork(mem.wram);
   state.screenX = 0xabcd;
-  assert.equal(work.pointerOffset[0], 0xabcd);
+  assert.equal(work.pointerOffset[0], 0);
   assert.equal(state.pictureBank, 0xcd34);
   state.screenXHigh = 0x56;
-  assert.equal(work.pointerOffset[0], 0x56cd);
+  assert.equal(state.screenX, 0x56cd);
   state.depth = 0x9876;
   assert.equal(work.pictureOffset[0], 0x9876);
   state.priorityByte = 0x20;
   assert.equal(work.pictureOffset[0], 0x9820);
   state.oamOffset = 0x4321;
-  assert.equal(mem.read16(W.WRAM + 132), 0x4321);
-  assert.equal(readStateByte(mem.wram, 17), 0xcd);
+  assert.equal(mem.read16(W.WRAM + 132), 0);
+  assert.equal(readStateByte(mem.wram, 17), 0);
   assert.equal(mem.wram[17], 0);
   assert.equal(mem.wram[53], 0);
 });

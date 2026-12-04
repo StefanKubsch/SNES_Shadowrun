@@ -9,6 +9,7 @@ import { ownedField } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { servicePointers } from './service-pointers.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 export const SHAPE_GEOMETRY = Object.freeze({
   bytes: SCENE_ROOM_FIELDS.shapeGrid.count * 2,
@@ -23,7 +24,11 @@ export const SCENE_GEOMETRY = Object.freeze({
   wallCellBytes: 6,
   wallWordCells: 4,
 });
-const DRAW_FIELDS = {
+// The drawing words at 35 and 68 keep frame state between services (the scratch
+// probe, step 257) and stay shared; the other drawing and shape words are the scene
+// builder's own (service-words.mjs).
+const DRAW_ARGUMENTS = { x: 0x35, partFlip: 0x35, flip: 0x68, tilePalette: 0x68 };
+const drawWords = serviceWords({
   layerBase: 0x5c,
   layerBits: 0x65,
   wallNext: 0x23,
@@ -31,13 +36,10 @@ const DRAW_FIELDS = {
   layerOffset: 0x26,
   paletteBits: 0x29,
   wallCells: 0x65,
-  flip: 0x68,
   objectFlip: 0x29,
   position: 0x2c,
   depth: 0x2f,
   parts: 0x32,
-  x: 0x35,
-  partFlip: 0x35,
   y: 0x38,
   cell: 0x38,
   z: 0x3b,
@@ -55,10 +57,9 @@ const DRAW_FIELDS = {
   layerCell: 0x59,
   stackFull: 0x5f,
   oldTile: 0x62,
-  tilePalette: 0x68,
-};
+});
 const CONTENT_CURSORS = { blocks: 0x11, attributes: 0x14, objects: 0x77 };
-const SHAPE_FIELDS = { value: 0x23, cells: 0x26, rows: 0x29, width: 0x2c };
+const shapeWords = serviceWords({ value: 0x23, cells: 0x26, rows: 0x29, width: 0x2c });
 const BUILD_FIELDS = { count: 0x17, scratch: 0x6b },
   RECORD_CURSOR = 0x0e;
 const BYTES_PER_WORD = 2;
@@ -128,7 +129,8 @@ export function sceneBuildingState(wram) {
       draw: Object.defineProperties(
         {},
         {
-          ...fields(DRAW_FIELDS),
+          ...fields(DRAW_ARGUMENTS),
+          ...drawWords(wram),
           graphicDepthMode: ownedField(wram, servicePointers, 'graphicDepthMode'),
         },
       ),
@@ -160,7 +162,7 @@ export function sceneBuildingState(wram) {
         const start = SCENE_ROOM_FIELDS.wallMap.base;
         fillStateBytes(wram, WORD_MASK, start, start + SCENE_GEOMETRY.wallMapBytes);
       },
-      shape: Object.defineProperties({}, fields(SHAPE_FIELDS)),
+      shape: Object.defineProperties({}, shapeWords(wram)),
       readGrid: grid.read,
       writeGrid: grid.write,
     },

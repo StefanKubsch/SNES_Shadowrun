@@ -9,7 +9,8 @@ import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
 import { ownedField } from './named-fields.mjs';
 import { workspaceWord, workspaceByte } from './workspace-words.mjs';
 import { cameraState } from './camera.mjs';
-import { BYTE_MASK } from '../constants/bits.mjs';
+import { serviceWords } from './service-words.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const SPRITE_FLAGS = Object.freeze({
   cellBits: W.CELL_BITS,
@@ -40,8 +41,6 @@ const FIELDS = {
     paletteSlot: 44,
     cellX: 47,
     cellY: 50,
-    depth: 53,
-    priority: 53,
     cellRows: 56,
     cellColumns: 59,
     mapWord: 65,
@@ -57,14 +56,25 @@ const FIELDS = {
     firstCellY: 95,
     topCellY: 98,
     cameraX: 101,
-    cameraY: 104,
     scratch: 107,
     oamOffset: 132,
   },
+  // The depth word at 35 and the camera y copy at 68 keep frame state between
+  // services (the scratch probe, step 257) and stay shared.
+  SHARED_FIELDS = { depth: 53, priority: 53, cameraY: 104 },
   // Picture parts start at part 3; part n's priority is occlusion mask n - 3.
   FIRST_PART_OFFSET = 6,
   SPRITE_LIST = SPRITE_FIELDS.x.base,
   SIZE_TABLE = SPRITE_FIELDS.sizes.base;
+// The sprite pass's words (direct page addresses in decimal), its own service words
+// (service-words.mjs); the sprite list (sprite-pass.mjs) shares the OAM offset.
+export const spriteDrawWords = serviceWords(FIELDS);
+// The low byte of a word descriptor; a write keeps the high byte.
+const lowByte = (word) => ({
+  enumerable: true,
+  get: () => word.get() & BYTE_MASK,
+  set: (value) => word.set((word.get() & (BYTE_MASK << BYTE_BITS)) | (value & BYTE_MASK)),
+});
 const states = new WeakMap();
 export function objectSpriteState(mem) {
   let state = states.get(mem);
@@ -110,7 +120,8 @@ export function objectSpriteState(mem) {
     if (!setSpriteByte(wram, at, value))
       taskStop('state_index_open', { name: 'sprites', index: at });
   };
-  const masks = buffer('occlusionMasks');
+  const masks = buffer('occlusionMasks'),
+    words = spriteDrawWords(wram);
   state = Object.defineProperties(
     {
       camera: cameraState(wram),
@@ -133,17 +144,18 @@ export function objectSpriteState(mem) {
       writeSizeByte: (offset, value) => setSprite(SIZE_TABLE + offset, value),
     },
     {
+      ...words,
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(SHARED_FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
       ),
       enteredObject: ownedField(wram, sceneRoomState, 'enteredObject'),
       enteredFlags: ownedField(wram, sceneRoomState, 'enteredFlags'),
-      pictureBankByte: workspaceByte(wram, FIELDS.pictureBank),
-      screenXHigh: workspaceByte(wram, FIELDS.screenXHigh),
-      tileByte: workspaceByte(wram, FIELDS.tile),
-      paletteSlotByte: workspaceByte(wram, FIELDS.paletteSlot),
-      priorityByte: workspaceByte(wram, FIELDS.priority),
-      scratchByte: workspaceByte(wram, FIELDS.scratch),
+      pictureBankByte: lowByte(words.pictureBank),
+      screenXHigh: lowByte(words.screenXHigh),
+      tileByte: lowByte(words.tile),
+      paletteSlotByte: lowByte(words.paletteSlot),
+      priorityByte: workspaceByte(wram, SHARED_FIELDS.priority),
+      scratchByte: lowByte(words.scratch),
     },
   );
   states.set(mem, state);

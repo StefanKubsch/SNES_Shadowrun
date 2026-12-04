@@ -2462,3 +2462,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   are service words of their own. The camera's projected coordinates (0E, 11) stay
   shared with the room transition start, and the animation pass's frame bank (40),
   which the motion pass sets for it, stays a shared argument. All golden traces pass.
+- 2026-12-04, phase 3 step 259 (sprite pass and scene builder words): the object
+  sprite words (0E to 6B and the OAM offset at 84, which the sprite list shares) and
+  the scene builder's drawing and shape words are service words of their own. The
+  words at 35 (sprite depth, scene x) and 68 (camera y copy, scene flip) keep frame
+  state between services and stay shared. The scene shape audit reads the wall
+  cursor and the layer base through the scene builder. All golden traces pass.

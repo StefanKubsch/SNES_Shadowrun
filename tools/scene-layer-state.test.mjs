@@ -44,7 +44,9 @@ test(`scene layer state preserves pointer widths and stops at buffer boundaries`
   state.clearWallMap();
   assert.equal(state.walls.map.read(0), 0xffff);
   assert.equal(state.walls.heights.read(0), 0xabcd);
+  // Drawing and shape words are separate service words (step 259); aliases inside
+  // the drawing words stay.
   state.draw.wallNext = 0x6789;
-  assert.equal(state.shape.value, 0x6789);
+  assert.equal(state.shape.value, 0);
   assert.equal(state.draw.gridOffset, 0x6789);
 });

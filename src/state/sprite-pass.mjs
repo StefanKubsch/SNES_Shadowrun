@@ -11,14 +11,14 @@ import {
 import { SPRITE_FIELDS, spriteTable } from './sprites.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
 import { serviceWords } from './service-words.mjs';
+import { spriteDrawWords } from './object-sprites.mjs';
 import { OAM_HIGH_ALL_LARGE } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 export const SPRITE_NOT_DRAWN = W.OBJECT_NOT_DRAWN;
 // The sort keys and the hide jump are the pass's own words (service-words.mjs); the
-// draw offset at 84 lies outside the state scratch and stays a scratch slot word.
+// OAM offset is the object sprites' word (object-sprites.mjs), which the list sets.
 const sortWords = serviceWords({
     firstKey: 0x11,
     secondKey: 0x14,
@@ -26,7 +26,6 @@ const sortWords = serviceWords({
     position: 0x1a,
   }),
   hideWords = serviceWords({ hideJump: 0x0e });
-const PASS_FIELDS = { offset: 0x84 };
 const HIDE_SEQUENCE = 0xb933,
   STORE_BYTES = 3,
   HIDDEN_Y = 0xf0;
@@ -35,11 +34,7 @@ export function spritePassState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const drawList = objectDrawList(wram),
-    ys = new Map(),
-    fields = (layout) =>
-      Object.fromEntries(
-        Object.entries(layout).map(([name, at]) => [name, workspaceWord(wram, at)]),
-      );
+    ys = new Map();
   const y = (index) => {
     let value = ys.get(index);
     if (!value) {
@@ -88,7 +83,7 @@ export function spritePassState(wram) {
       },
     },
     {
-      ...fields(PASS_FIELDS),
+      offset: spriteDrawWords(wram).oamOffset,
       ...hideWords(wram),
       lastIndex: drawIndexField(wram),
       jobs: objectListWordField(wram, W.NMI_JOB_LISTS),

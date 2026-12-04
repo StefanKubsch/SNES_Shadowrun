@@ -20,9 +20,7 @@ import {
   SHAPE_GRID_HIDDEN_ROWS,
   SCENE_RECORD,
   DP_SCENE_COUNT,
-  DP_SCENE_LAYER,
   DP_SCENE_RECORD,
-  DP_WALL_NEXT,
   SCENE_PALETTE_COUNT,
   SCENE_LAYER_LOW,
   SCENE_LAYER_BYTES,
@@ -36,6 +34,7 @@ import {
 } from '../src/data/wram.mjs';
 import { readStateWord, writeStateWord, writeStateByte } from '../src/state/objects.mjs';
 import { toWram } from './to-wram.mjs';
+import { sceneBuildingState } from '../src/state/scene-building.mjs';
 
 const WORD_BYTES = 2,
   WORD_MASK = 0xffff,
@@ -134,7 +133,8 @@ export function observeSceneBuild(image, sceneIndex, blockCount) {
     overlaps = new Set(),
     retainedTriples = new Map();
   const snapshot = (name) => {
-    const wall = dpWord(mem, DP_WALL_NEXT),
+    // The scene builder's own words (step 259), not direct page bytes.
+    const wall = sceneBuildingState(mem.wram).draw.wallNext,
       palettes = mem.read16(WRAM_BASE + SCENE_PALETTE_COUNT);
     phases.push({
       name,
@@ -192,7 +192,7 @@ export function observeSceneBuild(image, sceneIndex, blockCount) {
     after(name) {
       snapshot(
         name === 'objects'
-          ? dpWord(mem, DP_SCENE_LAYER) === SCENE_LAYER_LOW
+          ? sceneBuildingState(mem.wram).draw.layerBase === SCENE_LAYER_LOW
             ? 'low_objects'
             : 'high_objects'
           : name === 'grid-blocks'
