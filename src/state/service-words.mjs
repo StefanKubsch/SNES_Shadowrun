@@ -14,7 +14,7 @@
 import { readStateByte } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
 import { objectWork } from './object-work.mjs';
-import { scratchSlotField, interruptMaskSlotWord } from './scratch-slots.mjs';
+import { scratchSlotField, lowPageWord } from './scratch-slots.mjs';
 import { STATE_SCRATCH } from '../storage/recording-image.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
@@ -28,7 +28,7 @@ const SHARED_WORDS = Object.freeze({
   0x14: (wram) => ownedField(wram, objectWork, 'tileCount'),
   0x17: (wram) => ownedField(wram, objectWork, 'slotChange'),
   0x1d: (wram) => scratchSlotField(wram, 0x1d),
-  0x2f: interruptMaskSlotWord,
+  0x2f: (wram) => lowPageWord(wram, 0x2f),
 });
 
 // Property descriptors for the named words of one service; layout is { name: address }.

@@ -2,14 +2,13 @@
 // The callback stays an opaque compatibility token. Its two bus read paths retain
 // their original access widths; scene sprites go to the front end's sprite buffer.
 import { joinedWord, ownedField, ownedByte } from './named-fields.mjs';
-import { scratchSlots } from './scratch-slots.mjs';
+import { scratchSlots, lowPageWord } from './scratch-slots.mjs';
 import { frontendState } from './frontend.mjs';
 import { clearColourWord } from './object-work.mjs';
 import { FRONTEND_SPRITE_SOURCE, setFrontendSpriteWord, writeStateByte } from './objects.mjs';
 import * as W from '../data/wram.mjs';
 import { BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-// The slot tail at 2E is the fourth of the tails from 25.
-const CLEARED_SCENE_TAIL = 3;
+const CLEARED_SCENE_WORD = 0x2e;
 export const SCENE_SPRITE_BUFFER = FRONTEND_SPRITE_SOURCE;
 export const SCENE_LIST_BUFFER = Object.freeze({
   offset: W.SCENE_LAYER_HIGH,
@@ -51,11 +50,8 @@ export function frameControlState(wram) {
       counterByte: ownedByte(wram, frontendState, 'randomState', 0, 0),
       counterHigh: ownedByte(wram, frontendState, 'randomState', 0, 1),
       clearColour: clearColourWord(wram),
-      // The scene start clears the word at 2E: two scratch slot bytes (2E and 2F).
-      clearedSceneWord: joinedWord(
-        ownedField(wram, scratchSlots, 'tails25', CLEARED_SCENE_TAIL),
-        ownedField(wram, scratchSlots, 'tail2f'),
-      ),
+      // The scene start clears the word at 2E (two scratch slot bytes).
+      clearedSceneWord: lowPageWord(wram, CLEARED_SCENE_WORD),
     },
   );
   states.set(wram, state);

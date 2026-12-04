@@ -5,7 +5,7 @@
 // first three picture change words, named as one list across those fields.
 import * as W from '../data/wram.mjs';
 import { continuedWord } from './continued-fields.mjs';
-import { workspaceWord } from './workspace-words.mjs';
+import { scratchSlotField, lowPageWord } from './scratch-slots.mjs';
 import { serviceWords } from './service-words.mjs';
 import { namedBuffers } from './named-buffers.mjs';
 import {
@@ -59,6 +59,8 @@ export const START_MENU_RULES = Object.freeze({
   musicMask: W.SETTINGS_MUSIC_MASK,
   stereoOn: W.SETTINGS_STEREO_ON,
 });
+// The menu's words in the low direct page: the cursor is the scratch slot at 0E, the
+// others are low page words across slot and object work bytes (scratch-slots.mjs).
 const FIELDS = {
   choice: W.DP_MENU_CHOICE,
   cursor: W.DP_MENU_CURSOR,
@@ -66,6 +68,7 @@ const FIELDS = {
   textXor: W.DP_MENU_TEXT_XOR,
   timeout: W.DP_MENU_TIMEOUT,
 };
+const LOW_PAGE_FIELDS = ['choice', 'text', 'textXor', 'timeout'];
 // The title colour words of the menu, an owner of the menu's own (service-words.mjs).
 const titleColourWords = serviceWords({ titleColour: 0x0e, titleBaseColour: 0x1e });
 const TITLE_FRAME_SEGMENTS = Object.freeze([
@@ -99,7 +102,8 @@ export function startMenuState(mem) {
       setSpriteSizes: (value) => setFrontendSpriteWord(wram, 'sizes', 0, value),
     },
     {
-      ...Object.fromEntries(Object.entries(FIELDS).map(([n, at]) => [n, workspaceWord(wram, at)])),
+      cursor: scratchSlotField(wram, FIELDS.cursor),
+      ...Object.fromEntries(LOW_PAGE_FIELDS.map((n) => [n, lowPageWord(wram, FIELDS[n])])),
       ...titleColourWords(wram),
       frameCounter: frontendWorkWord(wram, 'frameCounter'),
       frameByte: frontendWorkByte(wram, 'frameCounter', 0),

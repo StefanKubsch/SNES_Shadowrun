@@ -2640,6 +2640,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the bus. Frame control, random and boot state no longer resolve addresses through
   workspace-words.mjs. The scene list tests check the shadow bytes instead of bus
   writes. All golden traces pass.
+- 2026-12-04, phase 3 step 283 (low page words and sound arguments): the words the
+  original reads whole across a scratch slot byte and an object work or frontend byte
+  are named once in scratch-slots.mjs (lowPageWord: 10, 16, 18, 1C, 2E and 2F); the
+  boot screens, scene start, frontend phases, start menu and service words use them.
+  The start menu cursor is the scratch slot at 0E. The sound caller arguments are the
+  object work kind, x, y and height words, and the audio upload source joins the slot
+  bytes at 89 to 8B by name. Start menu and sound state no longer resolve addresses
+  through workspace-words.mjs. All golden traces pass.
 - Batch 273 to 280: Matrix entry reads runner rows through content queries, the
   Matrix count text and bank 7F buffers are named, and the Matrix completion group is
   complete. The cutscene, title and start menu buffers are named screen buffers; the

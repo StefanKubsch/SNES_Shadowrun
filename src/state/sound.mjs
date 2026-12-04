@@ -2,20 +2,26 @@
 // Effects and song panning share the second argument with distinct meanings. The
 // transport fields (music, cached set and voices, token, mode and pair) are the audio
 // work owner (src/state/audio-work.mjs).
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
-import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { cameraState } from './camera.mjs';
 import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
-import { ownedField, ownedByte } from './named-fields.mjs';
-const FIELDS = { object: 0, effect: 2, songLevel: 2, level: 4, voices: 6 };
+import { joinedWord, ownedField, ownedByte } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
+import { scratchSlots } from './scratch-slots.mjs';
+// The caller arguments are object work words (direct page 0 to 7): the object in the
+// kind word, the effect or song level in x, the level in y and the voices in height.
+const ARGUMENTS = { object: 'kind', effect: 'x', songLevel: 'x', level: 'y', voices: 'height' };
 const states = new WeakMap();
 export function soundState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  // The audio upload source: a word and its bank byte.
-  const uploadSource = workspaceWord(wram, W.AUDIO_BLOCK_LIST_POINTER),
-    uploadSourceBank = workspaceByte(wram, W.AUDIO_BLOCK_LIST_POINTER + 2);
+  // The audio upload source at direct page 89 to 8B: a word across the slot tail at 89
+  // and the low byte of the slot word at 8A, whose high byte is the bank.
+  const uploadSource = joinedWord(
+      ownedField(wram, scratchSlots, 'tail89'),
+      ownedByte(wram, scratchSlots, 'word8a', 0, 0),
+    ),
+    uploadSourceBank = ownedByte(wram, scratchSlots, 'word8a', 0, 1);
   const directory = Object.defineProperties(
     {},
     {
@@ -48,7 +54,10 @@ export function soundState(wram) {
         Object.keys(AUDIO_WORK_FIELDS).map((name) => [name, ownedField(wram, audioWork, name)]),
       ),
       ...Object.fromEntries(
-        Object.entries(FIELDS).map(([name, at]) => [name, workspaceWord(wram, at)]),
+        Object.entries(ARGUMENTS).map(([name, field]) => [
+          name,
+          ownedField(wram, objectWork, field),
+        ]),
       ),
     },
   );

@@ -11,9 +11,9 @@
 // The own words are created on a store's first access from the bytes there, so a phase
 // that reads a word before writing it sees what the original would read.
 import { readStateByte } from './objects.mjs';
-import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
+import { ownedField } from './named-fields.mjs';
 import { objectWork } from './object-work.mjs';
-import { scratchSlots } from './scratch-slots.mjs';
+import { lowPageWord } from './scratch-slots.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 // The original direct page address of the first word; words follow every two bytes.
@@ -67,28 +67,14 @@ export function frontendPhaseTable(wram) {
   return words;
 }
 
-// The shared words by index: the object work tile count (14), the slot tail at 16 with
-// the slot change's low byte, the slot change's high byte with the slot tail at 19, and
-// the slot tail at 1C with the low byte of the scratch slot at 1D.
+// The shared words by index: the object work tile count (14) and the low direct page
+// words at 16, 18 and 1C (scratch-slots.mjs, lowPageWord).
 const SHARED_WORDS = Object.freeze({
   [word(0x14)]: (wram) => ownedField(wram, objectWork, 'tileCount'),
-  [word(0x16)]: (wram) =>
-    joinedWord(
-      ownedField(wram, scratchSlots, 'tail16'),
-      ownedByte(wram, objectWork, 'slotChange', 0, 0),
-    ),
-  [word(0x18)]: (wram) =>
-    joinedWord(
-      ownedByte(wram, objectWork, 'slotChange', 0, 1),
-      ownedField(wram, scratchSlots, 'tails19', 0),
-    ),
-  [word(0x1c)]: (wram) =>
-    joinedWord(
-      ownedField(wram, scratchSlots, 'tails19', 1),
-      ownedByte(wram, scratchSlots, 'run1a', 1, 0),
-    ),
-});
-// The word at an index as a property descriptor: shared or own.
+  [word(0x16)]: (wram) => lowPageWord(wram, 0x16),
+  [word(0x18)]: (wram) => lowPageWord(wram, 0x18),
+  [word(0x1c)]: (wram) => lowPageWord(wram, 0x1c),
+}); // The word at an index as a property descriptor: shared or own.
 function phaseWord(wram, index) {
   if (Object.hasOwn(SHARED_WORDS, index)) return SHARED_WORDS[index](wram);
   return {

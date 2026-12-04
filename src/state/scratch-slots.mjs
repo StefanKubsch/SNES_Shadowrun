@@ -6,7 +6,8 @@
 // stay there, so the slots form runs. Remaining gaps and third bytes belong here
 // as well. Odd and split words use the byte boundary, preserving every alias.
 import { taskStop } from '../system/task-stop.mjs';
-import { ownedField, joinedWord } from './named-fields.mjs';
+import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
+import { objectWork } from './object-work.mjs';
 import { frontendState } from './frontend.mjs';
 import { workOwner } from './work-owner.mjs';
 
@@ -83,12 +84,39 @@ export const scratchSlotFields = (wram, layout) =>
     Object.entries(layout).map(([name, at]) => [name, scratchSlotField(wram, at)]),
   );
 
-// The slot word at direct page 2F, as the original reads and writes it whole: the slot's
-// low byte and, as its high byte, the frontend's interrupt mask (the NMITIMEN shadow).
-// The scratch probe found the mask byte keeping frame state (step 281); the services
-// that keep a word at 2F (the action box query and the scene builder) share it.
-export const interruptMaskSlotWord = (wram) =>
-  joinedWord(
+// Low direct page words that the original reads and writes whole across a scratch slot
+// byte and a byte of another owner (object work or the frontend), named by their direct
+// page address like the slots. Several callers use them in turn (the boot screens and
+// the start menu text at 10, the start menu and the frontend phases at 16, 18 and 1C,
+// the scene start at 2E, the action box query and the scene builder at 2F); 30, the high
+// byte of the word at 2F, is the frontend's interrupt mask (the NMITIMEN shadow, step 281).
+const LOW_PAGE_WORDS = Object.freeze({
+  0x10: (wram) => [
+    ownedField(wram, scratchSlots, 'tail10'),
+    ownedByte(wram, objectWork, 'pointerOffset', 0, 0),
+  ],
+  0x16: (wram) => [
+    ownedField(wram, scratchSlots, 'tail16'),
+    ownedByte(wram, objectWork, 'slotChange', 0, 0),
+  ],
+  0x18: (wram) => [
+    ownedByte(wram, objectWork, 'slotChange', 0, 1),
+    ownedField(wram, scratchSlots, 'tails19', 0),
+  ],
+  0x1c: (wram) => [
+    ownedField(wram, scratchSlots, 'tails19', 1),
+    ownedByte(wram, scratchSlots, 'run1a', 1, 0),
+  ],
+  0x2e: (wram) => [
+    ownedField(wram, scratchSlots, 'tails25', 3),
+    ownedField(wram, scratchSlots, 'tail2f'),
+  ],
+  0x2f: (wram) => [
     ownedField(wram, scratchSlots, 'tail2f'),
     ownedField(wram, frontendState, 'interruptMask'),
-  );
+  ],
+});
+export function lowPageWord(wram, at) {
+  if (!Object.hasOwn(LOW_PAGE_WORDS, at)) taskStop('low_page_word_required', { at });
+  return joinedWord(...LOW_PAGE_WORDS[at](wram));
+}
