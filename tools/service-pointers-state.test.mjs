@@ -53,13 +53,24 @@ test('room cursors, portrait source, member record and depth mode share the owne
   writeStateByte(wram, 0xfa, 0x56);
   writeStateByte(wram, 0xfb, 0x8e);
   scene.draw.graphicDepthMode = 0x8001;
+  room.header.offset = 0xa000;
+  room.header.bank = 0x8b;
+  room.actorsEnd.offset = 0xa100;
+  room.actorsEnd.bank = 0x8b;
+  room.scriptList.offset = 0xa200;
+  room.scriptList.bank = 0x8b;
   const table = servicePointers(wram);
   assert.deepEqual(
     Object.keys(SERVICE_POINTER_FIELDS).map((name) => table[name][0]),
-    [0x1234, 0x8c, 0x4321, 0x9a, 0x5678, 0x8e, 0xfffe, 0x8d, 0x8001],
+    [
+      0xa000, 0x8b, 0xa100, 0x8b, 0xa200, 0x8b, 0x1234, 0x8c, 0x4321, 0x9a, 0x5678, 0x8e, 0xfffe,
+      0x8d, 0x8001,
+    ],
   );
   assert.equal(room.points.address, 0x8c1234);
   assert.equal(room.sight.address, 0x8dfffe);
+  assert.equal(room.scriptList.address, 0x8ba200);
+  for (const at of [0x86, 0x88, 0x9a, 0x9d, 0x9f]) assert.equal(wram[at], 0);
   assert.equal(readStateByte(wram, 0xf6), 0x21);
   for (let at = 0xf3; at < 0xff; at++) assert.equal(wram[at], 0xee);
   assert.equal(wram[0x0d14], 0xee);

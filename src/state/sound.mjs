@@ -7,7 +7,7 @@ import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { cameraState } from './camera.mjs';
 import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
-import { ownedField } from './named-fields.mjs';
+import { ownedField, ownedByte } from './named-fields.mjs';
 const FIELDS = { object: 0, effect: 2, songLevel: 2, level: 4, voices: 6 };
 const states = new WeakMap();
 export function soundState(wram) {
@@ -19,19 +19,24 @@ export function soundState(wram) {
   const directory = Object.defineProperties(
     {},
     {
-      offset: workspaceWord(wram, W.AUDIO_DIRECTORY_POINTER),
-      bank: workspaceByte(wram, W.AUDIO_DIRECTORY_POINTER + 2),
+      offset: ownedField(wram, audioWork, 'directoryOffset'),
+      bank: ownedField(wram, audioWork, 'directoryBank'),
     },
   );
   Object.defineProperty(directory, 'address', {
     get: () => directory.offset | (directory.bank << WORD_BITS),
   });
+  const directoryBytes = [
+    ownedByte(wram, audioWork, 'directoryOffset', 0, 0),
+    ownedByte(wram, audioWork, 'directoryOffset', 0, 1),
+    ownedField(wram, audioWork, 'directoryBank'),
+  ];
   state = Object.defineProperties(
     {
       camera: cameraState(wram),
       directory,
       setDirectoryByte(index, value) {
-        workspaceByte(wram, W.AUDIO_DIRECTORY_POINTER + index).set(value);
+        directoryBytes[index].set(value);
       },
       setUploadSource(value) {
         uploadSource.set(value & WORD_MASK);

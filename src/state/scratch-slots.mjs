@@ -35,7 +35,14 @@ export const SCRATCH_SLOT_FIELDS = Object.freeze({
   tail46: tails(0x46),
   tails49: tails(0x49, 13),
   tails73: tails(0x73, 5),
-  words84: Object.freeze({ base: 0x84, count: 15, bytes: 2, stride: 2 }),
+  // Words from 84 to A1, without the room list cursors (86 to 88, 9A to 9F) and the
+  // sound directory pointer (8C to 8E), which keep frame state (step 266).
+  word84: run(0x84, 1),
+  tail89: tails(0x89),
+  word8a: run(0x8a, 1),
+  tail8f: tails(0x8f),
+  words90: Object.freeze({ base: 0x90, count: 5, bytes: 2, stride: 2 }),
+  wordA0: run(0xa0, 1),
   tailsA4: tails(0xa4, 19),
 });
 const slotAt = [];

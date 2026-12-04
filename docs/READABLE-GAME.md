@@ -2509,3 +2509,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the scene builder use within a frame, reaches the same bytes through the named view
   textPointerUpperWord instead of an address. The bank is a byte field; the word
   write's high byte at 37 lies in STATE_SCRATCH. All golden traces pass.
+- 2026-12-04, phase 3 step 266 (direct page long pointers): the room header, actor
+  list end and script list cursors (86 to 88, 9A to 9F), which room entry sets and the
+  room actors, collision grid and zone gate read in later frames, are service pointer
+  fields (roomHeader, roomActorsEnd, roomScriptList); the sound directory pointer (8C
+  to 8E) is the audio work owner's (directoryOffset, directoryBank). The scratch slot
+  run of words from 84 to A1 is split around them. All golden traces pass.

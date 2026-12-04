@@ -16,6 +16,8 @@ import {
 import { unpackingState } from '../src/state/unpacking.mjs';
 import { OBJECT_WORK_FIELDS, detachObjectWork } from '../src/state/object-work.mjs';
 import { FRONTEND_FIELDS } from '../src/state/frontend.mjs';
+import { SERVICE_POINTER_FIELDS } from '../src/state/service-pointers.mjs';
+import { AUDIO_WORK_FIELDS } from '../src/state/audio-work.mjs';
 import { MATRIX_FIELDS } from '../src/state/matrix.mjs';
 import { SCENE_ROOM_FIELDS } from '../src/state/scene-room.mjs';
 import { COMBAT_FIELDS } from '../src/state/combat.mjs';
@@ -141,7 +143,21 @@ test('all low workspace bytes have one owner, including tails and split words', 
     textPointer: MATRIX_FIELDS.textPointer,
     textPointerBank: MATRIX_FIELDS.textPointerBank,
   };
-  for (const schema of [OBJECT_WORK_FIELDS, SCRATCH_SLOT_FIELDS, callback, textPointer])
+  // The room list cursors and the sound directory pointer (step 266).
+  const longPointers = {
+    ...Object.fromEntries(
+      Object.entries(SERVICE_POINTER_FIELDS).filter(([name]) => name.startsWith('room')),
+    ),
+    directoryOffset: AUDIO_WORK_FIELDS.directoryOffset,
+    directoryBank: AUDIO_WORK_FIELDS.directoryBank,
+  };
+  for (const schema of [
+    OBJECT_WORK_FIELDS,
+    SCRATCH_SLOT_FIELDS,
+    callback,
+    textPointer,
+    longPointers,
+  ])
     for (const { base, count, bytes, stride } of Object.values(schema))
       for (let i = 0; i < count; i++)
         for (let b = 0; b < bytes; b++) {
@@ -159,7 +175,7 @@ test('all low workspace bytes have one owner, including tails and split words', 
   assert.equal(slots.tail16[0], 0xcd);
   assert.equal(work.slotChange[0], 0xab);
   gap.v = 0x5678;
-  assert.equal(slots.words84[14], 0x5678);
+  assert.equal(slots.wordA0[0], 0x5678);
   assert.equal(mem.wram[0x16], 0);
   assert.equal(mem.wram[0xa0], 0);
 });

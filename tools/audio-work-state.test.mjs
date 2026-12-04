@@ -51,11 +51,17 @@ test('sound, cutscene, intro and room views share the detached audio fields', ()
   sound.modeByte = 0x34;
   sound.pairPending = 1;
   sound.pairFirstByte = 0x56;
+  sound.setDirectoryByte(0, 0xfa);
+  sound.setDirectoryByte(1, 0xff);
+  sound.setDirectoryByte(2, 0x98);
+  assert.equal(sound.directory.address, 0x98fffa);
   assert.equal(mem.read16(WRAM + W.APU_COMMAND_TOKEN), 0x3412);
   assert.equal(mem.read16(WRAM + W.APU_PAIR_PENDING), 0x5601);
   assert.deepEqual(
     Object.keys(AUDIO_WORK_FIELDS).map((name) => audioWork(wram)[name][0]),
-    [0x0203, 0x4455, 0x0f0f, 0x12, 0x34, 1, 0x56],
+    [0xfffa, 0x98, 0x0203, 0x4455, 0x0f0f, 0x12, 0x34, 1, 0x56],
   );
   for (let at = W.MUSIC; at <= W.APU_PAIR_FIRST_BYTE; at++) assert.equal(wram[at], 0xee);
+  for (let at = W.AUDIO_DIRECTORY_POINTER; at < W.AUDIO_RAW_SOURCE_POINTER; at++)
+    assert.equal(wram[at], 0);
 });

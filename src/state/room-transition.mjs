@@ -6,7 +6,7 @@ import { servicePointers } from './service-pointers.mjs';
 import { audioWork } from './audio-work.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-import { workspaceWord, workspaceByte } from './workspace-words.mjs';
+import { workspaceWord } from './workspace-words.mjs';
 import { ownedField, joinedWord } from './named-fields.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { COMBAT_FIELDS, combatState } from './combat.mjs';
@@ -27,7 +27,6 @@ const ROOM_SCRATCH = {
   startY: 0x17,
   startHeight: 0x1a,
 };
-const ROOM_CURSORS = { header: 0x86, actorsEnd: 0x9a, scriptList: 0x9d };
 const states = new WeakMap();
 export function roomTransitionState(wram) {
   let state = states.get(wram);
@@ -63,20 +62,7 @@ export function roomTransitionState(wram) {
   descriptors.mapUploadHeld = ownedField(wram, cameraMaps, 'uploadHeld');
   const options = field(FRONTEND_FIELDS, frontendState, 'options');
   descriptors.restoreMusic = { get: () => (options.get() & W.OPTION_MUSIC_RESTORE) !== 0 };
-  const cursor = (at) => {
-    const pointer = Object.defineProperties(
-      {},
-      {
-        offset: workspaceWord(wram, at),
-        bank: workspaceByte(wram, at + 2),
-      },
-    );
-    Object.defineProperty(pointer, 'address', {
-      get: () => pointer.offset | (pointer.bank << WORD_BITS),
-    });
-    return pointer;
-  };
-  // The point and sight list cursors of the service pointer owner.
+  // The room list, point and sight list cursors of the service pointer owner.
   const servicePointer = (name) => {
     const pointer = Object.defineProperties(
       {},
@@ -93,9 +79,9 @@ export function roomTransitionState(wram) {
   state = Object.defineProperties(
     {
       camera: cameraState(wram),
-      header: cursor(ROOM_CURSORS.header),
-      actorsEnd: cursor(ROOM_CURSORS.actorsEnd),
-      scriptList: cursor(ROOM_CURSORS.scriptList),
+      header: servicePointer('roomHeader'),
+      actorsEnd: servicePointer('roomActorsEnd'),
+      scriptList: servicePointer('roomScriptList'),
       points: servicePointer('points'),
       sight: servicePointer('sight'),
     },
