@@ -1,6 +1,7 @@
 // Shared glove movement, targeting and name-window state over the existing owners.
 // Search scratch remains an explicit compatibility bridge; the draw list has its owner
 // in object-lists.mjs.
+import { serviceWords } from './service-words.mjs';
 import { ACTION_OVERRIDE_ROW } from './action-menu.mjs';
 import { sceneRoomState } from './scene-room.mjs';
 import { noticeState } from './notices.mjs';
@@ -18,6 +19,7 @@ const SEARCH_SCRATCH = {
   objectY: 0x17,
   kindIndex: 0x1a,
 };
+const searchWords = serviceWords(SEARCH_SCRATCH);
 const INTERACTION_SCRATCH = { result: 0, actionScratch: 0x6b };
 const PLACE_SCRATCH = { pixelX: 0xa8, halfPixelX: 0xa2, pixelY: 0xa5 };
 import { combatState } from './combat.mjs';
@@ -40,12 +42,7 @@ export function gloveState(wram) {
       ),
       windows: windowManagerState(wram),
       decoding: textDecodingState(wram),
-      search: Object.defineProperties(
-        {},
-        Object.fromEntries(
-          Object.entries(SEARCH_SCRATCH).map(([name, at]) => [name, workspaceWord(wram, at)]),
-        ),
-      ),
+      search: Object.defineProperties({}, searchWords(wram)),
       drawObject(offset) {
         if (!drawEntryInLowMirror(offset)) taskStop('draw_list_required', { index: offset });
         return objectDrawList(wram).read(offset);

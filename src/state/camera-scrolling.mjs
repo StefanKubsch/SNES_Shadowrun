@@ -1,6 +1,6 @@
 // Named camera edge buffers and scrolling workspace over the existing map owner.
 // Offsets retain byte units until the map/presentation representation is migrated.
-import { workspaceWord } from './workspace-words.mjs';
+import { serviceWords } from './service-words.mjs';
 import { cameraState } from './camera.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -14,6 +14,7 @@ const SCROLL_SCRATCH = {
   columnOffset: 0x1d,
   columnEnd: 0x20,
 };
+const scrollWords = serviceWords(SCROLL_SCRATCH);
 // A camera at the right map edge copies the column one past the last layer column
 // (and a row copy there reads its last word): the original reads on in memory, where
 // the low layer follows the high layer and the tile stacks' first ids follow the low
@@ -34,9 +35,7 @@ const states = new WeakMap();
 export function cameraScrollingState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const descriptors = {};
-  for (const [name, at] of Object.entries(SCROLL_SCRATCH))
-    descriptors[name] = workspaceWord(wram, at);
+  const descriptors = scrollWords(wram);
   // Edge offsets wrap after one map line (src/game/camera-scroll.mjs), so they stay
   // inside the edge buffers.
   const edge = (prefix) => {

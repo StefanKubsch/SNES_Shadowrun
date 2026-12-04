@@ -93,7 +93,7 @@
         "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
         "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic.",
         "remaining": [
-          "Swarm lists named by owner (step 242). Collision, grid and camera arguments are scratch slot or object work words bound by address."
+          "Swarm lists named by owner (step 242). Camera scrolling words and the player facing words are service owners of their own (state/service-words.mjs, step 255). Collision, grid and camera arguments are still scratch slot or object work words bound by address. Room transition start words alias the camera words 0E and 11 and the zone count aliases the tile stacks (ROOM-ENTRY-LIFT.md); they need a flow review before they move."
         ]
       },
       {

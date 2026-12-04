@@ -1,5 +1,6 @@
 // Player control and aim state. Caller arguments and facing workspace retain their
 // live aliases, including the original action-entry argument on aim release.
+import { serviceWords } from './service-words.mjs';
 import { gloveState } from './glove.mjs';
 import { combatState } from './combat.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -12,6 +13,7 @@ const FACING_SCRATCH = {
   sizeX: 0x0e,
   sizeY: 0x11,
 };
+const facingWords = serviceWords(FACING_SCRATCH);
 const CONTROL_ARGUMENTS = { actorArgument: 0, valueArgument: 2 };
 const states = new WeakMap();
 export function playerControlState(mem) {
@@ -32,12 +34,7 @@ export function playerControlState(mem) {
   state = Object.defineProperties(
     {
       glove: gloveState(mem.wram),
-      facing: Object.defineProperties(
-        {},
-        Object.fromEntries(
-          Object.entries(FACING_SCRATCH).map(([name, at]) => [name, workspaceWord(mem.wram, at)]),
-        ),
-      ),
+      facing: Object.defineProperties({}, facingWords(mem.wram)),
     },
     descriptors,
   );

@@ -2438,3 +2438,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   there; they no longer alias the scratch slots and object-work words of play. Names of
   different phases still share their word. All golden traces pass unchanged; this is
   the first caller workspace moved out of direct page scratch after recording format 2.
+- 2026-12-04, phase 3 step 255 (service owners for caller workspaces):
+  state/service-words.mjs gives a single service its direct page words as an owner
+  of its own (bytes taken on first access, aliases inside the service kept, only
+  inside STATE_SCRATCH). Camera scrolling, the glove search and the player facing
+  words use it; all golden traces pass. Room transition start words and the main
+  loop zone words were tried and reverted: their unit tests pin aliases with the
+  camera words and the tile stacks that ROOM-ENTRY-LIFT.md describes as real flows.
