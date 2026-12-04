@@ -20,8 +20,7 @@ import {
   MOUSE_Y_SHIFT,
 } from './shared-input.mjs';
 import { toBase64, fromBase64 } from './save-file.mjs';
-import { FNV_OFFSET } from '../data/fnv.mjs';
-import { readStateByte } from '../state/objects.mjs';
+import { recordingStateHash } from '../storage/recording-image.mjs';
 import { gameplaySettings, ORIGINAL_GAMEPLAY } from '../game/bugfixes.mjs';
 import {
   DEBUG_ROOM_EVENT,
@@ -55,8 +54,7 @@ const EVENTS = new Map([
   ...LANGUAGES.map((code) => [languageEvent(code), (game) => game.setLanguage(code)]),
 ]);
 const RECORDING_FORMAT = 'shadowrun-recording-1',
-  CHECK_EVERY = 1000,
-  FNV_PRIME = 0x01000193;
+  CHECK_EVERY = 1000;
 export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
   word,
   keyDirections: keys & DIRECTIONS,
@@ -71,13 +69,6 @@ export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
   back: !!(buttons & BACK_HELD),
   wheel,
 });
-// FNV-1a over the WRAM.
-export function wramHash(wram) {
-  let h = FNV_OFFSET;
-  for (let at = 0; at < wram.length; at++)
-    h = Math.imul(h ^ readStateByte(wram, at), FNV_PRIME) >>> 0;
-  return h;
-}
 
 export class Recorder {
   constructor(seed, sram, gameplay = ORIGINAL_GAMEPLAY, language = ENGLISH) {
@@ -107,7 +98,7 @@ export class Recorder {
   }
   frame(nmi, wram) {
     this.nmis = nmi;
-    if (nmi % CHECK_EVERY === 0) this.checks.push([nmi, wramHash(wram)]);
+    if (nmi % CHECK_EVERY === 0) this.checks.push([nmi, recordingStateHash(wram)]);
   }
   toJSON() {
     return {
@@ -188,7 +179,7 @@ export function replayRecording(
     onFrame: (f) => {
       const expected = checks.get(f.nmi);
       if (expected !== undefined && !mismatch) {
-        const actual = wramHash(game.memory.wram);
+        const actual = recordingStateHash(game.memory.wram);
         if (actual !== expected) mismatch = { nmi: f.nmi, expected, actual };
       }
       onFrame?.(f);

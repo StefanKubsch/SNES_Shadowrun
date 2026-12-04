@@ -156,7 +156,6 @@
         "scope": "Caller workspaces, task compatibility, schema/layout metadata, save/recording compatibility and diagnostic projection.",
         "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks.",
         "remaining": [
-          "browser/recording.mjs hashes the projected byte image (recording compatibility).",
           "game/game-screen.mjs initialises the transfer-channel workspace (phase 5).",
           "State schemas still carry layout bases used by the projection; the address resolver (workspace-words.mjs) and the compatibility view (workspace.mjs) remain."
         ]
@@ -172,7 +171,7 @@
       "date": "2026-12-03",
       "evidence": [
         "Golden traces reach no unowned workspace byte (observeRawWorkspace) and name no owner field by address except the NMI callback bank word (observeOwnerResolution, step 244).",
-        "tools/game-state-inventory.mjs classifies every consumer bridge import (2: recording hash, screen transfer setup) and every provider bridge import (8 providers) with a reason and destination; new or stale entries fail its test.",
+        "tools/game-state-inventory.mjs classifies every consumer bridge import (1: screen transfer setup; the recording hash moved to the storage adapter in step 252) and every provider bridge import (8 providers) with a reason and destination; new or stale entries fail its test.",
         "Game and frontend modules import only button, flag and setting values from the layout, no addresses."
       ],
       "decision": {

@@ -9,8 +9,8 @@ import {
   parseRecording,
   replayRecording,
   unpackInput,
-  wramHash,
 } from '../src/browser/recording.mjs';
+import { recordingStateHash } from '../src/storage/recording-image.mjs';
 import {
   DEBUG_ROOM_EVENT,
   debugRoomReachable,
@@ -134,8 +134,8 @@ test(
     assert.equal(replay.offPath, null);
     assert.equal(replay.nmis, game.nmis);
     assert.equal(
-      wramHash(replay.game.memory.wram),
-      wramHash(game.memory.wram),
+      recordingStateHash(replay.game.memory.wram),
+      recordingStateHash(game.memory.wram),
       'same WRAM at the end',
     );
     // Without the event the replay differs from the first check after it.

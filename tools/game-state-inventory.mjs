@@ -29,12 +29,6 @@ const BANK_METHODS = new Set(['read16Bank0', 'write16Bank0']);
 // Each exception names a real remaining boundary. Adding another requires review;
 // deleting its last use requires deleting the exception, too.
 export const CONSUMER_BOUNDARIES = Object.freeze({
-  'browser/recording.mjs': {
-    imports: ['readStateByte'],
-    phase: '3:state-boundaries',
-    reason:
-      'Existing recording format hashes the projected byte image; replace through a compatible recording serializer.',
-  },
   'game/game-screen.mjs': {
     imports: ['writeStateByte'],
     phase: '5:presentation',

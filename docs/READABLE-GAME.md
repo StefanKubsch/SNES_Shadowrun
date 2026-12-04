@@ -118,8 +118,9 @@ counts locate dependencies but do not establish a completion percentage.
 Run `node tools/game-state-inventory.mjs` for the current provider/import counts,
 consumer findings and completion-group status. Its test rejects new raw helper
 imports/re-exports, explicit byte-image indexing and bank-zero methods in game,
-browser, frontend, intro, Matrix and script consumers. Recording hashes and screen
-transfer setup are individually classified remaining boundaries.
+browser, frontend, intro, Matrix and script consumers. Screen transfer setup is the one
+individually classified remaining boundary; the recording format's state hash belongs
+to the storage adapter src/storage/recording-image.mjs, beside the .srm serializer.
 State providers that import a workspace bridge are listed with a reason and
 destination in PROVIDER_BOUNDARIES; other layers require their own migration review.
 The scan is not a data-flow proof: arbitrary aliases, indirect calls and ambiguous
@@ -2422,3 +2423,8 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
 - 2026-12-04, phase 3 step 251 (frontend phase words): state/frontend-phase.mjs names
   the prologue, title and cutscene words in direct page 14 to 1F per phase; title and
   cutscene state no longer bind addresses, and the DP_ constants left data/wram.mjs.
+- 2026-12-04, phase 3 step 252 (recording hash adapter): the recording format's state
+  hash moved from browser/recording.mjs to src/storage/recording-image.mjs, which owns
+  the projected 128 KiB image like srm.mjs owns the save layout. The hash is unchanged
+  (FNV-1a in address order), so existing recordings replay; the browser consumer
+  boundary is gone.
