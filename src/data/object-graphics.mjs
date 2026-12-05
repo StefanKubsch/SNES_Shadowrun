@@ -130,6 +130,7 @@ export function placeObjectGraphics(rom, present, { graphics, runs }) {
     present[o] = 1;
   };
   const seen = new Set();
+  const layout = [];
   runs.forEach((run, r) => {
     const [start, end] = GRAPHIC_RUNS[r];
     need(run.start === label(start) && run.end === label(end), 'graphic_run_required', r);
@@ -173,6 +174,7 @@ export function placeObjectGraphics(rom, present, { graphics, runs }) {
       );
       const size = 2 + cells.length * (CELL_BYTES * width - (rowDepth ? width - 1 : 0));
       need(at + size <= end, 'graphic_layout_changed', n);
+      layout[n] = { token: at, end: at + size };
       put(GRAPHIC_TABLE + ENTRY_BYTES * n, at & BYTE_MASK);
       put(GRAPHIC_TABLE + ENTRY_BYTES * n + 1, (at >> BYTE_BITS) & BYTE_MASK);
       put(GRAPHIC_TABLE + ENTRY_BYTES * n + 2, at >> WORD_BITS);
@@ -189,4 +191,5 @@ export function placeObjectGraphics(rom, present, { graphics, runs }) {
     }
   });
   need(seen.size === GRAPHICS, 'graphics_required');
+  return layout;
 }

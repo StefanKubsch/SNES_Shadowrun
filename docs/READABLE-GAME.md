@@ -163,6 +163,12 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 327 (scene graphics): all 658 part graphics provide
+  their palette attributes, dimensions, tile words and per-row or per-cell depth
+  values from loaded records. The loader supplies their source tokens in all nine
+  runs. Every cell and overlapping word matches without image reads, including
+  zero tiles and both depth modes; malformed table indices keep the byte fallback.
+
 - 2026-12-05, phase 4 step 326 (tilesets): scene construction reads all six
   tilesets, block words and attributes from loaded records. Column-first word
   order, zero cells and palette attributes retain their original meaning. All

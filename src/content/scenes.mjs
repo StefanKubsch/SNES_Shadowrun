@@ -1,6 +1,6 @@
-// Live scene content for the scene load: the packed scene streams, palette cycles,
-// tileset tables, object definitions and graphics. Every read stays live, lazy and
-// in source order; encoded pointers, banks and index carries remain phase 4 content.
+// Scene content from loaded records. Cursor tokens bridge callers still using
+// original identifiers; packed streams and exceptional indices retain their byte
+// boundary. Graphics transfer encoding belongs to phase 5.
 import { CYCLE_TABLE, CYCLES } from '../data/palette-cycles.mjs';
 import { TILESET_ATTRIBUTES, TILESET_BLOCKS } from '../data/tilesets.mjs';
 import { OBJECT_TABLE } from '../data/object-types.mjs';
@@ -9,6 +9,7 @@ import { TILE_TABLE } from '../data/tiles.mjs';
 import { cycleRecords } from './cycle-records.mjs';
 import { objectRecords, decodedObjectByte } from './object-records.mjs';
 import { tilesetRecords, decodedTilesetByte } from './tileset-records.mjs';
+import { graphicRecords, decodedGraphicByte } from './graphic-records.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // The scene streams: three bytes per scene at 8B:F9E3 (pointer word, then the bank).
@@ -24,11 +25,13 @@ const CYCLE_BANK = 0x8b,
   CYCLE_STEPS = 6,
   CYCLE_COLOURS = 8;
 const TYPE_INDEX_MASK = 0x3fff,
-  GRAPHIC_BANK_OFFSET = 2;
+  GRAPHIC_BANK_OFFSET = 2,
+  GRAPHIC_ENTRY_BYTES = 3;
 
 const readByte = (mem, at) =>
   decodedObjectByte(mem, at & LONG_MASK) ??
   decodedTilesetByte(mem, at & LONG_MASK) ??
+  decodedGraphicByte(mem, at & LONG_MASK) ??
   mem.read8(at & LONG_MASK);
 const readWord = (mem, at) => readByte(mem, at) | (readByte(mem, at + 1) << BYTE_BITS);
 
@@ -110,6 +113,11 @@ export const objectDefinitionByte = (mem, definition, offset) => readByte(mem, d
 
 // A graphic's source: its bank byte is read before the offset word.
 export function sceneGraphic(mem, index) {
+  const graphic =
+    index % GRAPHIC_ENTRY_BYTES
+      ? undefined
+      : graphicRecords(mem)?.graphics[index / GRAPHIC_ENTRY_BYTES];
+  if (graphic) return { bank: graphic.token >>> WORD_BITS, offset: graphic.token & WORD_MASK };
   return {
     get bank() {
       return readByte(mem, GRAPHIC_TABLE + GRAPHIC_BANK_OFFSET + index);
