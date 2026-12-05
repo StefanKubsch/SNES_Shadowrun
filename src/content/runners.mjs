@@ -1,5 +1,5 @@
-// Runner defaults as records. The asset reader is the temporary content boundary
-// until phase 4 loads the decoded assets directly.
+// Runner defaults from validated asset records. Raw-ROM tools and exceptional
+// indices retain their existing content boundary.
 import {
   readRunners,
   RUNNERS,
@@ -15,7 +15,7 @@ import {
   RECORD_SKILL,
   RECORD_SPELL,
 } from '../data/runners.mjs';
-import { label } from '../data/rom-bytes.mjs';
+import { label, textPointerWord } from '../data/rom-bytes.mjs';
 import { dataBankWord } from '../system/data-bank.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
 import {
@@ -57,7 +57,7 @@ const namedStats = (stats) =>
 export function runnerContent(mem) {
   let rows = cache.get(mem);
   if (!rows) {
-    rows = readRunners((at) => mem.read8(at)).map((row) => ({
+    rows = (mem.gameContent?.runnerRows ?? readRunners((at) => mem.read8(at))).map((row) => ({
       ...row,
       stats: namedStats(row.stats),
       object: parseInt(row.object, HEX_RADIX),
@@ -97,6 +97,13 @@ export function findRunnerIndex(mem, number) {
 // a match the row ends at FFFE and the name is read before the column, carrying into
 // the next bank as the original's long-indexed read.
 export function runnerNameForObject(mem, number) {
+  if (mem.gameContent?.runnerRows) {
+    const index = findRunnerIndex(mem, number);
+    if (index >= 0) {
+      const [bank, offset] = runnerContent(mem)[index].name.split(':');
+      return textPointerWord(bank, offset);
+    }
+  }
   const word = (at) => mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
   let row = RUNNER_LAST_INDEX;
   while (word(CODE_BANK_BASE + RUNNER_OBJECT_NUMBERS + row) !== number) {

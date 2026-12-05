@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-05",
   "focus": "Readable game, phase 4: decoded content. Plan: docs/READABLE-GAME.md, phase4_completion. Batch: HANDOFF.md.",
-  "next_step": "Decoded actors and kinds (step 314). Next: runner defaults, equipment and member records. Phase 3 is complete and milestone-released at 0181be8.",
+  "next_step": "Entity records migrated (steps 314-315). Continue phase 4 with member-menu and notice content; then dialogs, room metadata, frontend labels and movement tables for this batch.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -71,13 +71,14 @@
     "groups": [
       {
         "id": "entity-records",
-        "status": "in_progress",
+        "status": "complete",
         "scope": "Actors, kinds, runners, default equipment and member records.",
         "completion": "Regular entity queries read loaded records without reconstructing or reading their cartridge bytes; exceptional original indices remain isolated.",
         "delivered": [
-          "314: actor and kind records loaded from assets, passed to the worker and read directly by placement, creation, inventory and script queries."
+          "314: actor and kind records loaded from assets, passed to the worker and read directly by placement, creation, inventory and script queries.",
+          "315: runner defaults, names, member record fields, weapon bonuses and regular room runner searches read decoded records or Jake's named mutable stats."
         ],
-        "remaining": ["Runner defaults, equipment, weapon ownership and member records."],
+        "remaining": [],
         "boundaries": [
           "Actor references retain byte-offset numbers and saved-record references until their consumers migrate.",
           "Text names retain printer text identifiers until text-content.",

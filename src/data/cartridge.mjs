@@ -91,7 +91,26 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
     throw new VmFault('cartridge_format_required');
   const rom = new Uint8Array(ROM_SIZE),
     present = new Uint8Array(ROM_SIZE);
-  const text = async (name) => JSON.parse(new TextDecoder().decode(await readFile(name)));
+  // Keep decoded metadata for consumers leaving the address image. Placement
+  // below validates every retained asset before the package is returned.
+  const decodedContent = {},
+    retained = new Map(
+      [
+        ['tables', 'tables', 'tables'],
+        ['runners', 'runnerRows', 'runners'],
+        ['dialogs', 'dialogRows', 'dialogs'],
+        ['portraits', 'portraits', 'portraits'],
+        ['topics', 'topics', 'topics'],
+        ['rooms', 'roomData', null],
+        ['menu_texts', 'menuTexts', 'texts'],
+      ].map(([source, name, field]) => [manifest[source].file, { name, field }]),
+    );
+  const text = async (name) => {
+    const asset = JSON.parse(new TextDecoder().decode(await readFile(name))),
+      entry = retained.get(name);
+    if (entry) decodedContent[entry.name] = entry.field ? asset[entry.field] : asset;
+    return asset;
+  };
   place(placeRaw, rom, present, await text(manifest.raw.file));
   // The lookup tables first: the tile and stream encoders read the bit
   // lengths 80:A033 from the address view.
@@ -168,5 +187,5 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(applyCharacterEdits, rom, present, await text(CHARACTER_EDITS_FILE), lz, lzSheets);
   place(applyMapEdits, rom, present, await text(MAP_EDITS_FILE), lz);
   place(applySceneEdits, rom, present, await text(SCENE_EDITS_FILE), lz, scenes);
-  return { rom, present, textEdits, gameContent };
+  return { rom, present, textEdits, gameContent: { ...gameContent, ...decodedContent } };
 }

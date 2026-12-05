@@ -163,6 +163,15 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 315 (runner content): runner metadata, names, default
+  equipment, record cursors, record fields and weapon bonuses use retained assets
+  and named stats. Captured references still see Jake's mutable saved stats.
+  Room placement and addition resolve regular runner numbers from the catalogue
+  when the caller uses its normal bank. Missing rows, other caller banks and the
+  extra equipment row retain their byte-boundary contracts. The loader retains
+  validated metadata for the following content blocks without loading any file
+  twice. All runner records and fields match the existing content view with
+  cartridge reads disabled for regular queries. The entity-records group closes.
 - 2026-12-05, phase 4 step 314 (decoded entity records): the asset loader validates
   actors and kinds with the existing placement checks, then creates numeric records
   once. The page passes this catalogue to the worker and LiveGame installs it for

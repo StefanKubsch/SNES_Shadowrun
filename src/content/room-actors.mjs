@@ -4,6 +4,7 @@ import { ROOM_HEADER_ACTOR_COUNT } from '../data/rooms.mjs';
 import { RUNNER_LAST_INDEX, RUNNER_OBJECT_NUMBERS } from '../data/runners.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
+import { findRunnerIndex } from './runners.mjs';
 
 const COORDINATE_MASK = 0x7ff,
   HEIGHT_SHIFT = 11,
@@ -41,6 +42,10 @@ export function roomActorList(mem, header) {
 }
 
 function runnerIndex(mem, bank, number, words, reason) {
+  if (bank === RUNNER_BANK && mem.gameContent?.runnerRows) {
+    const index = findRunnerIndex(mem, number);
+    if (index >= 0) return index;
+  }
   for (let n = 0, offset = RUNNER_LAST_INDEX; n < words; n++, offset = (offset - 2) & WORD_MASK)
     if (readWord(mem, (bank << WORD_BITS) + RUNNER_OBJECT_NUMBERS + offset) === number)
       return offset / 2;
