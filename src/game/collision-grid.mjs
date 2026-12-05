@@ -1,9 +1,10 @@
+import { sceneDefinition } from '../content/object-records.mjs';
 // Build static collision boxes from scene definitions and room lists, linking
 // each box into all covered cells. Encoded content remains a separate boundary.
 import { staticGridState, STATIC_GRID_LAYOUT } from '../state/static-grid.mjs';
 import {
   DEFINITION_OBJECT_BANK,
-  objectDefinitionByte,
+  sceneCursorByte,
   sceneObjectDefinition,
 } from '../content/scenes.mjs';
 import { roomListByte, roomListWord } from '../content/room-lists.mjs';
@@ -104,31 +105,34 @@ function addObjectBoxes(mem, wram, box) {
 function addDefinitionBoxes(mem, wram, box) {
   const state = staticGridState(wram);
   const definition = state.definition.address,
-    byte = (offset) => objectDefinitionByte(mem, definition, offset),
-    boxes = byte(DEFINITION_BOX_COUNT);
+    byte = (offset) => sceneCursorByte(mem, definition, offset),
+    record = sceneDefinition(mem, definition),
+    boxes = record?.boxes.length ?? byte(DEFINITION_BOX_COUNT);
   if (!boxes) return box;
   state.boxesLeft = boxes;
-  const parts = byte(0);
+  const parts = record?.parts.length ?? byte(0);
   state.parts = parts;
   let offset = PART_BYTES * parts + DEFINITION_HEADER_BYTES;
   for (let left = boxes; left > 0; left--) {
+    const source = record?.boxes[boxes - left];
     const axes = state.flipped
       ? [
-          ['y', 'y0', 'y1'],
-          ['x', 'x0', 'x1'],
-          ['z', 'bottom', 'top'],
+          ['y', 'y0', 'y1', 'x'],
+          ['x', 'x0', 'x1', 'y'],
+          ['z', 'bottom', 'top', 'z'],
         ]
       : [
-          ['x', 'x0', 'x1'],
-          ['y', 'y0', 'y1'],
-          ['z', 'bottom', 'top'],
+          ['x', 'x0', 'x1', 'x'],
+          ['y', 'y0', 'y1', 'y'],
+          ['z', 'bottom', 'top', 'z'],
         ];
-    for (const [axis, low, high] of axes) {
+    for (const [axis, low, high, sourceAxis] of axes) {
       // A signed start (81:84CF) and an unsigned size.
-      const start = byte(offset),
+      const start = source ? source[sourceAxis] & BYTE_MASK : byte(offset),
         signed = start & BYTE_SIGN ? start | HIGH_BYTE_MASK : start;
       state.box(box)[low] = signed + state[axis];
-      state.box(box)[high] = byte(offset + 1) + state.box(box)[low];
+      state.box(box)[high] =
+        (source ? source[sourceAxis + '_size'] : byte(offset + 1)) + state.box(box)[low];
       offset += 2;
     }
     setBoxObject(mem, box, 0);

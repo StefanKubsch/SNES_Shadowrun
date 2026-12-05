@@ -3042,3 +3042,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   borrow and long-carry rules. Original room extraction moves to tools/read-rooms.mjs
   and is removed from src/. Zone and grid consumers remain open. The line ceiling
   falls to 78,015.
+
+- 2026-12-05, phase 4 step 333 (scene object definition traversal): scene layers
+  and collision grids read named object positions, parts and signed box fields.
+  The full object-byte reconstruction and objectDefinitionByte wrapper are deleted.
+  All 548 definitions are compared directly with original fields; malformed starts
+  retain the generic raw boundary. Published definition identifiers remain open.
+  The line ceiling falls to 78,001.

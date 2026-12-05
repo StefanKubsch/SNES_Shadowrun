@@ -1,3 +1,4 @@
+import { sceneDefinition } from '../content/object-records.mjs';
 import { tileStacksState, TILE_STACK_LAYOUT } from '../state/tile-stacks.mjs';
 import {
   sceneBuildingState,
@@ -670,6 +671,7 @@ function buildLayerTileStacks(mem, wram) {
     state.draw.objectWord = doubled;
     y += 2;
     state.definition.offset = sceneObjectDefinition(mem, doubled);
+    const content = sceneDefinition(mem, state.definition.address);
     state.draw.objectFlip = object & WORD_SIGN ? TILE_H_FLIP : 0;
     state.draw.y = doubled & WORD_SIGN ? HIGH_BYTE_MASK : 0;
     state.draw.x = doubled & OBJECT_X_HIGH ? HIGH_BYTE_MASK : 0;
@@ -690,21 +692,29 @@ function buildLayerTileStacks(mem, wram) {
     const column = ((state.draw.y - state.draw.x + PROJECTION_COLUMN_BASE) & WORD_MASK) >>> SHIFT_3;
     state.draw.position = swapBytes(column) + state.draw.position;
     const position = state.draw.objectFlip ? HEADER_POSITION_FLIPPED : HEADER_POSITION;
-    state.draw.position = definition(position) + state.draw.position;
-    state.draw.depth = definition(HEADER_DEPTH) + state.draw.depth;
-    const parts = definition(0) & BYTE_MASK;
+    state.draw.position =
+      (content ? content.positions[state.draw.objectFlip ? 1 : 0] : definition(position)) +
+      state.draw.position;
+    state.draw.depth =
+      (content ? content.positions[2] : definition(HEADER_DEPTH)) + state.draw.depth;
+    const parts = content?.parts.length ?? definition(0) & BYTE_MASK;
     if (parts) {
       state.draw.parts = parts;
       let p = HEADER_BYTES;
       do {
-        const part = definition(p),
+        const partRecord = content?.parts[(p - HEADER_BYTES) / 5],
+          part = partRecord
+            ? partRecord.graphic | (partRecord.flip ? WORD_SIGN : 0)
+            : definition(p),
           index = (((part << 1) & WORD_MASK) + part) & GRAPHIC_INDEX_MASK;
         p += 2;
         const graphic = sceneGraphic(mem, index);
         state.graphic.bank = graphic.bank;
         state.graphic.offset = graphic.offset;
         state.draw.partFlip = (part & WORD_SIGN ? TILE_H_FLIP : 0) ^ state.draw.objectFlip;
-        const place = definition(p);
+        const place = partRecord
+          ? partRecord.column | (partRecord.row << BYTE_BITS)
+          : definition(p);
         state.draw.cell = (place & BYTE_MASK) + state.draw.position;
         const rows = place & HIGH_BYTE_MASK;
         p += 2;
@@ -714,7 +724,7 @@ function buildLayerTileStacks(mem, wram) {
           state.draw.cell = state.draw.cell - rows;
         } else state.draw.cell = rows + state.draw.cell;
         state.draw.rowStart = state.draw.cell;
-        const depth = (definition(p) & BYTE_MASK) + state.draw.depth;
+        const depth = (partRecord?.depth ?? definition(p) & BYTE_MASK) + state.draw.depth;
         p++;
         state.draw.partDepth = depth;
         state.draw.cellDepth = depth;

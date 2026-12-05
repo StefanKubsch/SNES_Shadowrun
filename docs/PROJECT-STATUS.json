@@ -110,7 +110,8 @@
         "delivered": [
           "318: room entry metadata, scene/music, actor placements, facing and camera limits read decoded records; loader-provided tokens preserve existing cursor values.",
           "325: scene object headers, graphic parts and collision box definitions use loaded records with loader-owned tokens.",
-          "332: sight boxes and points use loaded room arrays; invalid indices keep their raw arithmetic boundary. Room extraction is tools-only; published room-list tokens remain open."
+          "332: sight boxes and points use loaded room arrays; invalid indices keep their raw arithmetic boundary. Room extraction is tools-only; published room-list tokens remain open.",
+          "333: scene construction and collision grids traverse named object positions, parts and signed boxes. The object-byte reconstruction and objectDefinitionByte wrapper are deleted."
         ],
         "remaining": [
           "Collision, zone, waypoint, sight and map streams; replace published content cursors."

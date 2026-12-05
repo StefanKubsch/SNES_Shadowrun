@@ -2,14 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { objectRecords } from '../src/content/object-records.mjs';
-import {
-  objectDefinitionByte,
-  sceneObjectDefinition,
-  sceneCursorWord,
-} from '../src/content/scenes.mjs';
+import { objectRecords, sceneDefinition } from '../src/content/object-records.mjs';
+import { sceneObjectDefinition } from '../src/content/scenes.mjs';
 
-test('all scene object headers, parts and collision boxes match without address reads', () => {
+test('all scene object positions, parts and signed collision boxes match without address reads', () => {
   const raw = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     mem = {
       gameContent: structuredClone(cartridge.gameContent),
@@ -23,14 +19,35 @@ test('all scene object headers, parts and collision boxes match without address 
       sceneObjectDefinition(mem, (type * 2) | 0xc000),
       sceneObjectDefinition(raw, (type * 2) | 0xc000),
     );
-    for (let at = record.token; at < record.end; at++) {
-      assert.equal(objectDefinitionByte(mem, at, 0), raw.read8(at));
-      if (at + 1 < record.end) assert.equal(sceneCursorWord(mem, at, 0), raw.read16(at));
-    }
+    assert.equal(sceneDefinition(mem, record.token), record);
+    assert.deepEqual(
+      record.positions,
+      [1, 3, 5].map((n) => raw.read16(record.token + n)),
+    );
+    assert.equal(record.parts.length, raw.read8(record.token));
+    assert.equal(record.boxes.length, raw.read8(record.token + 7));
+    record.parts.forEach((part, n) => {
+      const at = record.token + 8 + n * 5,
+        word = raw.read16(at);
+      assert.deepEqual(part, {
+        graphic: word & 0x7fff,
+        flip: !!(word & 0x8000),
+        column: raw.read8(at + 2),
+        row: raw.read8(at + 3),
+        depth: raw.read8(at + 4),
+      });
+    });
+    record.boxes.forEach((box, n) => {
+      const at = record.token + 8 + record.parts.length * 5 + n * 6;
+      ['x', 'y', 'z'].forEach((axis, a) => {
+        assert.equal(box[axis], (raw.read8(at + a * 2) ^ 128) - 128);
+        assert.equal(box[axis + '_size'], raw.read8(at + a * 2 + 1));
+      });
+    });
   });
 });
 
-test('object header edits and signed collision offsets come from the decoded source', () => {
+test('object header edits and signed offsets remain loaded values; malformed starts have no record', () => {
   const gameContent = structuredClone(cartridge.gameContent),
     index = gameContent.objectRows.findIndex((row) => row.boxes.length),
     row = gameContent.objectRows[index];
@@ -42,8 +59,10 @@ test('object header edits and signed collision offsets come from the decoded sou
         throw new Error('address read');
       },
     },
-    token = gameContent.objectLayout[index];
-  assert.equal(sceneCursorWord(mem, token, 1), 0x1234);
-  assert.equal(objectDefinitionByte(mem, token, 8 + row.parts.length * 5), 249);
+    token = gameContent.objectLayout[index],
+    record = sceneDefinition(mem, token);
+  assert.equal(record.positions[0], 0x1234);
+  assert.equal(record.boxes[0].x, -7);
+  assert.equal(sceneDefinition(mem, token + 1), undefined);
   assert.throws(() => sceneObjectDefinition(mem, 1), /address read/);
 });

@@ -8,7 +8,7 @@ import {
   sightBoxEnd,
   waypointWord,
 } from '../src/content/room-lists.mjs';
-import { objectDefinitionByte, sceneObjectDefinition } from '../src/content/scenes.mjs';
+import { sceneCursorByte, sceneObjectDefinition } from '../src/content/scenes.mjs';
 import { OBJECT_TABLE } from '../src/data/object-types.mjs';
 
 const recorder = (value = (at) => at & 0xff) => {
@@ -50,6 +50,6 @@ test('waypoint words keep the original entry arithmetic and the word wrap', () =
 test('object definitions use the doubled type bits and long definition bytes', () => {
   const { reads, mem } = recorder();
   sceneObjectDefinition(mem, 0x1234 << 1);
-  objectDefinitionByte(mem, 0x8affff, 1);
+  sceneCursorByte(mem, 0x8affff, 1);
   assert.deepEqual(reads, [OBJECT_TABLE + 0x2468, OBJECT_TABLE + 0x2469, 0x8b0000]);
 });
