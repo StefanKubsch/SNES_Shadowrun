@@ -211,7 +211,11 @@ export function placeRooms(rom, present, { entries, rooms }) {
   if (entries?.length !== ROOM_ENTRIES || !Array.isArray(rooms))
     throw new VmFault('room_layout_changed', ROOM_TABLE);
   const write = romWriter(rom, present, 'room_layout_changed');
-  const address = [];
+  // Transitional tokens for callers whose saved cursors still name the original
+  // layout. Content consumers use the corresponding decoded room, never its bytes.
+  const address = [],
+    cameras = [],
+    entryTokens = [];
   for (const [start, end] of ROOM_RUNS) {
     const bank = (start >> WORD_BITS).toString(HEX_RADIX).toUpperCase();
     let at = start;
@@ -219,6 +223,8 @@ export function placeRooms(rom, present, { entries, rooms }) {
       if (room?.bank !== bank) return;
       address[n] = at;
       const bytes = encodeRoom(room, at & WORD_MASK);
+      cameras[n] =
+        (at & BANK_MASK) | bytes[HEADER_CAMERA] | (bytes[HEADER_CAMERA + 1] << BYTE_BITS);
       if (at + bytes.length > end) throw new VmFault('room_layout_changed', at);
       bytes.forEach((v, k) => write(at + k, v));
       at += bytes.length;
@@ -236,6 +242,7 @@ export function placeRooms(rom, present, { entries, rooms }) {
         ? NONE
         : (address[e.room] >> WORD_BITS === ROOM_HIGH_BANK ? BANK_SELECT : 0) |
           (address[e.room] & LOROM_OFFSET_MASK);
+    entryTokens[n] = head;
     const value = (v, max) => {
       if (!Number.isInteger(v) || v < 0 || v > max) throw new VmFault('room_value_required', at);
       return v;
@@ -248,4 +255,5 @@ export function placeRooms(rom, present, { entries, rooms }) {
       ...position.flatMap((v) => [v & BYTE_MASK, v >> BYTE_BITS]),
     ].forEach((v, k) => write(at + k, v));
   });
+  return { headers: address, cameras, entryTokens };
 }

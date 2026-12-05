@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-05",
   "focus": "Readable game, phase 4: decoded content. Plan: docs/READABLE-GAME.md, phase4_completion. Batch: HANDOFF.md.",
-  "next_step": "Entity, interface and dialog content migrated (314-317). Next: room metadata, frontend labels and movement tables to complete this batch.",
+  "next_step": "Entity, interface, dialog and room metadata migrated (314-318). Next: frontend labels and movement tables to complete this batch.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -93,9 +93,15 @@
       },
       {
         "id": "room-content",
-        "status": "pending",
+        "status": "in_progress",
         "scope": "Rooms, actor placement lists, geometry, camera bounds, facing, zones and map streams.",
-        "completion": "Room construction, placement and spatial queries read decoded records and arrays; exceptional indices have explicit contracts."
+        "completion": "Room construction, placement and spatial queries read decoded records and arrays; exceptional indices have explicit contracts.",
+        "delivered": [
+          "318: room entry metadata, scene/music, actor placements, facing and camera limits read decoded records; loader-provided tokens preserve existing cursor values."
+        ],
+        "remaining": [
+          "Collision, zone, waypoint, sight and map streams; replace published content cursors."
+        ]
       },
       {
         "id": "scene-content",

@@ -1,10 +1,12 @@
-// Room placement content: captured header rows and the live runner-number search.
-// Encoded row sizes and wrapped search offsets remain a phase 4 boundary.
+// Room placement from decoded rows and runner records. Encoded row sizes remain
+// only for published list cursors and exceptional-index compatibility reads.
 import { ROOM_HEADER_ACTOR_COUNT } from '../data/rooms.mjs';
 import { RUNNER_LAST_INDEX, RUNNER_OBJECT_NUMBERS } from '../data/runners.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { findRunnerIndex } from './runners.mjs';
+import { roomRecord } from './room-records.mjs';
+import { ACTOR_BYTES as ACTOR_REFERENCE_STRIDE } from '../data/actors.mjs';
 
 const COORDINATE_MASK = 0x7ff,
   HEIGHT_SHIFT = 11,
@@ -19,11 +21,21 @@ const readWord = (mem, at) =>
   mem.read8(at & LONG_MASK) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 
 export function roomActorList(mem, header) {
+  const room = roomRecord(mem, header);
   return {
     get count() {
+      if (room) return room.actors.length;
       return mem.read8((header + ROOM_HEADER_ACTOR_COUNT) & LONG_MASK);
     },
     at(index) {
+      const actor = Number.isInteger(index) && index >= 0 ? room?.actors[index] : undefined;
+      if (actor)
+        return {
+          x: actor.x,
+          y: actor.y,
+          height: actor.flags,
+          number: actor.actor * ACTOR_REFERENCE_STRIDE,
+        };
       const at = header + FIRST_ROW + index * ROW_BYTES,
         x = readWord(mem, at),
         y = readWord(mem, at + ROW_WORD_BYTES),

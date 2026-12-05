@@ -1,6 +1,7 @@
-// Room facing content: the room's start direction and the selection steps by
-// direction. Reads stay live; the encoded record stride remains a phase 4 boundary.
+// Room facing from decoded entries; exceptional room indices and the selection
+// step tables retain their original content boundaries below.
 import { BYTE_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { roomEntryRecord } from './room-records.mjs';
 
 const ROOM_DIRECTIONS = 0x8d929f,
   // The record index: the room times 8 (ASL thrice, the last one's carry is bit 13)
@@ -15,6 +16,8 @@ const readWord = (mem, at) =>
 
 // The room's facing direction byte; any room word is accepted with its index carry.
 export function roomFacingDirection(mem, room) {
+  const entry = roomEntryRecord(mem, room);
+  if (entry) return entry.direction;
   const record =
     (((room << ROOM_SHIFT) & WORD_MASK) + room + ((room >>> ROOM_CARRY_BIT) & 1)) & WORD_MASK;
   return mem.read8((ROOM_DIRECTIONS + record) & LONG_MASK);

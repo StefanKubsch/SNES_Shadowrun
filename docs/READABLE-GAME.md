@@ -163,6 +163,15 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 318 (room initialization content): all room entries,
+  start coordinates, facing, scene/music metadata, actor placements and camera
+  limits use decoded room records. Placement records retain height flags and actor
+  identifiers. The loader returns the header/camera tokens it already establishes
+  during placement; those tokens keep saved cursors and the unmigrated room-list
+  parser compatible. All 498 entries and 192 room headers, their actors and camera
+  bounds match the byte view with cartridge reads disabled. A missing camera still
+  reports the original sentinel; invalid cursors and indices keep their byte reads.
+  Collision, zone, waypoint, sight and map streams remain open room-content work.
 - 2026-12-05, phase 4 step 317 (dialog content): all dialog records, topic labels,
   portrait metadata, music and dialog menu labels come directly from loaded assets.
   The existing named dialog flow and its cached immutable catalogue stay intact.

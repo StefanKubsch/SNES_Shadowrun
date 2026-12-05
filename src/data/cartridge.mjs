@@ -83,8 +83,9 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   let completed = 0;
   onProgress(completed, CARTRIDGE_LOAD_STAGES);
   const place = (assemble, ...args) => {
-    assemble(...args);
+    const result = assemble(...args);
     onProgress(++completed, CARTRIDGE_LOAD_STAGES);
+    return result;
   };
   const manifest = JSON.parse(new TextDecoder().decode(await readFile(CARTRIDGE_MANIFEST)));
   if (manifest.format !== 'shadowrun-cartridge-data-v2' || manifest.rom_size !== ROM_SIZE)
@@ -153,7 +154,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(placeSceneLists, rom, present, await text(manifest.scene_lists.file));
   place(placeMenuTexts, rom, present, originalMenus);
   place(placePaletteCycles, rom, present, await text(manifest.palette_cycles.file));
-  place(placeRooms, rom, present, await text(manifest.rooms.file));
+  const roomLayout = place(placeRooms, rom, present, await text(manifest.rooms.file));
   const actors = await text(manifest.actors.file),
     kinds = await text(manifest.kinds.file);
   place(placeActors, rom, present, actors);
@@ -187,5 +188,10 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(applyCharacterEdits, rom, present, await text(CHARACTER_EDITS_FILE), lz, lzSheets);
   place(applyMapEdits, rom, present, await text(MAP_EDITS_FILE), lz);
   place(applySceneEdits, rom, present, await text(SCENE_EDITS_FILE), lz, scenes);
-  return { rom, present, textEdits, gameContent: { ...gameContent, ...decodedContent } };
+  return {
+    rom,
+    present,
+    textEdits,
+    gameContent: { ...gameContent, ...decodedContent, roomLayout },
+  };
 }
