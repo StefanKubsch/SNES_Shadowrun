@@ -1,8 +1,9 @@
 // Loaded lookup tables as plain unsigned numbers. Raw-ROM tools retain the image
 // reader; live content uses decoded records and preserves edited table values.
 import { LOOKUP_TABLES, numericTableValues } from './tables.mjs';
-import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_MASK, WORD_BITS } from '../constants/bits.mjs';
 
+const DOUBLE_WORD_BYTES = 4;
 const WIDTHS = { 1: 1, 2: 2, 4: 4, s2: 2, hex: 2, text: 2, pointer: 2, long: 3 };
 const BY_NAME = new Map(LOOKUP_TABLES.map((t) => [t.name, t]));
 
@@ -51,9 +52,23 @@ function loadedValue(mem, name, index, width) {
   )
     return decodeOnce(mem, name, (source) => tableEntries(source, name))[index];
 }
-const rawWord = (mem, name, offset) => mem.read16((BY_NAME.get(name).address + offset) & LONG_MASK);
-export const tableWord = (mem, name, offset) =>
-  loadedValue(mem, name, offset / 2, 2) ?? rawWord(mem, name, offset);
+export const rawTableWord = (mem, name, offset) =>
+  mem.read16((BY_NAME.get(name).address + offset) & LONG_MASK);
+export function tableWord(mem, name, offset) {
+  const word = loadedValue(mem, name, offset / 2, 2);
+  if (word !== undefined) return word;
+  const value =
+    offset % 2 === 0
+      ? loadedValue(mem, name, Math.floor(offset / DOUBLE_WORD_BYTES), DOUBLE_WORD_BYTES)
+      : undefined;
+  if (value !== undefined)
+    return offset % DOUBLE_WORD_BYTES ? value >>> WORD_BITS : value & WORD_MASK;
+  return rawTableWord(mem, name, offset);
+}
 // Wave consumers historically load a word and keep only its low byte.
 export const tableLowByte = (mem, name, index) =>
-  loadedValue(mem, name, index, 1) ?? rawWord(mem, name, index) & BYTE_MASK;
+  loadedValue(mem, name, index, 1) ?? rawTableWord(mem, name, index) & BYTE_MASK;
+
+// Presentation byte readers keep their single-byte fallback distinct from wave loads.
+export const tableByte = (mem, name, index) =>
+  loadedValue(mem, name, index, 1) ?? mem.read8(BY_NAME.get(name).address + index);

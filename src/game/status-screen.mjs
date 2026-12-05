@@ -26,7 +26,7 @@ import { itemMenu, ITEM_ENTRIES } from './item-menu.mjs';
 import { spellMenu, STATUS_ENTRY } from './member-spell-menu.mjs';
 import { skills, notes } from './status-submenus.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+import { tableWord } from '../data/named-tables.mjs';
 import { STATUS_LAYOUT } from '../data/native-member-spell-menu.mjs';
 import {
   MENU_WINDOW,
@@ -60,8 +60,7 @@ export const STATUS_SUBMENUS = Object.freeze([
 // The attribute labels follow the rows; the attributes from index 6 down, the record's
 // byte after the third attribute is skipped; the submenus' jump table; the restored
 // sound level; the mark set; the first submenu (items) for 1F64.
-const SUBMENUS = 0xed2e,
-  FULL_VOLUME = 0x7f7f,
+const FULL_VOLUME = 0x7f7f,
   MARK_SET = WORD_MASK,
   FIRST_SUBMENU = 1,
   MENU_COLUMN = 1,
@@ -257,7 +256,7 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
     let submenuSequence;
     yield () => {
       const offset = (chosen << 1) & WORD_MASK;
-      const submenu = CODE_BANK_BASE | dataBankWord(mem, SUBMENUS, offset);
+      const submenu = CODE_BANK_BASE | tableWord(mem, 'status_submenu_calls', offset);
       if (Object.hasOwn(ITEM_ENTRIES, submenu))
         submenuSequence = itemMenu(h, events, submenu, renderBuffer);
       else if (submenu === STATUS_ENTRY)

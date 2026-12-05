@@ -148,15 +148,20 @@
       },
       {
         "id": "lookup-content",
-        "status": "in_progress",
+        "status": "complete",
         "scope": "Numeric tables, formation, combat, Matrix and frontend lookup data.",
         "completion": "Consumers index loaded numeric tables directly; valid and exceptional indices are covered separately.",
         "delivered": [
           "320: named table consumers, formation, player/NPC movement and selection steps read loaded values; numeric normalization preserves signed words and source identifiers; language font metrics override original widths.",
           "339: shot spread, shot facings and impact offsets/kinds use named numeric words. A shared table-word adapter replaces the movement-specific decoder and cache; raw exceptional calls retain width and carry.",
-          "340: bobbing, orbit and swarm motion use loaded wave bytes; swarm creation uses named script tables. Duplicate wave readers and source offsets are deleted; raw exceptional calls retain word width."
+          "340: bobbing, orbit and swarm motion use loaded wave bytes; swarm creation uses named script tables. Duplicate wave readers and source offsets are deleted; raw exceptional calls retain word width.",
+          "343: decimal powers, status dispatch, menu/dialog/text tables, formation and fixed-colour phases use named numeric entries. The whole-table compatibility reader is deleted; original table/animation extraction is tools-only."
         ],
-        "remaining": ["Wave/swarm tables, decimal powers and remaining direct numeric lookups."]
+        "remaining": [],
+        "boundaries": [
+          "Exceptional indices retain their original raw read width, wrapping and ordering; wrapped formation members explicitly bypass decoded entries.",
+          "Numeric identities used by presentation, input and audio retain their established representation until those destination phases."
+        ]
       },
       {
         "id": "graphics-content",

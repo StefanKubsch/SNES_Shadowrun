@@ -198,16 +198,13 @@
 // an address (zero stays 0).
 // Every table keeps its address and length (table_layout_changed).
 import { VmFault } from '../vm/memory.mjs';
-import { label, romWriter, textPointerLabel, textPointerWord } from './rom-bytes.mjs';
+import { label, romWriter, textPointerWord } from './rom-bytes.mjs';
 import {
   WORD_MASK,
   BYTE_MASK,
   BYTE_BITS,
   HEX_RADIX,
   WORD_BITS,
-  WORD_HEX_DIGITS,
-  BANK_MASK,
-  BYTE_VALUES,
   LONG_BYTES,
   WORD_SIGN,
 } from '../constants/bits.mjs';
@@ -377,16 +374,6 @@ const textWord = (text) => {
 export const MATRIX_ANIMATIONS = 0x81be69,
   MATRIX_ANIMATIONS_END = 0x81bec3;
 const ENDS = { loop: 0xffff, stop: 0xfffe };
-const hex = (v) => v.toString(HEX_RADIX).toUpperCase().padStart(WORD_HEX_DIGITS, '0');
-// A word as a value of its kind and back (null: not a value of the kind).
-function decode(size, address, v) {
-  if (size === 'text') return v ? textPointerLabel(v) : 0;
-  if (size === 's2') return (v << WORD_BITS) >> WORD_BITS;
-  if (size === 'hex') return hex(v);
-  if (size === 'long') return label(v);
-  if (size === 'pointer') return v ? label((address & BANK_MASK) | v) : 0;
-  return v;
-}
 function encode(size, address, value) {
   if (size === 'text') return value === 0 ? 0 : textWord(value);
   if (size === 's2')
@@ -408,42 +395,11 @@ function encode(size, address, value) {
   return Number.isInteger(value) && value >= 0 && value < 2 ** (BYTE_BITS * size) ? value : null;
 }
 
-export function readTables(read8) {
-  return LOOKUP_TABLES.map(({ name, address, size, count }) => ({
-    name,
-    address: label(address),
-    values: Array.from({ length: count }, (_, k) => {
-      const width = byteSize(size);
-      let v = 0;
-      for (let b = width - 1; b >= 0; b--) v = v * BYTE_VALUES + read8(address + width * k + b);
-      return decode(size, address, v);
-    }),
-  }));
-}
-
 // Numeric values for existing unsigned table consumers, without placing an image.
 // Text, pointer and colour identifiers retain their compatibility representation.
 export function numericTableValues(table) {
   const { address, size } = LOOKUP_TABLES.find((entry) => entry.name === table.name);
   return table.values.map((value) => encode(size, address, value));
-}
-
-export function readAnimations(read8) {
-  const lists = [];
-  for (let at = MATRIX_ANIMATIONS; at < MATRIX_ANIMATIONS_END;) {
-    const list = { address: label(at), pictures: [] };
-    for (;;) {
-      const v = read8(at) | (read8(at + 1) << BYTE_BITS);
-      at += 2;
-      if (v === ENDS.loop || v === ENDS.stop) {
-        list.end = v === ENDS.loop ? 'loop' : 'stop';
-        break;
-      }
-      list.pictures.push(hex(v));
-    }
-    lists.push(list);
-  }
-  return lists;
 }
 
 function placeAnimations(rom, present, lists) {

@@ -1,8 +1,7 @@
 // Texts by number (docs/READABLE-GAME.md): scripts and natives name many texts by a
 // number; this gives the text id the printer takes. Built once per game memory with the
 // loaded table records, with a byte boundary for exceptional original indices.
-import { lookupTables } from './lookup-tables.mjs';
-import { textPointerWord } from '../data/rom-bytes.mjs';
+import { tableEntries } from '../data/named-tables.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
 
 const cache = new WeakMap();
@@ -10,14 +9,7 @@ const cache = new WeakMap();
 const TEXT_NUMBER_TABLE = 0x80d9b8;
 
 function build(mem) {
-  const table = lookupTables(mem).find((t) => t.name === 'text_numbers');
-  return Object.freeze(
-    table.values.map((label) => {
-      if (!label) return 0;
-      const [bank, offset] = label.split(':');
-      return textPointerWord(bank, offset);
-    }),
-  );
+  return Object.freeze(tableEntries(mem, 'text_numbers'));
 }
 
 // The text id of a text number.

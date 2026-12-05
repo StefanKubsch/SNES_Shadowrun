@@ -3,7 +3,7 @@
 // checks the way back through the product's loader.
 import { readFile, writeFile } from 'node:fs/promises';
 import { inspectRom, cpuToOffset } from './rom.mjs';
-import { readTables, readAnimations } from '../src/data/tables.mjs';
+import { readTables, readAnimations } from './read-tables.mjs';
 import { scriptOpcodes } from './script-opcodes.mjs';
 import {
   MATRIX_DIRECTION_CALLS,

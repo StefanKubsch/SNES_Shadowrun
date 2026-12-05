@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { LOOKUP_TABLES } from '../src/data/tables.mjs';
+import { colourRampLevel } from '../src/platform/colour-ramp.mjs';
+import { formationSpacing } from '../src/content/formation.mjs';
 import { tableWord } from '../src/data/named-tables.mjs';
 
 test('all decoded word tables match original words with address reads disabled', () => {
   const raw = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
     mem = { gameContent: cartridge.gameContent, read16: () => assert.fail('image word read') };
   for (const table of LOOKUP_TABLES.filter((t) =>
-    [2, 's2', 'hex', 'text', 'pointer'].includes(t.size),
+    [2, 4, 's2', 'hex', 'text', 'pointer'].includes(t.size),
   ))
     for (let offset = 0; offset < table.length; offset += 2)
       assert.equal(
@@ -39,4 +41,14 @@ test('combat word edits keep signed offsets, zero kinds and independent catalogu
   assert.equal(tableWord(mem, 'shot_kinds', 0), 0);
   assert.equal(tableWord(mem, 'hit_offsets', 0), 0xffff);
   assert.notEqual(tableWord({ gameContent: cartridge.gameContent }, 'shot_spread_x', 0), 0xfff9);
+});
+
+test('UI byte phases and wrapped formation indices preserve their distinct content boundaries', () => {
+  const gameContent = structuredClone(cartridge.gameContent),
+    mem = { gameContent, read8: () => assert.fail('image byte read'), read16: () => 10 };
+  gameContent.tables.find((t) => t.name === 'color_ramp').values.fill(12);
+  for (let phase = 0; phase < 512; phase++) assert.equal(colourRampLevel(mem, phase), 12);
+  gameContent.tables.find((t) => t.name === 'formation_slot_offsets').values[0] = 4;
+  assert.equal(formationSpacing(mem, 0), 2);
+  assert.equal(formationSpacing(mem, 0x8000), 5); // Wrapped exceptional members keep raw words.
 });

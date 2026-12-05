@@ -2,14 +2,12 @@
 // Repeated subtraction keeps live input reads and the original remainder fields.
 import { decimalTextState } from '../state/decimal-text.mjs';
 import { drawTextBuffer, renderTextBuffer } from './text-draw.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+import { tableWord } from '../data/named-tables.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 
 // The powers' table, its stride and end; the power offsets followed by a comma; the
 // characters of the digit 0, the comma and the line end.
-const POWERS_LOW = 0xfe45,
-  POWERS_HIGH = 0xfe47,
-  POWER_BYTES = 4,
+const POWER_BYTES = 4,
   POWERS_END = 0x21,
   COMMA_OFFSETS = Object.freeze([4, 0x10, 0x1c]),
   CHARACTER_ZERO = 0x30,
@@ -23,8 +21,8 @@ function writeDigits(mem) {
   for (let power = 0; power < POWERS_END;) {
     let quotient = 0;
     for (;;) {
-      const low = state.low - dataBankWord(mem, POWERS_LOW, power),
-        high = state.high - dataBankWord(mem, POWERS_HIGH, power) - (low < 0 ? 1 : 0);
+      const low = state.low - tableWord(mem, 'decimal_powers', power),
+        high = state.high - tableWord(mem, 'decimal_powers', power + 2) - (low < 0 ? 1 : 0);
       state.remainderLow = low;
       if (high < 0) break;
       state.high = high;

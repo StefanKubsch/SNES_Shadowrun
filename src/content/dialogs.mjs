@@ -10,7 +10,7 @@
 // that only the text printer reads.
 import { readDialogs } from '../data/dialogs.mjs';
 import { readPortraits } from '../data/portraits.mjs';
-import { lookupTables } from './lookup-tables.mjs';
+import { tableEntries } from '../data/named-tables.mjs';
 import { readTopics } from '../data/topics.mjs';
 import { textPointerWord } from '../data/rom-bytes.mjs';
 
@@ -48,14 +48,13 @@ function build(mem) {
         ),
       ),
     });
-  const tables = Object.fromEntries(lookupTables(mem).map((t) => [t.name, t.values]));
   return Object.freeze({
     dialogs: Object.freeze(dialogs),
     portraits: Object.freeze(portraits),
     // The music of the music numbers 1 and up.
-    music: Object.freeze(tables.dialog_music),
+    music: Object.freeze(tableEntries(mem, 'dialog_music')),
     // Exit, Talk, Ask about.
-    menu: Object.freeze(tables.dialog_menu_items.filter(Boolean).map(textId)),
+    menu: Object.freeze(tableEntries(mem, 'dialog_menu_items').filter(Boolean)),
     // The name of each topic.
     topicNames: Object.freeze((mem.gameContent?.topics ?? readTopics(read8)).map(textId)),
   });

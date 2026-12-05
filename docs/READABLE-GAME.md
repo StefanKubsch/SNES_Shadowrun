@@ -3128,3 +3128,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   edits control construction. The unpacker still fills the compatibility buffer
   and its diagnostic state; retiring that transport remains open. The line ceiling
   falls to 77,679.
+
+- 2026-12-05, phase 4 step 343 (interface numeric content): decimal formatting,
+  status dispatch, member/dialog/text tables, formation and fixed-colour phases use
+  named numeric entries. The whole-table compatibility reader is deleted, and
+  original table and Matrix-animation extraction move to tools/read-tables.mjs.
+  Four-byte decimal entries provide their two words without image reads; decimal
+  grouping, remainders and source edits remain exact. Exceptional reads keep their
+  original widths, and wrapped formation indices explicitly use raw words. All
+  word tables and byte phases match, including zero and signed edits. Lookup-content
+  closes; presentation/input/audio identities keep their destination-phase boundary.
+  The line ceiling falls to 77,620.
