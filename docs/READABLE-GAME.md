@@ -163,6 +163,12 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 324 (palette cycles): lookup, direction, length,
+  speed and step count read loaded cycle records. Palette-source copies from cycle
+  colours use their decoded arrays. All palettes, fields and colour bytes match
+  without image reads; duplicate palette entries retain first-match behaviour.
+  The NMI colour transfer still uses its source token and image until phase 5.
+
 - 2026-12-05, phase 4 step 323 (object pictures): all 2,329 loaded pictures supply
   tile sources, layout dimensions, cells and shadow values directly. Upload jobs
   take named source/bank pairs while preserving live cursor publication and slot

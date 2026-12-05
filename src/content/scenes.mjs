@@ -6,6 +6,7 @@ import { TILESET_ATTRIBUTES, TILESET_BLOCKS } from '../data/tilesets.mjs';
 import { OBJECT_TABLE } from '../data/object-types.mjs';
 import { GRAPHIC_TABLE } from '../data/object-graphics.mjs';
 import { TILE_TABLE } from '../data/tiles.mjs';
+import { cycleRecords } from './cycle-records.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // The scene streams: three bytes per scene at 8B:F9E3 (pointer word, then the bank).
@@ -46,6 +47,9 @@ export function sceneStream(mem, scene) {
 // The record of the first cycle whose palette byte matches, or undefined. Only the
 // palette bytes up to the match and the match's record word are read.
 export function paletteCycleRecord(mem, palette) {
+  const catalogue = cycleRecords(mem);
+  if (catalogue)
+    return catalogue.entries.find((entry) => entry.palette === (palette & BYTE_MASK))?.token;
   for (let x = 0; x !== CYCLES * CYCLE_ENTRY_BYTES; x += CYCLE_ENTRY_BYTES)
     if ((palette & BYTE_MASK) === readByte(mem, CYCLE_TABLE + x))
       return readWord(mem, CYCLE_TABLE + x + 1);
@@ -54,6 +58,8 @@ export function paletteCycleRecord(mem, palette) {
 
 // A cycle record's fields; each is read when requested.
 export function paletteCycle(mem, record) {
+  const decoded = cycleRecords(mem)?.records.get(record);
+  if (decoded) return decoded;
   const word = (offset) => readWord(mem, (CYCLE_BANK << WORD_BITS) + record + offset);
   return {
     get direction() {

@@ -140,9 +140,12 @@
       },
       {
         "id": "graphics-content",
-        "status": "pending",
+        "status": "in_progress",
         "scope": "Tiles, tilesets, graphics parts, portraits, palettes and palette cycles.",
-        "completion": "Decoded pictures, tiles and colours reach the presentation boundary without the cartridge image; rendering and transfers belong to phase 5."
+        "completion": "Decoded pictures, tiles and colours reach the presentation boundary without the cartridge image; rendering and transfers belong to phase 5.",
+        "delivered": [
+          "324: palette cycle metadata and colour-array copies use loaded records; NMI transfer encoding remains phase 5."
+        ]
       },
       {
         "id": "cartridge-retirement",

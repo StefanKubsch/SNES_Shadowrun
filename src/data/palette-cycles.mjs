@@ -71,7 +71,8 @@ export function readPaletteCycles(read8) {
 export function placePaletteCycles(rom, present, { cycles }) {
   const put = romWriter(rom, present, 'palette_cycle_layout_changed');
   if (cycles?.length !== CYCLES) throw new VmFault('palette_cycle_layout_changed', CYCLE_TABLE);
-  const bytes = [],
+  const addresses = [],
+    bytes = [],
     h = (text, digits) => {
       if (!new RegExp(`^[0-9A-F]{${digits}}$`).test(text ?? ''))
         throw new VmFault('palette_cycle_required', CYCLE_TABLE);
@@ -80,6 +81,7 @@ export function placePaletteCycles(rom, present, { cycles }) {
   const word = (v) => bytes.push(v & BYTE_MASK, v >> BYTE_BITS);
   let record = CYCLE_TABLE + ENTRY_BYTES * CYCLES;
   for (const c of cycles) {
+    addresses.push(record);
     bytes.push(h(c.palette, BYTE_HEX_DIGITS));
     word(record & WORD_MASK);
     record += HEADER_BYTES + 2 * c.colors.length;
@@ -113,6 +115,7 @@ export function placePaletteCycles(rom, present, { cycles }) {
   bytes.forEach((value, k) => {
     put(CYCLE_TABLE + k, value);
   });
+  return addresses;
 }
 
 // Palette ranges of other sources that lie inside the cycle records belong
