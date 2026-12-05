@@ -3027,3 +3027,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   byte reconstruction and per-half address resolver are deleted; picture-records.mjs
   joins its sole owner in pictures.mjs. Exceptional starts retain isolated raw reads.
   Cursor publication and upload encoding remain open; the line ceiling is 78,128.
+
+- 2026-12-05, phase 4 step 331 (action and frame traversal): selection, turning
+  and collision read named action headers and direction starts. Animation reads
+  picture words directly; a null direction retains the original table-word read.
+  The byte maps, animationByte and shape wrappers are deleted, and original
+  extraction moves to tools/read-actions.mjs. Exceptional starts and frame offsets
+  keep isolated raw readers; collision retains direct bytes instead of open bus.
+  Published action/frame tokens remain open. The line ceiling falls to 78,047.

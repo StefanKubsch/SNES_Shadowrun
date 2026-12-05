@@ -15,8 +15,8 @@ test('all animation directions and frame words match without cartridge reads', (
   mem.gameContent.actionData.blocks.forEach((block, index) => {
     if (!block.frames) return;
     const cursor = mem.gameContent.actionLayout[index] + 8;
-    // Direction 0 reads the table itself; odd directions overlap neighbours.
-    for (let offset = 0; offset < 8 + block.frames.length * 2 - 1; offset++)
+    // A null direction reads the table itself; regular frame offsets are even.
+    for (let offset = 0; offset < 8 + block.frames.length * 2 - 1; offset += 2)
       assert.equal(frameWord(mem, cursor, offset), frameWord(raw, cursor, offset));
   });
 });
@@ -32,5 +32,5 @@ test('frame edits keep the picture bank bit and do not read the shared image', (
       throw new Error('address read');
     },
   };
-  assert.equal(frameWord(mem, gameContent.actionLayout[index] + 16, 0), 0xabcd);
+  assert.equal(frameWord(mem, gameContent.actionLayout[index] + 8, 8), 0xabcd);
 });

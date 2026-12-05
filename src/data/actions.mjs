@@ -31,16 +31,9 @@
 // offset 0), frames (picture addresses)}.
 import { VmFault } from '../vm/memory.mjs';
 import { KINDS } from './kinds.mjs';
-import { hex, romWriter } from './rom-bytes.mjs';
-import {
-  WORD_MASK,
-  BYTE_MASK,
-  BYTE_BITS,
-  HEX_RADIX,
-  WORD_HEX_DIGITS,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
-import { LOROM_OFFSET, LOROM_OFFSET_MASK } from '../constants/memory-map.mjs';
+import { romWriter } from './rom-bytes.mjs';
+import { WORD_MASK, BYTE_MASK, BYTE_BITS, HEX_RADIX } from '../constants/bits.mjs';
+import { LOROM_OFFSET_MASK } from '../constants/memory-map.mjs';
 
 export const ACTION_TABLE = 0x8ced8a,
   ACTION_DATA = 0x8c8000,
@@ -48,90 +41,13 @@ export const ACTION_TABLE = 0x8ced8a,
   ACTION_BANK_BASE = 0x8c0000;
 // Record: speed, frame count (bits 0-6) and loop (bit 7), six fields, eight
 // direction offsets from R + 8, then the frame words.
-const RECORD_COUNT = 1,
-  RECORD_FIELDS = 2,
+const RECORD_FIELDS = 2,
   RECORD_DIRECTIONS = 8,
   DIRECTIONS = 8,
   RECORD_FRAMES = RECORD_DIRECTIONS + DIRECTIONS,
   FRAME_COUNT_MASK = 0x7f,
   FRAME_LOOP = 0x80,
   MAX_OFFSET = 0xfe;
-// Frame word: a picture at 9B:(word | 8000), or with bit 15 at 9C:word.
-const FRAME_HIGH_BANK = WORD_SIGN;
-
-export function readActions(read8) {
-  const word = (p) =>
-      read8(ACTION_BANK_BASE | p) | (read8(ACTION_BANK_BASE | (p + 1)) << BYTE_BITS),
-    table = ACTION_TABLE & WORD_MASK;
-  const pointers = Array.from({ length: KINDS }, (_, k) => word(table + 2 * k));
-  const lists = new Map(),
-    records = new Set();
-  for (const start of new Set(pointers)) {
-    if (start === table) continue;
-    const actions = [];
-    for (let p = start, min = WORD_MASK; p < min && p < table; p += 2) {
-      const w = word(p);
-      actions.push(w);
-      records.add(w);
-      min = Math.min(min, w);
-    }
-    lists.set(start, actions);
-  }
-  const starts = [...new Set([...lists.keys(), ...records])].sort((a, b) => a - b);
-  if (
-    starts[0] !== (ACTION_DATA & WORD_MASK) ||
-    [...lists.keys()].some((l) => records.has(l)) ||
-    starts.at(-1) >= table
-  )
-    throw new VmFault('action_layout_required', ACTION_DATA);
-  const index = new Map(starts.map((s, n) => [s, n]));
-  const blocks = starts.map((start, n) => {
-    const end = starts[n + 1] ?? table;
-    if (lists.has(start)) {
-      const actions = lists.get(start);
-      if (start + 2 * actions.length !== end)
-        throw new VmFault('action_layout_required', ACTION_BANK_BASE | start);
-      return { actions: actions.map((r) => index.get(r)) };
-    }
-    const all = Array.from({ length: end - start }, (_, k) =>
-      read8(ACTION_BANK_BASE | (start + k)),
-    );
-    const record = decodeRecord(all);
-    if (!record) throw new VmFault('action_layout_required', ACTION_BANK_BASE | start);
-    return record;
-  });
-  return { kinds: pointers.map((p) => (p === table ? null : index.get(p))), blocks };
-}
-
-// A record: 8 header bytes, 8 direction offsets from R + 8, frame words.
-function decodeRecord(all) {
-  if (all.length < RECORD_FRAMES || all.length & 1) return null;
-  const count = all[RECORD_COUNT] & FRAME_COUNT_MASK,
-    frames = [];
-  for (let k = RECORD_FRAMES; k < all.length; k += 2) {
-    const w = all[k] | (all[k + 1] << BYTE_BITS);
-    frames.push(`${w & FRAME_HIGH_BANK ? '9C' : '9B'}:${hex(w | LOROM_OFFSET, WORD_HEX_DIGITS)}`);
-  }
-  const directions = all
-    .slice(RECORD_DIRECTIONS, RECORD_FRAMES)
-    .map((o) =>
-      o === 0
-        ? null
-        : o & 1 || o < RECORD_DIRECTIONS || (o - RECORD_DIRECTIONS) / 2 + count > frames.length
-          ? undefined
-          : (o - RECORD_DIRECTIONS) / 2,
-    );
-  if (directions.includes(undefined)) return null;
-  return {
-    speed: all[0],
-    count,
-    loop: !!(all[RECORD_COUNT] & FRAME_LOOP),
-    fields: all.slice(RECORD_FIELDS, RECORD_DIRECTIONS),
-    directions,
-    frames,
-  };
-}
-
 function encodeRecord(r, at) {
   const fail = () => {
     throw new VmFault('action_value_required', at);

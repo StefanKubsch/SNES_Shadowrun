@@ -1,15 +1,17 @@
-// Live animation content: the direction tables and frame streams in bank 8C, read
-// through the published stream and pointer cursors (long addresses) with each byte's
-// long carry. The encoded streams remain phase 4 content.
+// Traverse a loaded animation's picture words. A zero direction start deliberately
+// reads the direction offsets as words, as the original format requires.
 import { BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
-import { animationByte } from './action-records.mjs';
-
-// The bank the animation cursors are published with.
+import { actionRecords } from './action-records.mjs';
 export const FRAME_BANK = 0x8c;
-
-// The word at the cursor address + offset: a direction's frame offset (low byte) or
-// a stream's picture word.
-const byte = (mem, address) => animationByte(mem, address) ?? mem.read8(address);
-export const frameWord = (mem, address, offset) =>
-  byte(mem, (address + offset) & LONG_MASK) |
-  (byte(mem, (address + offset + 1) & LONG_MASK) << BYTE_BITS);
+export function frameWord(mem, address, offset) {
+  const record = actionRecords(mem)?.directions.get(address - (FRAME_BANK << 16));
+  if (record && offset >= 0 && offset % 2 === 0) {
+    if (offset < 8) return record.offsets[offset] | (record.offsets[offset + 1] << BYTE_BITS);
+    const frame = record.frames[(offset - 8) / 2];
+    if (frame !== undefined) return frame;
+  }
+  return (
+    mem.read8((address + offset) & LONG_MASK) |
+    (mem.read8((address + offset + 1) & LONG_MASK) << BYTE_BITS)
+  );
+}

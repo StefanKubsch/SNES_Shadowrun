@@ -1,7 +1,13 @@
 // Turn an object while retaining its animation phase, or select its new action.
 // Encoded action records and caller argument aliases remain compatibility bridges.
 import { objectActionState, ANIMATION_RESTART_CLOCK } from '../state/object-actions.mjs';
-import { ACTION_BANK, actionByte, actionWord, kindActionList } from '../content/actions.mjs';
+import {
+  ACTION_BANK,
+  actionHeader,
+  actionDirection,
+  actionWord,
+  kindActionList,
+} from '../content/actions.mjs';
 import {
   BYTE_MASK,
   BYTE_SIGN,
@@ -13,13 +19,7 @@ import {
 import { objectWord, objectWordIn, setObjectWord, setObjectWordIn } from '../state/objects.mjs';
 
 const NONE = WORD_MASK;
-// The record: speed, frame count, palette, the box (four signed bytes), its height,
-// then the direction offsets.
-const RECORD_FRAME_COUNT = 1,
-  RECORD_PALETTE = 2,
-  RECORD_BOX = 3,
-  RECORD_BOX_HEIGHT = 7,
-  RECORD_DIRECTIONS = 8,
+const RECORD_DIRECTIONS = 8,
   FRAME_LOOP_FLAG = 0x80;
 
 const signedByte = (value) => (value & BYTE_SIGN ? value | HIGH_BYTE_MASK : value);
@@ -49,21 +49,22 @@ function selectAnimation(mem, wram) {
   state.record = record;
   setObjectWord(mem, 'actionDirections', slot, directions);
   state.directions = directions;
-  const byte = (offset) => actionByte(mem, record, offset);
+  const header = actionHeader(mem, record);
   setObjectWord(
     mem,
     'frameOffset',
     slot,
-    actionByte(mem, directions, objectWord(mem, 'direction', slot)),
+    actionDirection(mem, directions, objectWord(mem, 'direction', slot)),
   );
-  setObjectWordIn(wram, 'animationSpeed', slot, byte(0));
-  setObjectWord(mem, 'frameCount', slot, byte(RECORD_FRAME_COUNT) ^ FRAME_LOOP_FLAG);
+  setObjectWordIn(wram, 'animationSpeed', slot, header.speed);
+  setObjectWord(mem, 'frameCount', slot, header.frameCount ^ FRAME_LOOP_FLAG);
   setObjectWordIn(wram, 'frameRepeats', slot, 1);
-  setObjectWord(mem, 'palette', slot, byte(RECORD_PALETTE));
+  setObjectWord(mem, 'palette', slot, header.palette);
+  const box = header.box;
   ['boxX1', 'boxX2', 'boxY1', 'boxY2'].forEach((name, n) =>
-    setObjectWordIn(wram, name, slot, signedByte(byte(RECORD_BOX + n))),
+    setObjectWordIn(wram, name, slot, signedByte(box[n])),
   );
-  setObjectWordIn(wram, 'boxHeight', slot, byte(RECORD_BOX_HEIGHT));
+  setObjectWordIn(wram, 'boxHeight', slot, header.height);
   setObjectWordIn(wram, 'animationClock', slot, ANIMATION_RESTART_CLOCK);
   setObjectWord(mem, 'pictureChange', slot, NONE);
 }
@@ -102,8 +103,8 @@ function turnWithArguments(mem, wram, slot, direction) {
   state.directionsBank = ACTION_BANK;
   // The frame offset's byte keeps its phase: the 8-bit SBC and ADC of the two offsets.
   const frameOffset = objectWord(mem, 'frameOffset', slot),
-    back = (frameOffset - actionByte(mem, directions, before)) & BYTE_MASK,
-    forward = actionByte(mem, directions, direction);
+    back = (frameOffset - actionDirection(mem, directions, before)) & BYTE_MASK,
+    forward = actionDirection(mem, directions, direction);
   setObjectWord(
     mem,
     'frameOffset',

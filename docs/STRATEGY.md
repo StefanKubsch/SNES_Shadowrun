@@ -1,6 +1,6 @@
 # Strategy: faster to the finished port
 
-Current delivery cadence (user decision of 2026-11-24): four complete subsystem
+Current delivery cadence (user decision of 2026-12-02): eight complete subsystem
 blocks, each with focused verification and its own commit, followed by one shared
 release check and push. This supersedes the older delivery counts recorded below.
 

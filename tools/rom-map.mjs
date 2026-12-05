@@ -123,7 +123,8 @@ import {
 import { readRooms, ROOM_TABLE, ROOM_TABLE_END, ROOM_RUNS } from '../src/data/rooms.mjs';
 import { readActors, ACTOR_TABLE, ACTOR_END } from '../src/data/actors.mjs';
 import { readKinds, KIND_TABLE, KIND_END } from '../src/data/kinds.mjs';
-import { readActions, ACTION_DATA, ACTION_END } from '../src/data/actions.mjs';
+import { readActions } from './read-actions.mjs';
+import { ACTION_DATA, ACTION_END } from '../src/data/actions.mjs';
 import { readPictures } from './read-pictures.mjs';
 import { pictureSources, PICTURE_RUNS } from '../src/data/pictures.mjs';
 import { mergeVramRanges, C06B_SOURCES } from '../src/data/vram-tiles.mjs';

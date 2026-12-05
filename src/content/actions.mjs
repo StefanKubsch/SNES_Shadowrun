@@ -19,22 +19,41 @@ export function kindActionList(mem, kind) {
 
 // A byte of the action bank at pointer + offset, which may cross into the next bank.
 // An open-bus address yields the bank byte, as the last value on the data bus.
-export function actionByte(mem, pointer, offset) {
-  const value = actionRecords(mem)?.headers.get(pointer + offset);
-  if (value !== undefined) return value;
+export function actionByte(mem, pointer, offset, openBus = true) {
   const address = ((ACTION_BANK << WORD_BITS) + pointer + offset) & LONG_MASK;
-  return isOpenBus(address) ? ACTION_BANK : mem.read8(address);
+  return openBus && isOpenBus(address) ? ACTION_BANK : mem.read8(address);
 }
 
-export const actionWord = (mem, pointer, offset) =>
+export const actionWord = (mem, pointer, offset, openBus = true) =>
   actionRecords(mem)?.lists.get(pointer + offset) ??
-  actionByte(mem, pointer, offset) | (actionByte(mem, pointer, offset + 1) << BYTE_BITS);
+  actionByte(mem, pointer, offset, openBus) |
+    (actionByte(mem, pointer, offset + 1, openBus) << BYTE_BITS);
 
-// The shape pointer word of the action record at the published action cursor (a long
-// address), and a byte of the shape at the published shape cursor + offset.
-export const actionShapePointer = (mem, address) =>
-  actionRecords(mem)?.lists.get(address - (ACTION_BANK << WORD_BITS)) ??
-  mem.read8(address) | (mem.read8((address + 1) & LONG_MASK) << BYTE_BITS);
-export const actionShapeByte = (mem, address, offset) =>
-  actionRecords(mem)?.headers.get(address - (ACTION_BANK << WORD_BITS) + offset) ??
-  mem.read8((address + offset) & LONG_MASK);
+// A selected header. Only exceptional record starts use the isolated byte reader.
+export function actionHeader(mem, token, openBus = true) {
+  const record = actionRecords(mem)?.headers.get(token);
+  if (record) return record;
+  const byte = (offset) => actionByte(mem, token, offset, openBus),
+    box = [];
+  for (let n = 0; n < 4; n++)
+    Object.defineProperty(box, n, { enumerable: true, get: () => byte(3 + n) });
+  return {
+    get speed() {
+      return byte(0);
+    },
+    get frameCount() {
+      return byte(1);
+    },
+    get palette() {
+      return byte(2);
+    },
+    box,
+    get height() {
+      return byte(7);
+    },
+  };
+}
+
+export const actionDirection = (mem, token, direction) =>
+  actionRecords(mem)?.directions.get(token)?.offsets[direction] ??
+  actionByte(mem, token, direction);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pointListWord } from '../src/content/room-lists.mjs';
 import { textSourceWord } from '../src/content/font.mjs';
-import { actionShapeByte, actionShapePointer } from '../src/content/actions.mjs';
+import { actionHeader, actionWord } from '../src/content/actions.mjs';
 import { runnerRecordAt } from '../src/content/runner-records.mjs';
 
 const recorder = (value = (at) => at & 0xff) => {
@@ -28,8 +28,8 @@ test('text source words read high byte first with the second byte carried', () =
 
 test('action shapes and runner record bytes read at their published cursors', () => {
   const { reads, mem } = recorder();
-  actionShapePointer(mem, 0x8bffff);
-  actionShapeByte(mem, 0x8bfffe, 3);
+  actionWord(mem, 0xffff, 0, false);
+  actionHeader(mem, 0xfffe, false).box[0];
   runnerRecordAt(mem, 0x8e1234);
-  assert.deepEqual(reads, [0x8bffff, 0x8c0000, 0x8c0001, 0x8e1234]);
+  assert.deepEqual(reads, [0x8cffff, 0x8d0000, 0x8d0001, 0x8e1234]);
 });

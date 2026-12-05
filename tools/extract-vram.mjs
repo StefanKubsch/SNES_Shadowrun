@@ -11,7 +11,8 @@ import {
   VRAM_SHEET_WIDTH,
   C06B_SOURCES,
 } from '../src/data/vram-tiles.mjs';
-import { readActions } from '../src/data/actions.mjs';
+import { readActions } from './read-actions.mjs';
+
 import { readPictures } from './read-pictures.mjs';
 import { pictureSources } from '../src/data/pictures.mjs';
 import { writeBmp } from '../src/data/tiles.mjs';

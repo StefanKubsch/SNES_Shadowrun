@@ -2,12 +2,7 @@
 // The largest overlapping height ignores the actor's own box and allowed player.
 import { collisionQueryState } from '../state/collision-query.mjs';
 import { STATIC_GRID_LAYOUT } from '../state/static-grid.mjs';
-import {
-  ACTION_BANK,
-  actionShapeByte,
-  actionShapePointer,
-  kindActionList,
-} from '../content/actions.mjs';
+import { ACTION_BANK, actionHeader, actionWord, kindActionList } from '../content/actions.mjs';
 import {
   BYTE_BITS,
   BYTE_SIGN,
@@ -18,9 +13,6 @@ import {
 } from '../constants/bits.mjs';
 import { longObjectWord } from '../state/objects.mjs';
 
-// The shape's edge offsets (bytes 3 to 6) and height (byte 7).
-const SHAPE_FIRST_EDGE = 3,
-  SHAPE_HEIGHT = 7;
 // The player figure's box is passed by an object with both flag bits 0 and 1.
 const PLAYER_PASSES = 3;
 // A position over 4 in quarter units; a cell column from the masked x (ASL three times,
@@ -95,13 +87,14 @@ export function testActionBoxCollision(mem) {
     ((direction << 1) & WORD_MASK) + kindActionList(mem, kind) + (direction >>> TOP_BIT);
   state.action.bankWord = ACTION_BANK;
   state.shape.bankWord = ACTION_BANK;
-  state.shape.offset = actionShapePointer(mem, state.action.address);
-  const shapeByte = (offset) => actionShapeByte(mem, state.shape.address, offset);
+  state.shape.offset = actionWord(mem, state.action.offset, 0, false);
+  const shape = actionHeader(mem, state.shape.offset, false),
+    box = shape.box;
   ['lowX', 'highX', 'lowY', 'highY'].forEach((at, n) => {
-    const value = shapeByte(SHAPE_FIRST_EDGE + n);
+    const value = box[n];
     state[at] = value & BYTE_SIGN ? value | HIGH_BYTE_MASK : value;
   });
-  state.top = shapeByte(SHAPE_HEIGHT);
+  state.top = shape.height;
   const moved = state.movedObject;
   state.height = 0;
   const bottom = longObjectWord(mem, 'height', moved) >>> POSITION_SHIFT;

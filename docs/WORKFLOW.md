@@ -50,7 +50,7 @@ the central record, local contract and handoff, followed by commit and push.
 
 ## Efficient work blocks and test responsibility
 
-Current cadence, user decision of 2026-11-24: complete four whole subsystem
+Current cadence, user decision of 2026-12-02: complete eight whole subsystem
 blocks, each with `test:block`, edited-file ESLint and its own commit, then run
 one shared release check and push. This supersedes the historical cadences below.
 
