@@ -108,6 +108,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
         ['pictures', 'pictures', 'pictures'],
         ['palette_cycles', 'cycleRows', 'cycles'],
         ['objects', 'objectRows', 'types'],
+        ['tilesets', 'tilesetRows', 'tilesets'],
       ].map(([source, name, field]) => [manifest[source].file, { name, field }]),
     );
   const text = async (name) => {
@@ -152,7 +153,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
     lzSheets[format] = readBmp(await readFile(name));
   const scenes = await text(manifest.scenes.file);
   place(placeLzStreams, rom, present, lz, lzSheets, scenes);
-  place(placeTilesets, rom, present, await text(manifest.tilesets.file));
+  const tilesetLayout = place(placeTilesets, rom, present, await text(manifest.tilesets.file));
   const objectLayout = place(placeObjectTypes, rom, present, await text(manifest.objects.file));
   place(placeObjectGraphics, rom, present, await text(manifest.object_graphics.file));
   place(placeSceneLists, rom, present, await text(manifest.scene_lists.file));
@@ -208,6 +209,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
       actionLayout,
       cycleLayout,
       objectLayout,
+      tilesetLayout,
     },
   };
 }

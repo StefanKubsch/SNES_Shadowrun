@@ -69,9 +69,11 @@ export function placeTilesets(rom, present, { tilesets }) {
     put(cpu + 1, value >> BYTE_BITS);
   };
   let at = TILESET_DATA;
+  const layout = [];
   tilesets.forEach(({ blocks }, n) => {
     if (!blocks.length) throw new VmFault('tileset_blocks_required', n);
     const attributes = at + BLOCK_BYTES * blocks.length;
+    layout.push({ blocksToken: at, attributesToken: attributes });
     if (attributes + blocks.length > TILESET_BLOCKS) throw new VmFault('tileset_layout_changed', n);
     word(TILESET_BLOCKS + 2 * n, at & WORD_MASK);
     word(TILESET_ATTRIBUTES + 2 * n, attributes & WORD_MASK);
@@ -93,4 +95,5 @@ export function placeTilesets(rom, present, { tilesets }) {
     });
     at = attributes + blocks.length;
   });
+  return layout;
 }

@@ -163,6 +163,13 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 326 (tilesets): scene construction reads all six
+  tilesets, block words and attributes from loaded records. Column-first word
+  order, zero cells and palette attributes retain their original meaning. All
+  regular bytes and overlapping words match with image reads disabled; edited
+  blocks and odd pointer-table queries have separate checks. Transfer encoding
+  and published cursor tokens remain explicit boundaries.
+
 - 2026-12-05, phase 4 step 325 (scene object definitions): collision construction
   and scene drawing read the loaded headers, parts and boxes for all 548 types.
   Loader-owned tokens preserve the current cursor publications. Every field and
