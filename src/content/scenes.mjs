@@ -8,7 +8,7 @@ import { GRAPHIC_TABLE } from '../data/object-graphics.mjs';
 import { TILE_TABLE } from '../data/tiles.mjs';
 import { cycleRecords } from './cycle-records.mjs';
 import { objectRecords } from './object-records.mjs';
-import { tilesetRecords, decodedTilesetByte } from './tileset-records.mjs';
+import { tilesetRecords } from './tileset-records.mjs';
 import { graphicRecords } from './graphic-records.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
@@ -28,7 +28,7 @@ const TYPE_INDEX_MASK = 0x3fff,
   GRAPHIC_BANK_OFFSET = 2,
   GRAPHIC_ENTRY_BYTES = 3;
 
-const readByte = (mem, at) => decodedTilesetByte(mem, at & LONG_MASK) ?? mem.read8(at & LONG_MASK);
+const readByte = (mem, at) => mem.read8(at & LONG_MASK);
 const readWord = (mem, at) => readByte(mem, at) | (readByte(mem, at + 1) << BYTE_BITS);
 
 // Banks the scene load publishes with its cursors.

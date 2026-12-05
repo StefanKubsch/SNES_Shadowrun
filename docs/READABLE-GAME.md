@@ -3056,3 +3056,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   are compared field by field with original bytes, including both depth modes.
   Published source tokens and presentation encoding remain open. The line ceiling
   falls to 77,997.
+
+- 2026-12-05, phase 4 step 335 (tileset block traversal): grid placement reads
+  the loaded block words and attributes directly in column-first order. The
+  decodedTilesetByte reconstruction and its section ranges are deleted. All six
+  sets are compared with original words and attributes; cursor-pair reconstruction
+  is checked separately, and exceptional table indices retain raw reads. The line
+  ceiling falls to 77,984.

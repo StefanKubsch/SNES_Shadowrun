@@ -1,3 +1,4 @@
+import { tilesetRecords } from '../content/tileset-records.mjs';
 import { sceneGraphicRecord } from '../content/graphic-records.mjs';
 import { sceneDefinition } from '../content/object-records.mjs';
 import { tileStacksState, TILE_STACK_LAYOUT } from '../state/tile-stacks.mjs';
@@ -355,12 +356,18 @@ function scenePaletteSlot(mem, wram, palette) {
 function placeGridBlocks(mem, wram) {
   const tiles = tileStacksState(wram);
   const state = sceneBuildingState(wram);
-  const grid = GRID_DRAWN;
+  const grid = GRID_DRAWN,
+    content = tilesetRecords(mem)?.sets.find(
+      (set) =>
+        set.blocksToken === state.blocks.address &&
+        set.attributesToken === state.attributes.address,
+    );
   for (let x = GRID_DRAWN_LAST; ;) {
     const block = state.readGrid(grid + x);
     if (block) {
       state.draw.gridOffset = x;
-      const attribute = pointedByte(mem, state.attributes, block),
+      const source = content?.blocks[block],
+        attribute = source?.attribute ?? pointedByte(mem, state.attributes, block),
         slot = scenePaletteSlot(mem, wram, attribute);
       // The slot's bytes swapped, times 4: the palette bits of a tile word.
       const swapped = ((slot & BYTE_MASK) << BYTE_BITS) | (slot >>> BYTE_BITS);
@@ -372,7 +379,7 @@ function placeGridBlocks(mem, wram) {
       state.draw.layerOffset = ((offset & GRID_ROW_MASK) << GRID_ROW_SHIFT) | column;
       BLOCK_DESTINATIONS.forEach((destination, n) => {
         if (n) y = (y + 2) & WORD_MASK;
-        const tile = pointed(mem, state.blocks, y);
+        const tile = source?.words[n] ?? pointed(mem, state.blocks, y);
         if (!tile) return;
         tiles.first = tile;
         const stack = internTileStack(wram);
