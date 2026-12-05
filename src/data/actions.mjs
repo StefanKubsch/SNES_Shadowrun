@@ -213,4 +213,5 @@ export function placeActions(rom, present, { kinds, blocks }) {
     write(ACTION_TABLE + 2 * k, p & BYTE_MASK);
     write(ACTION_TABLE + 2 * k + 1, p >> BYTE_BITS);
   });
+  return address;
 }

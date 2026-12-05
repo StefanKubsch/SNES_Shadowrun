@@ -104,6 +104,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
         ['topics', 'topics', 'topics'],
         ['rooms', 'roomData', null],
         ['menu_texts', 'menuTexts', 'texts'],
+        ['actions', 'actionData', null],
       ].map(([source, name, field]) => [manifest[source].file, { name, field }]),
     );
   const text = async (name) => {
@@ -160,7 +161,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(placeActors, rom, present, actors);
   place(placeKinds, rom, present, kinds);
   const gameContent = entityRecords(actors.actors, kinds.kinds);
-  place(placeActions, rom, present, await text(manifest.actions.file));
+  const actionLayout = place(placeActions, rom, present, await text(manifest.actions.file));
   place(placePictures, rom, present, await text(manifest.pictures.file));
   place(placeTopics, rom, present, await text(manifest.topics.file));
   const sound = await text(manifest.sound.file);
@@ -192,6 +193,6 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
     rom,
     present,
     textEdits,
-    gameContent: { ...gameContent, ...decodedContent, roomLayout },
+    gameContent: { ...gameContent, ...decodedContent, roomLayout, actionLayout },
   };
 }

@@ -87,9 +87,15 @@
       },
       {
         "id": "motion-content",
-        "status": "pending",
+        "status": "in_progress",
         "scope": "Action lists, action records, animation frames, shapes and object pictures.",
-        "completion": "Actions and animation traverse named lists and records; no regular content cursor resolves cartridge addresses."
+        "completion": "Actions and animation traverse named lists and records; no regular content cursor resolves cartridge addresses.",
+        "delivered": [
+          "321: loaded action lists, record headers, direction offsets and collision shapes; cursor tokens remain transitional identifiers."
+        ],
+        "remaining": [
+          "Animation frames, object pictures and replacement of published content cursor tokens."
+        ]
       },
       {
         "id": "room-content",

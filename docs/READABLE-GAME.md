@@ -163,6 +163,13 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 321 (action content): the loader retains validated action
+  assets and layout identifiers. List words, record headers, direction offsets and
+  collision shapes read decoded values, including the final kind whose list is the
+  kind table itself. All regular entries match the byte view with address reads
+  disabled. Unmapped cursors retain byte reads, long carries and open bus. Published
+  cursor identifiers remain a motion-content boundary.
+
 - 2026-12-05, phase 4 step 320 (movement and named numeric tables): named table
   consumers use loaded records without image reads; the numeric adapter preserves
   unsigned words, signed-word representations and existing text/pointer identifiers.
