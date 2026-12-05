@@ -95,7 +95,7 @@ test(
     });
     watch = new SaveWatch(game.memory.sram);
     game.memory.onSaveSlot = (slot) => watch.request(slot);
-    preview = new SavePreview(previewRoomKeys((at) => game.memory.read8(at)));
+    preview = new SavePreview(previewRoomKeys(game.memory.gameContent));
     while (!driver?.done()) game.step();
     const sram = game.memory.sram,
       differs = [];

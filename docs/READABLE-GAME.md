@@ -3063,3 +3063,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   sets are compared with original words and attributes; cursor-pair reconstruction
   is checked separately, and exceptional table indices retain raw reads. The line
   ceiling falls to 77,984.
+
+- 2026-12-05, phase 4 step 336 (frontend room references): credits choose their
+  music through loaded entrance and room records. Save previews group entrances
+  by decoded room identity, including null entries, instead of cartridge headers.
+  The product roomHeader reader is deleted; the capacity audit retains its raw
+  reader in tools/read-rooms.mjs. Tests compare all 498 entrance groupings and
+  edited room/music references. The line ceiling falls to 77,973.

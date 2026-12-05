@@ -6,7 +6,6 @@ import { gloveState } from '../state/glove.mjs';
 import { WORD_SIGN } from '../constants/bits.mjs';
 import { SCREEN_WIDTH, SCREEN_HEIGHT, RGBA_BYTES } from '../constants/ppu.mjs';
 import { saveAnywhereReachable } from '../game/save-anywhere.mjs';
-import { roomHeader, ROOM_ENTRIES } from '../data/rooms.mjs';
 
 const PREVIEW_SCALE = 2;
 // The bed briefly enters another room before restoring the saved room. Retain
@@ -14,8 +13,7 @@ const PREVIEW_SCALE = 2;
 const CACHED_ROOMS = 2;
 export const PREVIEW_WIDTH = SCREEN_WIDTH / PREVIEW_SCALE,
   PREVIEW_HEIGHT = SCREEN_HEIGHT / PREVIEW_SCALE;
-export const previewRoomKeys = (read8) =>
-  Array.from({ length: ROOM_ENTRIES }, (_, entry) => roomHeader(read8, entry));
+export const previewRoomKeys = (content) => content.roomData.entries.map((entry) => entry.room);
 
 export class SavePreview {
   constructor(roomKeys = null) {

@@ -91,3 +91,6 @@ export function readRooms(read8) {
   });
   return { entries, rooms };
 }
+
+export const roomHeader = (read8, entry) =>
+  headerAddress(word(read8, ROOM_TABLE + ENTRY_BYTES * entry));

@@ -176,8 +176,7 @@ test('the bed return can use the matching earlier view, with only two recent roo
 });
 
 test('the reported bed save entry 170 reuses the same room view captured through entry 335', () => {
-  const memory = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
-    keys = previewRoomKeys((at) => memory.read8(at)),
+  const keys = previewRoomKeys(cartridge.gameContent),
     { game, pixels, set } = fixture(),
     preview = new SavePreview(keys);
   assert.equal(keys[170], keys[335], 'original room table entries share the same header');

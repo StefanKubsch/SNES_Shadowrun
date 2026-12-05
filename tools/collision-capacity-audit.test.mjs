@@ -17,7 +17,8 @@ import { romOffset } from '../src/data/rom-bytes.mjs';
 import { roomActorList } from '../src/content/room-actors.mjs';
 import { OBJECT_SLOTS } from '../src/state/objects.mjs';
 import { MOVING_BOX_FIRST, COLLISION_BOX_BYTES } from '../src/data/wram.mjs';
-import { ROOM_ENTRIES, roomHeader } from '../src/data/rooms.mjs';
+import { ROOM_ENTRIES } from '../src/data/rooms.mjs';
+import { roomHeader } from './read-rooms.mjs';
 import { WORD_BITS, WORD_MASK } from '../src/constants/bits.mjs';
 
 const BOXES = COLLISION_FIELDS.x0.count,

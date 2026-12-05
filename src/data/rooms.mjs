@@ -42,7 +42,7 @@ import {
   WORD_SIGN,
   BANK_MASK,
 } from '../constants/bits.mjs';
-import { LOROM_OFFSET, LOROM_OFFSET_MASK } from '../constants/memory-map.mjs';
+import { LOROM_OFFSET_MASK } from '../constants/memory-map.mjs';
 
 // Table entry: header word, direction byte, then the words x, y, z.
 const ENTRY_BYTES = 9,
@@ -54,8 +54,7 @@ export const ROOM_TABLE = 0x8d929d,
 // The header lies at (ROOM_BANK + bit 15 of the word):(word | 8000).
 export const ROOM_BANK = 0x99;
 const ROOM_HIGH_BANK = 0x9a,
-  BANK_SELECT = WORD_SIGN,
-  BANK_SELECT_SHIFT = WORD_BITS - 1;
+  BANK_SELECT = WORD_SIGN;
 // Header: scene, music, camera box pointer, actor count, then the actors.
 const HEADER_MUSIC = 1,
   HEADER_CAMERA = 2,
@@ -83,8 +82,6 @@ const LISTS = [
   ['sight', 6, false],
 ];
 
-const word = (read8, cpu) => read8(cpu) | (read8(cpu + 1) << BYTE_BITS);
-
 // Offset of the music byte in a room header (FF none; 80:A4BF hands it to 81:EF47).
 export const ROOM_HEADER_MUSIC = HEADER_MUSIC;
 // Further offsets read by 80:A4BF and 80:A3B6: the camera box pointer, the actor count,
@@ -94,12 +91,6 @@ export const ROOM_HEADER_CAMERA = HEADER_CAMERA,
   ROOM_ENTRY_BYTES = ENTRY_BYTES,
   ROOM_ENTRY_DIRECTION = ENTRY_DIRECTION,
   ROOM_ENTRY_POSITION = ENTRY_POSITION;
-// Header address of room table entry n as 80:A44D/A4BF form it, or null for FFFF.
-const headerAddress = (w) =>
-  w === NONE ? null : ((ROOM_BANK + (w >> BANK_SELECT_SHIFT)) << WORD_BITS) | w | LOROM_OFFSET;
-export const roomHeader = (read8, entry) =>
-  headerAddress(word(read8, ROOM_TABLE + ENTRY_BYTES * entry));
-
 function encodeRoom(room, base) {
   const bytes = [],
     put = (v) => bytes.push(v & BYTE_MASK, (v >> BYTE_BITS) & BYTE_MASK);

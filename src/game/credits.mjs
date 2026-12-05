@@ -34,7 +34,6 @@ import { gameFrameState } from '../state/game-frame.mjs';
 // on the title's directory played nothing and later read the I/O page. Even
 // without a song, the credits' exit sound 2E requires the game's directory;
 // the title's table gives it invalid parameters and can block menu sounds.
-import { roomHeader, ROOM_HEADER_MUSIC } from '../data/rooms.mjs';
 
 // The state lives on the script interpreter, so a recording replays it from
 // its event (src/browser/recording.mjs).
@@ -60,11 +59,10 @@ export const heldPad = (wram) => gameFrameState(wram).padHeld;
 
 // The ending room: table entry 8 names room 5's header.
 const ENDING_ROOM_ENTRY = 8;
-// The music byte of the ending room's header, read from the ROM view of the
-// VM memory without a recorded access.
+// The ending music follows the loaded entrance and room records.
 export const endingMusic = (memory) => {
-  const read8 = (address) => memory.read8(address);
-  return read8(roomHeader(read8, ENDING_ROOM_ENTRY) + ROOM_HEADER_MUSIC);
+  const { entries, rooms } = memory.gameContent.roomData;
+  return rooms[entries[ENDING_ROOM_ENTRY].room].music;
 };
 export function takeCreditsRequest(vm) {
   const requested = creditsRequested(vm);

@@ -236,7 +236,7 @@ self.onmessage = ({ data }) => {
         watch.request(slot);
         self.postMessage({ savedSlot: slot });
       };
-      preview = new SavePreview(previewRoomKeys((at) => game.memory.read8(at)));
+      preview = new SavePreview(previewRoomKeys(game.memory.gameContent));
       // Between two NMIs the title waits up to about 141 frames of audio time
       // for the sound driver without NMI; the buffer holds 256 frames.
       game.apu.enableOutput(AUDIO_BUFFER_FRAMES);
