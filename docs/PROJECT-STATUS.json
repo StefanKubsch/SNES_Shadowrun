@@ -109,7 +109,8 @@
         "completion": "Room construction, placement and spatial queries read decoded records and arrays; exceptional indices have explicit contracts.",
         "delivered": [
           "318: room entry metadata, scene/music, actor placements, facing and camera limits read decoded records; loader-provided tokens preserve existing cursor values.",
-          "325: scene object headers, graphic parts and collision box definitions use loaded records with loader-owned tokens."
+          "325: scene object headers, graphic parts and collision box definitions use loaded records with loader-owned tokens.",
+          "332: sight boxes and points use loaded room arrays; invalid indices keep their raw arithmetic boundary. Room extraction is tools-only; published room-list tokens remain open."
         ],
         "remaining": [
           "Collision, zone, waypoint, sight and map streams; replace published content cursors."

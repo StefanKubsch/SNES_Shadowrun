@@ -120,7 +120,8 @@ import {
   CYCLE_TABLE,
   CYCLE_END,
 } from '../src/data/palette-cycles.mjs';
-import { readRooms, ROOM_TABLE, ROOM_TABLE_END, ROOM_RUNS } from '../src/data/rooms.mjs';
+import { readRooms } from './read-rooms.mjs';
+import { ROOM_TABLE, ROOM_TABLE_END, ROOM_RUNS } from '../src/data/rooms.mjs';
 import { readActors, ACTOR_TABLE, ACTOR_END } from '../src/data/actors.mjs';
 import { readKinds, KIND_TABLE, KIND_END } from '../src/data/kinds.mjs';
 import { readActions } from './read-actions.mjs';

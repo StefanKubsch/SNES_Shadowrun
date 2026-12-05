@@ -3035,3 +3035,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   extraction moves to tools/read-actions.mjs. Exceptional starts and frame offsets
   keep isolated raw readers; collision retains direct bytes instead of open bus.
   Published action/frame tokens remain open. The line ceiling falls to 78,047.
+
+- 2026-12-05, phase 4 step 332 (room navigation content): sight boxes and points
+  use loaded room arrays, indexed once by their published list tokens. All rooms
+  are compared with image reads disabled; out-of-range indices retain the original
+  borrow and long-carry rules. Original room extraction moves to tools/read-rooms.mjs
+  and is removed from src/. Zone and grid consumers remain open. The line ceiling
+  falls to 78,015.

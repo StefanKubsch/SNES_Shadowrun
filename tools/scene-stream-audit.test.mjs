@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { auditSceneStreams, sceneConsumerInventory } from './scene-stream-audit.mjs';
 import { encodeScene, decodeScene } from '../src/data/scenes.mjs';
 import { readSceneTable } from '../src/data/lz-streams.mjs';
-import { readRooms } from '../src/data/rooms.mjs';
+import { readRooms } from './read-rooms.mjs';
+
 import { inspectRom } from './rom.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { requireRomAddress, romOffset } from '../src/data/rom-bytes.mjs';

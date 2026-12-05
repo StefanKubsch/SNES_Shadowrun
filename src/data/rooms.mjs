@@ -47,8 +47,7 @@ import { LOROM_OFFSET, LOROM_OFFSET_MASK } from '../constants/memory-map.mjs';
 // Table entry: header word, direction byte, then the words x, y, z.
 const ENTRY_BYTES = 9,
   ENTRY_DIRECTION = 2,
-  ENTRY_POSITION = 3,
-  POSITION_WORDS = 3;
+  ENTRY_POSITION = 3;
 export const ROOM_TABLE = 0x8d929d,
   ROOM_ENTRIES = 498,
   ROOM_TABLE_END = ROOM_TABLE + ENTRY_BYTES * ROOM_ENTRIES;
@@ -58,17 +57,13 @@ const ROOM_HIGH_BANK = 0x9a,
   BANK_SELECT = WORD_SIGN,
   BANK_SELECT_SHIFT = WORD_BITS - 1;
 // Header: scene, music, camera box pointer, actor count, then the actors.
-const HEADER_SCENE = 0,
-  HEADER_MUSIC = 1,
+const HEADER_MUSIC = 1,
   HEADER_CAMERA = 2,
   HEADER_ACTOR_COUNT = 4,
-  HEADER_ACTORS = 5,
   HEADER_PLACEHOLDER = [0, 0];
 // Actor: x and y in bits 0-10 of two words, their high five bits the flags,
 // then the offset of an entry of the actor table (ACTOR_ENTRY_BYTES each).
-const ACTOR_WORDS = 3,
-  ACTOR_BYTES = 2 * ACTOR_WORDS,
-  COORDINATE_MASK = 0x7ff,
+const COORDINATE_MASK = 0x7ff,
   FLAG_SHIFT = 11,
   FLAG_BITS = 5,
   FLAG_LOW_MASK = (1 << FLAG_BITS) - 1,
@@ -89,7 +84,6 @@ const LISTS = [
 ];
 
 const word = (read8, cpu) => read8(cpu) | (read8(cpu + 1) << BYTE_BITS);
-const words = (read8, cpu, n) => Array.from({ length: n }, (_, i) => word(read8, cpu + 2 * i));
 
 // Offset of the music byte in a room header (FF none; 80:A4BF hands it to 81:EF47).
 export const ROOM_HEADER_MUSIC = HEADER_MUSIC;
@@ -105,67 +99,6 @@ const headerAddress = (w) =>
   w === NONE ? null : ((ROOM_BANK + (w >> BANK_SELECT_SHIFT)) << WORD_BITS) | w | LOROM_OFFSET;
 export const roomHeader = (read8, entry) =>
   headerAddress(word(read8, ROOM_TABLE + ENTRY_BYTES * entry));
-
-function readRoom(read8, at) {
-  const room = {
-    bank: (at >> WORD_BITS).toString(HEX_RADIX).toUpperCase(),
-    scene: read8(at + HEADER_SCENE),
-    music: read8(at + HEADER_MUSIC),
-  };
-  let p = at + HEADER_ACTORS;
-  room.actors = Array.from({ length: read8(at + HEADER_ACTOR_COUNT) }, () => {
-    const [x, y, actor] = words(read8, p, ACTOR_WORDS);
-    p += ACTOR_BYTES;
-    if (actor % ACTOR_ENTRY_BYTES || actor >= ACTOR_ENTRY_BYTES * ACTORS)
-      throw new VmFault('room_layout_required', p - 2);
-    return {
-      x: x & COORDINATE_MASK,
-      y: y & COORDINATE_MASK,
-      flags: (x >> FLAG_SHIFT) | ((y >> FLAG_SHIFT) << FLAG_BITS),
-      actor: actor / ACTOR_ENTRY_BYTES,
-    };
-  });
-  for (const [name, count, data] of LISTS) {
-    room[name] = Array.from({ length: read8(p++) }, () => {
-      const box = words(read8, p, count);
-      p += 2 * count;
-      if (!data) return box;
-      const value = word(read8, p);
-      p += 2;
-      return name === 'scripts' ? { box, script: value } : { box, room: value };
-    });
-  }
-  const box = (at & BANK_MASK) | word(read8, at + HEADER_CAMERA);
-  if (box !== p) throw new VmFault('room_layout_required', at);
-  room.camera = word(read8, p) === NONE ? null : words(read8, p, CAMERA_WORDS);
-  p += room.camera ? 2 * CAMERA_WORDS : 0;
-  if (word(read8, p) !== NONE) throw new VmFault('room_layout_required', p);
-  return { room, end: p + 2 };
-}
-
-export function readRooms(read8) {
-  const rooms = [],
-    index = new Map();
-  for (const [start, end] of ROOM_RUNS) {
-    let at = start;
-    while (at < end) {
-      const r = readRoom(read8, at);
-      index.set(at, rooms.length);
-      rooms.push(r.room);
-      at = r.end;
-    }
-    if (at !== end) throw new VmFault('room_layout_required', at);
-  }
-  const entries = Array.from({ length: ROOM_ENTRIES }, (_, n) => {
-    const at = ROOM_TABLE + ENTRY_BYTES * n,
-      w = word(read8, at),
-      [x, y, z] = words(read8, at + ENTRY_POSITION, POSITION_WORDS);
-    const room = w === NONE ? null : index.get(headerAddress(w));
-    if (room === undefined) throw new VmFault('room_layout_required', at);
-    return { room, direction: read8(at + ENTRY_DIRECTION), x, y, z };
-  });
-  return { entries, rooms };
-}
 
 function encodeRoom(room, base) {
   const bytes = [],
