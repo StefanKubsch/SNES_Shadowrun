@@ -9,7 +9,7 @@ import { sceneFrames } from '../system/scene-frames.mjs';
 import { waitStatus } from '../system/wait-status.mjs';
 import { decodeOnce, tableEntries } from '../data/named-tables.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { languageMenuText, languageMenuArrowShift, beginFrontendMenu } from '../data/language.mjs';
+import { languageMenuArrowShift, beginFrontendMenu } from '../data/language.mjs';
 import { FOUR_SAVE_SLOTS, saveSlotCount, saveSlotValid } from '../game/save-slots.mjs';
 import { sendOutputMode, storeSettingsChecksum } from './settings.mjs';
 import { creditsRequested, markStartMenu, requestCredits } from '../game/credits.mjs';
@@ -54,7 +54,7 @@ import {
   WORD_SIGN,
 } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
-import { MENU_TEXTS, menuTextByte } from '../content/frontend.mjs';
+import { MENU_TEXTS, menuTextByte, menuTextTranslation } from '../content/frontend.mjs';
 
 const FRONTEND_BANK = 0x81;
 // Characters: the font word of c is at START_MENU_RESOURCES.font + 2 (c - 20), shown with priority
@@ -192,7 +192,7 @@ const menuTables = (mem) =>
 export function drawMenuText(mem, x, text) {
   const state = startMenuState(mem);
   const xor = state.textXor,
-    translated = languageMenuText(mem, text);
+    translated = menuTextTranslation(mem, text);
   if (translated) x = (x + translated.shift) & WORD_MASK;
   for (let i = 0; ; i++) {
     const c = translated ? (translated.codes[i] ?? 0) & BYTE_MASK : menuTextByte(mem, text, i);
@@ -292,7 +292,7 @@ export function drawResumeMenu(m, slots, valid) {
       tile =
         (menuBuffer(mem, 'font').word((digit - FONT_FIRST_CODE) * 2) | MENU_TEXT_ATTRIBUTES) ^
         state.textXor,
-      translated = languageMenuText(mem, MENU_TEXTS.resumeGame1),
+      translated = menuTextTranslation(mem, MENU_TEXTS.resumeGame1),
       index = translated?.slotIndex ?? translated?.codes.indexOf(SLOT_DIGIT),
       at = translated ? x + translated.shift + 2 * index : x + SLOT_DIGIT_OFFSET;
     if (!translated || index >= 0) menuBuffer(mem, 'map').setWord(at, tile);

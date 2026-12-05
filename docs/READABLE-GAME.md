@@ -163,6 +163,13 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 319 (frontend labels): start-menu drawing and save-slot
+  labels use names instead of source addresses. The content adapter reads original
+  strings directly from loaded records and resolves names for language and edit
+  overrides, retaining empty overrides, shifts and slot-digit placement. All fifteen
+  original labels and terminators match the byte view with cartridge reads disabled.
+  Numeric compatibility callers, positions beyond a string and raw-ROM tools keep
+  the original bank wrap. Packed frontend streams remain separate content work.
 - 2026-12-05, phase 4 step 318 (room initialization content): all room entries,
   start coordinates, facing, scene/music metadata, actor placements and camera
   limits use decoded room records. Placement records retain height flags and actor

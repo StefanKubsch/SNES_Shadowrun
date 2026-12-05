@@ -1,29 +1,37 @@
-// Live frontend content: the start menu texts of bank 81 (src/data/menu-texts.mjs,
-// 00 ends a text), and the title's packed streams and scene lists. The places remain
-// phase 4 content references.
+// Start-menu labels are named strings from loaded records. Source addresses stay
+// behind the compatibility and language/edit adapters. Packed presentation sources
+// below still retain their transitional content tokens.
 import { WORD_MASK } from '../constants/bits.mjs';
+import { MENU_TEXT_ADDRESSES } from '../data/menu-texts.mjs';
+import { romAddress } from '../data/rom-bytes.mjs';
+import { languageMenuText } from '../data/language.mjs';
 
-export const MENU_TEXTS = Object.freeze({
-  copyright: 0x81d582,
-  startNewGame: 0x81e3b2,
-  startSavedGame: 0x81e3c1,
-  options: 0x81e3d2,
-  resumeGame1: 0x81e425,
-  resumeGame2: 0x81e433,
-  exit: 0x81e441,
-  stereophonic: 0x81e4a1,
-  monophonic: 0x81e4ae,
-  controlTypeA: 0x81e4b9,
-  controlTypeB: 0x81e4c8,
-  optionsExit: 0x81e4d7,
-  musicFull: 0x81e4dc,
-  musicEvent: 0x81e4ec,
-  musicOff: 0x81e4fd,
-});
+export const MENU_TEXTS = Object.freeze(
+  Object.fromEntries(Object.keys(MENU_TEXT_ADDRESSES).map((name) => [name, name])),
+);
+const addressOf = (text) => (typeof text === 'number' ? text : MENU_TEXT_ADDRESSES[text]);
+const cache = new WeakMap();
+function textsOf(mem) {
+  const content = mem.gameContent;
+  if (!content?.menuTexts) return null;
+  let texts = cache.get(content);
+  if (!texts) {
+    texts = new Map(content.menuTexts.map((row) => [romAddress(row.address), row.text]));
+    cache.set(content, texts);
+  }
+  return texts;
+}
+export const menuTextTranslation = (mem, text) => languageMenuText(mem, addressOf(text));
 
-// The byte i of the menu text at the long address text; the offset wraps in its bank.
-export const menuTextByte = (mem, text, i) =>
-  mem.read8((text & ~WORD_MASK) | ((text + i) & WORD_MASK));
+// A label's character or terminator. Numeric callers and out-of-text positions
+// keep the original offset wrap; ordinary menu drawing stops at the terminator.
+export function menuTextByte(mem, text, i) {
+  const address = addressOf(text),
+    value = textsOf(mem)?.get(address);
+  if (value !== undefined && Number.isInteger(i) && i >= 0 && i <= value.length)
+    return i === value.length ? 0 : value.charCodeAt(i);
+  return mem.read8((address & ~WORD_MASK) | ((address + i) & WORD_MASK));
+}
 
 // The prologue font, text and scene list; the title's pan and scroll lists; the menu font.
 export const PROLOGUE_FONT_STREAM = 0x81f803,
