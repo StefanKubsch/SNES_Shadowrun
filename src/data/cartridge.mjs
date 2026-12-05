@@ -106,6 +106,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
         ['menu_texts', 'menuTexts', 'texts'],
         ['actions', 'actionData', null],
         ['pictures', 'pictures', 'pictures'],
+        ['scene_lists', 'sceneListRuns', 'runs'],
         ['palette_cycles', 'cycleRows', 'cycles'],
         ['objects', 'objectRows', 'types'],
         ['tilesets', 'tilesetRows', 'tilesets'],

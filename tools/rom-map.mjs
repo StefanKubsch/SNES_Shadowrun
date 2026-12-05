@@ -154,7 +154,7 @@ import {
   mergeRanges,
   readSceneLists,
   LIST_RUNS,
-} from '../src/data/scene-lists.mjs';
+} from './read-scene-lists.mjs';
 import { readTilesets, TILESET_DATA, TILESET_END } from '../src/data/tilesets.mjs';
 import {
   readObjectTypes,

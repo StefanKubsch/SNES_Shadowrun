@@ -7,16 +7,15 @@
 //
 // The lifted list runs with 16-bit registers (the matrix requires them): the
 // callback command then stores its bank as a word.
-import { taskStop } from './task-stop.mjs';
 import {
-  sceneListCommands,
   SCENE_COMMAND_CALLBACK,
   SCENE_COMMAND_PALETTE,
   SCENE_COMMAND_PACKED_VRAM,
   SCENE_COMMAND_REGISTER,
 } from '../data/scene-commands.mjs';
 import { unpackStream } from './unpack.mjs';
-import { paletteSourceByte, sceneListByte } from '../content/scene-lists.mjs';
+import { sceneCommands } from '../content/scene-commands.mjs';
+import { paletteSourceByte } from '../content/scene-lists.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { frameControlState, SCENE_LIST_BUFFER } from '../state/frame-control.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
@@ -45,28 +44,15 @@ export function copyPalette(mem, video, source, first, count) {
 // Run the scene command list at list (long address).
 export function runSceneList(mem, video, port, list) {
   const state = frameControlState(mem.wram),
-    table = sceneListCommands(mem),
     v = videoOf(video);
-  let at = 0;
-  const byte = () => sceneListByte(mem, list, at++),
-    word = () => byte() | (byte() << BYTE_BITS);
-  for (;;) {
-    const command = sceneListByte(mem, list, at);
-    if (command === 0) return;
-    at++;
-    const handler = table[command];
-    if (!handler?.operation)
-      taskStop('main_scene_command_frontier', {
-        target: handler?.target ?? null,
-        commandIndex: command * 2,
-      });
-    if (handler.operation === SCENE_COMMAND_CALLBACK) {
-      state.callbackOffset = word();
-      state.callbackBankWord = word();
-    } else if (handler.operation === SCENE_COMMAND_PALETTE) {
-      const colours = word(),
-        bank = word(),
-        address = word();
+  for (const command of sceneCommands(mem, list)) {
+    if (command.operation === SCENE_COMMAND_CALLBACK) {
+      state.callbackOffset = command.offset;
+      state.callbackBankWord = command.bankWord;
+    } else if (command.operation === SCENE_COMMAND_PALETTE) {
+      const colours = command.colours,
+        bank = command.bankWord,
+        address = command.sourceOffset;
       copyPalette(
         mem,
         video,
@@ -74,13 +60,13 @@ export function runSceneList(mem, video, port, list) {
         colours >>> BYTE_BITS,
         colours & BYTE_MASK,
       );
-    } else if (handler.operation === SCENE_COMMAND_PACKED_VRAM) {
+    } else if (command.operation === SCENE_COMMAND_PACKED_VRAM) {
       // Unpack into the scene buffer at 7E:46A8, then send it to VRAM by DMA.
       // The unpacking only fills WRAM, so it may precede the transfer's set-up.
-      const address = word(),
-        stream = word(),
-        bank = word(),
-        bytes = word();
+      const address = command.address,
+        stream = command.sourceOffset,
+        bank = command.bankWord,
+        bytes = command.bytes;
       unpackStream(mem, ((bank & BYTE_MASK) << WORD_BITS) | stream, SCENE_LIST_BUFFER.offset);
       v.transfer(0, { to: 'vram', address, bytes, source: SCENE_LIST_BUFFER.source }, [
         'increment',
@@ -92,9 +78,9 @@ export function runSceneList(mem, video, port, list) {
         'bank',
         'start',
       ]);
-    } else if (handler.operation === SCENE_COMMAND_REGISTER) {
-      const register = word();
-      port.write(REGISTER_BANK | register, byte(), 1, REGISTER_SITE);
+    } else if (command.operation === SCENE_COMMAND_REGISTER) {
+      const register = command.register;
+      port.write(REGISTER_BANK | register, command.value, 1, REGISTER_SITE);
     }
   }
 }

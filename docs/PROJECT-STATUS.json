@@ -125,7 +125,13 @@
         "id": "scene-content",
         "status": "pending",
         "scope": "Scene command lists, additions, cutscenes, intro, title and start-menu sources.",
-        "completion": "Scene flows consume decoded commands and sources; platform transfer encoding stays in presentation."
+        "completion": "Scene flows consume decoded commands and sources; platform transfer encoding stays in presentation.",
+        "delivered": [
+          "341: all scene command lists and continuation chains traverse loaded commands; cutscene list selection uses loaded references. Original extraction and graphics inference are tools-only; raw exceptional lists and edited command-table aliases retain their lazy parser."
+        ],
+        "remaining": [
+          "Packed graphics and palette source transport, published scene references and room scene streams."
+        ]
       },
       {
         "id": "text-content",

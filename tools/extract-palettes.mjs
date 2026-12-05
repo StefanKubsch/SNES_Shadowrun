@@ -6,7 +6,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {inspectRom, cpuToOffset, cpuLabel} from './rom.mjs';
 import {readPalettes} from '../src/data/palettes.mjs';
-import {readSceneListPalettes, mergeRanges} from '../src/data/scene-lists.mjs';
+import {readSceneListPalettes, mergeRanges} from './read-scene-lists.mjs';
 import {outsideCycles} from '../src/data/palette-cycles.mjs';
 import {outsidePortraits} from '../src/data/portraits.mjs';
 

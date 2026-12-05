@@ -9,7 +9,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {inspectRom, cpuToOffset, cpuLabel} from './rom.mjs';
 import {readLzStreams, readSceneTable, FIXED_SOURCES} from '../src/data/lz-streams.mjs';
-import {readSceneListStreams} from '../src/data/scene-lists.mjs';
+import {readSceneListStreams} from './read-scene-lists.mjs';
 import {portraitStreams} from '../src/data/portraits.mjs';
 import {VRAM_SHEET_WIDTH} from '../src/data/vram-tiles.mjs';
 import {writeBmp} from '../src/data/tiles.mjs';

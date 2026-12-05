@@ -3106,3 +3106,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   match without image reads. Exceptional wave loads keep their word width; point
   reads retain pointer-bank open bus and live per-axis cursors. The line ceiling
   falls to 77,934.
+
+- 2026-12-05, phase 4 step 341 (scene command content): the loader retains all
+  validated scene lists. Intro, title, Matrix and cutscene setup traverse normalized
+  callback, palette, unpack, register and no-op commands, including continuation
+  chains; cutscene selection uses loaded list references. The replaced byte parser
+  is isolated to exceptional starts and edited handler aliases, preserving lazy
+  field reads and partial failures. Original extraction and graphics inference
+  move to tools/read-scene-lists.mjs. Every list matches the byte parser without
+  image reads; edited commands execute through the product path. Packed sources,
+  palette transport and published references remain open. The line ceiling falls
+  to 77,779.
