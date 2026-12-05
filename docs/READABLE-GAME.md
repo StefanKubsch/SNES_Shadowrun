@@ -3049,3 +3049,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   All 548 definitions are compared directly with original fields; malformed starts
   retain the generic raw boundary. Published definition identifiers remain open.
   The line ceiling falls to 78,001.
+
+- 2026-12-05, phase 4 step 334 (scene graphic traversal): scene drawing reads
+  dimensions, palette attributes and row/cell depths from named graphic records,
+  then traverses cells directly. decodedGraphicByte is deleted. All 658 graphics
+  are compared field by field with original bytes, including both depth modes.
+  Published source tokens and presentation encoding remain open. The line ceiling
+  falls to 77,997.

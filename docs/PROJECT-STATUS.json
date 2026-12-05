@@ -153,7 +153,8 @@
         "delivered": [
           "324: palette cycle metadata and colour-array copies use loaded records; NMI transfer encoding remains phase 5.",
           "326: scene tileset selection, block words and attribute bytes use loaded tilesets; column-first order and exceptional pointer reads are retained.",
-          "327: all scene-part graphic cells, palette attributes and row/cell depth values come from loaded records, with loader-owned source tokens."
+          "327: all scene-part graphic cells, palette attributes and row/cell depth values come from loaded records, with loader-owned source tokens.",
+          "334: scene graphics traverse named dimensions, palette attributes and cells with row/cell depth; decodedGraphicByte is deleted. Published source tokens and presentation encoding remain open."
         ],
         "remaining": [
           "Tile/palette/portrait transport, packed sources and replacement of published content tokens; presentation encoding belongs to phase 5."

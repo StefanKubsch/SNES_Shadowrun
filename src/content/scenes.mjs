@@ -9,7 +9,7 @@ import { TILE_TABLE } from '../data/tiles.mjs';
 import { cycleRecords } from './cycle-records.mjs';
 import { objectRecords } from './object-records.mjs';
 import { tilesetRecords, decodedTilesetByte } from './tileset-records.mjs';
-import { graphicRecords, decodedGraphicByte } from './graphic-records.mjs';
+import { graphicRecords } from './graphic-records.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // The scene streams: three bytes per scene at 8B:F9E3 (pointer word, then the bank).
@@ -28,10 +28,7 @@ const TYPE_INDEX_MASK = 0x3fff,
   GRAPHIC_BANK_OFFSET = 2,
   GRAPHIC_ENTRY_BYTES = 3;
 
-const readByte = (mem, at) =>
-  decodedTilesetByte(mem, at & LONG_MASK) ??
-  decodedGraphicByte(mem, at & LONG_MASK) ??
-  mem.read8(at & LONG_MASK);
+const readByte = (mem, at) => decodedTilesetByte(mem, at & LONG_MASK) ?? mem.read8(at & LONG_MASK);
 const readWord = (mem, at) => readByte(mem, at) | (readByte(mem, at + 1) << BYTE_BITS);
 
 // Banks the scene load publishes with its cursors.

@@ -1,3 +1,4 @@
+import { sceneGraphicRecord } from '../content/graphic-records.mjs';
 import { sceneDefinition } from '../content/object-records.mjs';
 import { tileStacksState, TILE_STACK_LAYOUT } from '../state/tile-stacks.mjs';
 import {
@@ -614,25 +615,31 @@ function drawLayerCell(wram) {
 // Draw the graphic of one object part (DP 14) from its cell (DP 38) on, row by row.
 function drawGraphic(mem, wram) {
   const state = sceneBuildingState(wram);
-  const graphic = (y) => pointed(mem, state.graphic, y),
+  const content = sceneGraphicRecord(mem, state.graphic.address),
+    graphic = (y) => pointed(mem, state.graphic, y),
     mode = () => state.draw.graphicDepthMode;
-  state.draw.rowsLeft = graphic(0) & GRAPHIC_ROWS_MASK;
-  const cells = (graphic(0) & GRAPHIC_CELLS_MASK) >>> NIBBLE_BITS;
+  state.draw.rowsLeft = content ? content.rows - 1 : graphic(0) & GRAPHIC_ROWS_MASK;
+  const cells = content ? content.columns - 1 : (graphic(0) & GRAPHIC_CELLS_MASK) >>> NIBBLE_BITS;
   state.draw.rowCells = cells;
   state.draw.cellsLeft = cells;
-  state.draw.graphicDepthMode = graphic(1) & BYTE_SIGN ? DEPTH_PER_ROW : 0;
-  const slot = scenePaletteSlot(mem, wram, graphic(1) & GRAPHIC_PALETTE_MASK);
+  state.draw.graphicDepthMode = (content ? content.rowDepth : graphic(1) & BYTE_SIGN)
+    ? DEPTH_PER_ROW
+    : 0;
+  const slot = scenePaletteSlot(mem, wram, content?.attribute ?? graphic(1) & GRAPHIC_PALETTE_MASK);
   state.draw.palette = swapBytes(slot) << PALETTE_BITS_SHIFT_AFTER_SWAP;
-  let y = 2;
+  let y = 2,
+    cellIndex = 0;
   for (;;) {
+    const source = content?.cells[cellIndex++];
     // A depth byte for each cell, or for the first cell of each row.
     state.draw.graphicDepthMode = mode() + 1;
     const depthByte = !(mode() & WORD_SIGN);
-    if (depthByte) state.draw.cellDepth = (graphic(y) & BYTE_MASK) + state.draw.partDepth;
+    if (depthByte)
+      state.draw.cellDepth = (source?.depth ?? graphic(y) & BYTE_MASK) + state.draw.partDepth;
     const cell = state.draw.cell,
       clipped = cell < CELL_FIRST_ROW || cell >= CELL_ROW_END || cell & BYTE_SIGN;
     if (depthByte) y++;
-    const tile = clipped ? 0 : graphic(y);
+    const tile = clipped ? 0 : (source?.tile ?? graphic(y));
     y += 2;
     state.draw.readOffset = y;
     if (tile) {

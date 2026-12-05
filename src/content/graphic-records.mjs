@@ -1,10 +1,9 @@
 // Decoded scene-part graphics with named cells, depth values and palette attributes.
-import { BYTE_BITS, BYTE_MASK, HEX_RADIX, NIBBLE_BITS } from '../constants/bits.mjs';
+import { HEX_RADIX } from '../constants/bits.mjs';
 import { contentRecordAt } from './record-ranges.mjs';
 
 // Header: dimensions minus one and palette/depth mode (src/data/object-graphics.mjs).
-const ROW_DEPTH = 0x80,
-  HEADER_BYTES = 2;
+const HEADER_BYTES = 2;
 const cache = new WeakMap();
 export function graphicRecords(mem) {
   const content = mem.gameContent;
@@ -39,14 +38,7 @@ export function graphicRecords(mem) {
   }
   return catalogue;
 }
-export function decodedGraphicByte(mem, address) {
-  const graphic = contentRecordAt(graphicRecords(mem)?.ranges, address);
-  if (!graphic) return undefined;
-  const offset = address - graphic.token;
-  if (offset === 0) return ((graphic.columns - 1) << NIBBLE_BITS) | (graphic.rows - 1);
-  if (offset === 1) return graphic.attribute | (graphic.rowDepth ? ROW_DEPTH : 0);
-  const cell = contentRecordAt(graphic.cells, address);
-  if (cell.depth !== null && address === cell.token) return cell.depth;
-  const high = address - cell.token - (cell.depth === null ? 0 : 1);
-  return high ? cell.tile >>> BYTE_BITS : cell.tile & BYTE_MASK;
+export function sceneGraphicRecord(mem, address) {
+  const record = contentRecordAt(graphicRecords(mem)?.ranges, address);
+  return record?.token === address ? record : undefined;
 }
