@@ -9,23 +9,8 @@
 // colours as four-digit hex words per range, lossless.
 import { VmFault } from '../vm/memory.mjs';
 import { romWriter } from './rom-bytes.mjs';
-import { BYTE_MASK, BYTE_BITS, HEX_RADIX, WORD_HEX_DIGITS } from '../constants/bits.mjs';
+import { BYTE_MASK, BYTE_BITS, HEX_RADIX } from '../constants/bits.mjs';
 import { COLOUR_MASK } from '../constants/ppu.mjs';
-
-export function readPalettes(read8, ranges) {
-  return ranges.map(([cpu, length]) => {
-    if (length & 1) throw new VmFault('palette_length_required', cpu);
-    const colors = [];
-    for (let i = 0; i < length; i += 2)
-      colors.push(
-        (read8(cpu + i) | (read8(cpu + i + 1) << BYTE_BITS))
-          .toString(HEX_RADIX)
-          .toUpperCase()
-          .padStart(WORD_HEX_DIGITS, '0'),
-      );
-    return { cpu, colors };
-  });
-}
 
 export function placePalettes(rom, present, { palettes }) {
   const put = romWriter(rom, present, 'palette_layout_changed');

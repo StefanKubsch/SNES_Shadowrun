@@ -3139,3 +3139,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   word tables and byte phases match, including zero and signed edits. Lookup-content
   closes; presentation/input/audio identities keep their destination-phase boundary.
   The line ceiling falls to 77,620.
+
+- 2026-12-05, phase 4 step 344 (palette content transport): the loader retains
+  validated palettes as colour records. Scene copies traverse their loaded words
+  and cycle colour arrays; byte encoding moves to the presentation adapter. The
+  content paletteSourceByte/cycleColourByte readers are deleted, and original
+  palette/cycle extraction moves to tools/read-palettes.mjs. Every palette and
+  cycle copy matches raw bytes and projected state with image reads disabled.
+  Edits, odd starts, zero-count wrapping and partial failures remain covered.
+  Sources that overlap packed streams retain isolated byte reads; NMI transfers
+  and published source tokens remain open presentation transport. The line ceiling
+  falls to 77,594.

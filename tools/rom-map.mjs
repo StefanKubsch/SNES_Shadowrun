@@ -119,7 +119,7 @@ import {
   outsideCycles,
   CYCLE_TABLE,
   CYCLE_END,
-} from '../src/data/palette-cycles.mjs';
+} from './read-palettes.mjs';
 import { readRooms } from './read-rooms.mjs';
 import { ROOM_TABLE, ROOM_TABLE_END, ROOM_RUNS } from '../src/data/rooms.mjs';
 import { readActors, ACTOR_TABLE, ACTOR_END } from '../src/data/actors.mjs';

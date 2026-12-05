@@ -8,17 +8,17 @@ import assert from 'node:assert/strict';
 import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
-  romLiterals: 1120,
+  romLiterals: 1107,
   wramImports: 49,
-  hardwareImports: 26,
+  hardwareImports: 25,
   directPageNames: 127,
-  addressComments: 1633,
+  addressComments: 1587,
 });
 
 // Code lines of src/ outside src/browser/ and src/crt/ (user decision 2026-12-05): a block
 // that replaces a path deletes the old one in the same commit. Lower this ceiling to the
 // new count after each block; raising it needs a stated reason in the commit message.
-const LINE_CEILING = 77620;
+const LINE_CEILING = 77594;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-05",
   "focus": "Readable game, phase 4: decoded content. Plan: docs/READABLE-GAME.md, phase4_completion. Batch: HANDOFF.md.",
-  "next_step": "Replace published content cursor tokens with named references; continue room collision/zone lists and scene streams. Delete replaced paths in each block. Batch: HANDOFF.md.",
+  "next_step": "Continue published motion/room references and map/scene transport, then text/graphics sources. Delete replaced paths in each block. Batch: HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -173,7 +173,8 @@
           "326: scene tileset selection, block words and attribute bytes use loaded tilesets; column-first order and exceptional pointer reads are retained.",
           "327: all scene-part graphic cells, palette attributes and row/cell depth values come from loaded records, with loader-owned source tokens.",
           "334: scene graphics traverse named dimensions, palette attributes and cells with row/cell depth; decodedGraphicByte is deleted. Published source tokens and presentation encoding remain open.",
-          "335: grid placement traverses loaded tileset blocks and attributes in column-first order; the tileset byte decoder and section ranges are deleted."
+          "335: grid placement traverses loaded tileset blocks and attributes in column-first order; the tileset byte decoder and section ranges are deleted.",
+          "344: scene palette copies traverse loaded palette/cycle colour words; byte encoding lives in the presentation adapter. Content byte readers and original palette/cycle extraction are removed from src; packed overlaps and NMI transfer transport remain explicit."
         ],
         "remaining": [
           "Tile/palette/portrait transport, packed sources and replacement of published content tokens; presentation encoding belongs to phase 5."

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { paletteCycleRecord, paletteCycle } from '../src/content/scenes.mjs';
-import { paletteSourceByte } from '../src/content/scene-lists.mjs';
+import { paletteRange } from '../src/content/palette-records.mjs';
 import { cycleRecords } from '../src/content/cycle-records.mjs';
 
 test('all palette cycle metadata and colour arrays match with address reads disabled', () => {
@@ -22,8 +22,8 @@ test('all palette cycle metadata and colour arrays match with address reads disa
   for (const { token } of cycleRecords(mem).entries)
     assert.deepEqual(paletteCycle(mem, token), paletteCycle(raw, token));
   for (const range of cycleRecords(mem).colours)
-    for (let at = range.token; at < range.end; at++)
-      assert.equal(paletteSourceByte(mem, at, 0), raw.read8(at));
+    for (let at = range.token; at < range.end; at += 2)
+      assert.equal(paletteRange(mem, at).values[(at - range.token) / 2], raw.read16(at));
 });
 
 test('palette cycle edits select decoded fields and preserve first-match lookup', () => {

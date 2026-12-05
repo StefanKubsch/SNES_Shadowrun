@@ -14,7 +14,7 @@
 // its record (first colour, reverse, length, speed, steps, colours as BGR555
 // words). A record keeps its size (palette_cycle_layout_changed).
 import { VmFault } from '../vm/memory.mjs';
-import { hex, romWriter } from './rom-bytes.mjs';
+import { romWriter } from './rom-bytes.mjs';
 import {
   BYTE_MASK,
   WORD_MASK,
@@ -33,40 +33,9 @@ export const CYCLE_TABLE = 0x8bfd75,
 // Table entry: palette byte and record pointer word. Record: four words
 // (first colour with bit 15 reverse, length, speed, steps), then the colours.
 const ENTRY_BYTES = 3,
-  ENTRY_POINTER = 1,
   HEADER_WORDS = 4,
   HEADER_BYTES = 2 * HEADER_WORDS,
-  REVERSE = WORD_SIGN,
-  FIRST_COLOUR_MASK = WORD_SIGN - 1;
-const words = (read8, cpu, n) =>
-  Array.from({ length: n }, (_, i) => read8(cpu + 2 * i) | (read8(cpu + 2 * i + 1) << BYTE_BITS));
-const size = ({ length, steps }) => HEADER_BYTES + 2 * (steps - 1) + length;
-const h4 = (v) => hex(v, WORD_HEX_DIGITS);
-
-export function readPaletteCycles(read8) {
-  let next = CYCLE_TABLE + ENTRY_BYTES * CYCLES;
-  return Array.from({ length: CYCLES }, (_, n) => {
-    const at = CYCLE_TABLE + ENTRY_BYTES * n,
-      record =
-        CYCLE_BANK_BASE | read8(at + ENTRY_POINTER) | (read8(at + ENTRY_POINTER + 1) << BYTE_BITS);
-    const [first, length, speed, steps] = words(read8, record, HEADER_WORDS);
-    if (record !== next || length & 1 || !steps)
-      throw new VmFault('palette_cycle_layout_required', record);
-    const cycle = {
-      palette: hex(read8(at), BYTE_HEX_DIGITS),
-      first: h4(first & FIRST_COLOUR_MASK),
-      reverse: !!(first & REVERSE),
-      length: h4(length),
-      speed: h4(speed),
-      steps,
-      colors: words(read8, record + HEADER_BYTES, (2 * (steps - 1) + length) / 2).map(h4),
-    };
-    next = record + size({ length, steps });
-    if (n === CYCLES - 1 && next !== CYCLE_END)
-      throw new VmFault('palette_cycle_layout_required', next);
-    return cycle;
-  });
-}
+  REVERSE = WORD_SIGN;
 
 export function placePaletteCycles(rom, present, { cycles }) {
   const put = romWriter(rom, present, 'palette_cycle_layout_changed');
@@ -117,13 +86,3 @@ export function placePaletteCycles(rom, present, { cycles }) {
   });
   return addresses;
 }
-
-// Palette ranges of other sources that lie inside the cycle records belong
-// to the cycles (the probe saw 8B:FDE3, 10 bytes of the fifth record).
-export const outsideCycles = (ranges) =>
-  ranges.filter(([cpu, length]) => {
-    if (cpu >= CYCLE_TABLE && cpu + length <= CYCLE_END) return false;
-    if (cpu < CYCLE_END && cpu + length > CYCLE_TABLE)
-      throw new VmFault('palette_cycle_overlap', cpu);
-    return true;
-  });

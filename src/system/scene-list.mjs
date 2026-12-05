@@ -15,32 +15,14 @@ import {
 } from '../data/scene-commands.mjs';
 import { unpackStream } from './unpack.mjs';
 import { sceneCommands } from '../content/scene-commands.mjs';
-import { paletteSourceByte } from '../content/scene-lists.mjs';
+import { copyPalette } from '../platform/scene-palette.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { frameControlState, SCENE_LIST_BUFFER } from '../state/frame-control.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
 
 // Single register writes address banks 80 (data bank of 81:ECB7).
 const REGISTER_BANK = 0x800000,
   REGISTER_SITE = 0x81ecc7;
-// Copy count colours from source (long address) to CGRAM from colour first and to
-// the palette shadow in WRAM (81:ECF2). A count of 0 copies 64 KB of bytes.
-export function copyPalette(mem, video, source, first, count) {
-  const bytes = (count * 2) & WORD_MASK,
-    state = frameControlState(mem.wram);
-  let shadow = first * 2,
-    offset = 0;
-  const colours = [];
-  do {
-    const value = paletteSourceByte(mem, source, offset);
-    state.writeSceneColourByte(shadow & WORD_MASK, value);
-    colours.push(value);
-    shadow++;
-    offset = (offset + 1) & WORD_MASK;
-  } while (offset % 2 !== 0 || offset !== bytes);
-  videoOf(video).setColourBytes(first, colours);
-}
-
 // Run the scene command list at list (long address).
 export function runSceneList(mem, video, port, list) {
   const state = frameControlState(mem.wram),

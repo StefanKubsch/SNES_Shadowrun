@@ -1,6 +1,5 @@
 // Palette-cycle metadata and colour arrays retained by the asset loader.
-import { BYTE_BITS, BYTE_MASK, HEX_RADIX, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { contentRecordAt } from './record-ranges.mjs';
+import { HEX_RADIX, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Four header words precede the colours (src/data/palette-cycles.mjs).
 const HEADER_BYTES = 8;
@@ -35,11 +34,4 @@ export function cycleRecords(mem) {
     cache.set(content, catalogue);
   }
   return catalogue;
-}
-export function cycleColourByte(mem, address) {
-  const record = contentRecordAt(cycleRecords(mem)?.colours, address);
-  if (!record) return undefined;
-  const offset = address - record.token,
-    value = record.values[offset >>> 1];
-  return offset % 2 ? value >>> BYTE_BITS : value & BYTE_MASK;
 }
