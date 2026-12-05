@@ -4,7 +4,7 @@ import { createSide } from './lift-function-harness.mjs';
 import { detachObjectStorage, objectWord } from '../src/state/objects.mjs';
 import { swarmState } from '../src/state/swarm.mjs';
 import { startSwarmOrbit, setSwarmHeightPhaseGoal } from '../src/game/swarm-setup.mjs';
-import { bobObject, advanceOrbit, WAVE_TABLE } from '../src/game/object-bob.mjs';
+import { bobObject, advanceOrbit } from '../src/game/object-bob.mjs';
 
 test(`swarm reset retains shared phase aliases and bob/orbit wrapping`, () => {
   const { mem } = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
@@ -20,8 +20,7 @@ test(`swarm reset retains shared phase aliases and bob/orbit wrapping`, () => {
   assert.equal(state.pathStartHeightGoal, 0x1fe);
   state.bobPhase = 0x1f0;
   const read = mem.read16.bind(mem);
-  mem.read16 = (at) =>
-    at >= 0x800000 + WAVE_TABLE && at < 0x800000 + WAVE_TABLE + 0x200 ? 0x40 : read(at);
+  mem.read16 = (at) => (at >= 0x80d3d1 && at < 0x80d3d1 + 0x200 ? 0x40 : read(at));
   bobObject(mem, 6, false);
   assert.equal(state.bobPhase, 0x10);
   assert.equal(objectWord(mem, 'height', 6), 0x168);

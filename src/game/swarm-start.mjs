@@ -2,8 +2,8 @@
 import { swarmState } from '../state/swarm.mjs';
 import { createObjectAt } from './object-create.mjs';
 import { prepareObjectTurn } from './object-turn.mjs';
-import { PHASE_MASK, QUARTER_PHASE, WAVE_TABLE } from './object-bob.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+import { PHASE_MASK, QUARTER_PHASE } from './object-bob.mjs';
+import { tableLowByte, tableWord } from '../data/named-tables.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord, setObjectWord } from '../state/objects.mjs';
 
@@ -23,7 +23,6 @@ const TWELVE_SWARM_FLAG = 1,
   TWELVE_X = 0xa0,
   TWELVE_Y = 0x17c,
   TWELVE_HEIGHT = 0x40,
-  TWELVE_SCRIPTS = 0xd2dd,
   TWELVE_LAST_SCRIPT = 8,
   TWELVE_MEMBERS_END = 0x18;
 // The circling leader (D63C).
@@ -40,12 +39,9 @@ const CIRCLE_SPEED_LIMIT = 0x14,
   FOLLOWER_X = 0x19b,
   FOLLOWER_Y = 0x293,
   FOLLOWER_HEIGHT = 0x65,
-  FOLLOWER_SCRIPTS = 0xd704,
   FOLLOWER_INTERVAL = 8,
   FOLLOWERS_END = 0x10,
   NO_MORE_FOLLOWERS = WORD_MASK;
-
-const waveByte = (mem, phase) => dataBankWord(mem, WAVE_TABLE, phase) & BYTE_MASK;
 
 // Capture the masked origin object before member creation changes caller arguments.
 function takeOrigin(mem, argument, mask, keep) {
@@ -99,7 +95,7 @@ export function startWaveSwarm(mem, a, argument) {
       y: TWELVE_Y,
       height: TWELVE_HEIGHT,
       get script() {
-        return dataBankWord(mem, TWELVE_SCRIPTS, Math.min(offset, TWELVE_LAST_SCRIPT));
+        return tableWord(mem, 'swarm_values_d260', Math.min(offset, TWELVE_LAST_SCRIPT));
       },
     });
     state.writeMember(offset, created & BYTE_MASK);
@@ -125,14 +121,20 @@ export function circleSwarmLeader(mem, a) {
     mem,
     'height',
     leader,
-    (waveByte(mem, heightPhase) >>> CIRCLE_HEIGHT_SHIFT) + CIRCLE_BASE_HEIGHT,
+    (tableLowByte(mem, 'color_ramp', heightPhase) >>> CIRCLE_HEIGHT_SHIFT) + CIRCLE_BASE_HEIGHT,
   );
-  setObjectWord(mem, 'x', leader, waveByte(mem, state.circlePhase) + CIRCLE_BASE_X);
+  setObjectWord(
+    mem,
+    'x',
+    leader,
+    tableLowByte(mem, 'color_ramp', state.circlePhase) + CIRCLE_BASE_X,
+  );
   setObjectWord(
     mem,
     'y',
     leader,
-    waveByte(mem, (state.circlePhase + QUARTER_PHASE) & PHASE_MASK) + CIRCLE_BASE_Y,
+    tableLowByte(mem, 'color_ramp', (state.circlePhase + QUARTER_PHASE) & PHASE_MASK) +
+      CIRCLE_BASE_Y,
   );
   const turn = prepareObjectTurn(mem, leader);
   // The facing: the phase plus half a facing, times four, its high byte (XBA).
@@ -150,7 +152,7 @@ export function circleSwarmLeader(mem, a) {
     y: FOLLOWER_Y,
     height: FOLLOWER_HEIGHT,
     get script() {
-      return dataBankWord(mem, FOLLOWER_SCRIPTS, index);
+      return tableWord(mem, 'swarm_values_d63c', index);
     },
   });
   state.writeFollower(index, created);

@@ -5,7 +5,6 @@ import { detachObjectStorage, objectWord } from '../src/state/objects.mjs';
 import { swarmState } from '../src/state/swarm.mjs';
 import { roomTransitionState } from '../src/state/room-transition.mjs';
 import { moveSwarmAlongPath, moveSwarmWave } from '../src/game/swarm-motion.mjs';
-import { WAVE_TABLE } from '../src/game/object-bob.mjs';
 
 test(`swarm path goals and first wave member carry remain distinct`, () => {
   const { mem } = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
@@ -21,8 +20,8 @@ test(`swarm path goals and first wave member carry remain distinct`, () => {
   const read = mem.read16.bind(mem),
     phases = [];
   mem.read16 = (at) => {
-    if (at >= 0x800000 + WAVE_TABLE && at < 0x800000 + WAVE_TABLE + 0x200) {
-      phases.push(at - 0x800000 - WAVE_TABLE);
+    if (at >= 0x80d3d1 && at < 0x80d3d1 + 0x200) {
+      phases.push(at - 0x80d3d1);
       return 0x40;
     }
     return read(at);

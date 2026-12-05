@@ -1,6 +1,7 @@
 // Loaded room spatial arrays, with isolated long-carry reads for exceptional indices.
 import { roomListRecord } from './room-records.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { pointerWord } from '../system/open-bus.mjs';
 
 // A byte or word of the list at cursor list + offset; each byte carries into the next bank.
 export const roomListByte = (mem, list, offset) => mem.read8((list + offset) & LONG_MASK);
@@ -54,6 +55,10 @@ const pointAddress = (list, index, field) =>
 export const waypointWord = (mem, list, index, field) =>
   pointField(mem, list, index, field) ??
   roomListWord(mem, pointAddress(list, index, field) & LONG_MASK, 0);
+
+// Swarm targets use the pointer bank on open bus, unlike ordinary waypoint reads.
+export const swarmWaypointWord = (mem, list, index, field) =>
+  pointField(mem, list, index, field) ?? pointerWord(mem, list, pointAddress(0, index, field));
 
 // The point list word of a point (80:8D4E): the same entry arithmetic as a waypoint,
 // at list + entry within a word, without a long wrap of the list address.

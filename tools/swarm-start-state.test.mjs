@@ -6,7 +6,6 @@ import { detachObjectStorage, setObjectWord, objectWord } from '../src/state/obj
 import { swarmState } from '../src/state/swarm.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
 import { startPathSwarm, startWaveSwarm, circleSwarmLeader } from '../src/game/swarm-start.mjs';
-import { WAVE_TABLE } from '../src/game/object-bob.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LAST_CREATION_SLOT } from '../src/state/object-creation.mjs';
@@ -139,8 +138,7 @@ test(`swarm creation retains full-slot arguments, origin aliases and final follo
   state.circleFollowerCountdown = 1;
   state.circleFollowerIndex = 14;
   const read = mem.read16.bind(mem);
-  mem.read16 = (at) =>
-    at >= 0x800000 + WAVE_TABLE && at < 0x800000 + WAVE_TABLE + 0x200 ? 0x40 : read(at);
+  mem.read16 = (at) => (at >= 0x80d3d1 && at < 0x80d3d1 + 0x200 ? 0x40 : read(at));
   circleSwarmLeader(mem, a);
   assert.equal(state.circleSpeed, 0xffec);
   assert.equal(state.circleHeightPhase, 0x1ec);

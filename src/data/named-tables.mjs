@@ -1,7 +1,7 @@
 // Loaded lookup tables as plain unsigned numbers. Raw-ROM tools retain the image
 // reader; live content uses decoded records and preserves edited table values.
 import { LOOKUP_TABLES, numericTableValues } from './tables.mjs';
-import { BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
 
 const WIDTHS = { 1: 1, 2: 2, 4: 4, s2: 2, hex: 2, text: 2, pointer: 2, long: 3 };
 const BY_NAME = new Map(LOOKUP_TABLES.map((t) => [t.name, t]));
@@ -38,20 +38,22 @@ export function decodeOnce(mem, key, decode) {
   return byKey.get(key);
 }
 
-// Read a word entry by table name; odd and out-of-table indices retain the
-// original single-word bus access, including the long carry.
-export function tableWord(mem, name, offset) {
+// Regular numeric entries share one cache and bounds check. Exceptional queries
+// keep the consumer's original single-word bus call and long carry.
+function loadedValue(mem, name, index, width) {
   const table = BY_NAME.get(name);
   if (
     mem.gameContent?.tables &&
-    WIDTHS[table.size] === 2 &&
-    Number.isInteger(offset) &&
-    offset >= 0 &&
-    offset % 2 === 0 &&
-    offset < table.length
-  ) {
-    const values = decodeOnce(mem, name, (source) => tableEntries(source, name));
-    return values[offset / 2];
-  }
-  return mem.read16((table.address + offset) & LONG_MASK);
+    WIDTHS[table.size] === width &&
+    Number.isInteger(index) &&
+    index >= 0 &&
+    index < table.count
+  )
+    return decodeOnce(mem, name, (source) => tableEntries(source, name))[index];
 }
+const rawWord = (mem, name, offset) => mem.read16((BY_NAME.get(name).address + offset) & LONG_MASK);
+export const tableWord = (mem, name, offset) =>
+  loadedValue(mem, name, offset / 2, 2) ?? rawWord(mem, name, offset);
+// Wave consumers historically load a word and keep only its low byte.
+export const tableLowByte = (mem, name, index) =>
+  loadedValue(mem, name, index, 1) ?? rawWord(mem, name, index) & BYTE_MASK;

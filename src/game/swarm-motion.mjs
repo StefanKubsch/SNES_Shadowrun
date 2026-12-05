@@ -1,10 +1,10 @@
 // Path and wave movement retain live member reads and shared phase aliases.
 import { swarmState } from '../state/swarm.mjs';
 import { roomTransitionState } from '../state/room-transition.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
-import { pointerWord } from '../system/open-bus.mjs';
-import { PHASE_MASK, QUARTER_PHASE, WAVE_TABLE } from './object-bob.mjs';
-import { BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { tableLowByte } from '../data/named-tables.mjs';
+import { swarmWaypointWord } from '../content/room-lists.mjs';
+import { PHASE_MASK, QUARTER_PHASE } from './object-bob.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
 import { setObjectWord } from '../state/objects.mjs';
 
 const MEMBER_BYTES = 2,
@@ -22,7 +22,6 @@ const WAVE_CENTRE = 0x40,
 // the members' spacing and their end offset.
 const SET_TARGET = 1,
   POINT_SHIFT = 2,
-  POINT_TIMES_EIGHT_SHIFT = 3,
   WAVE_PHASE_STEP = 0x0a,
   WAVE_SECOND_PHASE_STEP = 0xfff8,
   WAVE_BASE_HEIGHT = 0xe8,
@@ -32,12 +31,11 @@ const SET_TARGET = 1,
   WAVE_MEMBERS_END = 0x1a;
 // The point's X, Y and height words (offsets in its entry).
 const POINT_FIELDS = [
-  [1, 'waveTargetX'],
-  [3, 'waveTargetY'],
-  [5, 'waveTargetHeight'],
+  ['x', 'waveTargetX'],
+  ['y', 'waveTargetY'],
+  ['height', 'waveTargetHeight'],
 ];
 
-const waveByte = (mem, phase) => dataBankWord(mem, WAVE_TABLE, phase) & BYTE_MASK;
 const member = (mem, offset) => swarmState(mem).readMember(offset);
 
 // 80:D85B: move the swarm along its path.
@@ -50,7 +48,7 @@ export function moveSwarmAlongPath(mem) {
   state.pathPhaseHeight = state.pathStartHeight;
   for (let offset = 0; offset !== PATH_MEMBERS_END; offset += MEMBER_BYTES) {
     const axis = (phase, sum, field, shift) => {
-      const value = (waveByte(mem, phase) - WAVE_CENTRE + state[sum]) & WORD_MASK;
+      const value = (tableLowByte(mem, 'color_ramp', phase) - WAVE_CENTRE + state[sum]) & WORD_MASK;
       state[sum] = value;
       setObjectWord(mem, field, member(mem, offset), value >>> shift);
     };
@@ -60,7 +58,7 @@ export function moveSwarmAlongPath(mem) {
     const advance = (speed, shift, bias, phase) => {
       let at = state[speed] & PHASE_MASK;
       if (at === QUARTER_PHASE) at++;
-      state[phase] = (waveByte(mem, at) >>> shift) - bias + state[phase];
+      state[phase] = (tableLowByte(mem, 'color_ramp', at) >>> shift) - bias + state[phase];
     };
     advance('pathSpeedXy', XY_SPEED_SHIFT, XY_PHASE_BIAS, 'pathPhaseXy');
     advance('pathSpeedHeight', HEIGHT_SPEED_SHIFT, HEIGHT_PHASE_BIAS, 'pathPhaseHeight');
@@ -83,14 +81,9 @@ export function moveSwarmAlongPath(mem) {
 export function moveSwarmWave(mem, mode, point) {
   const state = swarmState(mem);
   if (mode === SET_TARGET) {
-    // Six times the point by ASL three times and two SBCs, the second keeping the
-    // borrow of the first.
-    const eight = (point << POINT_TIMES_EIGHT_SHIFT) & WORD_MASK,
-      first = eight - point,
-      entry = (first - point - (first < 0 ? 1 : 0)) & WORD_MASK;
-    for (const [offset, target] of POINT_FIELDS) {
+    for (const [field, target] of POINT_FIELDS) {
       const pointer = roomTransitionState(mem.wram).points.address;
-      state[target] = pointerWord(mem, pointer, (entry + offset) & WORD_MASK) << POINT_SHIFT;
+      state[target] = swarmWaypointWord(mem, pointer, point, field) << POINT_SHIFT;
     }
     return;
   }
@@ -115,8 +108,9 @@ export function moveSwarmWave(mem, mode, point) {
   // follow the comparison of the member offset (below the end: clear).
   let carry = secondSum > WORD_MASK ? 1 : 0;
   for (let offset = 0; offset !== WAVE_MEMBERS_END; offset += MEMBER_BYTES) {
-    state.waveHeightPart = waveByte(mem, state.waveMemberPhase);
-    const height = waveByte(mem, state.waveMemberSecondPhase) + state.waveHeightPart + carry;
+    state.waveHeightPart = tableLowByte(mem, 'color_ramp', state.waveMemberPhase);
+    const height =
+      tableLowByte(mem, 'color_ramp', state.waveMemberSecondPhase) + state.waveHeightPart + carry;
     const slot = member(mem, offset);
     setObjectWord(mem, 'height', slot, (height + WAVE_BASE_HEIGHT) & WORD_MASK);
     setObjectWord(mem, 'x', slot, state.swarmX);

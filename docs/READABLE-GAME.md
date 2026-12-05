@@ -3096,3 +3096,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   disabled; odd and out-of-table queries retain the original single-word bus call
   and long carry. Impact creation tests cover signed edits, kind zero and the
   failure prefix before allocation. The line ceiling falls to 77,938.
+
+- 2026-12-05, phase 4 step 340 (swarm content): bobbing, orbit, path and wave
+  movement use loaded phase bytes, and creation uses named member/follower script
+  references. Three duplicate wave readers and their source offsets are deleted.
+  Shared numeric bounds and caching replace the separate word/byte paths. Swarm
+  targets traverse loaded room points; their duplicate offset arithmetic is deleted.
+  All 512 phases, every room point, actual motion and edited creation references
+  match without image reads. Exceptional wave loads keep their word width; point
+  reads retain pointer-bank open bus and live per-axis cursors. The line ceiling
+  falls to 77,934.

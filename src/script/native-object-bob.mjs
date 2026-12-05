@@ -1,10 +1,7 @@
 import { FIRST_ARGUMENT, finishLeaf, leafArgument } from '../system/native-leaf-support.mjs';
 import { bobObject as bob } from '../game/object-bob.mjs';
-// 80:D714 and 80:D73B (lifted in src/game/object-bob.mjs; register-level references in
-// proof/game-reference/object-bob.mjs) bob an object up and down, one step per call.
-// The wave table constants, defined with the lifted natives.
+// Script adapters for one bob step; the phase constants are shared with game motion.
 export {
-  WAVE_TABLE,
   PHASE_MASK,
   WAVE_WORD_INDEX_MASK,
   QUARTER_PHASE,
