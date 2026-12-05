@@ -163,6 +163,12 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 323 (object pictures): all 2,329 loaded pictures supply
+  tile sources, layout dimensions, cells and shadow values directly. Upload jobs
+  take named source/bank pairs while preserving live cursor publication and slot
+  order. Exhaustive byte/word and source comparisons run with image reads disabled.
+  Cursor tokens and graphics transfer encoding remain explicit phase 4/5 boundaries.
+
 - 2026-12-05, phase 4 step 322 (animation streams): frame stepping and tile reloads
   consume loaded frame words and direction offsets. Zero offsets still read the
   direction table itself; odd direction word reads retain their adjacent byte.

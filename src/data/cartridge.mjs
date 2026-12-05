@@ -105,6 +105,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
         ['rooms', 'roomData', null],
         ['menu_texts', 'menuTexts', 'texts'],
         ['actions', 'actionData', null],
+        ['pictures', 'pictures', 'pictures'],
       ].map(([source, name, field]) => [manifest[source].file, { name, field }]),
     );
   const text = async (name) => {

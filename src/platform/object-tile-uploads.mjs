@@ -2,6 +2,7 @@
 // graphics banks; each graphics slot's two halves have their VRAM targets in a
 // bank 80 table. Both encodings are presentation contracts for phase 5.
 import { BYTE_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { pictureTileSource } from '../content/picture-records.mjs';
 
 // A tile word: the source offset (bits 6 to 15) and the bank above 8E (bits 0 to 5).
 const SOURCE_OFFSET = 0xffc0,
@@ -21,10 +22,11 @@ const readWord = (mem, at) =>
 export function queueTileUploads(mem, state, cursor, job, tileSlot) {
   for (const half of SLOT_HALVES) {
     job = (job + JOB_STEP) & WORD_MASK;
-    const tile = readWord(mem, cursor.address),
+    const source = pictureTileSource(mem, cursor.address),
+      tile = source ? null : readWord(mem, cursor.address),
       upload = state.job(job);
-    upload.source = tile & SOURCE_OFFSET;
-    upload.bank = (tile & SOURCE_BANK) + FIRST_SOURCE_BANK;
+    upload.source = source ? source.source : tile & SOURCE_OFFSET;
+    upload.bank = source ? source.bank : (tile & SOURCE_BANK) + FIRST_SOURCE_BANK;
     upload.address = readWord(mem, half + tileSlot);
     if (half === SLOT_HALVES[1]) tileSlot = state.readNext(tileSlot);
     cursor.offset = cursor.offset + TILE_STEP;
