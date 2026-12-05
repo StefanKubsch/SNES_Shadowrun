@@ -45,7 +45,7 @@ import { FNV_OFFSET, fnv1a } from '../data/fnv.mjs';
 import { DSP_SAMPLE_RATE } from './audio-output.mjs';
 import { TributePlayer, tributeVolume } from './tribute-player.mjs';
 import { TributeCache } from './tribute-cache.mjs';
-import { FramePacer } from './frame-pacing.mjs';
+import { FramePacer, detectedStandard, measureRefresh } from './frame-pacing.mjs';
 import { createCrtAsync } from '../crt/crt.mjs';
 import { createAssetReader } from './asset-reader.mjs';
 import { createBezel } from './bezel.mjs';
@@ -63,7 +63,7 @@ import {
 } from './control-help.mjs';
 import { DEFAULT_CONTROLS, parseControls } from '../crt/controls.mjs';
 import { SNES_PAL_RGB, SNES_PAL_RGB_60, SONY_PVM_20M2E } from '../crt/profiles.mjs';
-import { videoStandard } from '../constants/video-standard.mjs';
+import { NTSC, PAL, videoStandard } from '../constants/video-standard.mjs';
 import { storedGameplay } from '../game/bugfixes.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../constants/ppu.mjs';
@@ -123,9 +123,17 @@ const CRT_DEFAULTS = { ...DEFAULT_CONTROLS, verticalSize: PRESET_VERTICAL_SIZE }
 // 50/60 Hz switch (src/constants/video-standard.mjs, docs/VIDEO-STANDARD.md): the
 // console's picture rate, stored in the browser; 50 Hz PAL is the default. It
 // applies at once: CRT raster, picture pacing and, at the next pad read, the game.
-const VIDEO_KEY = 'shadowrun.video.1',
+// The choice is automatic (default), 50 Hz or 60 Hz. Automatic measures the display at
+// load and selects 60 Hz unless only 50 Hz pictures lock to it (frame-pacing.mjs,
+// detectedStandard); until the measurement ends it assumes 60 Hz.
+const VIDEO_KEY = 'shadowrun.video.2',
+  VIDEO_CHOICES = ['auto', 'pal', 'ntsc'],
   videoButton = document.querySelector('#video-standard');
-let video = videoStandard(readStored(VIDEO_KEY)).id;
+const storedVideo = readStored(VIDEO_KEY);
+let videoChoice = VIDEO_CHOICES.includes(storedVideo) ? storedVideo : 'auto',
+  detectedVideo = 'ntsc';
+const effectiveVideo = () => (videoChoice === 'auto' ? detectedVideo : videoChoice);
+let video = effectiveVideo();
 const sourceFor = (id) => (id === 'ntsc' ? SNES_PAL_RGB_60 : SNES_PAL_RGB);
 const crt = await createCrtAsync(canvas, {
   source: sourceFor(video),
@@ -374,30 +382,46 @@ markersButton.addEventListener('click', () => {
   writeStored(MARKERS_KEY, markersEnabled ? 'on' : 'off');
   worker?.postMessage({ command: 'markers', on: markersEnabled });
   showMarkers();
-  showVideo();
   markersButton.blur();
 });
 showMarkers();
 function showVideo() {
-  videoButton.setAttribute('aria-pressed', String(video === 'ntsc'));
+  const rate = t(video === 'ntsc' ? 'videoNtsc' : 'videoPal');
+  videoButton.setAttribute('aria-pressed', String(videoChoice !== 'auto'));
   videoButton.textContent = t('videoStandard', {
-    rate: t(video === 'ntsc' ? 'videoNtsc' : 'videoPal'),
+    rate: videoChoice === 'auto' ? t('videoAuto', { rate }) : rate,
   });
+  canvas.dataset.video = video;
+  canvas.dataset.videoChoice = videoChoice;
 }
-videoButton.addEventListener('click', () => {
-  video = video === 'ntsc' ? 'pal' : 'ntsc';
-  writeStored(VIDEO_KEY, video);
-  crt.setSource(sourceFor(video));
-  showCrt();
-  monitorUi.refresh();
-  if (live) {
-    live.pacer.setFrameMs(videoStandard(video).pictureMs, performance.now(), live.shown);
-    worker?.postMessage({ command: 'video', video });
+// Switch to the effective standard at once: CRT raster, picture pacing and, at the next
+// pad read, the game.
+function applyVideo() {
+  const next = effectiveVideo();
+  if (next !== video) {
+    video = next;
+    crt.setSource(sourceFor(video));
+    showCrt();
+    monitorUi.refresh();
+    if (live) {
+      live.pacer.setFrameMs(videoStandard(video).pictureMs, performance.now(), live.shown);
+      worker?.postMessage({ command: 'video', video });
+    }
   }
   showVideo();
+}
+videoButton.addEventListener('click', () => {
+  videoChoice = VIDEO_CHOICES[(VIDEO_CHOICES.indexOf(videoChoice) + 1) % VIDEO_CHOICES.length];
+  writeStored(VIDEO_KEY, videoChoice);
+  applyVideo();
   videoButton.blur();
 });
 showVideo();
+measureRefresh().then((periodMs) => {
+  detectedVideo = detectedStandard(periodMs, NTSC.pictureMs, PAL.pictureMs);
+  canvas.dataset.detectedHz = (1000 / periodMs).toFixed(3); // magic-number-ok: ms per second
+  applyVideo();
+});
 // Gameplay choices belong to a complete session and its recording. A running
 // session keeps them fixed; a reload permits choosing the original behaviour.
 const GAMEPLAY_KEY = 'shadowrun.gameplay.1',
@@ -616,6 +640,7 @@ function showLanguage() {
   showFullscreen();
   showSoundtrack();
   showMarkers();
+  showVideo();
   showGameplay(bugfixButton.disabled);
   showBindings();
   showDebugRoom();

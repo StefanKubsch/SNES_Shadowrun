@@ -282,9 +282,11 @@ test('halation dimensions convert mm through underscan and retain a zero-energy 
   const halo = halationKernel(source, monitor);
   close(halo.x, 0.6);
   close(halo.y, 0.8);
+  // Margins hold three sigma at the smallest raster deflection 0.75 (MIN_RASTER_DEFLECTION):
+  // ceil(3 * 0.6 / 0.75) = 3 and ceil(3 * 0.8 / 0.75) = 4.
   assert.deepEqual(
     [halo.marginX, halo.marginY, halo.width, halo.height, halo.energy],
-    [2, 3, 12, 12, 0],
+    [3, 4, 14, 14, 0],
   );
   const smallerRaster = halationKernel(source, { ...monitor, underscan: 0.5 });
   close(smallerRaster.x, 1.2);
@@ -315,7 +317,7 @@ test('deflection sizes keep spot and halation fixed in mm on the screen', () => 
       [calibrated.marginX, calibrated.marginY, calibrated.width, calibrated.height],
     );
   }
-  assert.deepEqual([calibrated.marginX, calibrated.marginY], [2, 3]);
+  assert.deepEqual([calibrated.marginX, calibrated.marginY], [3, 4]);
 });
 
 // The same beam current lands on a larger raster: screen-area energy stays,

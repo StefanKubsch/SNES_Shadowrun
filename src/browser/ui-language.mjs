@@ -16,8 +16,9 @@ export const MENU_COPY = {
     videoStandard: 'Picture rate: {rate}',
     videoPal: '50 Hz (PAL)',
     videoNtsc: '60 Hz (50/60 Hz switch)',
+    videoAuto: 'automatic, {rate}',
     videoStandardHelp:
-      'At 60 Hz the PAL console has a 50/60 Hz switch with a second oscillator: the game runs about 20% faster, as fast as the US version, and moves evenly on 60 Hz screens. It switches at once.',
+      'At 60 Hz the PAL console has a 50/60 Hz switch with a second oscillator: the game runs about 20% faster, as fast as the US version, and moves evenly on 60 Hz screens. Automatic chooses 60 Hz unless your display runs at 50 Hz or a multiple of it. It switches at once.',
     soundtrackSettings: 'Soundtrack',
     soundtrackHelp:
       'Choose the original SNES music or the Tribute recordings. The volume slider adjusts Tribute music only; original music and sound effects keep their level.',
@@ -136,8 +137,9 @@ export const MENU_COPY = {
     videoStandard: 'Bildfrequenz: {rate}',
     videoPal: '50 Hz (PAL)',
     videoNtsc: '60 Hz (50/60-Hz-Umbau)',
+    videoAuto: 'automatisch, {rate}',
     videoStandardHelp:
-      'Bei 60 Hz hat die PAL-Konsole einen 50/60-Hz-Umbau mit zweitem Quarz: Das Spiel läuft rund 20 % schneller, im Tempo der US-Fassung, und bewegt sich auf 60-Hz-Bildschirmen gleichmäßig. Der Wechsel wirkt sofort.',
+      'Bei 60 Hz hat die PAL-Konsole einen 50/60-Hz-Umbau mit zweitem Quarz: Das Spiel läuft rund 20 % schneller, im Tempo der US-Fassung, und bewegt sich auf 60-Hz-Bildschirmen gleichmäßig. Automatisch wählt 60 Hz, außer dein Bildschirm läuft mit 50 Hz oder einem Vielfachen davon. Der Wechsel wirkt sofort.',
     soundtrackSettings: 'Musik',
     soundtrackHelp:
       'Wähle die originale SNES-Musik oder die Tribute-Aufnahmen. Der Lautstärkeregler verändert nur die Tribute-Musik; Originalmusik und Spieleffekte behalten ihre Lautstärke.',

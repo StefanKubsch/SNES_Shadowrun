@@ -18,9 +18,9 @@
 // Colour space: plain output passes source bytes through unchanged and is
 // always shown as sRGB. Only the tube converts phosphor light into Display P3,
 // and only where the browser can tag the drawing buffer accordingly.
-import { monitorSurface, outputLayout, outputToSource } from './geometry.mjs';
+import { monitorSurface, outputLayout, outputToSource, pictureInRaster } from './geometry.mjs';
 import { bandwidthSigma, lightResponse, sourceResponse, voltageReach } from './signal.mjs';
-import { MIN_DEFLECTION, normalizeControls } from './controls.mjs';
+import { MIN_DEFLECTION, MIN_RASTER_DEFLECTION, normalizeControls } from './controls.mjs';
 import {
   OVERSAMPLE,
   deflectedGain,
@@ -141,11 +141,42 @@ export function createCrt(
   let displayed = null;
   // Copy of the bytes of the last draw() call, for skipping unchanged frames.
   let drawn = null;
-  // H.SIZE and V.SIZE stop where the picture fills the usable screen.
-  const limitsOf = (profile) =>
-    monitor ? deflectionLimits(profile, monitor) : { horizontalSize: [1, 1], verticalSize: [1, 1] };
+  // H.SIZE and V.SIZE are controls in units of the reference source's factory picture:
+  // the same value gives the same picture size on the screen for every source (the
+  // 50/60 Hz switch), so slider travel, presets and limits agree. scaleOf converts a
+  // control into the deflection of a source's own raster.
+  const scaleOf = (profile) => {
+    const own = pictureInRaster(profile, profile.standard),
+      ref = pictureInRaster(reference, reference.standard);
+    return { horizontalSize: ref.width / own.width, verticalSize: ref.height / own.height };
+  };
+  // Controls stop where the picture fills the usable screen (the same physical size
+  // for every source); below, at MIN_DEFLECTION of the reference picture.
+  const limitsOf = (profile) => {
+    if (!monitor) return { horizontalSize: [1, 1], verticalSize: [1, 1] };
+    const raw = deflectionLimits(profile, monitor),
+      scale = scaleOf(profile),
+      axis = (name) => {
+        if (MIN_DEFLECTION * scale[name] < MIN_RASTER_DEFLECTION - 1e-9)
+          throw Error(`crt: ${name} below the smallest raster deflection`);
+        return [MIN_DEFLECTION, raw[name][1] / scale[name]];
+      };
+    return { horizontalSize: axis('horizontalSize'), verticalSize: axis('verticalSize') };
+  };
   let limits = limitsOf(source);
   let settings = normalizeControls(controls, limits);
+  // The deflection the current raster receives for the controls.
+  let applied = settings;
+  const deflectionFor = () => {
+    // Without a monitor there is no raster to deflect.
+    if (!monitor) return settings;
+    const scale = scaleOf(source);
+    return {
+      ...settings,
+      horizontalSize: settings.horizontalSize * scale.horizontalSize,
+      verticalSize: settings.verticalSize * scale.verticalSize,
+    };
+  };
   let deflection = null;
   let destroyed = false;
 
@@ -192,11 +223,11 @@ export function createCrt(
 
   // Deflection: the fixed-mm spot and halo sigmas in source units, and the
   // light gain, follow H.SIZE and V.SIZE. Targets and margins are sized for
-  // MIN_DEFLECTION (beam.mjs), so only uniforms change.
+  // MIN_RASTER_DEFLECTION (beam.mjs), so only uniforms change.
   function deflect() {
     if (!tube) return;
-    const spot = spotSigma(source, monitor, settings),
-      halo = halationKernel(source, monitor, settings),
+    const spot = spotSigma(source, monitor, applied),
+      halo = halationKernel(source, monitor, applied),
       spotSamples = spot.pixels * OVERSAMPLE;
     deflection = {
       // With spot growth the reach covers the spot at the largest current.
@@ -205,7 +236,7 @@ export function createCrt(
         reach: spotReach(spotSamples, kernels.growth),
       },
       lines: spot.lines,
-      gain: deflectedGain(source, monitor, settings),
+      gain: deflectedGain(source, monitor, applied),
       haloX: { sigma: halo.x, reach: gaussWeights(halo.x).reach },
       haloY: { sigma: halo.y, reach: gaussWeights(halo.y).reach },
     };
@@ -213,8 +244,9 @@ export function createCrt(
 
   function apply() {
     useColourSpace();
+    applied = deflectionFor();
     deflect();
-    layout = outputLayout(source, source.standard, monitor, on, settings);
+    layout = outputLayout(source, source.standard, monitor, on, applied);
     // The surround keeps its zoom across a source switch: it fits the reference
     // source's factory picture; factory is the current source's (bezel.mjs).
     if (on && layout.reference) {
@@ -377,12 +409,17 @@ export function createCrt(
     // Beam spot size in line spacings and source pixels at the current
     // deflection (beam.mjs).
     get spot() {
-      return tube ? spotSigma(source, monitor, settings) : null;
+      return tube ? spotSigma(source, monitor, applied) : null;
     },
+    // Controls; H.SIZE and V.SIZE in units of the reference factory picture.
     get controls() {
       return { ...settings };
     },
-    // Deflection-size bounds for this source and monitor.
+    // The deflection sizes the current raster receives (tubeReference takes these).
+    get deflection() {
+      return { ...applied };
+    },
+    // Control bounds of H.SIZE and V.SIZE, the same for every source.
     get limits() {
       return {
         horizontalSize: [...limits.horizontalSize],
@@ -519,7 +556,7 @@ function tubeKernels(source, monitor) {
   const growth = spotGrowth(source, monitor);
   const spotKernelReach = spotReach(spot.pixels * OVERSAMPLE, growth);
   // The smallest deflection has the widest kernels in source units.
-  const narrowest = { horizontalSize: MIN_DEFLECTION, verticalSize: MIN_DEFLECTION };
+  const narrowest = { horizontalSize: MIN_RASTER_DEFLECTION, verticalSize: MIN_RASTER_DEFLECTION };
   const widestSpot = spotSigma(source, monitor, narrowest);
   limit('spot reach', spotReach(widestSpot.pixels * OVERSAMPLE, growth), SHADER_LIMITS.spotReach);
   const halo = halationKernel(source, monitor);

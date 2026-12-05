@@ -108,7 +108,7 @@ test(
         const a=make(SNES_PAL_RGB),b=make(SNES_PAL_RGB_60);
         await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
         a.crt.draw(pixels);b.crt.draw(pixels);
-        const palShot=a.crt.snapshot(),palLayout=a.crt.layout,before=a.counts.programs;
+        const palShot=a.crt.snapshot(),palLayout=a.crt.layout,palLimits=a.crt.limits,before=a.counts.programs;
         a.crt.setSource(SNES_PAL_RGB_60);
         const switched=a.crt.snapshot(),fresh=b.crt.snapshot();
         const diff=(x,y)=>{let m=0;for(let i=0;i<x.length;i++)m=Math.max(m,Math.abs(x[i]-y[i]));return m;};
@@ -116,6 +116,9 @@ test(
           reference:JSON.stringify(a.crt.layout.reference)===JSON.stringify(palLayout.reference),
           factoryTaller:a.crt.layout.factory.height>palLayout.factory.height,
           profile:a.crt.profile===SNES_PAL_RGB_60,limits:a.crt.limits.verticalSize[1],
+          limitDifference:Math.max(...['horizontalSize','verticalSize'].flatMap((n)=>[0,1].map((i)=>Math.abs(a.crt.limits[n][i]-palLimits[n][i])))),
+          sizeDifference:Math.max(Math.abs(a.crt.layout.picture.width-palLayout.picture.width),Math.abs(a.crt.layout.picture.height-palLayout.picture.height)),
+          rasterSize:a.crt.deflection.verticalSize,
           sizeKept:a.crt.controls.verticalSize};
         a.crt.setSource(SNES_PAL_RGB);out.backDiff=diff(a.crt.snapshot(),palShot);
         try{a.crt.setSource({...SNES_PAL_RGB,height:239});out.rejected=false;}catch(error){out.rejected=error.message;}
@@ -128,8 +131,13 @@ test(
       assert.equal(result.reference, true);
       assert.equal(result.factoryTaller, true);
       assert.equal(result.profile, true);
-      // 240 active lines: the picture fills the usable screen at 112.8% V.SIZE.
-      assert.ok(Math.abs(result.limits - 240 / (0.95 * 224)) < 1e-9);
+      // Controls are in units of the 50 Hz picture: the same limits (the picture fills the
+      // usable screen at 135.3%), the same picture size for the same control, and the
+      // 240-line raster receives 1.1 * 240 / 288 of its own deflection.
+      assert.ok(Math.abs(result.limits - 288 / (0.95 * 224)) < 1e-9);
+      assert.ok(result.limitDifference < 1e-12, String(result.limitDifference));
+      assert.ok(result.sizeDifference < 1e-12, String(result.sizeDifference));
+      assert.ok(Math.abs(result.rasterSize - (1.1 * 240) / 288) < 1e-12);
       assert.equal(result.sizeKept, 1.1);
       assert.match(result.rejected, /keep the picture size/);
     });

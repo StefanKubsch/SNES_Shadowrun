@@ -277,10 +277,11 @@ test('the measured P-22 phosphors map to the output space with D65 white', () =>
 test('halation spreads a few percent of the light about 10 mm into the dark', () => {
   const k = halationKernel(SNES_PAL_RGB, SONY_PVM_20M2E);
   // 10 mm are about 7.6 source pixels and 10.5 lines; the margin holds three
-  // sigma at the smallest deflection (0.9), where both sigmas are widest.
+  // sigma at the smallest raster deflection (0.75, the 240-line raster of the 50/60 Hz
+  // switch), where both sigmas are widest.
   assert.deepEqual(
     [k.x.toFixed(2), k.y.toFixed(2), k.marginX, k.marginY, k.energy],
-    ['7.58', '10.53', 26, 36, 0.05],
+    ['7.58', '10.53', 31, 43, 0.05],
   );
   // A white block in the middle of a black frame lights the black around it, falling with distance.
   const frame = new Uint8ClampedArray(256 * 224 * 4);

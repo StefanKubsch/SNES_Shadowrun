@@ -57,6 +57,8 @@ export class LiveGame {
     {
       pad = () => 0,
       onFrame = null,
+      // Called at every picture (NMI entry) before its audio time passes.
+      onPicture = null,
       counter,
       sram = null,
       gameplay = ORIGINAL_GAMEPLAY,
@@ -101,6 +103,7 @@ export class LiveGame {
       pad,
       apu: this.apu,
       onNmi: (nmi) => {
+        onPicture?.(nmi);
         if (onFrame && picture.displaySet)
           onFrame({ nmi, pixels: renderFrame(picture.describe()) }, picture);
       },

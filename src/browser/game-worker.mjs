@@ -30,7 +30,7 @@ import {
   usableObjectBoxes,
 } from '../video/object-markers.mjs';
 import { buildLanguage, LANGUAGES, ENGLISH } from '../data/language.mjs';
-import { languageEvent, videoEvent } from './recording.mjs';
+import { languageEvent } from './recording.mjs';
 import { VIDEO_STANDARDS } from '../constants/video-standard.mjs';
 import { faultText } from './fault-text.mjs';
 import { SavePreview, previewRoomKeys } from './save-preview.mjs';
@@ -147,14 +147,6 @@ self.onmessage = ({ data }) => {
           game.setLanguage(pendingLanguage);
           pendingLanguage = null;
         }
-        // 50/60 Hz switch: applied at this pad read and recorded as an event.
-        if (pendingVideo) {
-          if (pendingVideo !== game.videoStandard) {
-            recorder.event(videoEvent(pendingVideo));
-            game.setVideoStandard(pendingVideo);
-          }
-          pendingVideo = null;
-        }
         applyCheats(game);
         const values = shared
           ? INPUT_WORDS.map((i) => Atomics.load(shared, i))
@@ -183,6 +175,15 @@ self.onmessage = ({ data }) => {
           language,
           apu: new SoundtrackApu(),
           video,
+          // 50/60 Hz switch: applied at the next picture, before its audio time, and
+          // recorded with that picture (the game may read no pad for seconds).
+          onPicture: (nmi) => {
+            if (pendingVideo && pendingVideo !== game.videoStandard) {
+              recorder.videoSwitch(nmi, pendingVideo);
+              game.setVideoStandard(pendingVideo);
+            }
+            pendingVideo = null;
+          },
           pad: padAt,
           counter: counterBytes(seed),
           sram: data.sram ? new Uint8Array(data.sram) : null,

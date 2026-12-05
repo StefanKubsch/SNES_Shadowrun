@@ -274,6 +274,11 @@ export async function browserLive({
     ])
       await readFile(resolve(root, 'assets', name));
     await until(`c.dataset.stage==='data'&&!document.querySelector('#start').hidden`, 'Game data');
+    // The references run the PAL game at 50 Hz: choose 50 Hz instead of the automatic
+    // display choice (the 50/60 Hz switch cycles automatic, 50 Hz, 60 Hz).
+    await evalJs(`(()=>{const b=document.querySelector('#video-standard'),c=document.querySelector('#screen');
+      for(let i=0;i<3&&c.dataset.videoChoice!=='pal';i++)b.click();return c.dataset.videoChoice;})()`);
+    await until("c.dataset.videoChoice==='pal'&&c.dataset.video==='pal'", 'Choosing 50 Hz');
     if (savePath) {
       await readFile(savePath);
       const saveInput = await cdp.call('DOM.querySelector', {

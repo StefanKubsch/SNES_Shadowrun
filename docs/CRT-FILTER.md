@@ -153,11 +153,14 @@ Model (geometry.mjs, beam.mjs, crt.mjs):
   is taller. An isolated line keeps its vertical peak; the mean picture dims by
   1/(horizontalSize * verticalSize), as with a real larger raster at the same
   beam current. Contrast can compensate.
+- Controls are in units of the reference (50 Hz) factory picture, so the 50/60 Hz
+  switch keeps slider travel and limits ([VIDEO-STANDARD.md](VIDEO-STANDARD.md)).
 - Range: `MIN_DEFLECTION` (0.9) up to the full-screen fill of the profile:
   H.SIZE 113.8% and V.SIZE 135.3% (288 / (0.95 * 224)) for the PAL SNES on the
   20M2E. With the bezel shown, the sliders end where the picture reaches its
   opening ([CRT-BEZEL.md](CRT-BEZEL.md)), so every slider step stays visible.
-- Render targets and kernel margins are sized for `MIN_DEFLECTION`, where the
+- Render targets and kernel margins are sized for `MIN_RASTER_DEFLECTION` (0.75, the
+  smallest control on the 240-line raster), where the
   fixed-mm kernels are widest in source units. A control change updates only
   uniforms (spot, both halo passes, line sigma and gain) and the layout; no
   pass, texture or program is added.

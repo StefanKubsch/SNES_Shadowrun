@@ -38,7 +38,9 @@ import { VIDEO_STANDARDS } from '../constants/video-standard.mjs';
 
 // A text language switch of the page (src/data/language.mjs), applied at a pad read.
 export const languageEvent = (code) => 'language-' + code;
-// The 50/60 Hz switch (src/constants/video-standard.mjs), applied at a pad read.
+// The 50/60 Hz switch (src/constants/video-standard.mjs) as a pad-read event; only
+// recordings of 2026-12-04 contain it. Newer recordings keep switches by picture
+// (videoSwitches), because the game can read no pad for seconds.
 export const videoEvent = (id) => 'video-' + id;
 
 // Page events that change the game themselves (debug-room.mjs, save-anywhere.mjs, credits.mjs) are kept as
@@ -91,8 +93,9 @@ export class Recorder {
   constructor(seed, sram, gameplay = ORIGINAL_GAMEPLAY, language = ENGLISH, video = 'pal') {
     this.gameplay = gameplaySettings(gameplay);
     this.language = language;
-    // The video standard at the start; switches are events (videoEvent).
+    // The video standard at the start and its switches as [picture, standard].
     this.video = video;
+    this.videoSwitches = [];
     this.seed = seed;
     this.sram = sram ? sram.slice() : null;
     this.inputs = [];
@@ -101,6 +104,10 @@ export class Recorder {
     this.reads = 0;
     this.last = null;
     this.nmis = 0;
+  }
+  // A 50/60 Hz switch applied at picture nmi, before its audio time.
+  videoSwitch(nmi, id) {
+    this.videoSwitches.push([nmi, id]);
   }
   // A page event applied just before the next pad read.
   event(name) {
@@ -125,6 +132,7 @@ export class Recorder {
       gameplay: this.gameplay,
       language: this.language,
       video: this.video,
+      videoSwitches: this.videoSwitches,
       seed: this.seed,
       sram: this.sram ? toBase64(this.sram) : null,
       reads: this.reads,
@@ -143,7 +151,8 @@ export function parseRecording(text) {
   const events = data.events ?? [],
     language = data.language ?? ENGLISH,
     // Recordings before the 50/60 Hz switch ran at 50 Hz.
-    video = data.video ?? 'pal';
+    video = data.video ?? 'pal',
+    videoSwitches = data.videoSwitches ?? [];
   if (
     !Number.isInteger(data.seed) ||
     !Array.isArray(data.inputs) ||
@@ -151,6 +160,10 @@ export function parseRecording(text) {
     !Array.isArray(events) ||
     !LANGUAGES.includes(language) ||
     !Object.hasOwn(VIDEO_STANDARDS, video) ||
+    !Array.isArray(videoSwitches) ||
+    videoSwitches.some(
+      (s) => !Number.isInteger(s?.[0]) || !Object.hasOwn(VIDEO_STANDARDS, s?.[1]),
+    ) ||
     events.some((e) => !Number.isInteger(e?.[0]) || !EVENTS.has(e[1]))
   )
     throw new Error('Damaged recording.');
@@ -162,6 +175,7 @@ export function parseRecording(text) {
     gameplay,
     language,
     video,
+    videoSwitches,
     events,
     sram: data.sram ? fromBase64(data.sram) : null,
     checksCompared: data.format === RECORDING_FORMAT,
@@ -180,7 +194,8 @@ export function replayRecording(
 ) {
   const inputs = recording.inputs,
     events = recording.events ?? [],
-    checks = new Map(recording.checksCompared === false ? [] : recording.checks);
+    checks = new Map(recording.checksCompared === false ? [] : recording.checks),
+    switches = recording.videoSwitches ?? [];
   let read = 0,
     next = 0,
     nextEvent = 0,
@@ -194,6 +209,9 @@ export function replayRecording(
     languages,
     language: recording.language ?? ENGLISH,
     video: recording.video ?? 'pal',
+    onPicture: (nmi) => {
+      for (const [at, id] of switches) if (at === nmi) game.setVideoStandard(id);
+    },
     counter: counterBytes(recording.seed),
     sram: recording.sram ? recording.sram.slice() : null,
     pad: (k) => {

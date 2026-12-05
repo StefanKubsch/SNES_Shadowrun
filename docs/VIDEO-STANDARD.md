@@ -1,10 +1,34 @@
 # 50/60 Hz switch
 
 User decision 2026-12-04: the PAL console may carry a 50/60 Hz switch with a
-second oscillator (a dual-frequency oscillator mod). 50 Hz PAL stays the
-default; the switch in **Options → Graphics** ("Picture rate") changes a
-running game at once and is stored in the browser (`shadowrun.video.1`).
-This replaces the earlier decision of the same day to stay strictly PAL.
+second oscillator (a dual-frequency oscillator mod). This replaces the earlier
+decision of the same day to stay strictly PAL.
+
+User decision 2026-12-05: the game plays best at 60 Hz, so the choice is automatic
+by default. **Options → Graphics** ("Picture rate") cycles automatic, 50 Hz and
+60 Hz; the choice is stored in the browser (`shadowrun.video.2`) and changes a
+running game at once. Automatic measures the display at load (about 90 animation
+frames, the pacer's estimator `refreshPeriod`) and selects 60 Hz unless only the
+50 Hz picture locks to the display (`detectedStandard` in
+[frame-pacing.mjs](../src/browser/frame-pacing.mjs)):
+
+| Display                              | Automatic choice |
+| ------------------------------------ | ---------------- |
+| 60, 120, 180, 240 Hz (also 59.94 Hz) | 60 Hz            |
+| 50, 100, 150, 200 Hz                 | 50 Hz            |
+| 300 Hz (both lock)                   | 60 Hz            |
+| 75, 144, 165 Hz, variable refresh    | 60 Hz            |
+
+Until the measurement ends the page assumes 60 Hz; the canvas reports
+`data-detected-hz`, `data-video` and `data-video-choice`.
+
+H.SIZE and V.SIZE are controls in units of the 50 Hz factory picture (user
+decision 2026-12-05): the same value gives the same picture size on the screen in
+both modes, so slider travel, the preset (100% / 110%), the full-screen limits
+(113.8% / 135.3%) and the bezel opening limits are identical. The renderer converts
+a control into the deflection of the current raster (`crt.deflection`); the
+240-line raster receives 240/288 of the vertical control. Render targets and
+kernel margins are sized for `MIN_RASTER_DEFLECTION` (0.75 = 0.9 * 240 / 288).
 
 ## Hardware premise
 
@@ -41,9 +65,12 @@ This replaces the earlier decision of the same day to stay strictly PAL.
   ([frame-events.mjs](../src/vm/frame-events.mjs)) and the APU's samples per
   frame; [apu.mjs](../src/apu/apu.mjs) carries the fraction from picture to
   picture (532 or 533 pairs, never more than one pair from the exact time).
-- Worker: the page's `video` command applies at the next pad read and is a
-  recording event (`video-pal`, `video-ntsc`); a recording stores its starting
-  standard in `video` (missing in older files: PAL).
+- Worker: the page's `video` command applies at the next picture (LiveGame
+  `onPicture`, before that picture's audio time), because the game reads no pad
+  before picture 394 and the page switches its pacing at once. A recording stores
+  its starting standard in `video` and each switch as `[picture, standard]` in
+  `videoSwitches` (missing in older files: PAL, none); the pad-read events
+  `video-pal`/`video-ntsc` of 2026-12-04 recordings still replay.
 - Page: the picture pacer takes the new period
   ([frame-pacing.mjs](../src/browser/frame-pacing.mjs) `setFrameMs`); 16.639 ms
   pictures lock to 60 Hz displays (0.16 % deviation) and the audio rate control

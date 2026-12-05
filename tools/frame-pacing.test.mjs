@@ -2,7 +2,13 @@
 // requestAnimationFrame timestamps: jitter, 0.1 ms coarsening, missed refreshes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FramePacer, LOCK_TOLERANCE } from '../src/browser/frame-pacing.mjs';
+import {
+  FramePacer,
+  LOCK_TOLERANCE,
+  detectedStandard,
+  measureRefresh,
+  refreshPeriod,
+} from '../src/browser/frame-pacing.mjs';
 import { NTSC } from '../src/constants/video-standard.mjs';
 
 // Deterministic jitter in [-1, 1) (a linear congruential sequence).
@@ -135,4 +141,40 @@ test('the 60 Hz picture of the switch locks to a 60 Hz display, also after a liv
   // One picture per refresh from the switch on: a refresh (16.667 ms) is longer than
   // the new picture, and the kept measuring window locks at the next frame.
   assert.ok(after.every((due) => due === 1));
+});
+
+// Automatic 50/60 Hz choice (user decision 2026-12-05): 60 Hz unless only 50 Hz
+// pictures lock to the display.
+test('the display decides between the 50 and 60 Hz picture, preferring 60 Hz', () => {
+  for (const [hz, standard] of [
+    [60, 'ntsc'],
+    [59.94, 'ntsc'],
+    [120, 'ntsc'],
+    [240, 'ntsc'],
+    [300, 'ntsc'],
+    [50, 'pal'],
+    [49.95, 'pal'],
+    [100, 'pal'],
+    [200, 'pal'],
+    [75, 'ntsc'],
+    [144, 'ntsc'],
+    [165, 'ntsc'],
+  ])
+    assert.equal(detectedStandard(1000 / hz, NTSC.pictureMs, 20), standard, `${hz} Hz`);
+});
+
+test('the refresh measurement averages jitter and counts missed frames', async () => {
+  const random = jitterSource(3);
+  let now = 0,
+    frame = 0;
+  // A 60 Hz display with 0.1 ms coarsening, jitter and every 37th refresh missed.
+  const raf = (step) =>
+    queueMicrotask(() => {
+      frame++;
+      now += (frame % 37 === 0 ? 2 : 1) * (1000 / 60);
+      step(Math.round((now + 0.3 * random()) * 10) / 10);
+    });
+  const period = await measureRefresh(120, raf);
+  assert.ok(Math.abs(1000 / period - 60) < 0.05, `${1000 / period} Hz`);
+  assert.equal(refreshPeriod([20, 20, 40, 20]), 20);
 });

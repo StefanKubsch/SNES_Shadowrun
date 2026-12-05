@@ -8,9 +8,13 @@ export const DEFAULT_CONTROLS = Object.freeze({
   horizontalSize: 1,
   verticalSize: 1,
 });
-// Smallest deflection factor. Render targets and kernel margins are sized for
-// it, because the fixed-mm spot and halo are widest in source units there.
+// Smallest H.SIZE/V.SIZE control, in units of the reference (50 Hz) factory picture.
 export const MIN_DEFLECTION = 0.9;
+// Smallest deflection factor a raster receives: the smallest control on the 240-line
+// raster of the 50/60 Hz switch, whose factory picture is 288/240 times as tall as the
+// 50 Hz one (0.9 * 240 / 288). Render targets and kernel margins are sized for it,
+// because the fixed-mm spot and halo are widest in source units there.
+export const MIN_RASTER_DEFLECTION = 0.75;
 export const CONTROL_LIMITS = Object.freeze({
   brightness: Object.freeze([-0.1, 0.1]),
   contrast: Object.freeze([0, 2]),

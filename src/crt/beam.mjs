@@ -28,15 +28,15 @@ import {
   sourceResponse,
   voltageReach,
 } from './signal.mjs';
-import { CONTROL_LIMITS, MIN_DEFLECTION, normalizeControls } from './controls.mjs';
+import { CONTROL_LIMITS, MIN_RASTER_DEFLECTION, normalizeControls } from './controls.mjs';
 
-// Control limits for the deflection sizes: from MIN_DEFLECTION up to the
+// Deflection limits of this source's raster: from MIN_RASTER_DEFLECTION up to the
 // full-screen fill of this source and monitor on each axis.
 export function deflectionLimits(source, monitor) {
   const fill = maxDeflection(source, source.standard, monitor);
   return {
-    horizontalSize: [MIN_DEFLECTION, fill.horizontalSize],
-    verticalSize: [MIN_DEFLECTION, fill.verticalSize],
+    horizontalSize: [MIN_RASTER_DEFLECTION, fill.horizontalSize],
+    verticalSize: [MIN_RASTER_DEFLECTION, fill.verticalSize],
   };
 }
 import { convergenceMm, pitchPixels, screenHeightMm } from './screen.mjs';
@@ -223,7 +223,7 @@ export const deflectedGain = (source, monitor, size = {}) =>
 export const deflectionMargin = (source, monitor, sigmaVoltage, tau) =>
   lightMargin(
     sigmaVoltage,
-    spotSigma(source, monitor, { horizontalSize: MIN_DEFLECTION }).pixels,
+    spotSigma(source, monitor, { horizontalSize: MIN_RASTER_DEFLECTION }).pixels,
     tau,
     spotGrowth(source, monitor),
   );
@@ -260,7 +260,7 @@ export function halationKernel(source, monitor, size = {}) {
     ];
   };
   const [x, y] = sigmas(size),
-    widest = sigmas({ horizontalSize: MIN_DEFLECTION, verticalSize: MIN_DEFLECTION });
+    widest = sigmas({ horizontalSize: MIN_RASTER_DEFLECTION, verticalSize: MIN_RASTER_DEFLECTION });
   const marginX = Math.ceil(KERNEL_REACH_SIGMAS * widest[0]),
     marginY = Math.ceil(KERNEL_REACH_SIGMAS * widest[1]);
   return {

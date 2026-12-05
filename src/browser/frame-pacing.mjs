@@ -88,20 +88,12 @@ export class FramePacer {
 
   measure(now) {
     if (this.intervals.length < MIN_INTERVALS) return;
-    const sorted = [...this.intervals].sort((a, b) => a - b);
-    const median = sorted[sorted.length >> 1];
-    let total = 0,
-      count = 0;
-    for (const interval of this.intervals) {
-      total += interval;
-      count += Math.max(1, Math.round(interval / median));
-    }
-    this.periodMs = total / count;
-    const multiple = Math.round(this.frameMs / this.periodMs);
-    const deviation = Math.abs(this.frameMs / (multiple * this.periodMs) - 1);
-    const tolerance = this.multiple ? RELEASE_TOLERANCE : LOCK_TOLERANCE;
-    const locked =
-      multiple >= 1 && multiple <= MAX_MULTIPLE && deviation <= tolerance ? multiple : 0;
+    this.periodMs = refreshPeriod(this.intervals);
+    const locked = lockMultiple(
+      this.frameMs,
+      this.periodMs,
+      this.multiple ? RELEASE_TOLERANCE : LOCK_TOLERANCE,
+    );
     if (locked === this.multiple) return;
     // Switch without moving the schedule: carry the elapsed picture time over.
     const progress = this.multiple
@@ -111,4 +103,57 @@ export class FramePacer {
     if (locked) this.refreshes = Math.floor(progress * locked);
     else this.start = now - progress * this.frameMs;
   }
+}
+
+// The refresh period from frame intervals: the median classifies missed refreshes (an
+// interval of about two periods counts as two), and the period is the total time over
+// the refresh count, which averages out timestamp coarsening.
+export function refreshPeriod(intervals) {
+  const sorted = [...intervals].sort((a, b) => a - b);
+  const median = sorted[sorted.length >> 1];
+  let total = 0,
+    count = 0;
+  for (const interval of intervals) {
+    total += interval;
+    count += Math.max(1, Math.round(interval / median));
+  }
+  return total / count;
+}
+
+// Refreshes per picture when pictures of pictureMs lock to a refresh period, else 0.
+export function lockMultiple(pictureMs, periodMs, tolerance = LOCK_TOLERANCE) {
+  const multiple = Math.round(pictureMs / periodMs);
+  const deviation = Math.abs(pictureMs / (multiple * periodMs) - 1);
+  return multiple >= 1 && multiple <= MAX_MULTIPLE && deviation <= tolerance ? multiple : 0;
+}
+
+// The video standard for a display (user decision 2026-12-05): the game plays best at
+// 60 Hz, so the 50/60 Hz switch selects 60 Hz unless only 50 Hz pictures lock to the
+// display (50, 100, 150, 200 Hz ...). Displays where neither locks (75, 144, 165 Hz,
+// variable refresh) also get 60 Hz. ntscMs and palMs are the two picture periods.
+export function detectedStandard(periodMs, ntscMs, palMs) {
+  if (lockMultiple(ntscMs, periodMs)) return 'ntsc';
+  return lockMultiple(palMs, periodMs) ? 'pal' : 'ntsc';
+}
+
+// Measure the display's refresh period over frames animation frames; resolves the period
+// in ms. raf defaults to requestAnimationFrame (tests pass their own clock).
+export function measureRefresh(
+  frames = MIN_INTERVALS + 30,
+  raf = globalThis.requestAnimationFrame,
+) {
+  return new Promise((resolve) => {
+    const intervals = [];
+    let last = null;
+    const step = (now) => {
+      if (last !== null) {
+        const interval = now - last;
+        if (interval > 0 && interval <= MAX_INTERVAL_MS) intervals.push(interval);
+      }
+      last = now;
+      if (intervals.length >= frames) resolve(refreshPeriod(intervals));
+      else raf(step);
+    };
+    raf(step);
+  });
 }
