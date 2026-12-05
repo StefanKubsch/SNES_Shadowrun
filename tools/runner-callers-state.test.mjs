@@ -1,10 +1,11 @@
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
-import { detachWindowsText, WINDOW_TEXT_FIELDS } from '../src/state/windows-text.mjs';
+import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachObjectStorage, setObjectWord } from '../src/state/objects.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import { runnerLifecycleState } from '../src/state/runner-lifecycle.mjs';
@@ -111,7 +112,7 @@ test('weapon callers take byte arguments and return the caller word', () => {
   raw.write16Bank0(2, 0xab12);
   raw.write16Bank0(4, 0xcd34);
   raw.write16Bank0(6, 0xef56);
-  raw.write16Bank0(WINDOW_TEXT_FIELDS.memberIndex.base, 2);
+  raw.write16Bank0(STATE_LAYOUT.windowsText.memberIndex, 2);
 
   assert.equal(equipRunnerWeapon(a), leafArgument(a, FIRST_ARGUMENT));
   assert.deepEqual(

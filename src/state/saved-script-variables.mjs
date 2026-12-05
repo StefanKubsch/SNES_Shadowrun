@@ -3,6 +3,7 @@
 // in bank 7E with full address carry, which reaches the overlapping words and the
 // neighbouring owners through the byte boundary (contract:original-index), or the bus
 // once it leaves work RAM. The debug room names its two established words.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -36,7 +37,8 @@ export function clearScriptVariableWords(wram, count) {
 export function savedScriptVariables(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const { base, count } = SCENE_ROOM_FIELDS.scriptVariables,
+  const { count } = SCENE_ROOM_FIELDS.scriptVariables,
+    base = STATE_LAYOUT.sceneRoom.scriptVariables,
     named = (offset) =>
       Number.isInteger(offset) && offset >= 0 && !(offset & 1) && offset < count * 2,
     address = (offset) => (WRAM_BASE + base + offset) & LONG_MASK;

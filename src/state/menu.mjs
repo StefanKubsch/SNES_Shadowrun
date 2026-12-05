@@ -1,5 +1,6 @@
 // Shared menu navigation, drawing state and the legacy caller's argument bridge.
 // Texts and numeric values are reread for each row, preserving overlapping lists.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { frontendState } from './frontend.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
@@ -11,17 +12,20 @@ import { BYTE_BITS, LONG_MASK, WORD_BITS } from '../constants/bits.mjs';
 import { WRAM_BANK } from '../constants/memory-map.mjs';
 const CHOICE_VALUES_WORD = 22;
 const LIST_STORAGE = Object.freeze({
-  member: { texts: WINDOW_TEXT_FIELDS.listNames.base, values: WINDOW_TEXT_FIELDS.listValues.base },
-  action: {
-    texts: WINDOW_TEXT_FIELDS.actionNames.base,
-    values: WINDOW_TEXT_FIELDS.actionHotkeys.base,
+  member: {
+    texts: STATE_LAYOUT.windowsText.listNames,
+    values: STATE_LAYOUT.windowsText.listValues,
   },
-  spell: { texts: WINDOW_TEXT_FIELDS.spellChoices.base },
+  action: {
+    texts: STATE_LAYOUT.windowsText.actionNames,
+    values: STATE_LAYOUT.windowsText.actionHotkeys,
+  },
+  spell: { texts: STATE_LAYOUT.windowsText.spellChoices },
   // Choice rows are written into the topic choice words: texts from the first word,
   // values from the 23rd (the original's buffers at 154 and 180).
   choice: {
-    texts: WINDOW_TEXT_FIELDS.topicChoices.base,
-    values: WINDOW_TEXT_FIELDS.topicChoices.base + CHOICE_VALUES_WORD * 2,
+    texts: STATE_LAYOUT.windowsText.topicChoices,
+    values: STATE_LAYOUT.windowsText.topicChoices + CHOICE_VALUES_WORD * 2,
   },
 });
 const choiceWord = (wram, address, index) =>
@@ -30,7 +34,7 @@ const choiceWord = (wram, address, index) =>
     WINDOW_TEXT_FIELDS,
     windowsText,
     'topicChoices',
-    (address - WINDOW_TEXT_FIELDS.topicChoices.base) / 2 + index,
+    (address - STATE_LAYOUT.windowsText.topicChoices) / 2 + index,
   );
 // The list arguments by position and the value pointer's scratch slot.
 const LIST_TEXTS = 4,

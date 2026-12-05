@@ -1,3 +1,4 @@
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -37,7 +38,8 @@ const memory = () => new VmMemory(new Uint8Array(ROM_SIZE));
 
 test('the save schema covers every file byte exactly once and agrees with its state owners', () => {
   const occupied = new Uint8Array(SAVED_BYTES),
-    owners = { scene: SCENE_ROOM_FIELDS, combat: COMBAT_FIELDS };
+    owners = { scene: SCENE_ROOM_FIELDS, combat: COMBAT_FIELDS },
+    layouts = { scene: STATE_LAYOUT.sceneRoom, combat: STATE_LAYOUT.combat };
   for (const [owner, name, offset, count, width, stride = width] of SAVED_FIELDS) {
     const field = owners[owner][name];
     assert.equal(count, field.count, name);
@@ -47,7 +49,7 @@ test('the save schema covers every file byte exactly once and agrees with its st
         const at = offset + i * stride + byte;
         assert.ok(at < SAVED_BYTES, name);
         assert.equal(occupied[at]++, 0, name);
-        assert.equal(field.base + i * field.stride + byte, SAVE_STATE_START + at, name);
+        assert.equal(layouts[owner][name] + i * field.stride + byte, SAVE_STATE_START + at, name);
       }
   }
   assert.ok(occupied.every((value) => value === 1));

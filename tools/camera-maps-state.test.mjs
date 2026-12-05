@@ -1,3 +1,5 @@
+import { withBases } from './state-layout-fields.mjs';
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VmMemory, ROM_SIZE } from '../src/vm/memory.mjs';
@@ -45,9 +47,9 @@ test('camera and map fields own disjoint bytes and import and project every entr
     occupied = new Set();
   for (const base of Object.values(OBJECT_FIELDS))
     for (let n = 0; n < OBJECT_SLOTS * 2; n++) occupied.add(base + n);
-  for (const { base, count, stride } of Object.values(COLLISION_FIELDS))
+  for (const { base, count, stride } of Object.values(withBases(COLLISION_FIELDS)))
     for (let i = 0; i < count; i++) for (let n = 0; n < 2; n++) occupied.add(base + i * stride + n);
-  for (const [name, { base, count, bytes }] of Object.entries(CAMERA_MAP_FIELDS)) {
+  for (const [name, { base, count, bytes }] of Object.entries(withBases(CAMERA_MAP_FIELDS))) {
     assert.notEqual(table[name].buffer, mem.wram.buffer);
     for (let i = 0; i < count; i++) {
       assert.equal(table[name][i], bytes === 1 ? 0xa5 : 0xa5a5);
@@ -81,7 +83,7 @@ test('frontend aliases, odd menu words and stack boundary words share the detach
     assert.equal(mem.wram[at - WRAM], 0);
   }
   assert.equal(table.layerHigh[0], VALUE);
-  const menuOffset = MENU_TILEMAP - WRAM - CAMERA_MAP_FIELDS.layerLow.base;
+  const menuOffset = MENU_TILEMAP - WRAM - STATE_LAYOUT.cameraMaps.layerLow;
   assert.equal(table.layerLow[menuOffset >>> 1], 0x3400);
   assert.equal(table.layerLow[(menuOffset >>> 1) + 1], 0x12);
   mem.write16(WRAM + TILE_STACK_FIRST + TILE_STACK_LAST + 1, VALUE);
@@ -139,7 +141,7 @@ for (const [x, y, dx, dy] of [
     }
     assert.deepEqual(toWram(live), toWram(reference));
     assert.deepEqual(writes[1], writes[0]);
-    for (const { base, count, bytes } of Object.values(CAMERA_MAP_FIELDS))
+    for (const { base, count, bytes } of Object.values(withBases(CAMERA_MAP_FIELDS)))
       assert.deepEqual(
         live.wram.subarray(base, base + count * bytes),
         rawBefore.subarray(base, base + count * bytes),

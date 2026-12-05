@@ -6,8 +6,10 @@ import { SCRIPT_STATE_OWNERS } from '../src/state/scripts.mjs';
 const fields = new Map(),
   HEX_RADIX = 16;
 for (const [path, owner, field, index, bytes] of SCRIPT_FIELDS) {
-  const layout = SCRIPT_STATE_OWNERS[owner][0][field],
-    address = layout.base + index * (layout.stride ?? layout.bytes),
+  const [schema, , bases] = SCRIPT_STATE_OWNERS[owner],
+    layout = schema[field],
+    base = bases[field],
+    address = base + index * (layout.stride ?? layout.bytes),
     key = `${address}:${bytes}`;
   if (index >= layout.count || bytes > layout.bytes || fields.has(key))
     throw new Error(`invalid script state field: ${path}`);

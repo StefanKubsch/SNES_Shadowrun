@@ -3,6 +3,7 @@
 // words lie in the scene owner's wall map. The four title animation frames use the
 // object table while the title has no objects: the last frame count word and the
 // first three picture change words, named as one list across those fields.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { scratchSlotField, lowPageWord } from './scratch-slots.mjs';
@@ -75,7 +76,7 @@ const TITLE_FRAME_SEGMENTS = Object.freeze([
     [objectTable, OBJECT_SCHEMA, 'frameCount'],
     [objectTable, OBJECT_SCHEMA, 'pictureChange'],
   ]),
-  TITLE_FRAMES_START = W.TITLE_ANIMATION_FRAMES - OBJECT_SCHEMA.frameCount.base;
+  TITLE_FRAMES_START = W.TITLE_ANIMATION_FRAMES - STATE_LAYOUT.objects.frameCount;
 const states = new WeakMap();
 export function startMenuState(mem) {
   let state = states.get(mem);

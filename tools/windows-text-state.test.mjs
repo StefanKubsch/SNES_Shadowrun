@@ -1,3 +1,4 @@
+import { withBases } from './state-layout-fields.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VmMemory, ROM_SIZE } from '../src/vm/memory.mjs';
@@ -25,11 +26,11 @@ test('window, text and menu fields import and project every entry without overla
     occupied = new Set();
   for (const base of Object.values(OBJECT_FIELDS))
     for (let i = 0; i < OBJECT_SLOTS * 2; i++) occupied.add(base + i);
-  for (const { base, count, stride } of Object.values(COLLISION_FIELDS))
+  for (const { base, count, stride } of Object.values(withBases(COLLISION_FIELDS)))
     for (let i = 0; i < count; i++) for (let n = 0; n < 2; n++) occupied.add(base + i * stride + n);
-  for (const { base, count, bytes } of Object.values(CAMERA_MAP_FIELDS))
+  for (const { base, count, bytes } of Object.values(withBases(CAMERA_MAP_FIELDS)))
     for (let i = 0; i < count * bytes; i++) occupied.add(base + i);
-  for (const [name, { base, count, bytes }] of Object.entries(WINDOW_TEXT_FIELDS)) {
+  for (const [name, { base, count, bytes }] of Object.entries(withBases(WINDOW_TEXT_FIELDS))) {
     assert.notEqual(table[name].buffer, mem.wram.buffer);
     for (let i = 0; i < count; i++) {
       assert.equal(table[name][i], bytes === 1 ? 0xa5 : 0xa5a5);

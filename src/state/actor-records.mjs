@@ -1,5 +1,6 @@
 // Mutable actor records share the saved scene owner's bytes. Record identifiers
 // remain opaque legacy tokens until every object/actor consumer has migrated.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { continuedByte } from './continued-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
@@ -8,6 +9,7 @@ import { actorRecordField } from './actor-record-schema.mjs';
 import { OBJECT_FIELD_RULES } from './object-records.mjs';
 
 const RECORDS = SCENE_ROOM_FIELDS.actorRecords,
+  RECORDS_BASE = STATE_LAYOUT.sceneRoom.actorRecords,
   NO_TASK = OBJECT_FIELD_RULES.noTask;
 // A hit on an object without a record or with its count used up stores the count
 // word on the object's task as a record (src/game/object-hit.mjs). An object without a
@@ -23,7 +25,7 @@ function recordByte(wram, id, offset) {
     const stop = () => taskStop('actor_record_open', { id, offset });
     return { enumerable: true, get: stop, set: stop };
   }
-  const index = id - RECORDS.base + offset;
+  const index = id - RECORDS_BASE + offset;
   if (!Number.isInteger(index) || index < 0 || index >= RECORDS.count)
     taskStop('actor_record_open', { id, offset });
   return {

@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: all groups except state-boundaries complete (steps 276, 284, 299, 302, 304). Next: state-boundaries (projection layout bases; steps 309 to 311 retired the task heap, hydration and workspace.mjs).",
+  "next_step": "Phase 3 complete (all eight groups, step 312); its milestone release uses verify:release:full. Next: phase 4 (data), docs/READABLE-GAME.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -224,12 +224,23 @@
       },
       {
         "id": "state-boundaries",
-        "status": "open",
+        "status": "complete",
         "scope": "Caller workspaces, task compatibility, schema/layout metadata, save/recording compatibility and diagnostic projection.",
         "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks.",
-        "remaining": [
-          "game/game-screen.mjs initialises the transfer-channel workspace (phase 5).",
-          "State schemas still carry layout bases used by the projection. workspace.mjs serves only the window map and status bar buffers (phase 5, step 311); the Matrix text queue and topic list contracts use the byte boundary directly."
+        "remaining": [],
+        "closure": {
+          "date": "2026-12-05",
+          "step": 312,
+          "evidence": [
+            "Live play needs no WRAM task heap: tasks run only through the JS scheduler; the original's heap allocator and WRAM task API are a test oracle in tools/task-oracle (step 309).",
+            "Service and front end phase words start at zero instead of reading the byte boundary on first access; a read-before-write probe over all golden traces and the live tests found no read of a used byte before its first write (step 310).",
+            "workspace.mjs serves only the window map and status bar buffers (phase 5); the Matrix text queue and topic list carries use the byte boundary directly as original-index contracts (step 311). The state inventory lists no phase 3 provider.",
+            "Owner schemas carry only their shape; every work RAM base lives in the compatibility layout src/state/state-layout.mjs, used by the byte boundary, original-index contracts, stored pointer values, the recording hash and the diagnostic projection. A snapshot of all 425 owner fields was identical before and after (step 312)."
+          ]
+        },
+        "deferred": [
+          "The game screen transfer-channel workspace in game/game-screen.mjs (phase 5:presentation).",
+          "workspace.mjs for the window map and status bar buffers at run-time offsets (phase 5:presentation)."
         ]
       }
     ],

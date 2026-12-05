@@ -2,11 +2,12 @@
 // the scene owner's occlusion buffers, wall map, heights and tiles and entered
 // object, and the sprite list. Each access runs in source order; an offset outside
 // its field stops the task, except for the wall tables (see wall below).
+import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { OBJECT_LIST_FIELDS, objectListWordField, tileEntryInLowMirror } from './object-lists.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { readStateWord } from './objects.mjs';
-import { SPRITE_FIELDS, spriteByte, setSpriteByte } from './sprites.mjs';
+import { spriteByte, setSpriteByte } from './sprites.mjs';
 import { ownedField } from './named-fields.mjs';
 import { cameraState } from './camera.mjs';
 import { windowsText } from './windows-text.mjs';
@@ -65,8 +66,8 @@ const FIELDS = {
   // camera y copy at 68 on the action menu's window (windows-text.mjs, step 269).
   // Picture parts start at part 3; part n's priority is occlusion mask n - 3.
   FIRST_PART_OFFSET = 6,
-  SPRITE_LIST = SPRITE_FIELDS.x.base,
-  SIZE_TABLE = SPRITE_FIELDS.sizes.base;
+  SPRITE_LIST = STATE_LAYOUT.sprites.x,
+  SIZE_TABLE = STATE_LAYOUT.sprites.sizes;
 // The sprite pass's words (direct page addresses in decimal), its own service words
 // (service-words.mjs); the sprite list (sprite-pass.mjs) shares the OAM offset.
 export const spriteDrawWords = serviceWords(FIELDS);
@@ -96,7 +97,8 @@ export function objectSpriteState(mem) {
   // bank 7F address through the byte boundary, over whichever owners hold them
   // (contract:original-index). Only the last byte of bank 7F has no following byte.
   const wall = (name) => {
-    const { base, count } = SCENE_ROOM_FIELDS[name];
+    const { count } = SCENE_ROOM_FIELDS[name],
+      base = STATE_LAYOUT.sceneRoom[name];
     return (offset) => {
       const index = offset / 2;
       if (Number.isInteger(index) && index >= 0 && index < count)

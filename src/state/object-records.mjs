@@ -4,6 +4,7 @@
 // such as none (0) or an object without a task (FFFF), reaches the byte the original's
 // indexed access reaches; that path is a permanent original-index contract
 // (contract:original-index, decision 2026-12-04).
+import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK } from '../constants/bits.mjs';
@@ -17,9 +18,10 @@ export const OBJECT_FIELD_RULES = Object.freeze({
   noTask: W.NO_TASK,
 });
 const RECORDS = SCENE_ROOM_FIELDS.actorRecords,
+  RECORDS_BASE = STATE_LAYOUT.sceneRoom.actorRecords,
   RECORD_BYTES = 5;
 const inRecords = (id) =>
-  Number.isInteger(id) && id >= RECORDS.base && id + RECORD_BYTES <= RECORDS.base + RECORDS.count;
+  Number.isInteger(id) && id >= RECORDS_BASE && id + RECORD_BYTES <= RECORDS_BASE + RECORDS.count;
 const games = new WeakMap();
 export function scriptRecordState(mem, id) {
   let records = games.get(mem);
@@ -29,11 +31,11 @@ export function scriptRecordState(mem, id) {
   const stored = inRecords(id),
     address = (offset) => (W.WRAM + id + offset) & LONG_MASK,
     readByte = stored
-      ? (offset) => sceneRoomState(mem.wram).actorRecords[id - RECORDS.base + offset]
+      ? (offset) => sceneRoomState(mem.wram).actorRecords[id - RECORDS_BASE + offset]
       : (offset) => mem.read8(address(offset)),
     writeByte = stored
       ? (offset, value) => {
-          sceneRoomState(mem.wram).actorRecords[id - RECORDS.base + offset] = value & BYTE_MASK;
+          sceneRoomState(mem.wram).actorRecords[id - RECORDS_BASE + offset] = value & BYTE_MASK;
         }
       : (offset, value) => mem.write8(address(offset), value & BYTE_MASK),
     byte = (offset) => ({

@@ -1,3 +1,4 @@
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -6,7 +7,7 @@ import { livePlanDriver } from './live-plan-driver.mjs';
 import { BADGE_BUY_LIVE_PLAN } from './live-plans.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { applyCheats, JAKE_STATE_RECORD } from '../src/game/cheats.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from '../src/state/scene-room.mjs';
+import { sceneRoomState } from '../src/state/scene-room.mjs';
 import { CHEAT_MASK } from '../src/game/cheat-settings.mjs';
 import { counterBytes } from '../src/vm/frame-events.mjs';
 
@@ -43,7 +44,7 @@ test(
     });
     const hits = [];
     const owner = sceneRoomState(game.memory.wram),
-      healthIndex = JAKE_STATE_RECORD + 2 - SCENE_ROOM_FIELDS.actorRecords.base;
+      healthIndex = JAKE_STATE_RECORD + 2 - STATE_LAYOUT.sceneRoom.actorRecords;
     owner.actorRecords = new Proxy(owner.actorRecords, {
       get(records, key) {
         const value = Reflect.get(records, key, records);

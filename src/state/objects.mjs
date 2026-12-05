@@ -1,3 +1,4 @@
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { STATE_OWNERS } from './state-owners.mjs';
 import { workOwner } from './work-owner.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
@@ -21,46 +22,8 @@ import { dataBankOf } from '../system/data-bank.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { dataBankWord, setDataBankWord } from '../system/data-bank.mjs';
 import {
-  MOTION_ACTIVE,
-  MOTION_MODE,
-  MOTION_X,
-  MOTION_Y,
-  OBJECT_ACTION_DIRECTIONS,
-  OBJECT_ANIMATION_CLOCK,
-  OBJECT_ANIMATION_SPEED,
-  OBJECT_ARMOUR,
-  OBJECT_BOX_HEIGHT,
-  OBJECT_BOX_X1,
-  OBJECT_BOX_X2,
-  OBJECT_BOX_Y1,
-  OBJECT_BOX_Y2,
-  OBJECT_DEPTH_BIAS,
-  OBJECT_DEPTH_ORDER,
-  OBJECT_DEPTH_RULE,
-  OBJECT_DIAGONAL,
-  OBJECT_DIALOG,
   OBJECT_DIRECTION,
-  OBJECT_FLAGS,
-  OBJECT_FRAME_COUNT,
-  OBJECT_FRAME_OFFSET,
-  OBJECT_FRAME_REPEATS,
-  OBJECT_HEIGHT,
-  OBJECT_KIND,
-  OBJECT_NUMBER,
   OBJECT_LAST_SLOT,
-  OBJECT_PALETTE,
-  OBJECT_PICTURE,
-  OBJECT_PICTURE_CHANGE,
-  OBJECT_RECORD,
-  OBJECT_SELECTION,
-  OBJECT_TASK,
-  OBJECT_VELOCITY_X,
-  OBJECT_VELOCITY_Y,
-  OBJECT_VELOCITY_Z,
-  OBJECT_VRAM_SLOT_COUNT,
-  OBJECT_VRAM_SLOT_HEAD,
-  OBJECT_X,
-  OBJECT_Y,
   OAM_SHADOW,
   OAM_SHADOW_HIGH,
   MENU_ROW_DISABLED,
@@ -107,60 +70,7 @@ const SLOT_BYTES = Uint16Array.BYTES_PER_ELEMENT,
 export const OBJECT_SLOTS = OBJECT_LAST_SLOT / SLOT_BYTES + 1;
 
 // Field name: WRAM array of the original. All fields are 16-bit words.
-const FIELDS = Object.freeze({
-  x: OBJECT_X,
-  y: OBJECT_Y,
-  height: OBJECT_HEIGHT,
-  velocityX: OBJECT_VELOCITY_X,
-  velocityY: OBJECT_VELOCITY_Y,
-  velocityZ: OBJECT_VELOCITY_Z,
-  // (x + y) / 2, the depth sort's key.
-  diagonal: OBJECT_DIAGONAL,
-  flags: OBJECT_FLAGS,
-  // Signed collision box extents in quarter units, from the action record header.
-  boxX1: OBJECT_BOX_X1,
-  boxX2: OBJECT_BOX_X2,
-  boxY1: OBJECT_BOX_Y1,
-  boxY2: OBJECT_BOX_Y2,
-  boxHeight: OBJECT_BOX_HEIGHT,
-  // The motion towards a target: 1 while started, its mode (0 straight, 1 axis by
-  // axis) and the target (a point times four, or X 0 and the target object in Y).
-  motionActive: MOTION_ACTIVE,
-  motionMode: MOTION_MODE,
-  motionX: MOTION_X,
-  motionY: MOTION_Y,
-  // Index into the kind table; bit 15 set marks a free slot.
-  kind: OBJECT_KIND,
-  number: OBJECT_NUMBER,
-  // The task the object belongs to (negative: none) and its record pointer (0: none).
-  task: OBJECT_TASK,
-  record: OBJECT_RECORD,
-  armour: OBJECT_ARMOUR,
-  // The dialog record the action glove starts.
-  dialog: OBJECT_DIALOG,
-  // Low byte: the facing direction.
-  direction: OBJECT_DIRECTION,
-  // Drawing: depth sort rule, bias and order bits; the animation selection (FFFF none),
-  // the action record's direction list, the picture and its pending change, the
-  // palette and the VRAM slot chain.
-  depthRule: OBJECT_DEPTH_RULE,
-  depthBias: OBJECT_DEPTH_BIAS,
-  depthOrder: OBJECT_DEPTH_ORDER,
-  selection: OBJECT_SELECTION,
-  actionDirections: OBJECT_ACTION_DIRECTIONS,
-  picture: OBJECT_PICTURE,
-  pictureChange: OBJECT_PICTURE_CHANGE,
-  palette: OBJECT_PALETTE,
-  vramSlotCount: OBJECT_VRAM_SLOT_COUNT,
-  vramSlotHead: OBJECT_VRAM_SLOT_HEAD,
-  // Animation: speed added to the clock, the repeats left of the frame word, its offset
-  // in the frame stream and the frame count.
-  animationSpeed: OBJECT_ANIMATION_SPEED,
-  animationClock: OBJECT_ANIMATION_CLOCK,
-  frameRepeats: OBJECT_FRAME_REPEATS,
-  frameOffset: OBJECT_FRAME_OFFSET,
-  frameCount: OBJECT_FRAME_COUNT,
-});
+const FIELDS = STATE_LAYOUT.objects;
 export const OBJECT_FIELDS = FIELDS;
 
 // The object table is resident like every work owner (work-owner.mjs): it holds its
@@ -169,11 +79,9 @@ export const OBJECT_FIELDS = FIELDS;
 // moment; objectTable is the same function.
 const owner = workOwner(
   Object.fromEntries(
-    Object.entries(FIELDS).map(([name, base]) => [
-      name,
-      { base, count: OBJECT_SLOTS, bytes: 2, stride: 2 },
-    ]),
+    Object.keys(FIELDS).map((name) => [name, { count: OBJECT_SLOTS, bytes: 2, stride: 2 }]),
   ),
+  FIELDS,
 );
 export const OBJECT_SCHEMA = owner.schema;
 export const objectTable = owner.table;
@@ -189,9 +97,9 @@ export const isObjectSlot = (slot) =>
 export const NO_OBJECT = WORD_MASK;
 const LAST_ENTRY = OBJECT_SLOTS - 1;
 export function noObjectWord(wram, name) {
-  const { base } = OBJECT_SCHEMA[name],
-    before = Object.keys(OBJECT_SCHEMA).find(
-      (field) => OBJECT_SCHEMA[field].base + OBJECT_SLOTS * SLOT_BYTES === base,
+  const base = FIELDS[name],
+    before = Object.keys(FIELDS).find(
+      (field) => FIELDS[field] + OBJECT_SLOTS * SLOT_BYTES === base,
     );
   if (!before) taskStop('object_slot_required', { slot: NO_OBJECT, name });
   const table = objectTable(wram);
@@ -404,9 +312,9 @@ export function setLongObjectWord(mem, name, slot, value) {
 // path without probing every subsystem's WeakMap on each native read or write.
 const byteReaders = [],
   byteWriters = [];
-for (const { schema, byte: read, setByte: write } of [owner, ...STATE_OWNERS])
-  for (const { base, count, bytes = 2, stride = bytes } of Object.values(schema))
-    for (let index = 0; index < count; index++)
+for (const { schema, layout, byte: read, setByte: write } of [owner, ...STATE_OWNERS])
+  for (const [name, { count, bytes = 2, stride = bytes }] of Object.entries(schema))
+    for (let index = 0, base = layout[name]; index < count; index++)
       for (let byte = 0; byte < bytes; byte++) {
         byteReaders[base + index * stride + byte] = read;
         byteWriters[base + index * stride + byte] = write;

@@ -1,3 +1,4 @@
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COMBAT_FIELDS, combatState, detachCombat } from '../src/state/combat.mjs';
@@ -5,7 +6,7 @@ import { storageContract, blankMemory, WRAM } from './state-storage-contract.mjs
 import { LiveGame } from '../src/video/live-game.mjs';
 import { toWram, restoreWram } from './to-wram.mjs';
 import { actorRecordState } from '../src/state/actor-records.mjs';
-import { SCENE_ROOM_FIELDS, detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { fightState } from '../src/state/fight.mjs';
 import { appendToFightList, isInFightList } from '../src/game/fight-list.mjs';
 import { shakeHitPlayer } from '../src/game/player-hit.mjs';
@@ -128,7 +129,7 @@ test(`fight entries past the list continue on the following fight words`, () => 
 test(`hit record byte/word stores retain holder and long-bank aliases`, () => {
   const mem = blankMemory();
   detachSceneRoom(mem.wram);
-  const record = actorRecordState(mem.wram, SCENE_ROOM_FIELDS.actorRecords.base);
+  const record = actorRecordState(mem.wram, STATE_LAYOUT.sceneRoom.actorRecords);
   record.holder = 0x3456;
   record.countWord = 0x9a12;
   assert.equal(record.count, 0x12);

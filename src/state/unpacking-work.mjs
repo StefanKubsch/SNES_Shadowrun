@@ -2,24 +2,25 @@
 // source pointer and bit reader state after a successful decode. Only the unpacking
 // service writes them; scripts and natives may still read them through the byte
 // boundary, which routes these bytes here.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { workOwner } from './work-owner.mjs';
 
-const word = (base) => Object.freeze({ base, count: 1, bytes: 2, stride: 2 });
+const word = () => Object.freeze({ count: 1, bytes: 2, stride: 2 });
 export const UNPACKING_FIELDS = Object.freeze({
-  limit: word(0xdb),
-  start: word(0xdd),
-  cursor: word(0xdf),
-  source: word(0xe1),
-  sourceBankWord: word(0xe3),
-  bitStream: word(0xe5),
-  literal: word(0xe7),
-  count: word(0xe9),
-  lastRun: word(0xeb),
-  literalWords: word(0xed),
-  bitsLeft: word(0xef),
-  bits: word(0xf1),
+  limit: word(),
+  start: word(),
+  cursor: word(),
+  source: word(),
+  sourceBankWord: word(),
+  bitStream: word(),
+  literal: word(),
+  count: word(),
+  lastRun: word(),
+  literalWords: word(),
+  bitsLeft: word(),
+  bits: word(),
 });
-const owner = workOwner(UNPACKING_FIELDS);
+const owner = workOwner(UNPACKING_FIELDS, STATE_LAYOUT.unpacking);
 export const unpackingWork = owner.table,
   detachUnpackingWork = owner.detach,
   unpackingWorkByte = owner.byte,

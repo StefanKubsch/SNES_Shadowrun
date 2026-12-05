@@ -1,3 +1,4 @@
+import { withBases } from './state-layout-fields.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -12,7 +13,9 @@ test('registered owners are disjoint from each other and from the object table',
   for (const [name, base] of Object.entries(OBJECT_FIELDS))
     for (let n = 0; n < OBJECT_SLOTS * 2; n++) owner.set(base + n, `objects.${name}`);
   for (const { name, schema } of STATE_OWNERS)
-    for (const [field, { base, count, bytes = 2, stride = bytes }] of Object.entries(schema))
+    for (const [field, { base, count, bytes = 2, stride = bytes }] of Object.entries(
+      withBases(schema),
+    ))
       for (let i = 0; i < count; i++)
         for (let b = 0; b < bytes; b++) {
           const at = base + i * stride + b,

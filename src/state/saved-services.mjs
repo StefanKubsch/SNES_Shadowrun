@@ -1,7 +1,7 @@
 // Saved-state caller arguments and the existing gameplay record/topic bus views.
 // Accessor paths stay distinct from raw caller workspace. Record words retain
 // their original width and unwrapped address; constructing a view performs no I/O.
-import { SCENE_ROOM_FIELDS } from './scene-room.mjs';
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { argumentWords } from './object-work.mjs';
 import { actorRecordField } from './actor-record-schema.mjs';
@@ -21,8 +21,8 @@ export function gameplayRecordState(a) {
   let state = accessors.get(a);
   if (state) return state;
   const records = new Map(),
-    topicBase = WRAM_BASE + SCENE_ROOM_FIELDS.topics.base,
-    flagBase = WRAM_BASE + SCENE_ROOM_FIELDS.topicFlags.base;
+    topicBase = WRAM_BASE + STATE_LAYOUT.sceneRoom.topics,
+    flagBase = WRAM_BASE + STATE_LAYOUT.sceneRoom.topicFlags;
   const record = (id) => {
     let value = records.get(id);
     if (value) return value;

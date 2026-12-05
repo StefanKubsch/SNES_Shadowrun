@@ -1,3 +1,4 @@
+import { withBases } from './state-layout-fields.mjs';
 import assert from 'node:assert/strict';
 import { VmMemory, ROM_SIZE } from '../src/vm/memory.mjs';
 import { OBJECT_FIELDS, OBJECT_SLOTS } from '../src/state/objects.mjs';
@@ -28,10 +29,10 @@ export function storageContract(fields, detach, prior = []) {
   for (const base of Object.values(OBJECT_FIELDS))
     for (let i = 0; i < OBJECT_SLOTS * 2; i++) occupied.add(base + i);
   for (const schema of [COLLISION_FIELDS, CAMERA_MAP_FIELDS, WINDOW_TEXT_FIELDS, ...prior])
-    for (const { base, count, bytes = 2, stride = bytes } of Object.values(schema))
+    for (const { base, count, bytes = 2, stride = bytes } of Object.values(withBases(schema)))
       for (let i = 0; i < count; i++)
         for (let n = 0; n < bytes; n++) occupied.add(base + i * stride + n);
-  for (const [name, { base, count, bytes, stride }] of Object.entries(fields)) {
+  for (const [name, { base, count, bytes, stride }] of Object.entries(withBases(fields))) {
     assert.notEqual(table[name].buffer, mem.wram.buffer);
     for (let i = 0; i < count; i++) {
       const at = base + i * stride;

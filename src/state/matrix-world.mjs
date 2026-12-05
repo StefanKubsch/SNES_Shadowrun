@@ -1,3 +1,4 @@
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { continuedWord } from './continued-fields.mjs';
@@ -71,12 +72,12 @@ const objectSegment = (name) => [objectTable, OBJECT_SCHEMA, name],
 const OBJECT_LIST_SEGMENTS = Object.freeze({
   x: list(
     [objectSegment('number'), matrixSegment('personaXTail')],
-    W.MATRIX_PERSONA_X - OBJECT_SCHEMA.number.base,
+    W.MATRIX_PERSONA_X - STATE_LAYOUT.objects.number,
   ),
   y: list([matrixSegment('personaY')]),
   speedX: list(
     [objectSegment('flags'), matrixSegment('speedXTail')],
-    W.MATRIX_SPEED_X - OBJECT_SCHEMA.flags.base,
+    W.MATRIX_SPEED_X - STATE_LAYOUT.objects.flags,
   ),
   speedY: list([matrixSegment('speedYHead'), objectSegment('number')]),
   animation: list([matrixSegment('animation')]),

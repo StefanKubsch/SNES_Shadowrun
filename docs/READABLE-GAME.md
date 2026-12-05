@@ -2838,3 +2838,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   buffers at run-time offsets (state-bar.mjs, window-screen.mjs) and is a phase 5
   presentation boundary in the state inventory, which lists no phase 3 provider any
   more. All golden traces pass.
+- 2026-12-05, phase 3 step 312 (state layout split, phase 3 complete): owner schemas
+  (work-owner.mjs) carry only their shape { count, bytes, stride }. Every work RAM
+  base moved into the compatibility layout src/state/state-layout.mjs, with WRAM names
+  where the original expression was one; `workOwner(schema, layout)` routes by it.
+  Pointer values the game stores as work RAM addresses, original-index contracts, the
+  recording hash and the diagnostic projection read the layout; tests use
+  tools/state-layout-fields.mjs. A snapshot of all 425 owner fields (shape and base)
+  was identical before and after. The agnostic ratchet falls to 49 WRAM imports and
+  127 direct page names. All golden traces pass. The state-boundaries group closes
+  (evidence under `closure` in PROJECT-STATUS.json), so all eight phase 3 groups are
+  complete; the game screen transfer channel and the window map/status bar view stay
+  phase 5 presentation boundaries.

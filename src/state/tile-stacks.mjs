@@ -1,8 +1,9 @@
 // Interned tile triples, reference counts, hash links and the free stack. Offsets are
 // byte offsets of the original tables; an offset outside a table stops the task, except
 // the back link of an empty chain (see EMPTY_CHAIN_LINK).
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { sceneRoomState } from './scene-room.mjs';
 import { ownedField } from './named-fields.mjs';
 import { objectWork } from './object-work.mjs';
 import { lowPageWord, scratchSlotField } from './scratch-slots.mjs';
@@ -36,7 +37,7 @@ const BYTES_PER_WORD = 2;
 // tiles, the high byte of one wall tile word and the low byte of the next.
 const EMPTY_CHAIN_END = WORD_MASK,
   EMPTY_CHAIN_LINK =
-    CAMERA_MAP_FIELDS.stackPrevious.base + EMPTY_CHAIN_END - SCENE_ROOM_FIELDS.wallTiles.base,
+    STATE_LAYOUT.cameraMaps.stackPrevious + EMPTY_CHAIN_END - STATE_LAYOUT.sceneRoom.wallTiles,
   EMPTY_CHAIN_WORD = (EMPTY_CHAIN_LINK - 1) / BYTES_PER_WORD;
 function writeEmptyChainLink(wram, value) {
   const tiles = sceneRoomState(wram).wallTiles;

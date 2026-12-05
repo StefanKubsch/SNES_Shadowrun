@@ -1,3 +1,5 @@
+import { withBases } from './state-layout-fields.mjs';
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -113,7 +115,7 @@ test('scripted path, wave and circle state shares its odd word workspace', () =>
   mem.write16(W.PATH_PHASE_XY, 0x1234);
   assert.equal(mem.read16(W.WAVE_MEMBER_SECOND_PHASE), 0x1234);
   assert.equal(
-    state.scriptedMotion[(W.PATH_PHASE_XY - FRONTEND_FIELDS.scriptedMotion.base) / 2],
+    state.scriptedMotion[(W.PATH_PHASE_XY - STATE_LAYOUT.frontend.scriptedMotion) / 2],
     0x1234,
   );
   mem.write16(W.SCRIPT_GLOVE_CHOICE + 3, 0xabcd);
@@ -140,7 +142,7 @@ test('all direct script operands and every saved byte have an independent owner'
     MATRIX_FIELDS,
     FRONTEND_FIELDS,
   ])
-    for (const { base, count, bytes = 2, stride = bytes } of Object.values(schema))
+    for (const { base, count, bytes = 2, stride = bytes } of Object.values(withBases(schema)))
       for (let i = 0; i < count; i++)
         for (let n = 0; n < bytes; n++) owned.add(base + i * stride + n);
   const { scripts } = JSON.parse(

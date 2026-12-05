@@ -1,3 +1,5 @@
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
+import { withBases } from './state-layout-fields.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -117,30 +119,53 @@ test('all low workspace bytes have one owner, including tails and split words', 
   // The NMI callback (6E to 70) and the interrupt mask (30, step 281) belong to the
   // frontend owner, the Matrix text pointer (34 to 36) to the Matrix owner.
   const callback = {
-    nmiCallback: FRONTEND_FIELDS.nmiCallback,
-    nmiCallbackBank: FRONTEND_FIELDS.nmiCallbackBank,
-    interruptMask: FRONTEND_FIELDS.interruptMask,
+    nmiCallback: { ...FRONTEND_FIELDS.nmiCallback, base: STATE_LAYOUT.frontend.nmiCallback },
+    nmiCallbackBank: {
+      ...FRONTEND_FIELDS.nmiCallbackBank,
+      base: STATE_LAYOUT.frontend.nmiCallbackBank,
+    },
+    interruptMask: { ...FRONTEND_FIELDS.interruptMask, base: STATE_LAYOUT.frontend.interruptMask },
   };
   const textPointer = {
-    textPointer: MATRIX_FIELDS.textPointer,
-    textPointerBank: MATRIX_FIELDS.textPointerBank,
+    textPointer: { ...MATRIX_FIELDS.textPointer, base: STATE_LAYOUT.matrix.textPointer },
+    textPointerBank: {
+      ...MATRIX_FIELDS.textPointerBank,
+      base: STATE_LAYOUT.matrix.textPointerBank,
+    },
   };
   // The scene object and room list cursors and the sound directory pointer (steps 266
   // and 267).
   const longPointers = {
     ...Object.fromEntries(
-      Object.entries(SERVICE_POINTER_FIELDS).filter(([name]) => /^(room|sceneObjects)/.test(name)),
+      Object.entries(withBases(SERVICE_POINTER_FIELDS)).filter(([name]) =>
+        /^(room|sceneObjects)/.test(name),
+      ),
     ),
-    directoryOffset: AUDIO_WORK_FIELDS.directoryOffset,
-    directoryBank: AUDIO_WORK_FIELDS.directoryBank,
+    directoryOffset: {
+      ...AUDIO_WORK_FIELDS.directoryOffset,
+      base: STATE_LAYOUT.audio.directoryOffset,
+    },
+    directoryBank: { ...AUDIO_WORK_FIELDS.directoryBank, base: STATE_LAYOUT.audio.directoryBank },
     // The text style and character (step 268).
-    textStyle: WINDOW_TEXT_FIELDS.textStyle,
-    textCharacter: WINDOW_TEXT_FIELDS.textCharacter,
+    textStyle: { ...WINDOW_TEXT_FIELDS.textStyle, base: STATE_LAYOUT.windowsText.textStyle },
+    textCharacter: {
+      ...WINDOW_TEXT_FIELDS.textCharacter,
+      base: STATE_LAYOUT.windowsText.textCharacter,
+    },
     // The action menu's window (step 269).
-    actionWindow: WINDOW_TEXT_FIELDS.actionWindow,
+    actionWindow: {
+      ...WINDOW_TEXT_FIELDS.actionWindow,
+      base: STATE_LAYOUT.windowsText.actionWindow,
+    },
     // The text line pixels and pending bytes (step 270).
-    textLinePixels: WINDOW_TEXT_FIELDS.textLinePixels,
-    textPendingBytes: WINDOW_TEXT_FIELDS.textPendingBytes,
+    textLinePixels: {
+      ...WINDOW_TEXT_FIELDS.textLinePixels,
+      base: STATE_LAYOUT.windowsText.textLinePixels,
+    },
+    textPendingBytes: {
+      ...WINDOW_TEXT_FIELDS.textPendingBytes,
+      base: STATE_LAYOUT.windowsText.textPendingBytes,
+    },
   };
   for (const schema of [
     OBJECT_WORK_FIELDS,
@@ -149,7 +174,7 @@ test('all low workspace bytes have one owner, including tails and split words', 
     textPointer,
     longPointers,
   ])
-    for (const { base, count, bytes, stride = bytes } of Object.values(schema))
+    for (const { base, count, bytes, stride = bytes } of Object.values(withBases(schema)))
       for (let i = 0; i < count; i++)
         for (let b = 0; b < bytes; b++) {
           const at = base + i * stride + b;

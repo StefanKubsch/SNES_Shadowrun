@@ -1,9 +1,10 @@
 // The registry of independent state owners over the old workspace layout. Each owner
-// holds named fields (schema: { base, count, bytes, stride }) in its own typed arrays
+// holds named fields (schema: { count, bytes, stride }; bases in state-layout.mjs) in its own typed arrays
 // from the first access to a store on (work-owner.mjs). The byte boundary (objects.mjs)
 // routes owned bytes here, workspace words resolve to these arrays, and the diagnostic
 // projection (tools/to-wram.mjs) writes them back to their layout. A new owner is added
 // here only; owners must not overlap (the object table is separate).
+import { STATE_LAYOUT } from './state-layout.mjs';
 import {
   COLLISION_FIELDS,
   collisionTable,
@@ -84,8 +85,9 @@ import {
   setServicePointerByte,
 } from './service-pointers.mjs';
 
+// Each owner's layout (work RAM bases) comes from state-layout.mjs by its name.
 const owner = (name, schema, table, detach, byte, setByte) =>
-  Object.freeze({ name, schema, table, detach, byte, setByte });
+  Object.freeze({ name, schema, layout: STATE_LAYOUT[name], table, detach, byte, setByte });
 
 // In the byte boundary's routing order.
 export const STATE_OWNERS = Object.freeze([

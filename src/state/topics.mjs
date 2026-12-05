@@ -3,6 +3,7 @@
 // neighbouring owners through the byte boundary (contract:original-index), or the bus
 // once it leaves work RAM. The insertion argument and carried flags remain live shared
 // caller bytes.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { argumentByte } from './object-work.mjs';
 import { ownedByte } from './named-fields.mjs';
 import { scratchSlots } from './scratch-slots.mjs';
@@ -17,7 +18,8 @@ export const TOPIC_END = BYTE_MASK,
 // A topic byte at a place of the list or the flags, through the given work RAM access
 // for a place past the field.
 function topicBytes(wram, name, past) {
-  const { base, count } = SCENE_ROOM_FIELDS[name],
+  const { count } = SCENE_ROOM_FIELDS[name],
+    base = STATE_LAYOUT.sceneRoom[name],
     inList = (index) => Number.isInteger(index) && index >= 0 && index < count;
   return {
     read: (index) => (inList(index) ? sceneRoomState(wram)[name][index] : past.read(base + index)),

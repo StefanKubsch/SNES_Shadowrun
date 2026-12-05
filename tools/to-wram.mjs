@@ -1,3 +1,4 @@
+import { withBases } from './state-layout-fields.mjs';
 import { STATE_OWNERS } from '../src/state/state-owners.mjs';
 // A diagnostic projection, never imported by the product. The unconverted state
 // retains its bytes; the live object fields supply their original little-endian
@@ -41,7 +42,9 @@ export function toWram(memory, into = new Uint8Array(memory.wram.length)) {
   for (const { schema, table: get } of OWNERS) {
     const table = get(wram);
     if (table)
-      for (const [name, { base, count, bytes = 2, stride = bytes }] of Object.entries(schema))
+      for (const [name, { base, count, bytes = 2, stride = bytes }] of Object.entries(
+        withBases(schema),
+      ))
         projectValues(into, table[name], base, bytes, stride, count);
   }
   return into;
@@ -58,7 +61,7 @@ export function restoreWram(memory, bytes) {
   for (const [schema, table] of tables)
     if (table)
       for (const [name, { base, count, bytes: width = 2, stride = width }] of Object.entries(
-        schema,
+        withBases(schema),
       ))
         for (let i = 0; i < count; i++)
           table[name][i] =

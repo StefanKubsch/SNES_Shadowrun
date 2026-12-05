@@ -5,6 +5,7 @@
 // this one independent owner. Grid slots already owned by the object work arguments
 // stay there, so the slots form runs. Remaining gaps and third bytes belong here
 // as well. Odd and split words use the byte boundary, preserving every alias.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
 import { objectWork } from './object-work.mjs';
@@ -12,62 +13,62 @@ import { frontendState } from './frontend.mjs';
 import { workOwner } from './work-owner.mjs';
 
 const SLOT_BYTES = 3;
-const run = (base, count) => Object.freeze({ base, count, bytes: 2, stride: SLOT_BYTES });
-const tails = (base, count = 1) => Object.freeze({ base, count, bytes: 1, stride: SLOT_BYTES });
+const run = (count) => Object.freeze({ count, bytes: 2, stride: SLOT_BYTES });
+const tails = (count = 1) => Object.freeze({ count, bytes: 1, stride: SLOT_BYTES });
 // Each run is named by its first slot's direct page address.
 export const SCRATCH_SLOT_FIELDS = Object.freeze({
-  word0c: run(0x0c, 1),
-  run0e: run(0x0e, 1),
-  run1a: run(0x1a, 2),
-  run23: run(0x23, 2),
+  word0c: run(1),
+  run0e: run(1),
+  run1a: run(2),
+  run23: run(2),
   // The slot at 2F is split: its high byte at 30 is the frontend's interrupt mask
   // (step 281, interruptMaskSlotWord below).
-  tail2f: tails(0x2f),
-  run32: run(0x32, 1),
-  run38: run(0x38, 1),
+  tail2f: tails(),
+  run32: run(1),
+  run38: run(1),
   // Slot 6E to 70 between these runs is the NMI callback (frontend.mjs), not scratch.
   // Slot 68 is the action menu's window (windows-text.mjs, step 269).
-  run47: run(0x47, 11),
-  run6b: run(0x6b, 1),
+  run47: run(11),
+  run6b: run(1),
   // The slot at 77 and its tail at 79 are the scene's object list cursor
   // (service-pointers.mjs, step 267).
-  run71: run(0x71, 2),
-  run7a: run(0x7a, 3),
+  run71: run(2),
+  run7a: run(3),
   // Slots AE and D2 hold the text style and character (windows-text.mjs, step 268).
-  runB1: run(0xb1, 11),
-  runD5: run(0xd5, 2),
+  runB1: run(11),
+  runD5: run(2),
   // Complete the gaps and slot tails without duplicating any object-work byte.
-  tail10: tails(0x10),
-  tail16: tails(0x16),
-  tails19: tails(0x19, 4),
+  tail10: tails(),
+  tail16: tails(),
+  tails19: tails(4),
   // The tail at 34 is the Matrix text pointer's low byte (matrix.mjs).
-  tails25: tails(0x25, 5),
-  tail3a: tails(0x3a),
-  tail3d: tails(0x3d),
-  tail46: tails(0x46),
-  tails49: tails(0x49, 13),
-  tails73: tails(0x73, 2),
-  tails7c: tails(0x7c, 2),
+  tails25: tails(5),
+  tail3a: tails(),
+  tail3d: tails(),
+  tail46: tails(),
+  tails49: tails(13),
+  tails73: tails(2),
+  tails7c: tails(2),
   // Words from 84 to A1, without the room list cursors (86 to 88, 9A to 9F) and the
   // sound directory pointer (8C to 8E), which keep frame state (step 266).
-  word84: run(0x84, 1),
-  tail89: tails(0x89),
-  word8a: run(0x8a, 1),
-  tail8f: tails(0x8f),
-  words90: Object.freeze({ base: 0x90, count: 5, bytes: 2, stride: 2 }),
-  wordA0: run(0xa0, 1),
-  tailsA4: tails(0xa4, 19),
+  word84: run(1),
+  tail89: tails(),
+  word8a: run(1),
+  tail8f: tails(),
+  words90: Object.freeze({ count: 5, bytes: 2, stride: 2 }),
+  wordA0: run(1),
+  tailsA4: tails(19),
 });
 const slotAt = [];
-for (const [name, { base, count, bytes, stride }] of Object.entries(SCRATCH_SLOT_FIELDS)) {
+for (const [name, { count, bytes, stride }] of Object.entries(SCRATCH_SLOT_FIELDS)) {
   if (bytes !== 2) continue;
-  for (let index = 0; index < count; index++)
+  for (let index = 0, base = STATE_LAYOUT.scratchSlots[name]; index < count; index++)
     slotAt[base + index * stride] = Object.freeze({ name, index });
 }
 export const isScratchSlot = (at) => slotAt[at] !== undefined;
 // The run and index of the slot at a direct page address; services name slots by it.
 export const scratchSlot = (at) => slotAt[at] ?? taskStop('scratch_slot_required', { at });
-const owner = workOwner(SCRATCH_SLOT_FIELDS);
+const owner = workOwner(SCRATCH_SLOT_FIELDS, STATE_LAYOUT.scratchSlots);
 export const scratchSlots = owner.table,
   detachScratchSlots = owner.detach,
   scratchSlotByte = owner.byte,

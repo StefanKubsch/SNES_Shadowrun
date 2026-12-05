@@ -2,6 +2,7 @@
 // remain compatibility bridges until the content migration. Buffer offsets stay byte
 // offsets; an offset outside its buffer stops the task (the scene audits find none in
 // the original scenes).
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
 import { windowsText } from './windows-text.mjs';
@@ -19,7 +20,7 @@ export const SHAPE_GEOMETRY = Object.freeze({
   rowBytes: 0x80,
   hiddenRows: 8,
 });
-export const SCENE_RECORD_START = SCENE_ROOM_FIELDS.record.base & WORD_MASK;
+export const SCENE_RECORD_START = STATE_LAYOUT.sceneRoom.record & WORD_MASK;
 export const SCENE_GEOMETRY = Object.freeze({
   layerBytes: CAMERA_MAP_FIELDS.layerHigh.count * 2,
   layerRowBytes: 0x80,
@@ -126,8 +127,8 @@ export function sceneBuildingState(wram) {
     low = buffer(CAMERA_MAP_FIELDS, cameraMaps, 'layerLow'),
     high = buffer(CAMERA_MAP_FIELDS, cameraMaps, 'layerHigh'),
     layers = new Map([
-      [CAMERA_MAP_FIELDS.layerLow.base, low],
-      [CAMERA_MAP_FIELDS.layerHigh.base, high],
+      [STATE_LAYOUT.cameraMaps.layerLow, low],
+      [STATE_LAYOUT.cameraMaps.layerHigh, high],
     ]);
   state = Object.defineProperties(
     {
@@ -157,12 +158,12 @@ export function sceneBuildingState(wram) {
         tiles: buffer(SCENE_ROOM_FIELDS, sceneRoomState, 'wallTiles'),
       },
       selectLayer(name) {
-        state.draw.layerBase = CAMERA_MAP_FIELDS[name === 'low' ? 'layerLow' : 'layerHigh'].base;
+        state.draw.layerBase = STATE_LAYOUT.cameraMaps[name === 'low' ? 'layerLow' : 'layerHigh'];
       },
       layer(base) {
         let layer = layers.get(base);
         if (!layer) {
-          const name = ['layerLow', 'layerHigh'].find((n) => CAMERA_MAP_FIELDS[n].base === base);
+          const name = ['layerLow', 'layerHigh'].find((n) => STATE_LAYOUT.cameraMaps[n] === base);
           if (!name) taskStop('scene_buffer_offset_open', { name: 'layer', offset: base });
           layer = buffer(CAMERA_MAP_FIELDS, cameraMaps, name);
           layers.set(base, layer);
@@ -170,11 +171,11 @@ export function sceneBuildingState(wram) {
         return layer;
       },
       clearLayers() {
-        const start = CAMERA_MAP_FIELDS.layerHigh.base;
+        const start = STATE_LAYOUT.cameraMaps.layerHigh;
         fillStateBytes(wram, 0, start, start + 2 * SCENE_GEOMETRY.layerBytes);
       },
       clearWallMap() {
-        const start = SCENE_ROOM_FIELDS.wallMap.base;
+        const start = STATE_LAYOUT.sceneRoom.wallMap;
         fillStateBytes(wram, WORD_MASK, start, start + SCENE_GEOMETRY.wallMapBytes);
       },
       shape: Object.defineProperties({}, shapeWords(wram)),

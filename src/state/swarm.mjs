@@ -2,6 +2,7 @@
 // owner. The member slots (also the orbit phases) start the scripted motion words and
 // the circle follower slots follow 16 bytes later; members and followers are entries
 // of that field at a byte offset, and an offset outside it stops the task.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 import { indexedField } from './named-fields.mjs';
@@ -11,8 +12,8 @@ import {
   frontendState,
   scriptedMotionWord,
 } from './frontend.mjs';
-const MEMBERS = W.SWARM_MEMBERS - FRONTEND_FIELDS.scriptedMotion.base,
-  FOLLOWERS = W.CIRCLE_FOLLOWERS - FRONTEND_FIELDS.scriptedMotion.base;
+const MEMBERS = W.SWARM_MEMBERS - STATE_LAYOUT.frontend.scriptedMotion,
+  FOLLOWERS = W.CIRCLE_FOLLOWERS - STATE_LAYOUT.frontend.scriptedMotion;
 const entry = (wram, start, offset) =>
   indexedField(wram, FRONTEND_FIELDS, frontendState, 'scriptedMotion', (start + offset) / 2);
 const states = new WeakMap();

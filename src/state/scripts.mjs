@@ -1,5 +1,6 @@
 // Named, typed script fields over the same storage the game functions use: the
 // scripts access the owners' arrays directly.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { SCRIPT_FIELDS } from './script-fields.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
@@ -8,12 +9,14 @@ import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 
+// Each owner: its schema (shape), its table and its layout (state-layout.mjs), which only
+// the decompiler and its fixtures use to map original operands to named fields.
 export const SCRIPT_STATE_OWNERS = Object.freeze({
-  frontend: [FRONTEND_FIELDS, frontendState],
-  scene: [SCENE_ROOM_FIELDS, sceneRoomState],
-  combat: [COMBAT_FIELDS, combatState],
-  matrix: [MATRIX_FIELDS, matrixState],
-  windows: [WINDOW_TEXT_FIELDS, windowsText],
+  frontend: [FRONTEND_FIELDS, frontendState, STATE_LAYOUT.frontend],
+  scene: [SCENE_ROOM_FIELDS, sceneRoomState, STATE_LAYOUT.sceneRoom],
+  combat: [COMBAT_FIELDS, combatState, STATE_LAYOUT.combat],
+  matrix: [MATRIX_FIELDS, matrixState, STATE_LAYOUT.matrix],
+  windows: [WINDOW_TEXT_FIELDS, windowsText, STATE_LAYOUT.windowsText],
 });
 const states = new WeakMap();
 

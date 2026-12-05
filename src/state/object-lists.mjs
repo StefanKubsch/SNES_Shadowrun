@@ -1,5 +1,6 @@
 // Shared object draw order and graphics-slot chains. Caller-bank operations resolve
 // the caller's data bank at each access; indices retain their original aliases.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { readStateWord, writeStateWord } from './objects.mjs';
 import * as W from '../data/wram.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
@@ -20,9 +21,9 @@ const boundaryWord = (wram, at) => ({
 });
 const matrixWords = [],
   wordFields = new WeakMap();
-for (const [name, { base, count, bytes, stride }] of Object.entries(MATRIX_FIELDS))
+for (const [name, { count, bytes, stride }] of Object.entries(MATRIX_FIELDS))
   if (bytes === 2)
-    for (let index = 0; index < count; index++)
+    for (let index = 0, base = STATE_LAYOUT.matrix[name]; index < count; index++)
       matrixWords[base + index * stride] = { name, index };
 export function objectListWordField(wram, at) {
   let fields = wordFields.get(wram);

@@ -1,5 +1,6 @@
 // Window-screen setup and map composition over the existing independent owner.
 // Map accesses stay unwrapped; the source bank retains its full word alias.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -17,8 +18,8 @@ export function windowScreenState(wram) {
       slots: Array.from({ length: WINDOW_TEXT_FIELDS.active.count }, (_, index) =>
         windowState(wram, index * 2),
       ),
-      readMap: (offset) => raw.read16Bank0(WINDOW_TEXT_FIELDS.map.base + offset),
-      writeMap: (offset, value) => raw.write16Bank0(WINDOW_TEXT_FIELDS.map.base + offset, value),
+      readMap: (offset) => raw.read16Bank0(STATE_LAYOUT.windowsText.map + offset),
+      writeMap: (offset, value) => raw.write16Bank0(STATE_LAYOUT.windowsText.map + offset, value),
     },
     {
       source: ownedField(wram, windowsText, 'mapSource'),

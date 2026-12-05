@@ -2,38 +2,34 @@
 // Intro/title/cutscene objects, fonts, maps, HDMA and random bytes already alias
 // independent object/camera/window/scene owners; they must not be copied again.
 // The shared script bytes keep their original values without inferred meanings.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
-const field = (base, count = 1, bytes = 2, stride = bytes) =>
-  Object.freeze({ base, count, bytes, stride });
+const field = (count = 1, bytes = 2, stride = bytes) => Object.freeze({ count, bytes, stride });
 export const FRONTEND_FIELDS = Object.freeze({
-  padHeld: field(W.PAD_HELD),
-  padPrevious: field(W.PAD_PREVIOUS),
-  padPressed: field(W.PAD_PRESSED),
-  brightness: field(W.INIDISP_SHADOW),
-  mainLayers: field(W.TM_SHADOW),
-  subLayers: field(W.TS_SHADOW),
-  windowLayers: field(W.TMW_SHADOW),
-  hdmaChannels: field(W.HDMAEN_SHADOW),
+  padHeld: field(),
+  padPrevious: field(),
+  padPressed: field(),
+  brightness: field(),
+  mainLayers: field(),
+  subLayers: field(),
+  windowLayers: field(),
+  hdmaChannels: field(),
   // The NMITIMEN shadow that the frame wait reads (step 281). It is the high byte of
   // the scratch slot word at direct page 2F (scratch-slots.mjs, lowPageWord).
-  interruptMask: field(W.NMITIMEN_SHADOW, 1, 1),
-  fade: field(W.BRIGHTNESS_FADE),
-  fadeFrames: field(W.BRIGHTNESS_FADE_FRAMES),
-  options: field(W.GAME_OPTIONS),
-  randomState: field(W.RANDOM_STATE),
+  interruptMask: field(1, 1),
+  fade: field(),
+  fadeFrames: field(),
+  options: field(),
+  randomState: field(),
   // The long NMI callback pointer (an opaque frame job token, live-frame-jobs.mjs).
-  nmiCallback: field(W.NMI_CALLBACK),
-  nmiCallbackBank: field(W.NMI_CALLBACK_BANK, 1, 1),
-  randomByte: field(W.RANDOM_BYTE, 1, 1),
-  scriptedMotion: field(W.MAIN_MENU_WINDOW + 2, (W.PLAYER_IDLE - W.MAIN_MENU_WINDOW - 2) / 2),
-  sharedScriptBytes: field(
-    W.SCRIPT_GLOVE_CHOICE + 2,
-    W.SPELL_CHOICE_HEADER - W.SCRIPT_GLOVE_CHOICE - 2,
-    1,
-  ),
+  nmiCallback: field(),
+  nmiCallbackBank: field(1, 1),
+  randomByte: field(1, 1),
+  scriptedMotion: field((W.PLAYER_IDLE - W.MAIN_MENU_WINDOW - 2) / 2),
+  sharedScriptBytes: field(W.SPELL_CHOICE_HEADER - W.SCRIPT_GLOVE_CHOICE - 2, 1),
 });
-const owner = workOwner(FRONTEND_FIELDS);
+const owner = workOwner(FRONTEND_FIELDS, STATE_LAYOUT.frontend);
 export const frontendState = owner.table,
   detachFrontend = owner.detach,
   frontendByte = owner.byte,
@@ -84,7 +80,7 @@ const SCRIPTED_MOTION_WORDS = Object.freeze({
 });
 export const SCRIPTED_MOTION_NAMES = Object.freeze(Object.keys(SCRIPTED_MOTION_WORDS));
 export function scriptedMotionWord(wram, name) {
-  const index = (SCRIPTED_MOTION_WORDS[name] - FRONTEND_FIELDS.scriptedMotion.base) / 2;
+  const index = (SCRIPTED_MOTION_WORDS[name] - STATE_LAYOUT.frontend.scriptedMotion) / 2;
   // Configurable, so a diagnostic can observe single reads.
   return {
     enumerable: true,

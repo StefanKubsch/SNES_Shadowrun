@@ -1,39 +1,40 @@
 // Independent shared arguments for object services. The schema describes only
 // compatibility import/projection; live creation reads the named arrays directly.
 // Other callers' overlapping words reach this same owner through the byte boundary.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { workOwner } from './work-owner.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { windowsText } from './windows-text.mjs';
-const field = (base, bytes = 2) => Object.freeze({ base, count: 1, bytes, stride: bytes });
+const field = (bytes = 2) => Object.freeze({ count: 1, bytes, stride: bytes });
 export const OBJECT_WORK_FIELDS = Object.freeze({
-  kind: field(0),
-  x: field(2),
-  y: field(4),
-  height: field(6),
-  script: field(8),
-  directionsBank: field(0x0a),
-  pointerOffset: field(0x11),
-  pointerBank: field(0x13, 1),
-  tileCount: field(0x14),
-  slotChange: field(0x17),
-  clockSum: field(0x20),
-  itemRecord: field(0x29),
-  itemFlags: field(0x2c),
-  pictureBank: field(0x37, 1),
-  pictureBit: field(0x3b),
-  streamOffset: field(0x3e),
-  streamBank: field(0x40, 1),
-  reloadPictureOffset: field(0x41),
-  reloadPictureBank: field(0x43, 1),
-  reloadTiles: field(0x44),
-  uploadIndex: field(0x82),
-  blastCentre: field(0xa2),
-  blastDamage: field(0xa5),
-  freeCount: field(0x0d1c),
-  freeHead: field(0x0d1e),
+  kind: field(),
+  x: field(),
+  y: field(),
+  height: field(),
+  script: field(),
+  directionsBank: field(),
+  pointerOffset: field(),
+  pointerBank: field(1),
+  tileCount: field(),
+  slotChange: field(),
+  clockSum: field(),
+  itemRecord: field(),
+  itemFlags: field(),
+  pictureBank: field(1),
+  pictureBit: field(),
+  streamOffset: field(),
+  streamBank: field(1),
+  reloadPictureOffset: field(),
+  reloadPictureBank: field(1),
+  reloadTiles: field(),
+  uploadIndex: field(),
+  blastCentre: field(),
+  blastDamage: field(),
+  freeCount: field(),
+  freeHead: field(),
 });
-const owner = workOwner(OBJECT_WORK_FIELDS);
+const owner = workOwner(OBJECT_WORK_FIELDS, STATE_LAYOUT.objectWork);
 export const objectWork = owner.table,
   detachObjectWork = owner.detach,
   objectWorkByte = owner.byte,

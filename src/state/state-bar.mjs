@@ -1,7 +1,8 @@
 // The status bar's tile map and calculation workspace. The shown value is the count
 // byte of the actor record that the content word names.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
-import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
+import { windowsText } from './windows-text.mjs';
 import { workspaceMemory } from './workspace.mjs';
 import { objectWork } from './object-work.mjs';
 import { actorRecordState } from './actor-records.mjs';
@@ -15,7 +16,7 @@ export function stateBarState(wram) {
   const raw = workspaceMemory(wram);
   state = Object.defineProperties(
     {
-      writeTile: (offset, value) => raw.write16Bank0(WINDOW_TEXT_FIELDS.map.base + offset, value),
+      writeTile: (offset, value) => raw.write16Bank0(STATE_LAYOUT.windowsText.map + offset, value),
       readValue: (record) => actorRecordState(wram, record).count,
     },
     {

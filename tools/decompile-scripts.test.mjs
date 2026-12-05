@@ -134,8 +134,10 @@ function interpreterRun(id, args, seed) {
 function boundaryScriptState(mem) {
   const state = {};
   for (const [path, owner, field, index, bytes] of SCRIPT_FIELDS) {
-    const layout = SCRIPT_STATE_OWNERS[owner][0][field],
-      address = WRAM_START + layout.base + index * (layout.stride ?? layout.bytes),
+    const [schema, , bases] = SCRIPT_STATE_OWNERS[owner],
+      layout = schema[field],
+      base = bases[field],
+      address = WRAM_START + base + index * (layout.stride ?? layout.bytes),
       mask = bytes === 1 ? 0xff : 0xffff,
       parts = path.split('.'),
       name = parts.pop();

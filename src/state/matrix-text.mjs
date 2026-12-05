@@ -1,3 +1,4 @@
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
 import { matrixWorkWord, readStateByte, writeStateByte } from './objects.mjs';
 // Matrix text ring, typing cursor, gauges and shared colour-cycle state.
@@ -45,7 +46,8 @@ const states = new WeakMap();
 // the byte boundary, including overlaps with adjacent fields and whole bank words
 // (an original-index contract: the word at the work RAM offset base + offset).
 function queueField(wram, name) {
-  const { base, count, stride } = MATRIX_FIELDS[name];
+  const { count, stride } = MATRIX_FIELDS[name],
+    base = STATE_LAYOUT.matrix[name];
   const indexOf = (offset) => {
     const index = offset / stride;
     return Number.isInteger(index) && index >= 0 && index < count ? index : -1;

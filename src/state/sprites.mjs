@@ -8,7 +8,7 @@
 // priority, palette, name table); per four sprites one size byte (two bits each: x bit 8
 // and the large size, the OAM high table). Byte writers at the legacy boundary reach the
 // same fields; out-of-table offsets keep their raw WRAM bytes.
-import { OAM_BUFFER, OAM_HIGH_TABLE } from '../data/wram.mjs';
+import { STATE_LAYOUT } from './state-layout.mjs';
 import {
   OAM_ENTRY_BYTES,
   OAM_HIGH_TABLE_BYTES,
@@ -19,15 +19,15 @@ import {
 import { workOwner } from './work-owner.mjs';
 
 const OAM_ATTRIBUTE_BYTE = OAM_NAME_BYTE + 1;
-const field = (base, count, stride = 1) => Object.freeze({ base, count, bytes: 1, stride });
+const field = (count, stride = 1) => Object.freeze({ count, bytes: 1, stride });
 export const SPRITE_FIELDS = Object.freeze({
-  x: field(OAM_BUFFER, OBJECT_COUNT, OAM_ENTRY_BYTES),
-  y: field(OAM_BUFFER + OAM_Y_BYTE, OBJECT_COUNT, OAM_ENTRY_BYTES),
-  name: field(OAM_BUFFER + OAM_NAME_BYTE, OBJECT_COUNT, OAM_ENTRY_BYTES),
-  attributes: field(OAM_BUFFER + OAM_ATTRIBUTE_BYTE, OBJECT_COUNT, OAM_ENTRY_BYTES),
-  sizes: field(OAM_HIGH_TABLE, OAM_HIGH_TABLE_BYTES),
+  x: field(OBJECT_COUNT, OAM_ENTRY_BYTES),
+  y: field(OBJECT_COUNT, OAM_ENTRY_BYTES),
+  name: field(OBJECT_COUNT, OAM_ENTRY_BYTES),
+  attributes: field(OBJECT_COUNT, OAM_ENTRY_BYTES),
+  sizes: field(OAM_HIGH_TABLE_BYTES),
 });
-const owner = workOwner(SPRITE_FIELDS);
+const owner = workOwner(SPRITE_FIELDS, STATE_LAYOUT.sprites);
 export const spriteTable = owner.table,
   detachSprites = owner.detach,
   spriteByte = owner.byte,

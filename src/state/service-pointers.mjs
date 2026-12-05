@@ -6,40 +6,33 @@
 // byte), the portrait tile source the frame job sends and the member record cursor of
 // the status screen. Every caller reaches them through workspace words or the byte
 // boundary, which route these bytes here once the live game detaches them.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { workOwner } from './work-owner.mjs';
 import { ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 
-const word = (base) => Object.freeze({ base, count: 1, bytes: 2, stride: 2 }),
-  byte = (base) => Object.freeze({ base, count: 1, bytes: 1, stride: 1 });
-const SCENE_OBJECTS = 0x77,
-  ROOM_HEADER = 0x86,
-  ROOM_ACTORS_END = 0x9a,
-  ROOM_SCRIPT_LIST = 0x9d,
-  POINTS = 0xf3,
-  PORTRAIT = 0xf6,
-  MEMBER_RECORD = 0xf9,
-  SIGHT = 0xfc;
+const word = () => Object.freeze({ count: 1, bytes: 2, stride: 2 }),
+  byte = () => Object.freeze({ count: 1, bytes: 1, stride: 1 });
 export const SERVICE_POINTER_FIELDS = Object.freeze({
-  sceneObjectsOffset: word(SCENE_OBJECTS),
-  sceneObjectsBank: byte(SCENE_OBJECTS + 2),
-  roomHeaderOffset: word(ROOM_HEADER),
-  roomHeaderBank: byte(ROOM_HEADER + 2),
-  roomActorsEndOffset: word(ROOM_ACTORS_END),
-  roomActorsEndBank: byte(ROOM_ACTORS_END + 2),
-  roomScriptListOffset: word(ROOM_SCRIPT_LIST),
-  roomScriptListBank: byte(ROOM_SCRIPT_LIST + 2),
-  pointsOffset: word(POINTS),
-  pointsBank: byte(POINTS + 2),
-  portraitOffset: word(PORTRAIT),
-  portraitBank: byte(PORTRAIT + 2),
-  memberRecordOffset: word(MEMBER_RECORD),
-  memberRecordBank: byte(MEMBER_RECORD + 2),
-  sightOffset: word(SIGHT),
-  sightBank: byte(SIGHT + 2),
-  graphicDepthMode: word(0x0d14),
+  sceneObjectsOffset: word(),
+  sceneObjectsBank: byte(),
+  roomHeaderOffset: word(),
+  roomHeaderBank: byte(),
+  roomActorsEndOffset: word(),
+  roomActorsEndBank: byte(),
+  roomScriptListOffset: word(),
+  roomScriptListBank: byte(),
+  pointsOffset: word(),
+  pointsBank: byte(),
+  portraitOffset: word(),
+  portraitBank: byte(),
+  memberRecordOffset: word(),
+  memberRecordBank: byte(),
+  sightOffset: word(),
+  sightBank: byte(),
+  graphicDepthMode: word(),
 });
-const owner = workOwner(SERVICE_POINTER_FIELDS);
+const owner = workOwner(SERVICE_POINTER_FIELDS, STATE_LAYOUT.servicePointers);
 export const servicePointers = owner.table,
   detachServicePointers = owner.detach,
   servicePointerByte = owner.byte,

@@ -1,3 +1,5 @@
+import { withBases } from './state-layout-fields.mjs';
+import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VmMemory, ROM_SIZE } from '../src/vm/memory.mjs';
@@ -21,7 +23,7 @@ test('all collision words import once and project independently, including odd o
   mem.wram.fill(0xa5);
   const before = mem.wram.slice(),
     table = detachCollisionStorage(mem.wram);
-  for (const [name, { base, count, stride }] of Object.entries(COLLISION_FIELDS)) {
+  for (const [name, { base, count, stride }] of Object.entries(withBases(COLLISION_FIELDS))) {
     assert.notEqual(table[name].buffer, mem.wram.buffer, name);
     for (let i = 0; i < count; i++) {
       assert.equal(table[name][i], 0xa5a5, `${name}:${i}`);
@@ -60,7 +62,7 @@ test('byte writes and cross-field words retain tile cache aliases and assignment
 test('owner gaps and bytes beyond each table keep their original storage', () => {
   const mem = memory(),
     table = detachCollisionStorage(mem.wram),
-    { base, count, stride } = COLLISION_FIELDS.owners;
+    { base, count, stride } = withBases(COLLISION_FIELDS).owners;
   mem.write8(WRAM + base + 2, 0x81);
   mem.write16(WRAM + base + stride, VALUE);
   mem.write16(WRAM + base + count * stride, 0xbeef);
@@ -102,6 +104,6 @@ test('building a synthetic room grid fills the collision owner as before', () =>
   assert.equal(table.x0[0], 10);
   assert.equal(table.staticBoxEnd[0], 12);
   assert.equal(table.staticNodeEnd[0], 2);
-  assert.equal(live.wram[COLLISION_FIELDS.x0.base], 0);
-  assert.equal(toWram(live)[COLLISION_FIELDS.x0.base], 10);
+  assert.equal(live.wram[STATE_LAYOUT.collision.x0], 0);
+  assert.equal(toWram(live)[STATE_LAYOUT.collision.x0], 10);
 });

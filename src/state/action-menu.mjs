@@ -1,6 +1,7 @@
 // Named action rows and selection workspace. The override shares flag row seven.
 // A menu with all eleven actions has more rows than flag words: as in the original,
 // flag rows 8 to 10 continue on the party slots that follow the flags.
+import { STATE_LAYOUT } from './state-layout.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { continuedWord } from './continued-fields.mjs';
@@ -53,7 +54,7 @@ export function actionMenuState(mem) {
     fitListWindow(
       mem,
       mem.language
-        ? listTextIds(mem, (WRAM_BANK << WORD_BITS) | WINDOW_TEXT_FIELDS.actionNames.base, count)
+        ? listTextIds(mem, (WRAM_BANK << WORD_BITS) | STATE_LAYOUT.windowsText.actionNames, count)
         : [],
     );
   state.configureChoice = (a, column, visibleRows) =>
