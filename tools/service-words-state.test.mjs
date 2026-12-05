@@ -8,18 +8,19 @@ import { cameraScrollingState } from '../src/state/camera-scrolling.mjs';
 import { gloveState } from '../src/state/glove.mjs';
 
 // Caller workspaces of single services (decision 2026-12-04, recording format 2).
-test('service words start from the bytes there, keep their own aliases and no others', () => {
+// Since step 310 a service's words start at zero instead of the bytes there.
+test('service words start at zero, keep their own aliases and no others', () => {
   const mem = blankMemory();
   detachScratchSlots(mem.wram);
   detachObjectWork(mem.wram);
   mem.write16(WRAM + 0x23, 0x1234);
   const a = Object.defineProperties({}, serviceWords({ x: 0x23, odd: 0x24 })(mem.wram)),
     b = Object.defineProperties({}, serviceWords({ x: 0x23 })(mem.wram));
-  assert.equal(a.x, 0x1234);
+  assert.equal(a.x, 0, 'the scratch bytes are not read');
   a.x = 0xabcd;
   assert.equal(a.odd & 0xff, 0xab, 'overlapping words of one service share their byte');
-  assert.equal(b.x, 0x1234, 'another service keeps its own word');
-  assert.equal(mem.read16(WRAM + 0x23), 0x1234, 'the scratch slot is not written');
+  assert.equal(b.x, 0, 'another service keeps its own word');
+  assert.equal(mem.read16(WRAM + 0x23), 0x1234, 'the scratch slot is neither read nor written');
   a.x = 0x1ffff;
   assert.equal(a.x, 0xffff);
 });

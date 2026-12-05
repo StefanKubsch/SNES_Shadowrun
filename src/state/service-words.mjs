@@ -5,13 +5,15 @@
 // whose words lie there can hold them apart from every other service.
 //
 // A service names its words by the original direct page address of each (the layout is
-// the service's own record, not shared memory). Its bytes are created on a store's
-// first access from the bytes there, so a word read before it is written holds what the
-// original would read, and words of one service that overlap keep their alias.
+// the service's own record, not shared memory). Its bytes start at zero for each store;
+// words of one service that overlap keep their alias. Until 2026-12-05 they were taken
+// from the bytes there on first access, so a word read before written held the
+// original's scratch residue; a read-before-write probe over all golden traces and the
+// live recording, save, combat and credits tests found no such read of a used byte
+// (docs/READABLE-GAME.md, step 310). Such a read now gives zero.
 //
 // A word on a byte that keeps frame state (outside STATE_SCRATCH, step 281) stays
 // shared: it is the word of that byte's owner, as the original writes it there.
-import { readStateByte } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
 import { objectWork } from './object-work.mjs';
 import { scratchSlotField, lowPageWord } from './scratch-slots.mjs';
@@ -45,8 +47,6 @@ export function serviceWords(layout) {
     let values = stores.get(wram);
     if (!values) {
       values = new Uint8Array(span);
-      for (let offset = 0; offset < span; offset++)
-        values[offset] = readStateByte(wram, first + offset);
       stores.set(wram, values);
     }
     return values;

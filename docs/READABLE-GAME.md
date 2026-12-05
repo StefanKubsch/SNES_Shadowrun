@@ -2824,3 +2824,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   through WRAM tables (dialog task append, member spell graph, Akimi's arrival, the
   death event of a lethal hit) attach a JS scheduler instead. The state inventory no
   longer lists the allocator's bank zero writes. All golden traces pass.
+- 2026-12-05, phase 3 step 310 (service words without hydration): the service words
+  (service-words.mjs) and the front end phase words (frontend-phase.mjs) took their
+  bytes from the byte boundary on first access, so a word read before written held
+  the original's scratch residue. A read-before-write probe over all golden traces and
+  the live recording, save, combat, credits and 50/60 Hz tests, counting only the
+  bytes a read uses (byte views keep the other byte), found no such read. Both stores
+  now start at zero and no longer read the byte boundary; a read before write gives
+  zero. Both providers leave the state inventory. All golden traces pass.

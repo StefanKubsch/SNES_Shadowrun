@@ -92,18 +92,6 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     reason:
       'A saved spell level reference outside the spell levels of the leader reads the work RAM byte the original long read in bank 7E reaches.',
   },
-  'state/frontend-phase.mjs': {
-    helpers: ['readStateByte'],
-    phase: '3:state-boundaries',
-    reason:
-      'The phase words are taken once from the projected bytes on first access, so a word read before it is written holds what the original reads.',
-  },
-  'state/service-words.mjs': {
-    helpers: ['readStateByte'],
-    phase: '3:state-boundaries',
-    reason:
-      'Service words are taken once from the projected bytes on first access, so a word read before it is written holds what the original reads.',
-  },
   'state/state-bar.mjs': {
     helpers: ['workspaceMemory', 'write16Bank0'],
     phase: '5:presentation',

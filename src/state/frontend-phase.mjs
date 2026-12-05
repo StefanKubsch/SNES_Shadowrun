@@ -8,9 +8,9 @@
 // Names of different phases that share a word keep that alias (the cutscene position
 // is the prologue delay and the title speed).
 //
-// The own words are created on a store's first access from the bytes there, so a phase
-// that reads a word before writing it sees what the original would read.
-import { readStateByte } from './objects.mjs';
+// The own words start at zero for each store (until 2026-12-05 they were taken from the
+// bytes there on first access); no phase reads one before writing it in the golden
+// traces (docs/READABLE-GAME.md, step 310).
 import { ownedField } from './named-fields.mjs';
 import { objectWork } from './object-work.mjs';
 import { lowPageWord } from './scratch-slots.mjs';
@@ -58,10 +58,6 @@ export function frontendPhaseTable(wram) {
   let words = stores.get(wram);
   if (!words) {
     words = new Uint16Array(WORDS);
-    for (let index = 0; index < WORDS; index++) {
-      const at = FIRST_WORD + 2 * index;
-      words[index] = readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
-    }
     stores.set(wram, words);
   }
   return words;
