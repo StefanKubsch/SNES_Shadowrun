@@ -9,7 +9,7 @@ import { drawTextBuffer } from './text-draw.mjs';
 import { waitForCounterWord } from '../system/frame-wait.mjs';
 import { openWindow } from './window-open.mjs';
 import { drawWindowListSequence } from './window-list.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+import { tableWord } from '../data/named-tables.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { drawBelowInDirectPage } from '../system/random.mjs';
 import { playSoundEffect } from '../apu/sound-effect.mjs';
@@ -24,9 +24,7 @@ import {
   HIT_EFFECT_RAISE,
   HIT_EFFECT_SCRIPT,
   HIT_EVENT,
-  IMPACT_FACINGS,
   IMPACT_KIND,
-  IMPACT_OFFSETS,
   IMPACT_SCRIPT,
   KARMA_PENALTY,
   NOTICE_COUNTER_WAITS,
@@ -150,7 +148,7 @@ function placeImpact(h, target, shooter) {
     box = longObjectWord(mem, 'boxHeight', target),
     half = ((field('height') + box) & WORD_MASK) >>> 1,
     facing = (objectWord(mem, 'direction', shooter) << 1) & WORD_MASK,
-    offset = dataBankWord(mem, IMPACT_OFFSETS, facing);
+    offset = tableWord(mem, 'hit_offsets', facing);
   const creation = prepareObjectAt(mem, {
     kind: IMPACT_KIND,
     height: ((half + box) & WORD_MASK) >>> 1,
@@ -162,7 +160,7 @@ function placeImpact(h, target, shooter) {
     },
     script: IMPACT_SCRIPT,
   });
-  const armour = dataBankWord(mem, IMPACT_FACINGS, facing);
+  const armour = tableWord(mem, 'hit_kinds', facing);
   const created = creation.create(h.a);
   setLongObjectWord(mem, 'armour', created, armour);
 }

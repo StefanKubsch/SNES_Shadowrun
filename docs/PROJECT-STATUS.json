@@ -144,9 +144,10 @@
         "scope": "Numeric tables, formation, combat, Matrix and frontend lookup data.",
         "completion": "Consumers index loaded numeric tables directly; valid and exceptional indices are covered separately.",
         "delivered": [
-          "320: named table consumers, formation, player/NPC movement and selection steps read loaded values; numeric normalization preserves signed words and source identifiers; language font metrics override original widths."
+          "320: named table consumers, formation, player/NPC movement and selection steps read loaded values; numeric normalization preserves signed words and source identifiers; language font metrics override original widths.",
+          "339: shot spread, shot facings and impact offsets/kinds use named numeric words. A shared table-word adapter replaces the movement-specific decoder and cache; raw exceptional calls retain width and carry."
         ],
-        "remaining": ["Combat shot/hit spread tables and remaining direct numeric lookups."]
+        "remaining": ["Wave/swarm tables, decimal powers and remaining direct numeric lookups."]
       },
       {
         "id": "graphics-content",

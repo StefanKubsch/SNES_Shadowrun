@@ -49,10 +49,7 @@ export const DP_MINUS_X = 0xc0,
 export const MISS_KIND = 0xe6,
   MISS_SCRIPT = 0x80,
   MISS_HEIGHT_RAISE = 0x0a,
-  MISS_SPOTS = 8,
-  MISS_OFFSETS_X = 0x8a23,
-  MISS_OFFSETS_Y = 0x8a33,
-  MISS_FACINGS = 0x8a13;
+  MISS_SPOTS = 8;
 
 // 8860: the weapon owners 80:9700 (13 words, searched from X = 1A down), the record pointers
 // 80:971A/9734 with the bonus bytes 6 (close), 7 (kind 5) and 8 (ranged, halved and rounded

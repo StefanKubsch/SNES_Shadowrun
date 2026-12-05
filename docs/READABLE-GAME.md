@@ -3088,3 +3088,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   counter survive task creation; exceptional cursors keep lazy byte reads. Shared
   sight traversal and point-address arithmetic replace their duplicate paths.
   Published list tokens remain open. The line ceiling falls to 77,968.
+
+- 2026-12-05, phase 4 step 339 (combat numeric content): misses and impact effects
+  use loaded spread, offset and facing tables by name. Their game-side source
+  offsets are deleted. One shared word-table adapter replaces the movement decoder
+  and its bundled cache. All word tables match original words with image reads
+  disabled; odd and out-of-table queries retain the original single-word bus call
+  and long carry. Impact creation tests cover signed edits, kind zero and the
+  failure prefix before allocation. The line ceiling falls to 77,938.

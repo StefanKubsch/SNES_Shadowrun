@@ -24,9 +24,7 @@ export const HIT_EVENT = 0x800,
   HIT_EFFECT_SCRIPT = 0x10f,
   HIT_EFFECT_RAISE = 4,
   IMPACT_KIND = 0xe7,
-  IMPACT_SCRIPT = 0x80,
-  IMPACT_OFFSETS = 0x8850,
-  IMPACT_FACINGS = 0x8840;
+  IMPACT_SCRIPT = 0x80;
 
 // 881C: a hit player plays sound 20 at level FF on voices 7 and stays stunned 11 frames.
 export const PLAYER_HIT_SOUND = 0x20,

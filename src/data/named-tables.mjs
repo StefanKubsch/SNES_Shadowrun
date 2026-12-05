@@ -1,7 +1,7 @@
 // Loaded lookup tables as plain unsigned numbers. Raw-ROM tools retain the image
 // reader; live content uses decoded records and preserves edited table values.
 import { LOOKUP_TABLES, numericTableValues } from './tables.mjs';
-import { BYTE_BITS } from '../constants/bits.mjs';
+import { BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 
 const WIDTHS = { 1: 1, 2: 2, 4: 4, s2: 2, hex: 2, text: 2, pointer: 2, long: 3 };
 const BY_NAME = new Map(LOOKUP_TABLES.map((t) => [t.name, t]));
@@ -36,4 +36,22 @@ export function decodeOnce(mem, key, decode) {
   if (!byKey) decoded.set(source, (byKey = new Map()));
   if (!byKey.has(key)) byKey.set(key, decode(mem));
   return byKey.get(key);
+}
+
+// Read a word entry by table name; odd and out-of-table indices retain the
+// original single-word bus access, including the long carry.
+export function tableWord(mem, name, offset) {
+  const table = BY_NAME.get(name);
+  if (
+    mem.gameContent?.tables &&
+    WIDTHS[table.size] === 2 &&
+    Number.isInteger(offset) &&
+    offset >= 0 &&
+    offset % 2 === 0 &&
+    offset < table.length
+  ) {
+    const values = decodeOnce(mem, name, (source) => tableEntries(source, name));
+    return values[offset / 2];
+  }
+  return mem.read16((table.address + offset) & LONG_MASK);
 }

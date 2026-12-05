@@ -5,7 +5,7 @@ import { shootingState } from '../state/shooting.mjs';
 // or miss effect. Native caller arguments and encoded content remain bridges.
 import { hitObject } from './object-hit.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+import { tableWord } from '../data/named-tables.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { drawBelowInDirectPage } from '../system/random.mjs';
 import { playSoundEffect } from '../apu/sound-effect.mjs';
@@ -20,11 +20,8 @@ import {
   FACING,
   HIT_ROLL_OFFSET,
   HIT_ROLL_SIDES,
-  MISS_FACINGS,
   MISS_HEIGHT_RAISE,
   MISS_KIND,
-  MISS_OFFSETS_X,
-  MISS_OFFSETS_Y,
   MISS_SCRIPT,
   MISS_SPOTS,
   RANGED_REACH,
@@ -166,7 +163,7 @@ function* hitSequence(run, hitCall, shooter, target) {
 // (80:8A13). The shooter waits in DP B7.
 function placeMiss(run, shooter, target) {
   const { h, mem, wram, state } = run,
-    field = (offset, slot) => dataBankWord(mem, offset, slot);
+    field = (name, slot) => tableWord(mem, name, slot);
   state.hit.shooter = shooter;
   const range = ((objectWordIn(wram, 'boxHeight', target) + MISS_HEIGHT_RAISE) << 2) & WORD_MASK,
     height = (drawBelow(run, range) + objectWord(mem, 'height', target)) & WORD_MASK;
@@ -175,13 +172,13 @@ function placeMiss(run, shooter, target) {
     height: height >>> BOX_SHIFT,
     get x() {
       spot = (drawBelow(run, MISS_SPOTS) << 1) & WORD_MASK;
-      return (objectWord(mem, 'x', target) >>> BOX_SHIFT) + field(MISS_OFFSETS_X, spot);
+      return (objectWord(mem, 'x', target) >>> BOX_SHIFT) + field('shot_spread_x', spot);
     },
     get y() {
-      return (objectWord(mem, 'y', target) >>> BOX_SHIFT) + field(MISS_OFFSETS_Y, spot);
+      return (objectWord(mem, 'y', target) >>> BOX_SHIFT) + field('shot_spread_y', spot);
     },
     get script() {
-      facing = field(MISS_FACINGS, spot);
+      facing = field('shot_kinds', spot);
       return MISS_SCRIPT;
     },
     kind: MISS_KIND,
