@@ -73,6 +73,29 @@ layout for the golden traces.
 A ratchet test counts the remaining address literals, WRAM constant imports, `DP_`
 names and hardware register imports in `src/`; the counts may only fall.
 
+## Replace and delete in the same block (user decision 2026-12-05)
+
+Until 2026-12-05 the phases built each new path beside the old one and left deletion
+to a final retirement group, so `src/` grew from 82,449 to 90,146 lines between
+2026-11-29 and 2026-12-05. From now on:
+
+1. **A block deletes the path it replaces, in the same commit.** The old reader, byte
+   view, bridge or compatibility wrapper goes once its regular consumers use the new
+   path. An exhaustive comparison with the old path runs in the block's test (in
+   `tools/`, against the raw reader there) and does not stay in `src/` as a second
+   implementation.
+2. **Line ratchet.** tools/agnostic-ratchet.test.mjs also limits the code lines of
+   `src/` outside `src/browser/` and `src/crt/` (78,183 at d7b477d). Each block lowers
+   the ceiling to its new count. Raising it needs a stated reason in the commit
+   message, for example a new game feature.
+3. **Groups delete their own sources.** Each phase 4 group removes its readers in
+   `src/data/` and its share of the cartridge image when it closes;
+   `cartridge-retirement` only removes what no group owns. The same applies to the
+   presentation (phase 5), input (phase 6) and audio (phase 7) bridges.
+
+Exceptional original indices with a permanent contract keep their isolated provider;
+that is not a reason to keep the general old path.
+
 ## Phases
 
 0. **Clear the old references.** Delete the frozen vector tests, tools/lift-vectors/,
@@ -145,8 +168,10 @@ lookup and graphics sources before retiring the cartridge image.
 
 Load validated assets once and pass the decoded records through the page, worker
 and LiveGame to their content consumers. Golden traces must exercise that same
-path. Compare every migrated record with the existing byte view, and verify that
-regular queries still work when address reads throw. Preserve editable assets,
+path. Compare every migrated record with the existing byte view in the block's test,
+then delete the replaced reader from `src/` in the same commit (see "Replace and delete
+in the same block"), and verify that regular queries still work when address reads
+throw. Preserve editable assets,
 language selection, saved references and explicit original-index behaviour.
 
 Until their consumers migrate, actor numbers and saved-record references retain

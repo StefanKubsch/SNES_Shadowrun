@@ -3,12 +3,17 @@
 // comments. The presentation layer src/platform/ may speak to the system (decision 6)
 // and is counted apart. `node tools/agnostic-counts.mjs` prints the counts and the files with the
 // most references; tools/agnostic-ratchet.test.mjs keeps them from growing.
+// It also counts the code lines of src/ outside the browser front end and the CRT filter
+// (user decision 2026-12-05): a block that replaces a path removes the old one, so the
+// game, content and platform code may not grow without a stated reason.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url)),
-  PLATFORM = 'platform';
+  PLATFORM = 'platform',
+  // Front-end features grow on their own and are outside the line ratchet.
+  LINE_EXEMPT = new Set(['browser', 'crt']);
 const list = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? list(join(dir, e.name)) : e.name.endsWith('.mjs') ? [join(dir, e.name)] : [],
@@ -41,9 +46,12 @@ export function agnosticCounts() {
   const totals = Object.fromEntries(Object.keys(MEASURES).map((k) => [k, 0])),
     platform = { ...totals },
     perFile = [];
+  let lines = 0;
   for (const file of list(SRC)) {
-    const inPlatform = file.slice(SRC.length).split(/[\\/]/)[0] === PLATFORM;
+    const top = file.slice(SRC.length).split(/[\\/]/)[0];
+    const inPlatform = top === PLATFORM;
     const text = readFileSync(file, 'utf8');
+    if (!LINE_EXEMPT.has(top)) lines += text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
     let sum = 0;
     for (const [name, [pattern, part]] of Object.entries(MEASURES)) {
       const n = count(part(text), pattern);
@@ -54,12 +62,13 @@ export function agnosticCounts() {
     if (sum && !inPlatform) perFile.push([sum, file.slice(SRC.length).split('\\').join('/')]);
   }
   perFile.sort((a, b) => b[0] - a[0]);
-  return { totals, platform, perFile };
+  return { totals, platform, perFile, lines };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { totals, platform, perFile } = agnosticCounts();
+  const { totals, platform, perFile, lines } = agnosticCounts();
   console.log(JSON.stringify(totals, null, 2));
+  console.log(`code lines outside src/browser/ and src/crt/: ${lines}`);
   console.log(`src/${PLATFORM}/ (presentation layer, not limited): ${JSON.stringify(platform)}`);
   console.log(`${perFile.length} files; most references:`);
   for (const [n, file] of perFile.slice(0, LISTED_FILES))
