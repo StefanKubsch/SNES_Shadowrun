@@ -3117,3 +3117,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   image reads; edited commands execute through the product path. Packed sources,
   palette transport and published references remain open. The line ceiling falls
   to 77,779.
+
+- 2026-12-05, phase 4 step 342 (scene geometry traversal): the loader retains
+  validated scene records and applies backdrop edits to those records. Shapes,
+  both drawing layers and static object collision traverse their named arrays.
+  The replaced regular scene-buffer parser is now an exceptional fallback; original
+  scene and packed-stream extraction move to tools/read-scenes.mjs and
+  tools/read-lz-streams.mjs. All 165 scene/collision results have identical projected
+  state with scene-buffer reads disabled after unpacking. Independent shape/list
+  edits control construction. The unpacker still fills the compatibility buffer
+  and its diagnostic state; retiring that transport remains open. The line ceiling
+  falls to 77,679.

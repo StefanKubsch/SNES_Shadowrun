@@ -8,7 +8,7 @@ import { rom } from './task-native-dialog-harness.mjs';
 import { drawPrologueLine } from '../src/frontend/title.mjs';
 import { CUTSCENE_ANIMATIONS } from '../src/cutscene/cutscene-animation.mjs';
 import { lzBits, lzDecode, lzEncode } from '../src/data/lz.mjs';
-import { readLzStreams } from '../src/data/lz-streams.mjs';
+import { readLzStreams } from './read-lz-streams.mjs';
 import { romOffset } from '../src/data/rom-bytes.mjs';
 import { buildLanguage, installLanguage, languageStreamSource } from '../src/data/language.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';

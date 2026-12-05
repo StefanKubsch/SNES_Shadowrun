@@ -1,3 +1,4 @@
+import { sceneGeometry, sceneShapeWord, scenePlacementWord } from '../content/scene-geometry.mjs';
 import { tilesetRecords } from '../content/tileset-records.mjs';
 import { sceneGraphicRecord } from '../content/graphic-records.mjs';
 import { sceneDefinition } from '../content/object-records.mjs';
@@ -60,6 +61,7 @@ import {
   HIGH_BYTE_MASK,
   NIBBLE_BITS,
   WORD_MASK,
+  WORD_BITS,
   WORD_SIGN,
 } from '../constants/bits.mjs';
 
@@ -189,30 +191,32 @@ function fillRectangle(wram, x) {
   }
 }
 // Clear the grid and draw the record's shapes (81:8DE2); the record pointer moves on.
-export function drawSceneShapes(mem, wram) {
+export function drawSceneShapes(mem, wram, shapes) {
   const state = sceneBuildingState(wram);
   for (let x = SHAPE_GEOMETRY.bytes - 2; x >= 0; x -= 2) state.writeGrid(x, 0);
   if (!state.count) return;
   const byte = (y) => sceneCursorByte(mem, state.record.address, y),
     wordAt = (y) => sceneCursorWord(mem, state.record.address, y);
-  let y = 0;
+  let y = 0,
+    index = 0;
   do {
-    const shape = wordAt(y);
+    const source = shapes?.[index++],
+      shape = source ? sceneShapeWord(source) : wordAt(y);
     y += 2;
     state.scratch = shape;
     const x = shape & SHAPE_OFFSET_MASK,
       second = (shape & SHAPE_SECOND_KIND) !== 0;
     if (shape & SHAPE_RECTANGLE) {
-      state.shape.value = byte(y);
+      state.shape.value = source?.value ?? byte(y);
       y += 1;
-      const size = wordAt(y);
+      const size = source ? source.width | (source.height << BYTE_BITS) : wordAt(y);
       y += 2;
       state.shape.width = size & BYTE_MASK;
       state.shape.rows = size >>> BYTE_BITS;
       if (second) drawRectangleBorder(wram, x);
       fillRectangle(wram, x);
     } else {
-      const v = wordAt(y);
+      const v = source ? source.value | (source.length << BYTE_BITS) : wordAt(y);
       y += 2;
       state.shape.value = v & BYTE_MASK;
       state.shape.cells = v >>> BYTE_BITS;
@@ -450,6 +454,8 @@ const HEADER_POSITION = 1,
   HEADER_POSITION_FLIPPED = 3,
   HEADER_DEPTH = 5,
   HEADER_BYTES = 8,
+  SCENE_OBJECT_BYTES = 5,
+  DEFINITION_PART_BYTES = 5,
   GRAPHIC_INDEX_MASK = WORD_SIGN - 1,
   OBJECT_X_HIGH = WORD_SIGN >>> 1,
   OBJECT_FLIPPED_ROWS = WORD_SIGN >>> 1,
@@ -673,14 +679,15 @@ function drawGraphic(mem, wram) {
 // The objects of one object list (DP 0E, DP 17 of them) into the layer DP 5C with the
 // bits DP 65 (81:903E): each part's graphic is drawn cell by cell into the layer's tile
 // stacks. The record pointer moves on.
-function buildLayerTileStacks(mem, wram) {
+function buildLayerTileStacks(mem, wram, objects) {
   const state = sceneBuildingState(wram);
   const record = (y) => sceneCursorWord(mem, state.record.address, y),
     definition = (y) => pointed(mem, state.definition, y);
   state.definition.bank = DEFINITION_OBJECT_BANK;
   let y = 0;
   do {
-    const object = record(y),
+    const source = objects?.[y / SCENE_OBJECT_BYTES],
+      object = source ? scenePlacementWord(source) : record(y),
       doubled = (object << 1) & WORD_MASK;
     state.draw.objectWord = doubled;
     y += 2;
@@ -689,12 +696,13 @@ function buildLayerTileStacks(mem, wram) {
     state.draw.objectFlip = object & WORD_SIGN ? TILE_H_FLIP : 0;
     state.draw.y = doubled & WORD_SIGN ? HIGH_BYTE_MASK : 0;
     state.draw.x = doubled & OBJECT_X_HIGH ? HIGH_BYTE_MASK : 0;
-    let z = record(y) & BYTE_MASK;
+    let z = (source?.z ?? record(y)) & BYTE_MASK;
     if (z & BYTE_SIGN) z |= HIGH_BYTE_MASK;
     state.draw.z = z << Z_SHIFT;
     y++;
     for (const axis of ['x', 'y']) {
-      state.draw[axis] = ((record(y) & BYTE_MASK) | state.draw[axis]) << XY_SHIFT;
+      state.draw[axis] =
+        (((source?.[axis] ?? record(y)) & BYTE_MASK) | state.draw[axis]) << XY_SHIFT;
       y++;
     }
     const objectEnd = y;
@@ -716,7 +724,7 @@ function buildLayerTileStacks(mem, wram) {
       state.draw.parts = parts;
       let p = HEADER_BYTES;
       do {
-        const partRecord = content?.parts[(p - HEADER_BYTES) / 5],
+        const partRecord = content?.parts[(p - HEADER_BYTES) / DEFINITION_PART_BYTES],
           part = partRecord
             ? partRecord.graphic | (partRecord.flip ? WORD_SIGN : 0)
             : definition(p),
@@ -760,8 +768,9 @@ export function* loadSceneSequence(h, scene) {
   const mem = h.a.mem,
     { wram } = mem,
     state = sceneBuildingState(wram);
-  const nextByte = () => {
-    const value = sceneCursorByte(mem, state.record.address, 0);
+  const content = sceneGeometry(mem, scene, (WRAM_HIGH_BANK << WORD_BITS) | SCENE_RECORD_START);
+  const nextByte = (decoded) => {
+    const value = decoded ?? sceneCursorByte(mem, state.record.address, 0);
     state.record.offset = state.record.offset + 1;
     return value;
   };
@@ -772,18 +781,19 @@ export function* loadSceneSequence(h, scene) {
     state.objects.bank = WRAM_HIGH_BANK;
     state.record.offset = SCENE_RECORD_START;
     unpackLong(mem, stream.offset, stream.bankWord, SCENE_RECORD_START, UNPACK_7F);
+    state.content = content;
   };
   yield () => {
-    state.backdrop = sceneCursorWord(mem, state.record.address, 0);
+    state.backdrop = content?.backdrop ?? sceneCursorWord(mem, state.record.address, 0);
     state.record.offset = state.record.offset + 2;
-    const tileset = nextByte() << 1;
+    const tileset = nextByte(content?.tileset) << 1;
     state.blocks.bankWord = TILESET_BANK;
     state.attributes.bankWord = TILESET_BANK;
     const tables = sceneTileset(mem, tileset);
     state.blocks.offset = tables.blocks;
     state.attributes.offset = tables.attributes;
-    state.count = nextByte();
-    drawSceneShapes(mem, wram);
+    state.count = nextByte(content?.shapes.length);
+    drawSceneShapes(mem, wram, content?.shapes);
     resetTileStacks(wram);
     // The original runs 81:8CB9 with data bank 7E: its DMA channel set-up lands in
     // WRAM at the register addresses (7E:4340 and 7E:4341), not in the hardware.
@@ -796,21 +806,21 @@ export function* loadSceneSequence(h, scene) {
   // The two object lists: the first into the low layer, the second (with the free
   // stack in ascending order) into the high layer with priority.
   yield () => {
-    let count = nextByte();
+    let count = nextByte(content?.lists[0].entries.length);
     if (count) {
       state.count = count;
       state.selectLayer('low');
       state.draw.layerBits = 0;
-      phase('objects', () => buildLayerTileStacks(mem, wram));
+      phase('objects', () => buildLayerTileStacks(mem, wram, content?.lists[0].entries));
       clearWallMap(wram);
     }
-    count = nextByte();
+    count = nextByte(content?.lists[1].entries.length);
     if (count) {
       state.count = count;
       state.selectLayer('high');
       state.draw.layerBits = TILE_PRIORITY;
       resetTileStacksAscending(wram);
-      phase('objects', () => buildLayerTileStacks(mem, wram));
+      phase('objects', () => buildLayerTileStacks(mem, wram, content?.lists[1].entries));
     }
     phase('wall-tiles', () => buildWallTiles(wram));
   };

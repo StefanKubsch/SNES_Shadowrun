@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { auditSceneStreams, sceneConsumerInventory } from './scene-stream-audit.mjs';
-import { encodeScene, decodeScene } from '../src/data/scenes.mjs';
+import { encodeScene } from '../src/data/scenes.mjs';
+import { decodeScene } from './read-scenes.mjs';
 import { readSceneTable } from '../src/data/lz-streams.mjs';
 import { readRooms } from './read-rooms.mjs';
 

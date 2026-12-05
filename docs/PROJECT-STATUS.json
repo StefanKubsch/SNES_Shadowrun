@@ -115,10 +115,11 @@
           "333: scene construction and collision grids traverse named object positions, parts and signed boxes. The object-byte reconstruction and objectDefinitionByte wrapper are deleted.",
           "336: credits choose music through loaded entrance/room records; save previews group entrance entries by decoded room identity. The last product roomHeader byte reader is deleted.",
           "338: static room boxes and script/exit zones traverse loaded arrays. All rooms and inclusive zone boundaries match raw construction with room image reads disabled; edited boxes and script zero are authoritative.",
-          "340: swarm targets read loaded room points and delete their separate point arithmetic; exceptional points retain pointer-bank open bus and live per-axis cursors."
+          "340: swarm targets read loaded room points and delete their separate point arithmetic; exceptional points retain pointer-bank open bus and live per-axis cursors.",
+          "342: scene shapes, layers and static object collision traverse loaded scene records; the loader retains backdrop edits. Scene and packed-stream extraction are tools-only. All 165 projected results match without scene-buffer reads after unpacking."
         ],
         "remaining": [
-          "Room collision and zone lists, map streams and published content cursor tokens."
+          "Map/scene stream transport and replacement of published room/list references."
         ]
       },
       {

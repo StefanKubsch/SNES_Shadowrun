@@ -32,7 +32,8 @@ import { readMatrixTexts, placeMatrixTexts } from '../src/data/matrix-texts.mjs'
 import { fnv1a, DRIVER_FNV } from '../src/apu/apu.mjs';
 import { readSceneListStreams } from './read-scene-lists.mjs';
 import { placeSceneLists } from '../src/data/scene-lists.mjs';
-import { decodeScene, encodeScene } from '../src/data/scenes.mjs';
+import { encodeScene } from '../src/data/scenes.mjs';
+import { decodeScene } from './read-scenes.mjs';
 import { placeTilesets, readTilesets } from '../src/data/tilesets.mjs';
 import { placeObjectTypes, readObjectTypes } from '../src/data/object-types.mjs';
 import { placeObjectGraphics, readObjectGraphics } from '../src/data/object-graphics.mjs';

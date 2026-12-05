@@ -1,3 +1,5 @@
+import { sceneBuildingState } from '../state/scene-building.mjs';
+import { scenePlacementWord } from '../content/scene-geometry.mjs';
 import { sceneDefinition } from '../content/object-records.mjs';
 // Build static collision boxes from scene definitions and room lists, linking
 // each box into all covered cells. Encoded content remains a separate boundary.
@@ -81,20 +83,24 @@ function addObjectBoxes(mem, wram, box) {
   const state = staticGridState(wram);
   const list = state.objects.address,
     byte = (offset) => roomListByte(mem, list, offset),
-    count = byte(0);
+    entries = sceneBuildingState(wram).content?.lists.find(
+      (entry) => entry.token === list,
+    )?.entries,
+    count = entries?.length ?? byte(0);
   let offset = 1;
   if (count) state.objectsLeft = count;
   for (let left = count; left > 0; left--) {
-    const object = roomListWord(mem, list, offset);
+    const source = entries?.[count - left],
+      object = source ? scenePlacementWord(source) : roomListWord(mem, list, offset);
     offset += 2;
     if (!(object & OBJECT_POSITION_HIGH)) {
       state.definition.offset = sceneObjectDefinition(mem, object << 1);
       state.flipped = object & OBJECT_FLIPPED ? FLIPPED : 0;
-      const z = byte(offset);
+      const z = (source?.z ?? byte(offset)) & BYTE_MASK;
       if (!(z & BYTE_SIGN)) {
         state.z = z << Z_SHIFT;
-        state.x = byte(offset + 1) << XY_SHIFT;
-        state.y = byte(offset + 2) << XY_SHIFT;
+        state.x = ((source?.x ?? byte(offset + 1)) & BYTE_MASK) << XY_SHIFT;
+        state.y = ((source?.y ?? byte(offset + 2)) & BYTE_MASK) << XY_SHIFT;
         box = addDefinitionBoxes(mem, wram, box);
       }
     }

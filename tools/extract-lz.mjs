@@ -8,7 +8,7 @@
 // tools/build-cartridge.mjs checks the way back through the product's loader.
 import {readFile, writeFile} from 'node:fs/promises';
 import {inspectRom, cpuToOffset, cpuLabel} from './rom.mjs';
-import {readLzStreams, readSceneTable, FIXED_SOURCES} from '../src/data/lz-streams.mjs';
+import {readLzStreams, readSceneTable, FIXED_SOURCES} from './read-lz-streams.mjs';
 import {readSceneListStreams} from './read-scene-lists.mjs';
 import {portraitStreams} from '../src/data/portraits.mjs';
 import {VRAM_SHEET_WIDTH} from '../src/data/vram-tiles.mjs';

@@ -204,7 +204,12 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(applyRoomTileEdits, rom, present, await text(ROOM_TILE_EDITS_FILE), tiles);
   place(applyCharacterEdits, rom, present, await text(CHARACTER_EDITS_FILE), lz, lzSheets);
   place(applyMapEdits, rom, present, await text(MAP_EDITS_FILE), lz);
-  place(applySceneEdits, rom, present, await text(SCENE_EDITS_FILE), lz, scenes);
+  const sceneEdits = await text(SCENE_EDITS_FILE);
+  place(applySceneEdits, rom, present, sceneEdits, lz, scenes);
+  decodedContent.sceneRows = scenes.scenes.map((row) => {
+    const edit = sceneEdits.edits.find((edit) => edit.address === row.address);
+    return edit ? { ...row, backdrop: edit.backdrop } : row;
+  });
   return {
     rom,
     present,
