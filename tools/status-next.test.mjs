@@ -89,6 +89,7 @@ test('Current work descriptions stay concise as notes grow', () => {
       porting_resume: 'resume '.repeat(1000),
       open_issues: ['issue '.repeat(1000)],
       phase3_completion: { groups: [{ scope: 'detailed completion scope '.repeat(1000) }] },
+      phase4_completion: { groups: [{ scope: 'detailed content scope '.repeat(1000) }] },
     },
     before = structuredClone(work);
   assert.ok(JSON.stringify(summarizeProgress(progress, null, work)).length < 2500);
@@ -103,13 +104,12 @@ test('CLI loads the current status file and keeps the real historical view bound
   const recorded = JSON.parse(
     readFileSync(new URL('../docs/PROJECT-STATUS.json', import.meta.url), 'utf8'),
   );
-  const { phase3_completion, ...recordedSummary } = recorded;
+  const { phase3_completion, phase4_completion, ...recordedSummary } = recorded;
   assert.deepEqual(JSON.parse(current).current_work, recordedSummary);
-  assert.ok(
-    phase3_completion.groups.length > 0,
-    'the detailed completion plan remains in the status file',
-  );
-  assert.equal(Object.hasOwn(JSON.parse(current).current_work, 'phase3_completion'), false);
+  for (const [name, plan] of Object.entries({ phase3_completion, phase4_completion })) {
+    assert.ok(plan.groups.length > 0, `${name}: the detailed plan remains in the status file`);
+    assert.equal(Object.hasOwn(JSON.parse(current).current_work, name), false);
+  }
   assert.equal(JSON.parse(history).view, 'historical-evidence');
   assert.deepEqual(
     projectStatusTextFindings(JSON.stringify(recorded), {
