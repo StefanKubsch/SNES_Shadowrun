@@ -109,12 +109,6 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
     phase: '5:presentation',
     reason: 'Status bar tiles go into the window map buffer at an unwrapped run-time offset.',
   },
-  'state/task-allocation.mjs': {
-    helpers: ['write16Bank0'],
-    phase: '3:state-boundaries',
-    reason:
-      'The compatibility task allocator copies the script arguments into the new frame of the task heap in bank zero.',
-  },
   'state/topics.mjs': {
     helpers: ['readStateByte', 'writeStateByte'],
     phase: ORIGINAL_INDEX_CONTRACT,

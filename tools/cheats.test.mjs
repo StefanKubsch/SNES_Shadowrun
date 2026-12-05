@@ -8,8 +8,10 @@ import { TaskAccessor } from './register-forms/task-accessor.mjs';
 import { takeDamage } from '../src/matrix/matrix-world.mjs';
 import { hitObject } from '../src/game/object-hit.mjs';
 import { HIT_EVENT } from '../src/data/native-object-hit.mjs';
+import { JsTasks } from '../src/script/task-api.mjs';
+import { Scheduler } from '../src/script/scheduler.mjs';
+import { scriptArgumentWords } from '../src/script/tasks.mjs';
 import * as W from '../src/data/wram.mjs';
-import * as V from '../src/vm/layout.mjs';
 import { setObjectRecordCount as setObjectRecordCountLifted } from '../src/script/native-object-record-count-set.mjs';
 import { decrementObjectStateCount as decrementObjectStateCountLifted } from '../src/script/native-object-record-count-decrement.mjs';
 import { CHEAT, CHEAT_MASK, CHEAT_EVENTS } from '../src/game/cheat-settings.mjs';
@@ -106,7 +108,9 @@ test('lethal 8691 damage cannot kill Jake with protection, but still kills other
     [CHEAT.health, 0x3400, 0],
   ]) {
     // The lifted hit (src/game/object-hit.mjs) on the damageable object in slot 4 with
-    // one health point left; no shooter, no player object, one free object slot.
+    // one health point left; no shooter, no player object, one free object slot. Its
+    // task 0 lives in the JS scheduler (the WRAM tables are a test oracle only).
+    let tasks = null;
     const got = compareRun(
       (h, events, renderer) => hitObject(h, events, renderer, 0xff, 4, 0xffff),
       true,
@@ -124,11 +128,9 @@ test('lethal 8691 damage cannot kill Jake with protection, but still kills other
           mask === CHEAT_MASK ? 200 : 30,
         );
         put(W.OBJECT_KIND + W.OBJECT_LAST_SLOT, 0xffff);
-        put(V.TASK_FREE_LIST, 0);
-        put(V.TASK_NEXT, 0xffff);
-        put(V.TASK_LIST_HEAD, 0xffff);
-        put(V.HEAP_SIZE_WORD, 0x400);
-        put(V.HEAP_NEXT_WORD, 0);
+        const scheduler = new Scheduler(mem);
+        scheduler.append(0, new Array(scriptArgumentWords(mem, 0)).fill(0));
+        a.tasks = tasks = new JsTasks(scheduler);
       },
       1,
     );
@@ -138,11 +140,7 @@ test('lethal 8691 damage cannot kill Jake with protection, but still kills other
       `mask ${mask} record ${record}`,
     );
     assert.equal(
-      !!(
-        (readStateByte(got.wram, V.TASK_EVENTS) |
-          (readStateByte(got.wram, V.TASK_EVENTS + 1) << 8)) &
-        HIT_EVENT
-      ),
+      !!(tasks.events(0) & HIT_EVENT),
       expected === 0,
       'death task event matches survival',
     );

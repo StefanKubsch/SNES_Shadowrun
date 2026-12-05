@@ -1,8 +1,9 @@
-// Fixed-bank task tables used by compatibility callers. The allocator's live caller
+// Test oracle (moved from src/state, 2026-12-05): the original's task tables in WRAM,
+// compared with the JS scheduler in tools/task-api.test.mjs. Fixed-bank task tables used by compatibility callers. The allocator's live caller
 // bank is a separate access path in task-allocation.mjs; these accesses never use it.
-import * as V from '../vm/layout.mjs';
-import { WRAM_BASE } from '../constants/memory-map.mjs';
-import { LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import * as V from '../../src/vm/layout.mjs';
+import { WRAM_BASE } from '../../src/constants/memory-map.mjs';
+import { LONG_MASK, WORD_BITS, WORD_MASK } from '../../src/constants/bits.mjs';
 const FIELDS = {
   cursor: V.TASK_CURSOR,
   head: V.TASK_LIST_HEAD,

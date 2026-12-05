@@ -1,10 +1,11 @@
-// Named task/heap records for the compatibility allocator. All bank accesses resolve
+// Test oracle (moved from src/state, 2026-12-05): the original's heap allocator over
+// WRAM. Named task/heap records for the compatibility allocator. All bank accesses resolve
 // the caller bank and memory again; current-frame fields are resolved after arguments.
-import * as V from '../vm/layout.mjs';
-import { NO_TASK } from '../data/wram.mjs';
-import { dataBankOf } from '../system/data-bank.mjs';
-import { serviceWords } from './service-words.mjs';
-import { BYTE_MASK, WORD_BITS, WORD_MASK, LONG_MASK } from '../constants/bits.mjs';
+import * as V from '../../src/vm/layout.mjs';
+import { NO_TASK } from '../../src/data/wram.mjs';
+import { dataBankOf } from '../../src/system/data-bank.mjs';
+import { serviceWords } from '../../src/state/service-words.mjs';
+import { BYTE_MASK, WORD_BITS, WORD_MASK, LONG_MASK } from '../../src/constants/bits.mjs';
 export const TASK_ALLOCATION = Object.freeze({
   noneTask: NO_TASK,
   heapHeaderBytes: V.HEAP_HEADER_BYTES,

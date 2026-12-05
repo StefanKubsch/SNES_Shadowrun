@@ -13,7 +13,8 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { TaskAccessor } from './register-forms/task-accessor.mjs';
 import { createTask } from '../src/script/tasks.mjs';
 import { TASK_SLOTS, WAIT_HALTED } from '../src/script/scheduler.mjs';
-import { JsTasks, WramTasks, sendEvents, waitingTask } from '../src/script/task-api.mjs';
+import { JsTasks, sendEvents, waitingTask } from '../src/script/task-api.mjs';
+import { WramTasks } from './task-oracle/wram-tasks.mjs';
 import { loadScheduler } from './task-layout.mjs';
 
 const rom = new Uint8Array(readFileSync(new URL('../Shadowrun (E).smc', import.meta.url)));

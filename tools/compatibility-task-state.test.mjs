@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WramTasks } from '../src/script/task-api.mjs';
-import { compatibilityTaskState } from '../src/state/compatibility-tasks.mjs';
+import { WramTasks } from './task-oracle/wram-tasks.mjs';
+import { compatibilityTaskState } from './task-oracle/compatibility-tasks.mjs';
 
 function fixture() {
   const words = new Map(),

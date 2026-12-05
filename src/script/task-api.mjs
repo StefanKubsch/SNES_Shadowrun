@@ -7,34 +7,25 @@
 // (7E:1350): twice its slot (0-94), negative for none. Callers test the sign before
 // they name a task; any other word stops at the frontier `task_slot_required`.
 //
-// Two implementations:
-// - JsTasks over the JS scheduler (src/script/scheduler.mjs);
-// - WramTasks over the original's task tables and heap in WRAM, for compatibility
-//   fixtures and the frozen register-level references. The live game uses JsTasks.
-//
-// tasksOf(a) gives the tasks of an accessor: the JS scheduler's when one is attached to
-// it (`a.tasks`), else the WRAM tables.
+// JsTasks implements it over the JS scheduler (src/script/scheduler.mjs); tasksOf(a)
+// gives the one attached to an accessor (`a.tasks`). The original's task tables and
+// heap in WRAM are a test oracle (tools/task-oracle/wram-tasks.mjs) since 2026-12-05:
+// live play never used them.
 import { taskStop } from '../system/task-stop.mjs';
-import { scriptCallState } from '../state/script-calls.mjs';
-import { compatibilityTaskState, INITIAL_TASK_HEAP_SIZE } from '../state/compatibility-tasks.mjs';
-import { appendScriptTask } from '../game/task-append.mjs';
 import { NONE, TASK_SLOTS, WAIT_FOR_CHILD } from './scheduler.mjs';
-import { SCRIPTS } from '../scripts/index.mjs';
-import { scriptCallContent } from '../content/script-calls.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 export const NO_TASK = WORD_MASK;
 // A parent waiting for its child task: wait mask bit 15 (80:C36A writes FFFFh).
 const WAITS_FOR_CHILD = WAIT_FOR_CHILD & WORD_SIGN;
-const SCRIPT_COUNT = SCRIPTS.length;
 
 const isTask = (task) =>
   Number.isInteger(task) && !(task & 1) && task >= 0 && task < 2 * TASK_SLOTS;
-function slotOf(task) {
+export function slotOf(task) {
   if (!isTask(task)) taskStop('task_slot_required', { task });
   return task >>> 1;
 }
-const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
+export const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
 
 // The task that runs for `task`: a parent that waits for its child task stands for the
 // child (the child sits before it in the task list), down to a task that does not wait
@@ -97,65 +88,11 @@ export class JsTasks {
   }
 }
 
-// The original's task tables and heap in WRAM. The append takes a frame from the heap
-// on the stack of accessor `a` (src/game/task-append.mjs).
-export class WramTasks {
-  constructor(a) {
-    this.a = a;
-    this.mem = a.mem;
-    this.state = compatibilityTaskState(this.mem);
-  }
-  entry(task) {
-    return this.state.task(slotOf(task));
-  }
-  current() {
-    return this.state.cursor;
-  }
-  previous(task) {
-    return this.entry(task).previous;
-  }
-  wait(task) {
-    return this.entry(task).wait;
-  }
-  setWait(task, mask) {
-    this.entry(task).wait = mask;
-  }
-  events(task) {
-    return this.entry(task).events;
-  }
-  setEvents(task, bits) {
-    this.entry(task).events = bits;
-  }
-  // The script whose bytecode the task's frame points to (none: NO_TASK).
-  script(task) {
-    const frame = this.entry(task).frame;
-    const code = this.state.code(frame);
-    return scriptCallContent(this.mem).scriptForCode(code, SCRIPT_COUNT) ?? NO_TASK;
-  }
-  append(script, args) {
-    scriptCallState(this.mem).publish(args);
-    return appendScriptTask(this.a, script);
-  }
-  // 80:C1A6: all slots in the free list, the task list empty, the heap one free block.
-  reset() {
-    const state = this.state;
-    state.freeTask = 0;
-    state.head = NO_TASK;
-    state.cursor = NO_TASK;
-    state.task(0).previous = NO_TASK;
-    for (let slot = TASK_SLOTS - 1; slot >= 0; slot--)
-      state.task(slot).next = slot === TASK_SLOTS - 1 ? NO_TASK : 2 * (slot + 1);
-    state.heapSize = INITIAL_TASK_HEAP_SIZE;
-    state.heapNext = 0;
-  }
-}
-
-const WRAM_TASKS = new WeakMap();
+// The tasks of an accessor: the JS scheduler's task API attached to it (a.tasks).
+// The original's WRAM task tables are a test oracle only (tools/task-oracle).
 export function tasksOf(a) {
-  if (a.tasks) return a.tasks;
-  let tasks = WRAM_TASKS.get(a);
-  if (!tasks) WRAM_TASKS.set(a, (tasks = new WramTasks(a)));
-  return tasks;
+  if (!a.tasks) taskStop('tasks_required');
+  return a.tasks;
 }
 
 // Named argument sources serve game compositions without exposing memory to the

@@ -247,13 +247,14 @@ creation in `src/game/object-create.mjs`.
 With the register-level object creation gone, the frame and heap allocation
 80:C242/C2C8 of `src/system/script-yield.mjs` had no live caller; the module merged
 into `proof/system/script-yield.mjs`, which now holds C242, C2C8, C36A and F488
-together. The game allocates task frames through `src/game/task-append.mjs`. The
+together. The original allocates task frames on a WRAM heap; that allocator is a test
+oracle in `tools/task-oracle/task-append.mjs` since 2026-12-05. The
 script opcode source label follows the path, so its source and native reports were
 regenerated.
 
 The register-level task append 80:C34A lost its last live importer with the object
 creation and moved unchanged to `proof/system/task-append.mjs`; the game appends
-script tasks through `src/game/task-append.mjs`. Source generator labels follow the
+script tasks through the JS scheduler (`src/script/task-api.mjs`). Source generator labels follow the
 path; a full artifact rebuild refreshed the reports whose labels changed in this
 batch.
 

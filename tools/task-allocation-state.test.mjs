@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
-import { taskAllocationState, TASK_ALLOCATION } from '../src/state/task-allocation.mjs';
-import { appendTask } from '../src/game/task-append.mjs';
+import { taskAllocationState, TASK_ALLOCATION } from './task-oracle/task-allocation.mjs';
+import { appendTask } from './task-oracle/task-append.mjs';
 import * as V from '../src/vm/layout.mjs';
 function fixture(argumentBytes = 2) {
   const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map()),

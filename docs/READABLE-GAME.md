@@ -2815,3 +2815,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   player object reach their owners when the bank maps work RAM (wramOffsetOf), the
   spell level fallback reads through the byte boundary, and the objects, motion,
   combat-party, interface and rooms-scenes groups are complete.
+- 2026-12-05, phase 3 step 309 (task heap retired): live play always reaches tasks
+  through the JS scheduler (`a.tasks`, JsTasks); a 9000-picture run through title,
+  new game and morgue constructed no WRAM task API. The WRAM fallback of `tasksOf`,
+  `WramTasks`, compatibility-tasks.mjs, task-allocation.mjs and task-append.mjs moved
+  to tools/task-oracle as the test oracle of task-api.test.mjs; `tasksOf` now stops
+  at `tasks_required` without a scheduler. Lift tests that set the running task
+  through WRAM tables (dialog task append, member spell graph, Akimi's arrival, the
+  death event of a lethal hit) attach a JS scheduler instead. The state inventory no
+  longer lists the allocator's bank zero writes. All golden traces pass.

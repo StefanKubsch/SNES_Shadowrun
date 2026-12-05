@@ -1,8 +1,8 @@
-// Allocate a compatibility task frame and prepend its task to the active list.
-import { taskStop } from '../system/task-stop.mjs';
-import { taskAllocationState, TASK_ALLOCATION } from '../state/task-allocation.mjs';
-import { scriptHeaderSource } from '../content/script-headers.mjs';
-import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+// Test oracle (moved from src/game, 2026-12-05). Allocate a compatibility task frame and prepend its task to the active list.
+import { taskStop } from '../../src/system/task-stop.mjs';
+import { taskAllocationState, TASK_ALLOCATION } from './task-allocation.mjs';
+import { scriptHeaderSource } from '../../src/content/script-headers.mjs';
+import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../../src/constants/bits.mjs';
 const HEAP_MIN_SPLIT_BYTES = TASK_ALLOCATION.heapHeaderBytes + 1;
 
 // Take a heap block of size bytes: the first free block that fits, merged

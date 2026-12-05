@@ -5,6 +5,7 @@ import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import {
   createTask,
+  scriptArgumentWords,
   finishCall,
   scriptInfo,
   runTask,
@@ -14,6 +15,8 @@ import {
 } from './script-interpreter.mjs';
 import { nativeTarget as nativeEntry } from '../src/script/natives.mjs';
 import { TaskAccessor } from './register-forms/task-accessor.mjs';
+import { JsTasks } from '../src/script/task-api.mjs';
+import { Scheduler } from '../src/script/scheduler.mjs';
 import { nativeTarget as nativeImplementation } from '../src/script/native-targets.mjs';
 import { setItemPropertyAndUnequip as setItemPropertyAndUnequipLifted } from '../src/script/native-object-record-property-equip.mjs';
 import { setActorItemPropertyAndUnequip as setActorItemPropertyAndUnequipLifted } from '../src/script/native-record-property-equip.mjs';
@@ -47,7 +50,9 @@ const scripts = JSON.parse(
 const runners = JSON.parse(
   readFileSync(new URL('../assets/vm-runners.json', import.meta.url)),
 ).runners;
-const FRAME = 0x600;
+const FRAME = 0x600,
+  // Any script other than the arrival proxy 38C.
+  OTHER_SCRIPT = 0x100;
 function fixture(gameplay = DEFAULT_GAMEPLAY) {
   const mem = new VmMemory(
     cartridge.rom,
@@ -61,6 +66,17 @@ function fixture(gameplay = DEFAULT_GAMEPLAY) {
   const a = new TaskAccessor(vm);
   a.load();
   return { mem, vm, a };
+}
+// The natives ask the task API which script runs (bugfixes.mjs akimiArrivalFlags). A JS
+// scheduler with one task of script at its cursor answers as the running task did; the
+// original's WRAM task tables are only a test oracle (tools/task-oracle).
+function runningScript(f, script) {
+  const scheduler = new Scheduler(f.mem);
+  scheduler.cursor = scheduler.append(
+    script,
+    new Array(scriptArgumentWords(f.mem, script)).fill(0),
+  );
+  f.a.tasks = new JsTasks(scheduler);
 }
 function invoke(f, run, args) {
   args.forEach((v, i) => f.mem.write16Bank0(i * 2, v));
@@ -82,6 +98,7 @@ function scriptFixture(id, offset = 0, gameplay = DEFAULT_GAMEPLAY) {
   mem.write16Bank0(0x252, FRAME);
   const args = new Array(scriptInfo(mem, id).argumentBytes >>> 1).fill(0);
   f.task = createTask(mem, id, args);
+  runningScript(f, id);
   f.task.pc = offset;
   return f;
 }
@@ -181,6 +198,7 @@ test('Akimi rechecks Charisma and physical capacity without consuming her reserv
         mem.write8(0x7e3bff, charisma);
         mem.write16(0x7e2de6, last);
         mem.wram.fill(0x5a, 0x2de8, 0x2e00);
+        runningScript(f, 0x38c);
         const before = toWram(mem).slice(0x2de6, 0x2e00);
         invoke(f, getActorStateFlags, [0x1b6d]);
         const limit = charisma <= 3 ? 2 : charisma <= 5 ? 4 : 6;
@@ -192,7 +210,7 @@ test('Akimi rechecks Charisma and physical capacity without consuming her reserv
         invoke(f, getActorStateFlags, [0x1b6d]);
         assert.equal(mem.read16Bank0(0), 0xa0);
         // Other scripts (including the phone menu) still see the reservation.
-        mem.write16Bank0(FRAME, 0x8000);
+        runningScript(f, OTHER_SCRIPT);
         mem.write16(0x7e2de6, 6);
         invoke(f, getActorStateFlags, [0x1b6d]);
         assert.equal(mem.read16Bank0(0), 0xa0);

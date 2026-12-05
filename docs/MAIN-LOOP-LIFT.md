@@ -70,7 +70,7 @@ requirements. [NATIVE-MODULES.md](NATIVE-MODULES.md) maps the other script nativ
 - **80:AFFC**: [depth-sort.mjs](../src/game/depth-sort.mjs). `sortDrawListInPlace` (RTS form `sortDrawListJsr` in tools/register-forms/jsr-forms.mjs)
 - **80:AB0A, 81:A840**: [palette-slots.mjs](../src/game/palette-slots.mjs). `paletteSlotInPlace` (RTS form `paletteSlotJsr` in tools/register-forms/jsr-forms.mjs), `clearPaletteSlots` (in [game-screen.mjs](../src/game/game-screen.mjs))
 - **80:BCBE**: [object-search.mjs](../src/game/object-search.mjs). `objectSearch` (RTS form `objectSearchJsr` in tools/register-forms/jsr-forms.mjs)
-- **80:C34A**: [task-append.mjs](../src/game/task-append.mjs). `appendScriptTask`, `appendTask`, `appendScriptReturn` (register-level call form in tools/register-forms/task-append-call.mjs)
+- **80:C34A**: [task-append.mjs](../tools/task-oracle/task-append.mjs) (a WRAM test oracle since 2026-12-05; live play appends through the JS scheduler). `appendScriptTask`, `appendTask`, `appendScriptReturn` (register-level call form in tools/register-forms/task-append-call.mjs)
 - **80:AAAF**: [object-turn.mjs](../src/game/object-turn.mjs). `turnObjectCall`
 - **80:AC2F**: [object-animation.mjs](../src/game/object-animation.mjs). `stepAnimation`
 - **80:B20A**: [object-sprites.mjs](../src/game/object-sprites.mjs). `enterObjectSprites`
