@@ -135,12 +135,48 @@ Each stays isolated in its provider, is listed under `permanent_contracts` of it
 group and does not block that group from closing. The inventory test pins the set,
 so a new path of this kind needs its own review.
 
+### Phase 4 completion
+
+The eight content groups and their exit criteria are maintained only in
+`phase4_completion` in [PROJECT-STATUS.json](PROJECT-STATUS.json). They describe
+subsystems, not eight commits or a completion percentage. Start with entity
+records, follow their action and room dependencies, then migrate scene, text,
+lookup and graphics sources before retiring the cartridge image.
+
+Load validated assets once and pass the decoded records through the page, worker
+and LiveGame to their content consumers. Golden traces must exercise that same
+path. Compare every migrated record with the existing byte view, and verify that
+regular queries still work when address reads throw. Preserve editable assets,
+language selection, saved references and explicit original-index behaviour.
+
+Until their consumers migrate, actor numbers and saved-record references retain
+their existing identifiers, and text names retain the printer's identifiers. Raw
+ROM comparisons and exceptional indices keep the existing byte readers. Keeping
+those compatibility bytes does not close cartridge-retirement. Moving the bytes
+or wrapping an address reader alone is not decoded content. Presentation encoding
+belongs to phase 5; audio playback belongs to phase 7, with their content transport
+reviewed before retiring the image.
+
 ## Open decisions
 
 - None.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 314 (decoded entity records): the asset loader validates
+  actors and kinds with the existing placement checks, then creates numeric records
+  once. The page passes this catalogue to the worker and LiveGame installs it for
+  content queries. Actor placement, saved-record and kind references, inventory
+  catalogues, object creation, glove names and script kind queries read those records
+  directly for regular indices. All 1,191 actors and 275 kinds match the existing
+  address view with address reads disabled on the decoded side; edited and nameless
+  records work as well. The placement flags word retains the low byte of the saved
+  record reference as its high byte. Raw-ROM tools, unaligned actor numbers and
+  out-of-table indices keep the existing readers, including the second doubling
+  carry of the kind index and partial byte-read failures. The cartridge bytes remain
+  for those paths and unmigrated consumers. Actor numbers, saved-record references
+  and printer text identifiers retain their existing meaning. Phase 4's completion
+  groups and remaining work are recorded in PROJECT-STATUS.json.
 - 2026-11-27: plan and decisions recorded.
 - 2026-11-27, phase 0: the 92 frozen vector tests (14,400 lines) and tools/lift-vectors/
   (1.2 MB) are gone, with 40 register-form modules that only they used; the harness keeps

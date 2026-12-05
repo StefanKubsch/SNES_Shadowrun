@@ -15,6 +15,7 @@ At this point, the game is clearly targeted to be played on a computer: Browser,
 - direct access to the secret “debug room”
 - credits can be accessed from the in-game startmenu
 - a searchable handbook
+- full support of 50/60Hz (or multiples of that); runs best at 60Hz
 - a CRT filter that models the signal path from the Super Nintendo to a Sony PVM-20M2E CRT monitor based on technical specifications (optional, but enabled by default)
 - modeling of the Super Nintendo’s audio output including analog filters (optional, but enabled by default)
 - some performance fixes killing annoying delays and slowdowns

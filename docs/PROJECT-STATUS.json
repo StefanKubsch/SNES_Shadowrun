@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-04",
-  "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3 complete (all eight groups, step 312); its milestone release uses verify:release:full. Next: phase 4 (data), docs/READABLE-GAME.md.",
+  "updated": "2026-12-05",
+  "focus": "Readable game, phase 4: decoded content. Plan: docs/READABLE-GAME.md, phase4_completion. Batch: HANDOFF.md.",
+  "next_step": "Decoded actors and kinds (step 314). Next: runner defaults, equipment and member records. Phase 3 is complete and milestone-released at 0181be8.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -64,6 +64,70 @@
     "docs/HIT-SCENE-COMPOSITION.md",
     "docs/DIALOG-SERVICE-COMPOSITION.md"
   ],
+  "phase4_completion": {
+    "baseline_commit": "1112b53",
+    "baseline_date": "2026-12-05",
+    "interpretation": "Groups define content ownership and closure criteria, not commit counts. Direct records must reach the browser worker and golden runs. A renamed address reader does not close a group.",
+    "groups": [
+      {
+        "id": "entity-records",
+        "status": "in_progress",
+        "scope": "Actors, kinds, runners, default equipment and member records.",
+        "completion": "Regular entity queries read loaded records without reconstructing or reading their cartridge bytes; exceptional original indices remain isolated.",
+        "delivered": [
+          "314: actor and kind records loaded from assets, passed to the worker and read directly by placement, creation, inventory and script queries."
+        ],
+        "remaining": ["Runner defaults, equipment, weapon ownership and member records."],
+        "boundaries": [
+          "Actor references retain byte-offset numbers and saved-record references until their consumers migrate.",
+          "Text names retain printer text identifiers until text-content.",
+          "Raw-ROM tools and unaligned or out-of-table indices retain the existing address readers and bytes; these are not decoded rows."
+        ]
+      },
+      {
+        "id": "motion-content",
+        "status": "pending",
+        "scope": "Action lists, action records, animation frames, shapes and object pictures.",
+        "completion": "Actions and animation traverse named lists and records; no regular content cursor resolves cartridge addresses."
+      },
+      {
+        "id": "room-content",
+        "status": "pending",
+        "scope": "Rooms, actor placement lists, geometry, camera bounds, facing, zones and map streams.",
+        "completion": "Room construction, placement and spatial queries read decoded records and arrays; exceptional indices have explicit contracts."
+      },
+      {
+        "id": "scene-content",
+        "status": "pending",
+        "scope": "Scene command lists, additions, cutscenes, intro, title and start-menu sources.",
+        "completion": "Scene flows consume decoded commands and sources; platform transfer encoding stays in presentation."
+      },
+      {
+        "id": "text-content",
+        "status": "pending",
+        "scope": "Text identifiers, dialogs, topics, notices, menu and Matrix texts, font and language edits.",
+        "completion": "Text consumers use named text records and decoded sequences; editing, language selection and missing entries keep their documented behaviour."
+      },
+      {
+        "id": "lookup-content",
+        "status": "pending",
+        "scope": "Numeric tables, formation, combat, Matrix and frontend lookup data.",
+        "completion": "Consumers index loaded numeric tables directly; valid and exceptional indices are covered separately."
+      },
+      {
+        "id": "graphics-content",
+        "status": "pending",
+        "scope": "Tiles, tilesets, graphics parts, portraits, palettes and palette cycles.",
+        "completion": "Decoded pictures, tiles and colours reach the presentation boundary without the cartridge image; rendering and transfers belong to phase 5."
+      },
+      {
+        "id": "cartridge-retirement",
+        "status": "pending",
+        "scope": "Loader, raw and filler data, packed source bridges, sound source transport and remaining address consumers.",
+        "completion": "The shipped loader no longer builds a cartridge address image. Any later-phase consumer has an explicit data interface; audio playback remains phase 7 and presentation remains phase 5."
+      }
+    ]
+  },
   "phase3_completion": {
     "baseline_commit": "9bd7c0d",
     "baseline_date": "2026-11-30",

@@ -1,4 +1,5 @@
-// Static actor and kind records. The data readers are the phase 4 content bridge.
+// Actors and kinds read decoded assets in live play. Raw-ROM tools and indices
+// outside the catalogue retain the original byte boundary below.
 import {
   readActors,
   ACTOR_BYTES,
@@ -9,24 +10,46 @@ import {
 } from '../data/actors.mjs';
 import { readKinds, KIND_TABLE } from '../data/kinds.mjs';
 import { textPointerWord } from '../data/rom-bytes.mjs';
-import { BYTE_BITS, HEX_RADIX, WORD_MASK, WORD_BITS, LONG_MASK } from '../constants/bits.mjs';
+import {
+  BYTE_BITS,
+  BYTE_MASK,
+  HEX_RADIX,
+  WORD_MASK,
+  WORD_BITS,
+  LONG_MASK,
+} from '../constants/bits.mjs';
 const states = new WeakMap();
 const textId = (label) => {
   if (!label) return WORD_MASK;
   const [bank, offset] = label.split(':');
   return textPointerWord(bank, offset);
 };
-// Live record-only lookup for script/runner callers. Do not construct or cache
-// the full actor catalogue: these callers retain byte reads and partial failures.
+const decodedActor = (mem, number) => {
+  const index = number / ACTOR_BYTES;
+  return Number.isInteger(index) && index >= 0 ? mem.gameContent?.actors[index] : undefined;
+};
+// Script and runner callers request one field. The compatibility path must not
+// construct the whole catalogue: it retains byte reads and partial failures.
 export function actorRecordReference(mem, number) {
+  const actor = decodedActor(mem, number);
+  if (actor) return actor.record;
   const at = (ACTOR_TABLE + ACTOR_RECORD + number) & LONG_MASK;
   return mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);
 }
 export const actorKindReference = (mem, number) =>
-  mem.read16((ACTOR_TABLE + ACTOR_KIND + number) & LONG_MASK);
-// Placement reads only its requested field, with two byte reads for every word.
-// The cached catalogue and the script kind query retain their separate lifetimes.
+  decodedActor(mem, number)?.kind ?? mem.read16((ACTOR_TABLE + ACTOR_KIND + number) & LONG_MASK);
+// Placement reads decoded fields. Without a matching record, read only the
+// requested field, with two byte reads for every word as in the original.
 export function actorPlacementContent(mem, number) {
+  const actor = decodedActor(mem, number);
+  if (actor)
+    return {
+      flags: actor.flags,
+      flagsWord: actor.flags | ((actor.record & BYTE_MASK) << BYTE_BITS),
+      record: actor.record,
+      kind: actor.kind,
+      script: actor.script,
+    };
   const at = ACTOR_TABLE + number,
     word = (offset) =>
       mem.read8((at + offset) & LONG_MASK) |
@@ -52,6 +75,7 @@ export function actorPlacementContent(mem, number) {
   };
 }
 export function actorContent(mem) {
+  if (mem.gameContent) return mem.gameContent;
   let content = states.get(mem);
   if (!content) {
     const actors = readActors((at) => mem.read8(at)).map((actor, index) => ({

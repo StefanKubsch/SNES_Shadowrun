@@ -86,6 +86,7 @@ export class LiveGame {
     detachObjectStorage(this.memory.wram);
     detachStateOwners(this.memory.wram);
     this.memory.textEdits = cartridge.textEdits ?? null;
+    this.memory.gameContent = cartridge.gameContent ?? null;
     if (settings.fourSaveSlots) installPortExtension(this.memory);
     // Text language (src/data/language.mjs): languages maps a code to buildLanguage's result.
     this.languages = languages;

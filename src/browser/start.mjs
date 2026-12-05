@@ -772,6 +772,7 @@ start.addEventListener('click', () => {
       language,
       languageAsset: languageData[language] ?? null,
       textEdits: cartridge.textEdits,
+      gameContent: cartridge.gameContent,
       rom: rom.buffer,
       present: present.buffer,
       shared: shared?.buffer ?? null,

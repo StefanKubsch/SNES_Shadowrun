@@ -52,6 +52,7 @@ import { placePaletteCycles } from './palette-cycles.mjs';
 import { placeRooms } from './rooms.mjs';
 import { placeActors } from './actors.mjs';
 import { placeKinds } from './kinds.mjs';
+import { entityRecords } from '../content/entity-records.mjs';
 import { placeActions } from './actions.mjs';
 import { placePictures } from './pictures.mjs';
 import { placeTopics } from './topics.mjs';
@@ -134,8 +135,11 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(placeMenuTexts, rom, present, originalMenus);
   place(placePaletteCycles, rom, present, await text(manifest.palette_cycles.file));
   place(placeRooms, rom, present, await text(manifest.rooms.file));
-  place(placeActors, rom, present, await text(manifest.actors.file));
-  place(placeKinds, rom, present, await text(manifest.kinds.file));
+  const actors = await text(manifest.actors.file),
+    kinds = await text(manifest.kinds.file);
+  place(placeActors, rom, present, actors);
+  place(placeKinds, rom, present, kinds);
+  const gameContent = entityRecords(actors.actors, kinds.kinds);
   place(placeActions, rom, present, await text(manifest.actions.file));
   place(placePictures, rom, present, await text(manifest.pictures.file));
   place(placeTopics, rom, present, await text(manifest.topics.file));
@@ -164,5 +168,5 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(applyCharacterEdits, rom, present, await text(CHARACTER_EDITS_FILE), lz, lzSheets);
   place(applyMapEdits, rom, present, await text(MAP_EDITS_FILE), lz);
   place(applySceneEdits, rom, present, await text(SCENE_EDITS_FILE), lz, scenes);
-  return { rom, present, textEdits };
+  return { rom, present, textEdits, gameContent };
 }

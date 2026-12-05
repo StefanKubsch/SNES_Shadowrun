@@ -168,6 +168,7 @@ self.onmessage = ({ data }) => {
           rom: new Uint8Array(data.rom),
           present: new Uint8Array(data.present),
           textEdits: data.textEdits,
+          gameContent: data.gameContent,
         },
         {
           gameplay,
