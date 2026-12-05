@@ -93,7 +93,8 @@
         "delivered": [
           "321: loaded action lists, record headers, direction offsets and collision shapes; cursor tokens remain transitional identifiers.",
           "322: animation stepping and tile reloads read loaded direction and frame words, preserving zero-direction offsets and picture bank bits.",
-          "323: object animation, sprite layout and tile upload sources consume loaded pictures, including shadow bytes and empty cells."
+          "323: object animation, sprite layout and tile upload sources consume loaded pictures, including shadow bytes and empty cells.",
+          "329: sprite drawing resolves each loaded picture layout once and traverses its dimensions and cells; byte/word layout readers are deleted, and original picture extraction lives only in tools. Published layout tokens remain open."
         ],
         "remaining": [
           "Replace published action, frame and picture cursor tokens with named traversal. Graphics uploads remain phase 5."

@@ -18,19 +18,16 @@ import {
   BYTE_SIGN,
   HEX_RADIX,
   NIBBLE_BITS,
-  NIBBLE_MASK,
   WORD_MASK,
   WORD_SIGN,
 } from '../constants/bits.mjs';
 import { lowObjectWord, setLowObjectWord } from '../state/objects.mjs';
-import { pictureBankOf, pictureByte, pictureWord } from '../content/pictures.mjs';
+import { pictureBankOf, pictureLayout } from '../content/pictures.mjs';
 import { highXBits, smallSpriteBits } from '../platform/sprite-high-bits.mjs';
 
 // The picture (src/content/pictures.mjs): the size byte and the parts; an empty part.
 const HIGH_PICTURE = WORD_SIGN,
-  PICTURE_SIZE = 2,
   PICTURE_PARTS = 3,
-  ROWS_MASK = 0xf0,
   PART_EMPTY = 0x20;
 // The projection bases, the visible area (positions from -8 count), the cell and part
 // sizes in pixels.
@@ -178,9 +175,9 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
   state.enteredFlags = 0;
   state.picture = picture | HIGH_PICTURE;
   state.pictureBank = pictureBankOf(picture);
-  const pictureAt = (offset) => pictureByte(mem, state.pictureBankByte, state.picture, offset);
-  state.anchorX = pictureAt(0) << 1;
-  state.anchorY = pictureAt(1) << 1;
+  const layout = pictureLayout(mem, state.pictureBankByte, state.picture);
+  state.anchorX = layout.width << 1;
+  state.anchorY = layout.height << 1;
   setLowObjectWord(
     wram,
     'flags',
@@ -221,14 +218,13 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
   state.tile = lowObjectWord(wram, 'vramSlotHead', slot);
   state.depthOrder = lowObjectWord(wram, 'depthOrder', slot);
   // The size: rows of parts (high nibble) and columns; entirely above or left: hidden.
-  const size = pictureWord(mem, state.pictureBankByte, state.picture, PICTURE_SIZE),
-    height = size & ROWS_MASK;
+  const height = layout.rows << NIBBLE_BITS;
   state.scratch = height;
   if ((height + top + CELL_SIZE) & WORD_SIGN) return hide();
   state.cellRows = height >>> CELL_ROW_SHIFT;
   state.rows = height >>> NIBBLE_BITS;
   state.rowsLeft = height >>> NIBBLE_BITS;
-  const columns = size & NIBBLE_MASK;
+  const columns = layout.columns;
   state.columns = columns;
   state.columnsLeft = columns;
   state.cellColumns = columns << 1;
@@ -448,7 +444,7 @@ export function enterObjectSpritesInPlace(h, slot, picture) {
         visible =
           (screenX >= EDGE_MIN || screenX < VISIBLE_WIDTH) &&
           (screenY >= EDGE_MIN || screenY < VISIBLE_HEIGHT),
-        byte = pictureAt(part);
+        byte = layout.cells[part - PICTURE_PARTS];
       let next = !(byte & PART_EMPTY);
       if (visible && next) {
         x = (part << 1) & WORD_MASK;

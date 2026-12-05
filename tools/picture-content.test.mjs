@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PICTURE_BANK, pictureBankOf, pictureByte, pictureWord } from '../src/content/pictures.mjs';
+import { PICTURE_BANK, pictureBankOf, pictureLayout } from '../src/content/pictures.mjs';
 import { highXBits, smallSpriteBits } from '../src/platform/sprite-high-bits.mjs';
 import { stateBarValueOffset } from '../src/content/state-bar.mjs';
 import { partialTile } from '../src/platform/state-bar-tiles.mjs';
@@ -14,10 +14,9 @@ test('picture records select bank 9C with bit 15 and carry each byte into the ne
   assert.equal(pictureBankOf(0x7fff), PICTURE_BANK);
   assert.equal(pictureBankOf(0x8000), PICTURE_BANK + 1);
   const { reads, mem } = recorder();
-  pictureByte(mem, 0x9c, 0xfffe, 1);
-  pictureWord(mem, 0x9c, 0xfffe, 1);
-  pictureByte(mem, 0xff, 0xffff, 1);
-  assert.deepEqual(reads, [0x9cffff, 0x9cffff, 0x9d0000, 0x000000]);
+  const layout = pictureLayout(mem, 0x9c, 0xffff);
+  assert.equal(layout.cells[0], 2);
+  assert.deepEqual(reads, [0x9d0001, 0x9cffff, 0x9d0000, 0x9d0002]);
 });
 
 test('sprite high table patterns and state bar sources read their original places', () => {

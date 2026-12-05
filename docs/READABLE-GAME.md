@@ -3012,3 +3012,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   (evidence under `closure` in PROJECT-STATUS.json), so all eight phase 3 groups are
   complete; the game screen transfer channel and the window map/status bar view stay
   phase 5 presentation boundaries.
+
+- 2026-12-05, phase 4 step 329 (picture layout traversal): sprite drawing reads the
+  loaded layout dimensions, rows, columns and cells directly after one lookup.
+  The replaced bank-relative pictureByte/pictureWord readers are deleted. Original
+  picture extraction moves to tools/read-pictures.mjs; the loader retains its
+  validated placement until graphics transport retires the image. All 2,329 layouts
+  are compared to original bytes with product image reads disabled. Published
+  layout identifiers remain open motion-content work. The line ceiling falls to 78,132.

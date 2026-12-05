@@ -21,13 +21,11 @@
 // or null), tiles (pairs of character addresses), width, height, rows,
 // columns, cells.
 import { VmFault } from '../vm/memory.mjs';
-import { label, romWriter } from './rom-bytes.mjs';
+import { romWriter } from './rom-bytes.mjs';
 import {
   BYTE_MASK,
   BYTE_BITS,
   HEX_RADIX,
-  WORD_BITS,
-  BYTE_SIGN,
   INT8_MAX,
   INT8_MIN,
   NIBBLE_BITS,
@@ -46,65 +44,9 @@ const SOURCE_FIRST_BANK = 0x8e,
 // Picture: tile count, two tile words per tile, then the layout: width,
 // height, rows (high nibble) and columns (low nibble), one byte per cell
 // (bit 5 empty; bits 0-2 of the first cell select the shadow byte before P).
-const TILE_PAIR_BYTES = 4,
-  LAYOUT_HEIGHT = 1,
-  LAYOUT_GRID = 2,
-  LAYOUT_CELLS = 3,
+const CELL_SHADOW = 7,
   CELL_EMPTY = 0x20,
-  CELL_SHADOW = 0x07,
   GRID_MAX = NIBBLE_MASK;
-const tile = (w) =>
-  label(((SOURCE_FIRST_BANK + (w & SOURCE_BANK_MASK)) << WORD_BITS) | (w & SOURCE_OFFSET_MASK));
-
-function readPicture(read8, p) {
-  const n = read8(p),
-    word = (c) => read8(c) | (read8(c + 1) << BYTE_BITS),
-    L = p + 1 + TILE_PAIR_BYTES * n;
-  const tiles = Array.from({ length: n }, (_, k) => [
-    tile(word(p + 1 + TILE_PAIR_BYTES * k)),
-    tile(word(p + 1 + 2 + TILE_PAIR_BYTES * k)),
-  ]);
-  const rows = read8(L + LAYOUT_GRID) >> NIBBLE_BITS,
-    columns = read8(L + LAYOUT_GRID) & NIBBLE_MASK;
-  const cells = Array.from({ length: rows * columns }, (_, k) => read8(L + LAYOUT_CELLS + k));
-  if (cells.filter((c) => !(c & CELL_EMPTY)).length !== n || !cells.length)
-    throw new VmFault('picture_layout_required', p);
-  const shadow = cells[0] & CELL_SHADOW ? (read8(p - 1) ^ BYTE_SIGN) - BYTE_SIGN : null;
-  return {
-    picture: {
-      address: label(p),
-      shadow,
-      tiles,
-      width: read8(L),
-      height: read8(L + LAYOUT_HEIGHT),
-      rows,
-      columns,
-      cells,
-    },
-    start: shadow === null ? p : p - 1,
-    end: L + LAYOUT_CELLS + cells.length,
-  };
-}
-
-// Every picture start that a frame names, read run by run.
-export function readPictures(read8, frames) {
-  const starts = [...new Set(frames)]
-    .map((t) => parseInt(t.replace(':', ''), HEX_RADIX))
-    .sort((a, b) => a - b);
-  const pictures = [];
-  for (const [start, end] of PICTURE_RUNS) {
-    let at = start;
-    for (const p of starts.filter((p) => p >= start && p < end)) {
-      const r = readPicture(read8, p);
-      if (r.start !== at) throw new VmFault('picture_layout_required', p);
-      pictures.push(r.picture);
-      at = r.end;
-    }
-    if (at !== end) throw new VmFault('picture_layout_required', at);
-  }
-  return pictures;
-}
-
 // The 64-byte OBJ character sources the pictures name, as [cpu, 64, 'obj4']
 // ranges for src/data/vram-tiles.mjs.
 export const pictureSources = (pictures) =>
