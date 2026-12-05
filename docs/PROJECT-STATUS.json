@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-05",
   "focus": "Readable game, phase 4: decoded content. Plan: docs/READABLE-GAME.md, phase4_completion. Batch: HANDOFF.md.",
-  "next_step": "Entity records and interface table content migrated (314-316). Next: dialog records and topics, then room metadata, frontend labels and movement tables for this batch.",
+  "next_step": "Entity, interface and dialog content migrated (314-317). Next: room metadata, frontend labels and movement tables to complete this batch.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -109,7 +109,8 @@
         "scope": "Text identifiers, dialogs, topics, notices, menu and Matrix texts, font and language edits.",
         "completion": "Text consumers use named text records and decoded sequences; editing, language selection and missing entries keep their documented behaviour.",
         "delivered": [
-          "316: member menus, status rows, numbered text and spell identities, upgrade limits and notice sounds consume loaded table records."
+          "316: member menus, status rows, numbered text and spell identities, upgrade limits and notice sounds consume loaded table records.",
+          "317: dialog records, topic labels, portrait metadata, dialog music and menu labels come directly from loaded assets."
         ]
       },
       {

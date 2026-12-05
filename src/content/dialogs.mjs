@@ -1,7 +1,7 @@
 // The dialogs as readable records (docs/READABLE-GAME.md, phase 1). The game code asks for
 // a dialog by its number and gets its portrait, music and entries; it never reads the
-// stored layout. Until the content is loaded from the assets directly (phase 4), the
-// records are built once per game memory with the readers of the data modules.
+// stored layout. Live packages supply decoded assets; only raw-ROM tools use the
+// data modules' readers. The content is assembled once per game memory.
 //
 // A dialog: the partner's portrait (an index into PORTRAITS), the music to play (or
 // none), whether the partner's portrait is mirrored, and its entries in their stored
@@ -10,7 +10,7 @@
 // that only the text printer reads.
 import { readDialogs } from '../data/dialogs.mjs';
 import { readPortraits } from '../data/portraits.mjs';
-import { readTables } from '../data/tables.mjs';
+import { lookupTables } from './lookup-tables.mjs';
 import { readTopics } from '../data/topics.mjs';
 import { textPointerWord } from '../data/rom-bytes.mjs';
 
@@ -29,10 +29,10 @@ const textId = (label) => {
 
 function build(mem) {
   const read8 = (at) => mem.read8(at);
-  const portraits = readPortraits(read8);
+  const portraits = mem.gameContent?.portraits ?? readPortraits(read8);
   const portraitIndex = new Map(portraits.map((p, n) => [p.address, n]));
   const dialogs = [];
-  for (const d of readDialogs(read8))
+  for (const d of mem.gameContent?.dialogRows ?? readDialogs(read8))
     dialogs[d.dialog] = Object.freeze({
       portrait: portraitIndex.get(d.portrait),
       music: d.music,
@@ -48,7 +48,7 @@ function build(mem) {
         ),
       ),
     });
-  const tables = Object.fromEntries(readTables(read8).map((t) => [t.name, t.values]));
+  const tables = Object.fromEntries(lookupTables(mem).map((t) => [t.name, t.values]));
   return Object.freeze({
     dialogs: Object.freeze(dialogs),
     portraits: Object.freeze(portraits),
@@ -57,7 +57,7 @@ function build(mem) {
     // Exit, Talk, Ask about.
     menu: Object.freeze(tables.dialog_menu_items.filter(Boolean).map(textId)),
     // The name of each topic.
-    topicNames: Object.freeze(readTopics(read8).map(textId)),
+    topicNames: Object.freeze((mem.gameContent?.topics ?? readTopics(read8)).map(textId)),
   });
 }
 

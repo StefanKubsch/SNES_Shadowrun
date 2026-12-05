@@ -163,6 +163,13 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 317 (dialog content): all dialog records, topic labels,
+  portrait metadata, music and dialog menu labels come directly from loaded assets.
+  The existing named dialog flow and its cached immutable catalogue stay intact.
+  The complete catalogue matches the raw reader with cartridge reads disabled;
+  edited topics and dialog entries retain optional scripts, zero music, entry order
+  and portrait matching. Packed portrait graphics and text sequences remain later
+  content work; this block does not claim their source transport is migrated.
 - 2026-12-05, phase 4 step 316 (interface content): member and karma menu rows,
   upgrade limits, skill and spell names, status-menu labels, numbered text identities
   and notice sounds consume loaded table records. Every regular text number, status
