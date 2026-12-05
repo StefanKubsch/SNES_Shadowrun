@@ -163,6 +163,14 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 316 (interface content): member and karma menu rows,
+  upgrade limits, skill and spell names, status-menu labels, numbered text identities
+  and notice sounds consume loaded table records. Every regular text number, status
+  row, spell-level label and notice sound matches the byte view with address reads
+  disabled. Edits to the decoded tables are authoritative. Wrapped spell-name
+  indexing and unwrapped width indexing remain distinct, with their existing byte
+  boundaries beyond the decoded table. Text printing and language overrides keep
+  their current identifiers and are not claimed as migrated text sequences.
 - 2026-12-05, phase 4 step 315 (runner content): runner metadata, names, default
   equipment, record cursors, record fields and weapon bonuses use retained assets
   and named stats. Captured references still see Jake's mutable saved stats.

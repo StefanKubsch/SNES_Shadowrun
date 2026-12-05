@@ -1,7 +1,7 @@
 import { WORD_MASK } from '../constants/bits.mjs';
 import { SKILL_NAMES, SPELL_NAMES } from '../state/jake.mjs';
 // Labels and rows of member menus, decoded once per game's content.
-import { readTables } from '../data/tables.mjs';
+import { lookupTables } from './lookup-tables.mjs';
 import { textPointerWord, romAddress } from '../data/rom-bytes.mjs';
 const cache = new WeakMap();
 export const textId = (label) => {
@@ -13,7 +13,7 @@ export const textId = (label) => {
 export function memberMenuContent(mem) {
   let content = cache.get(mem);
   if (!content) {
-    const decoded = readTables((at) => mem.read8(at)),
+    const decoded = lookupTables(mem),
       tables = Object.fromEntries(decoded.map((table) => [table.name, table.values])),
       fields = ['charisma', 'strength', 'magic', 'body'];
     const levelTable = decoded.find((table) => table.name === 'spell_level_names'),
@@ -84,4 +84,11 @@ export function memberMenuContent(mem) {
 // The status menu's text id of a row: the words of the table 80:ED1E (read as words,
 // whatever the accumulator width; user decision 2026-11-17).
 const STATUS_MENU_TEXTS = 0x80ed1e;
-export const statusMenuTextId = (mem, row) => mem.read16(STATUS_MENU_TEXTS + row * 2);
+export const statusMenuTextId = (mem, row) => {
+  const entries = mem.gameContent?.tables?.find(
+    (table) => table.name === 'status_menu_items',
+  ).values;
+  return entries && Number.isInteger(row) && row >= 0 && row < entries.length
+    ? textId(entries[row])
+    : mem.read16(STATUS_MENU_TEXTS + row * 2);
+};

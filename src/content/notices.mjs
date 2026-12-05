@@ -1,6 +1,6 @@
 // Notice text numbers and effect sounds through the existing content readers.
 import { textOfNumber } from './texts.mjs';
-import { readTables } from '../data/tables.mjs';
+import { lookupTables } from './lookup-tables.mjs';
 import { TEXT_NUMBERS } from '../data/native-notice.mjs';
 import { CODE_BANK_BASE } from '../constants/memory-map.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
@@ -14,9 +14,7 @@ export function noticeText(mem, number) {
 export function noticeEffectSound(mem, index) {
   let entries = sounds.get(mem);
   if (!entries) {
-    entries = readTables((at) => mem.read8(at)).find(
-      (table) => table.name === 'upkeep_sound_args',
-    ).values;
+    entries = lookupTables(mem).find((table) => table.name === 'upkeep_sound_args').values;
     sounds.set(mem, entries);
   }
   return entries[index];
