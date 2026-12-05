@@ -124,7 +124,9 @@ export function placeObjectTypes(rom, present, { types }) {
     return parseInt(text, HEX_RADIX);
   };
   let at = OBJECT_DATA;
+  const addresses = [];
   types.forEach((t, n) => {
+    addresses.push(at);
     need(t.parts.length < BYTE_VALUES && t.boxes.length < BYTE_VALUES, 'object_count_required', n);
     const end = at + HEADER_BYTES + PART_BYTES * t.parts.length + BOX_BYTES * t.boxes.length;
     need(end <= OBJECT_TABLE, 'object_layout_changed', n);
@@ -161,4 +163,5 @@ export function placeObjectTypes(rom, present, { types }) {
     });
     at = end;
   });
+  return addresses;
 }

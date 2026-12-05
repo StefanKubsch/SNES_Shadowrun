@@ -163,6 +163,12 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 325 (scene object definitions): collision construction
+  and scene drawing read the loaded headers, parts and boxes for all 548 types.
+  Loader-owned tokens preserve the current cursor publications. Every field and
+  overlapping word matches without image reads, including flip bits and signed box
+  starts. Odd and out-of-table type queries keep their original byte boundary.
+
 - 2026-12-05, phase 4 step 324 (palette cycles): lookup, direction, length,
   speed and step count read loaded cycle records. Palette-source copies from cycle
   colours use their decoded arrays. All palettes, fields and colour bytes match

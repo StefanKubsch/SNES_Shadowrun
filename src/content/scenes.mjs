@@ -7,6 +7,7 @@ import { OBJECT_TABLE } from '../data/object-types.mjs';
 import { GRAPHIC_TABLE } from '../data/object-graphics.mjs';
 import { TILE_TABLE } from '../data/tiles.mjs';
 import { cycleRecords } from './cycle-records.mjs';
+import { objectRecords, decodedObjectByte } from './object-records.mjs';
 import { BYTE_BITS, BYTE_MASK, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // The scene streams: three bytes per scene at 8B:F9E3 (pointer word, then the bank).
@@ -24,7 +25,7 @@ const CYCLE_BANK = 0x8b,
 const TYPE_INDEX_MASK = 0x3fff,
   GRAPHIC_BANK_OFFSET = 2;
 
-const readByte = (mem, at) => mem.read8(at & LONG_MASK);
+const readByte = (mem, at) => decodedObjectByte(mem, at & LONG_MASK) ?? mem.read8(at & LONG_MASK);
 const readWord = (mem, at) => readByte(mem, at) | (readByte(mem, at + 1) << BYTE_BITS);
 
 // Banks the scene load publishes with its cursors.
@@ -91,8 +92,11 @@ export function sceneTileset(mem, doubled) {
 }
 
 // The object definition offset of a doubled object word (its type bits).
-export const sceneObjectDefinition = (mem, doubled) =>
-  readWord(mem, OBJECT_TABLE + (doubled & TYPE_INDEX_MASK));
+export function sceneObjectDefinition(mem, doubled) {
+  const offset = doubled & TYPE_INDEX_MASK;
+  const record = offset % 2 ? undefined : objectRecords(mem)?.[offset / 2];
+  return record ? record.token & WORD_MASK : readWord(mem, OBJECT_TABLE + offset);
+}
 
 // A byte of the object definition at the long address definition.
 export const objectDefinitionByte = (mem, definition, offset) => readByte(mem, definition + offset);
