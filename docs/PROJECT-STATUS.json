@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-05",
   "focus": "Readable game, phase 4: decoded content. Plan: docs/READABLE-GAME.md, phase4_completion. Batch: HANDOFF.md.",
-  "next_step": "Continue phase 4 motion-content: action lists, action records, animation frames, shapes and object pictures. Batch delivery status: HANDOFF.md.",
+  "next_step": "Replace motion content cursor tokens with named traversal; then continue decoded room and scene streams. Batch delivery status: HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -126,7 +126,8 @@
         "delivered": [
           "316: member menus, status rows, numbered text and spell identities, upgrade limits and notice sounds consume loaded table records.",
           "317: dialog records, topic labels, portrait metadata, dialog music and menu labels come directly from loaded assets.",
-          "319: start-menu callers use named labels; original strings come from loaded records, with edit/language precedence preserved by the content adapter."
+          "319: start-menu callers use named labels; original strings come from loaded records, with edit/language precedence preserved by the content adapter.",
+          "328: glyph rows and metrics, text composition and language sizing use loaded font/table records with immediate language overrides and English restoration."
         ]
       },
       {

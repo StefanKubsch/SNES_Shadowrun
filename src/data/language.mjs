@@ -18,6 +18,7 @@ import { BYTE_SIGN, WORD_BITS, HEX_RADIX } from '../constants/bits.mjs';
 import { LOROM_OFFSET } from '../constants/memory-map.mjs';
 import { resolveFrontendTextEdits } from './frontend-text-edits.mjs';
 import { resolveMatrixTextEdits } from './matrix-text-edits.mjs';
+import { glyphWidth as contentGlyphWidth } from '../content/font.mjs';
 
 // Bytes past the last stream that the unpacker's word fetch may read.
 const STREAM_READ_AHEAD = 2;
@@ -355,7 +356,7 @@ export function fitNoticeWindow(memory, state) {
   if (!codes) return null;
   // Cartridge-specific German dimensions apply only to the unchanged text.
   const sizing = language?.texts.get(id) === codes ? language : { notices: new Map() };
-  const glyphWidth = (c) => memory.read8(GLYPH_WIDTHS + c),
+  const glyphWidth = (c) => contentGlyphWidth(memory, c),
     tiles = LAST_TEXT_TILE - state.windows.nextTile;
   let size = noticeSize(sizing, args, codes, glyphWidth, tiles),
     paged = null;
@@ -382,11 +383,11 @@ export function languageTextWidth(memory, id) {
   for (const c of codes) {
     if (c === BOLD) {
       bold = true;
-      width += memory.read8(GLYPH_WIDTHS + BOLD_PLACEHOLDER) + 1;
+      width += contentGlyphWidth(memory, BOLD_PLACEHOLDER) + 1;
       continue;
     }
     if (c === SPACE) bold = false;
-    width += memory.read8(GLYPH_WIDTHS + c) + (bold ? 1 : 0);
+    width += contentGlyphWidth(memory, c) + (bold ? 1 : 0);
   }
   return width;
 }

@@ -189,7 +189,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
   place(placeRunners, rom, present, await text(manifest.runners.file));
   place(placeSpcDriver, rom, present, await text(manifest.spc_driver.file));
   place(placeMatrixTexts, rom, present, originalMatrix);
-  place(placeFont, rom, present, readBmp(await readFile(manifest.font.file)));
+  const fontGlyphs = place(placeFont, rom, present, readBmp(await readFile(manifest.font.file)));
   place(placeHeader, rom, present, (await text(manifest.header.file)).header);
   place(
     placeOrphanScripts,
@@ -217,6 +217,7 @@ export async function loadCartridge(readFile, onProgress = () => {}) {
       objectLayout,
       tilesetLayout,
       graphicLayout,
+      fontGlyphs,
     },
   };
 }

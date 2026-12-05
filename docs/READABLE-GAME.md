@@ -163,6 +163,13 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 328 (font content): the loader retains the validated
+  bitmap as glyph row records. Drawing, width queries and language text sizing use
+  those rows and loaded metrics. Selected-language glyph records override them at
+  query time, and English restoration returns to the original loaded values. All
+  rows and normal widths match without image reads; abnormal glyph indices retain
+  their byte boundary. The Huffman tree and encoded text streams remain open.
+
 - 2026-12-05, phase 4 step 327 (scene graphics): all 658 part graphics provide
   their palette attributes, dimensions, tile words and per-row or per-cell depth
   values from loaded records. The loader supplies their source tokens in all nine

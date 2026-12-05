@@ -41,6 +41,7 @@ export function placeFont(rom, present, { width, height, pixels }) {
   if (width !== FONT_WIDTH || height !== FONT_HEIGHT)
     throw new VmFault('font_layout_changed', FONT);
   if (pixels.some((p) => p !== 0 && p !== INK)) throw new VmFault('font_pixel_required', FONT);
+  const glyphs = Array.from({ length: FONT_GLYPHS }, () => new Uint8Array(GLYPH_BYTES));
   for (let g = FONT_GLYPHS; g < (GLYPHS_PER_ROW * FONT_HEIGHT) / TILE_SIZE; g++)
     for (let row = 0; row < TILE_SIZE; row++)
       for (let bit = 0; bit < TILE_SIZE; bit++)
@@ -51,5 +52,7 @@ export function placeFont(rom, present, { width, height, pixels }) {
       for (let bit = 0; bit < TILE_SIZE; bit++)
         if (pixels[pixelAt(g, row, bit)]) v |= BYTE_SIGN >> bit;
       put(FONT + GLYPH_BYTES * g + row, v);
+      glyphs[g][row] = v;
     }
+  return glyphs;
 }
