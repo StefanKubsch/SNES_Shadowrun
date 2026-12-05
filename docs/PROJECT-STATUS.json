@@ -91,7 +91,8 @@
         "scope": "Action lists, action records, animation frames, shapes and object pictures.",
         "completion": "Actions and animation traverse named lists and records; no regular content cursor resolves cartridge addresses.",
         "delivered": [
-          "321: loaded action lists, record headers, direction offsets and collision shapes; cursor tokens remain transitional identifiers."
+          "321: loaded action lists, record headers, direction offsets and collision shapes; cursor tokens remain transitional identifiers.",
+          "322: animation stepping and tile reloads read loaded direction and frame words, preserving zero-direction offsets and picture bank bits."
         ],
         "remaining": [
           "Animation frames, object pictures and replacement of published content cursor tokens."

@@ -163,6 +163,12 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 322 (animation streams): frame stepping and tile reloads
+  consume loaded frame words and direction offsets. Zero offsets still read the
+  direction table itself; odd direction word reads retain their adjacent byte.
+  Every regular stream word matches the byte view with address reads disabled.
+  Picture bank bits, content edits and long-carry fallback remain covered.
+
 - 2026-12-05, phase 4 step 321 (action content): the loader retains validated action
   assets and layout identifiers. List words, record headers, direction offsets and
   collision shapes read decoded values, including the final kind whose list is the
