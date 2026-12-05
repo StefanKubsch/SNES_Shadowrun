@@ -3,7 +3,8 @@ import { mainLoopState } from '../state/main-loop.mjs';
 import { enterRoomSequence } from './room-entry.mjs';
 import { appendScriptFrom } from '../script/task-api.mjs';
 import { taskArgumentSource } from '../state/script-calls.mjs';
-import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BYTE_MASK, LONG_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { roomListRecord } from '../content/room-records.mjs';
 import { roomListWord } from '../content/room-lists.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
 
@@ -13,18 +14,13 @@ const POSITION_SHIFT = 2,
   ZONE_DATA = 12,
   // Three axes (x, y, height), each with a lowest and a highest limit.
   AXES = 3,
-  LIMIT_WORDS = 2 * AXES,
   LISTS = 2;
 
 // The limit words in their order: lowest x, y and height, then highest.
-const LIMITS = Array.from({ length: LIMIT_WORDS }, (_, n) => n);
+const LIMITS = Array.from({ length: 2 * AXES }, (_, n) => n);
 
-// Test the zones around the player figure (80:8000), a sequence for a native call
-// continuation: h the main loop's access (direct page 0, data bank 80), events its live
-// frame events. Both task creation and room entry compose directly. zones.changed
-// tells whether a zone changed the scene (the carry in the original). The main loop
-// runs it without its JSR frame; the RTS form is playerZonesJsr in
-// tools/register-forms/jsr-forms.mjs.
+// Test the captured player position against inclusive zones, keeping the live list
+// pointer and counter across task creation. The first matching exit changes rooms.
 export function* playerZonesSequence(h, events, zones = {}) {
   const { a } = h,
     { mem } = a,
@@ -49,7 +45,9 @@ export function* playerZonesSequence(h, events, zones = {}) {
   let offset = 0;
   for (let index = 0; index < LISTS; index++) {
     state.zone.listIndex = index;
-    const count = list(offset) & BYTE_MASK;
+    const start = offset,
+      content = () => roomListRecord(mem, (state.room.scriptList.address + start) & LONG_MASK),
+      count = content()?.entries.length ?? list(offset) & BYTE_MASK;
     offset = (offset + 1) & WORD_MASK;
     if (!count) continue;
     state.zone.count = count;
@@ -57,9 +55,10 @@ export function* playerZonesSequence(h, events, zones = {}) {
       const left = (state.zone.count - 1) & WORD_MASK;
       state.zone.count = left;
       if (left & WORD_SIGN) break;
+      const entry = content()?.entries[(offset - start - 1) / ZONE_BYTES];
       // The first failing limit skips the rest of the zone.
       const failed = LIMITS.find((n) => {
-        const limit = list((offset + 2 * n) & WORD_MASK),
+        const limit = entry?.box?.[n] ?? list((offset + 2 * n) & WORD_MASK),
           value = position[n % AXES];
         return n < AXES ? value < limit : limit < value;
       });
@@ -67,7 +66,7 @@ export function* playerZonesSequence(h, events, zones = {}) {
         offset = (offset + ZONE_BYTES) & WORD_MASK;
         continue;
       }
-      const data = list((offset + ZONE_DATA) & WORD_MASK);
+      const data = (index ? entry?.room : entry?.script) ?? list((offset + ZONE_DATA) & WORD_MASK);
       offset = (offset + ZONE_DATA) & WORD_MASK;
       if (index) {
         // A zone of the second list: the scene change, then the next pass.

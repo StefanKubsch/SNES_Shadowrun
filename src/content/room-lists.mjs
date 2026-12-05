@@ -1,6 +1,4 @@
-// Live room list content, read through the room's published list cursors (long
-// addresses): static boxes, zones, sight boxes and waypoints. The cursors stay in
-// room state; the encoded lists and their long carries remain phase 4 content.
+// Loaded room spatial arrays, with isolated long-carry reads for exceptional indices.
 import { roomListRecord } from './room-records.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
 
@@ -13,13 +11,7 @@ export const roomListWord = (mem, list, offset) =>
 // y1, height).
 const SIGHT_FIRST_BOX = 1,
   SIGHT_BOX_BYTES = 12,
-  SIGHT_BOX_FIELDS = [
-    ['x0', 0],
-    ['y0', 2],
-    ['x1', 6],
-    ['y1', 8],
-    ['height', 10],
-  ];
+  SIGHT_BOX_FIELDS = { x0: 0, y0: 2, x1: 6, y1: 8, height: 10 };
 
 export const sightBoxCount = (mem, list) =>
   roomListRecord(mem, list)?.entries.length ?? roomListByte(mem, list, 0);
@@ -29,13 +21,12 @@ export const sightBoxEnd = (n) => SIGHT_FIRST_BOX + (n + 1) * SIGHT_BOX_BYTES;
 // The sight box n, its words read in field order.
 export function sightBox(mem, list, n) {
   const record = roomListRecord(mem, list);
-  if (record?.name === 'sight' && Number.isInteger(n) && n >= 0 && n < record.entries.length) {
-    const [x0, y0, , x1, y1, height] = record.entries[n];
-    return { x0, y0, x1, y1, height };
-  }
-  const at = SIGHT_FIRST_BOX + n * SIGHT_BOX_BYTES,
-    box = {};
-  for (const [field, offset] of SIGHT_BOX_FIELDS) box[field] = roomListWord(mem, list, at + offset);
+  const source =
+    record?.name === 'sight' && Number.isInteger(n) && n >= 0 ? record.entries[n] : undefined;
+  const box = {},
+    at = SIGHT_FIRST_BOX + n * SIGHT_BOX_BYTES;
+  for (const [field, offset] of Object.entries(SIGHT_BOX_FIELDS))
+    box[field] = source?.[offset / 2] ?? roomListWord(mem, list, at + offset);
   return box;
 }
 
@@ -58,19 +49,17 @@ const pointField = (mem, list, index, field) => {
     ? record.entries[index]?.[{ x: 0, y: 1, height: 2 }[field]]
     : undefined;
 };
+const pointAddress = (list, index, field) =>
+  list + ((waypointEntry(index) + WAYPOINT_FIELDS[field]) & WORD_MASK);
 export const waypointWord = (mem, list, index, field) =>
   pointField(mem, list, index, field) ??
-  roomListWord(
-    mem,
-    (list + ((waypointEntry(index) + WAYPOINT_FIELDS[field]) & WORD_MASK)) & LONG_MASK,
-    0,
-  );
+  roomListWord(mem, pointAddress(list, index, field) & LONG_MASK, 0);
 
 // The point list word of a point (80:8D4E): the same entry arithmetic as a waypoint,
 // at list + entry within a word, without a long wrap of the list address.
 export function pointListWord(mem, list, index, field) {
   const value = pointField(mem, list, index, field);
   if (value !== undefined) return value;
-  const address = list + ((waypointEntry(index) + WAYPOINT_FIELDS[field]) & WORD_MASK);
+  const address = pointAddress(list, index, field);
   return mem.read8(address) | (mem.read8(address + 1) << BYTE_BITS);
 }

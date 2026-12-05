@@ -7,8 +7,16 @@ import {
   sceneCursorByte,
   sceneObjectDefinition,
 } from '../content/scenes.mjs';
+import { roomListRecord } from '../content/room-records.mjs';
 import { roomListByte, roomListWord } from '../content/room-lists.mjs';
-import { BYTE_BITS, BYTE_MASK, BYTE_SIGN, HIGH_BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
+import {
+  BYTE_BITS,
+  BYTE_MASK,
+  BYTE_SIGN,
+  HIGH_BYTE_MASK,
+  LONG_MASK,
+  WORD_MASK,
+} from '../constants/bits.mjs';
 
 const NO_NODE = WORD_MASK;
 // The last cell word, the cell column bits of a cell word index and one row step.
@@ -67,10 +75,6 @@ function addBoxToGrid(wram, box) {
     row = (state.rowY0 + CELL_ROW_STEP) & WORD_MASK;
     if (row > y1) return;
   }
-}
-// The box object word at the box's byte offset / 4 (7F:E214).
-function setBoxObject(mem, box, value) {
-  staticGridState(mem.wram).writeOwner(box, value);
 }
 // The boxes of one object list (81:84DE), from box offset box; returns the next one.
 function addObjectBoxes(mem, wram, box) {
@@ -135,7 +139,7 @@ function addDefinitionBoxes(mem, wram, box) {
         (source ? source[sourceAxis + '_size'] : byte(offset + 1)) + state.box(box)[low];
       offset += 2;
     }
-    setBoxObject(mem, box, 0);
+    state.writeOwner(box, 0);
     addBoxToGrid(wram, box);
     box = (box + STATIC_GRID_LAYOUT.boxBytes) & WORD_MASK;
     state.boxesLeft = left - 1;
@@ -148,16 +152,20 @@ function addListBoxes(mem, wram, box, offset, dataWord) {
   const state = staticGridState(wram);
   state.dataWord = dataWord;
   const list = state.room.actorsEnd.address,
-    count = roomListByte(mem, list, offset);
+    loaded = roomListRecord(mem, (list + offset) & LONG_MASK),
+    entries = ['boxes', 'scripts', 'exits'].includes(loaded?.name) ? loaded.entries : undefined,
+    count = entries?.length ?? roomListByte(mem, list, offset);
   offset = (offset + 1) & WORD_MASK;
   if (count) state.listBoxesLeft = count;
   for (let left = count; left > 0; left--) {
-    for (const at of LIST_BOX_FIELDS) {
-      state.box(box)[at] = roomListWord(mem, list, offset);
+    const entry = entries?.[count - left],
+      fields = entry?.box ?? entry;
+    for (const [n, at] of LIST_BOX_FIELDS.entries()) {
+      state.box(box)[at] = fields?.[n] ?? roomListWord(mem, list, offset);
       offset = (offset + 2) & WORD_MASK;
     }
     if (dataWord) offset = (offset + 2) & WORD_MASK;
-    setBoxObject(mem, box, dataWord);
+    state.writeOwner(box, dataWord);
     addBoxToGrid(wram, box);
     box = (box + STATIC_GRID_LAYOUT.boxBytes) & WORD_MASK;
     state.listBoxesLeft = left - 1;

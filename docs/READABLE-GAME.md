@@ -3078,3 +3078,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   boundary. Exhaustive regular selections match original headers without image reads,
   and edited list references select their replacement record. Animation state still
   publishes direction tokens. The line ceiling falls to 77,972.
+
+- 2026-12-05, phase 4 step 338 (room spatial lists): collision construction reads
+  the loaded box arrays; player zones traverse the script and exit records. The
+  regular byte-list path is replaced in both consumers, and the box-owner wrapper
+  is deleted. Every room grid and all script/exit limits match the raw reader with
+  room image reads disabled, including inclusive edges and misses. Zero script
+  identifiers and edited boxes remain authoritative. The live zone pointer and
+  counter survive task creation; exceptional cursors keep lazy byte reads. Shared
+  sight traversal and point-address arithmetic replace their duplicate paths.
+  Published list tokens remain open. The line ceiling falls to 77,968.
