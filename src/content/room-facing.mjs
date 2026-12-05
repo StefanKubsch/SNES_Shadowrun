@@ -2,6 +2,7 @@
 // step tables retain their original content boundaries below.
 import { BYTE_BITS, LONG_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { roomEntryRecord } from './room-records.mjs';
+import { movementTables } from './movement.mjs';
 
 const ROOM_DIRECTIONS = 0x8d929f,
   // The record index: the room times 8 (ASL thrice, the last one's carry is bit 13)
@@ -25,6 +26,11 @@ export function roomFacingDirection(mem, room) {
 
 // The step words for a direction; each axis is read when requested.
 export function selectionStep(mem, direction) {
+  if (mem.gameContent?.tables && Number.isInteger(direction) && direction >= 0) {
+    const tables = movementTables(mem);
+    if (direction < tables.selection_steps_x.length)
+      return { x: tables.selection_steps_x[direction], y: tables.selection_steps_y[direction] };
+  }
   const offset = direction * STEP_BYTES;
   return {
     get x() {

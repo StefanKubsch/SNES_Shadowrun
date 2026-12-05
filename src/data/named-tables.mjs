@@ -1,7 +1,6 @@
-// Lookup tables of the loaded image by name, for lifted code (docs/MATRIX-LIFT.md):
-// the entries of a table of LOOKUP_TABLES (src/data/tables.mjs) as plain
-// unsigned numbers, read from the image so edited table assets apply.
-import { LOOKUP_TABLES } from './tables.mjs';
+// Loaded lookup tables as plain unsigned numbers. Raw-ROM tools retain the image
+// reader; live content uses decoded records and preserves edited table values.
+import { LOOKUP_TABLES, numericTableValues } from './tables.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 
 const WIDTHS = { 1: 1, 2: 2, 4: 4, s2: 2, hex: 2, text: 2, pointer: 2, long: 3 };
@@ -10,6 +9,15 @@ const BY_NAME = new Map(LOOKUP_TABLES.map((t) => [t.name, t]));
 // The entries of the table name: bytes, words (signed values in two's complement)
 // or longer numbers, little-endian as in the image.
 export function tableEntries(mem, name) {
+  const table = mem.gameContent?.tables?.find((entry) => entry.name === name);
+  if (table) {
+    const values = numericTableValues(table);
+    // Language selection patches glyph metrics for the selected font. Keep those
+    // overrides on top of the original asset, including switching back to English.
+    if (name === 'glyph_widths' && mem.languageData)
+      for (const glyph of mem.languageData.glyphs) values[glyph.code] = glyph.width;
+    return values;
+  }
   const { address, size, count } = BY_NAME.get(name),
     width = WIDTHS[size];
   return Array.from({ length: count }, (_, n) => {
@@ -19,12 +27,13 @@ export function tableEntries(mem, name) {
     return value;
   });
 }
-// The result of decode(mem), computed once per loaded image (the ROM bytes behind
-// the memory) and key.
+// Compute once per loaded content identity and key. Distinct content catalogues
+// can share a compatibility image without sharing their decoded values.
 const decoded = new WeakMap();
 export function decodeOnce(mem, key, decode) {
-  let byKey = decoded.get(mem.rom);
-  if (!byKey) decoded.set(mem.rom, (byKey = new Map()));
+  const source = mem.gameContent ?? mem.rom;
+  let byKey = decoded.get(source);
+  if (!byKey) decoded.set(source, (byKey = new Map()));
   if (!byKey.has(key)) byKey.set(key, decode(mem));
   return byKey.get(key);
 }

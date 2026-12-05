@@ -1,5 +1,5 @@
 // The distance each party member follows behind the leader, in trail steps.
-import { readTables } from '../data/tables.mjs';
+import { lookupTables } from './lookup-tables.mjs';
 import { romAddress } from '../data/rom-bytes.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
@@ -7,9 +7,7 @@ const states = new WeakMap();
 export function formationSpacing(mem, member) {
   let spacing = states.get(mem);
   if (!spacing) {
-    const table = readTables((at) => mem.read8(at)).find(
-      (table) => table.name === 'formation_slot_offsets',
-    );
+    const table = lookupTables(mem).find((table) => table.name === 'formation_slot_offsets');
     spacing = { steps: table.values.map((value) => value / 2), address: romAddress(table.address) };
     states.set(mem, spacing);
   }

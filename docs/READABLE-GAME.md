@@ -163,6 +163,16 @@ reviewed before retiring the image.
 
 ## Progress
 
+- 2026-12-05, phase 4 step 320 (movement and named numeric tables): named table
+  consumers use loaded records without image reads; the numeric adapter preserves
+  unsigned words, signed-word representations and existing text/pointer identifiers.
+  Formation spacing, player directions and steps, NPC target movement and selection
+  steps use those values directly. Odd and out-of-table indices retain their existing
+  word/byte boundaries; the player's axis reads and stores remain ordered separately.
+  All named tables and regular movement directions match the byte reader with
+  address reads disabled. Caches distinguish content catalogues sharing an image;
+  language glyph metrics override the original widths and restore on English.
+  Remaining direct combat/numeric lookups keep the lookup-content group open.
 - 2026-12-05, phase 4 step 319 (frontend labels): start-menu drawing and save-slot
   labels use names instead of source addresses. The content adapter reads original
   strings directly from loaded records and resolves names for language and edit

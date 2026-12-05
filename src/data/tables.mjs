@@ -421,6 +421,13 @@ export function readTables(read8) {
   }));
 }
 
+// Numeric values for existing unsigned table consumers, without placing an image.
+// Text, pointer and colour identifiers retain their compatibility representation.
+export function numericTableValues(table) {
+  const { address, size } = LOOKUP_TABLES.find((entry) => entry.name === table.name);
+  return table.values.map((value) => encode(size, address, value));
+}
+
 export function readAnimations(read8) {
   const lists = [];
   for (let at = MATRIX_ANIMATIONS; at < MATRIX_ANIMATIONS_END;) {

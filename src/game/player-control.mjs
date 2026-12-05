@@ -12,7 +12,7 @@ import { START_ENTRY, ITEMS_ENTRY, statusScreen } from './status-screen.mjs';
 import { partyStatus } from './party-status.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';
-import { dataBankWord } from '../system/data-bank.mjs';
+import { padDirection, playerWalkStep } from '../content/movement.mjs';
 import { placeGloveOverPlayer, setGloveLimits } from './glove-target.mjs';
 import { GLOVE_LIMITS } from '../script/native-glove-crosshair-limits.mjs';
 import {
@@ -26,14 +26,11 @@ import {
   HEAVY_WEAPON_DAMAGE,
   NO_DIRECTION,
   NOTICE_WINDOW,
-  PAD_DIRECTION_TABLE,
   RELEASE_BUTTONS,
   SPELL_ACTION,
   SPELL_NOTICE,
   SUMMON_SPIRIT_SCRIPT,
   WALK_ACTION,
-  WALK_STEP_X,
-  WALK_STEP_Y,
   WEAPON_NOTICE,
 } from '../data/native-player-control.mjs';
 import { PAD_A, PAD_DIRECTIONS, PAD_SELECT, PAD_START, PAD_X, PAD_Y } from '../data/wram.mjs';
@@ -64,15 +61,15 @@ function* walkByPadSequence(h, player) {
   let direction, idle;
   yield () => {
     const pressed = state.glove.held & PAD_DIRECTIONS,
-      entry = dataBankWord(mem, PAD_DIRECTION_TABLE, pressed >>> (BYTE_BITS - 1));
+      entry = padDirection(mem, pressed >>> BYTE_BITS);
     direction = entry;
     if (entry < NO_DIRECTION) {
       const rotation = readSaveSettings(mem.sram).controlMusicWord,
         turned = subtract(subtract(entry, rotation), rotation);
       direction = turned & DIRECTION_MASK;
     }
-    setObjectWord(mem, 'velocityX', player, dataBankWord(mem, WALK_STEP_X, direction));
-    setObjectWord(mem, 'velocityY', player, dataBankWord(mem, WALK_STEP_Y, direction));
+    setObjectWord(mem, 'velocityX', player, playerWalkStep(mem, direction, 'x'));
+    setObjectWord(mem, 'velocityY', player, playerWalkStep(mem, direction, 'y'));
     idle = state.idle;
   };
   if (direction === NO_DIRECTION) {

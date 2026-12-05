@@ -1,6 +1,6 @@
 // Walk towards a point or another object, preserving turn and arrival ordering.
-// Encoded step tables and caller arguments remain compatibility boundaries.
-import { dataBankWord } from '../system/data-bank.mjs';
+// Steps come from named movement content; caller arguments remain shared state.
+import { targetWalkStep } from '../content/movement.mjs';
 import { turnObject } from './object-turn.mjs';
 import { lowObjectWord, objectIndex, objectTable, objectWord } from '../state/objects.mjs';
 import { movementState, MOVEMENT_FLAGS } from '../state/movement.mjs';
@@ -27,12 +27,7 @@ const Y_PLUS = 0,
   X_MINUS_Y_MINUS = 5,
   X_MINUS = 6,
   X_MINUS_Y_PLUS = 7;
-// The step tables (src/data/tables.mjs): a, or b when the selection is 2.
-const STEPS_X_A = 0xc7cc,
-  STEPS_Y_A = 0xc7dc,
-  STEPS_X_B = 0xc7ec,
-  STEPS_Y_B = 0xc7fc,
-  SELECTION_STEPS_B = 2;
+const SELECTION_STEPS_B = 2;
 // Walk towards the target; the optional turn callback reads shared arguments.
 export function walkTowardsTarget(a, slot, turn = (mem) => turnObject(mem, mem.wram)) {
   const { mem } = a,
@@ -85,12 +80,11 @@ export function walkTowardsTarget(a, slot, turn = (mem) => turnObject(mem, mem.w
     state.directionArgument = direction;
   };
   const step = (direction) => {
-    const offset = (direction << 1) & WORD_MASK,
-      tables =
-        lowObjectWord(wram, 'selection', slot) === SELECTION_STEPS_B
-          ? [STEPS_X_B, STEPS_Y_B]
-          : [STEPS_X_A, STEPS_Y_A],
-      steps = tables.map((table) => dataBankWord(mem, table, offset));
+    const steps = targetWalkStep(
+      mem,
+      direction,
+      lowObjectWord(wram, 'selection', slot) === SELECTION_STEPS_B,
+    );
     [objects.velocityX[i], objects.velocityY[i]] = steps;
   };
 
