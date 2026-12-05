@@ -1,26 +1,12 @@
 // Turn an object while retaining its animation phase, or select its new action.
 // Encoded action records and caller argument aliases remain compatibility bridges.
 import { objectActionState, ANIMATION_RESTART_CLOCK } from '../state/object-actions.mjs';
-import {
-  ACTION_BANK,
-  actionHeader,
-  actionDirection,
-  actionWord,
-  kindActionList,
-} from '../content/actions.mjs';
-import {
-  BYTE_MASK,
-  BYTE_SIGN,
-  HIGH_BYTE_MASK,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { ACTION_BANK, actionDirection, selectedAction } from '../content/actions.mjs';
+import { BYTE_MASK, BYTE_SIGN, HIGH_BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord, objectWordIn, setObjectWord, setObjectWordIn } from '../state/objects.mjs';
 
 const NONE = WORD_MASK;
-const RECORD_DIRECTIONS = 8,
-  FRAME_LOOP_FLAG = 0x80;
+const FRAME_LOOP_FLAG = 0x80;
 
 const signedByte = (value) => (value & BYTE_SIGN ? value | HIGH_BYTE_MASK : value);
 
@@ -32,24 +18,16 @@ function selectAnimation(mem, wram) {
     slot = state.actorArgument,
     selection = state.actionArgument;
   setObjectWord(mem, 'selection', slot, selection);
-  // The entry of the kind's list: the selection doubled (ASL, its bit 15 to the carry)
-  // plus the list word with that carry; the record's direction offsets take the carry
-  // of that sum.
-  const sum =
-      ((selection << 1) & WORD_MASK) +
-      kindActionList(mem, objectWordIn(wram, 'kind', slot)) +
-      (selection >>> (WORD_BITS - 1)),
-    entry = sum & WORD_MASK;
-  state.entry = entry;
+  // Publish the entry before a possibly failing exceptional record read.
+  const selected = selectedAction(mem, objectWordIn(wram, 'kind', slot), selection);
+  state.entry = selected.entry;
   state.entryBank = ACTION_BANK;
   state.recordBank = ACTION_BANK;
   state.directionsBank = ACTION_BANK;
-  const record = actionWord(mem, entry, 0),
-    directions = (record + RECORD_DIRECTIONS + (sum >>> WORD_BITS)) & WORD_MASK;
+  const { token: record, directions, header } = selected.read();
   state.record = record;
   setObjectWord(mem, 'actionDirections', slot, directions);
   state.directions = directions;
-  const header = actionHeader(mem, record);
   setObjectWord(
     mem,
     'frameOffset',

@@ -18,7 +18,7 @@ const CEILINGS = Object.freeze({
 // Code lines of src/ outside src/browser/ and src/crt/ (user decision 2026-12-05): a block
 // that replaces a path deletes the old one in the same commit. Lower this ceiling to the
 // new count after each block; raising it needs a stated reason in the commit message.
-const LINE_CEILING = 77973;
+const LINE_CEILING = 77972;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

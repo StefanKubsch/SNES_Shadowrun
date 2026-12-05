@@ -7,6 +7,7 @@ import {
   actionHeader,
   actionDirection,
   actionWord,
+  selectedAction,
 } from '../src/content/actions.mjs';
 
 test('all loaded action lists, named headers and directions match original bytes', () => {
@@ -19,14 +20,23 @@ test('all loaded action lists, named headers and directions match original bytes
     };
   const { blocks, kinds } = mem.gameContent.actionData,
     tokens = mem.gameContent.actionLayout;
-  kinds.forEach((_, kind) => assert.equal(kindActionList(mem, kind), kindActionList(raw, kind)));
+  kinds.forEach((list, kind) => {
+    assert.equal(kindActionList(mem, kind), kindActionList(raw, kind));
+    if (list === null) return;
+    blocks[list].actions.forEach((_, selection) => {
+      const actual = selectedAction(mem, kind, selection).read(),
+        expected = selectedAction(raw, kind, selection).read();
+      assert.equal(actual.entry, expected.entry);
+      assert.equal(actual.token, expected.token);
+      assert.equal(actual.directions, expected.directions);
+      for (const field of ['speed', 'frameCount', 'palette', 'height'])
+        assert.equal(actual.header[field], expected.header[field]);
+      assert.deepEqual(actual.header.box, [...expected.header.box]);
+    });
+  });
   blocks.forEach((block, index) => {
     const token = tokens[index] & 0xffff;
-    if (block.actions)
-      block.actions.forEach((_, n) =>
-        assert.equal(actionWord(mem, token, n * 2), actionWord(raw, token, n * 2)),
-      );
-    else {
+    if (!block.actions) {
       const record = actionHeader(mem, token),
         at = tokens[index];
       assert.equal(record.speed, raw.read8(at));
@@ -80,4 +90,24 @@ test('edited action fields use their own content identity with a shared image', 
     },
   };
   assert.equal(actionHeader(mem, gameContent.actionLayout[index] & 0xffff).speed, block.speed);
+});
+
+test('edited kind lists select their named records without cursor reads', () => {
+  const gameContent = structuredClone(cartridge.gameContent),
+    { blocks, kinds } = gameContent.actionData,
+    kind = kinds.findIndex((n) => n !== null && blocks[n].actions.length > 1),
+    list = blocks[kinds[kind]].actions;
+  list[0] = list[1];
+  const selected = selectedAction(
+    {
+      gameContent,
+      read8: () => {
+        throw Error('address read');
+      },
+    },
+    kind,
+    0,
+  ).read();
+  assert.equal(selected.token, gameContent.actionLayout[list[1]] & 0xffff);
+  assert.equal(selected.header.speed, blocks[list[1]].speed);
 });

@@ -7,6 +7,10 @@ import { BYTE_BITS, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mj
 
 // The bank that holds the action lists and records; callers publish it with cursors.
 export const ACTION_BANK = ACTION_TABLE >>> WORD_BITS;
+const RECORD_DIRECTIONS = 8,
+  BOX_FIELDS = 4,
+  BOX_START = 3,
+  HEIGHT_FIELD = 7;
 
 // The kind's action-list pointer: the kind doubled (word arithmetic) indexes the
 // table, read as two live bytes with the long carry.
@@ -25,9 +29,29 @@ export function actionByte(mem, pointer, offset, openBus = true) {
 }
 
 export const actionWord = (mem, pointer, offset, openBus = true) =>
-  actionRecords(mem)?.lists.get(pointer + offset) ??
   actionByte(mem, pointer, offset, openBus) |
-    (actionByte(mem, pointer, offset + 1, openBus) << BYTE_BITS);
+  (actionByte(mem, pointer, offset + 1, openBus) << BYTE_BITS);
+
+// Select through named kind lists. Cursor values are published only for the
+// diagnostic state; exceptional selections keep the original carry and byte reads.
+export function selectedAction(mem, kind, selection, openBus = true) {
+  const sum =
+      ((selection << 1) & WORD_MASK) + kindActionList(mem, kind) + (selection >>> (WORD_BITS - 1)),
+    entry = sum & WORD_MASK,
+    selected = actionRecords(mem)?.actions[kind]?.[selection];
+  return {
+    entry,
+    read() {
+      const token = selected?.token ?? actionWord(mem, entry, 0, openBus);
+      return {
+        entry,
+        token,
+        directions: (token + RECORD_DIRECTIONS + (sum >>> WORD_BITS)) & WORD_MASK,
+        header: selected?.header ?? actionHeader(mem, token, openBus),
+      };
+    },
+  };
+}
 
 // A selected header. Only exceptional record starts use the isolated byte reader.
 export function actionHeader(mem, token, openBus = true) {
@@ -35,8 +59,8 @@ export function actionHeader(mem, token, openBus = true) {
   if (record) return record;
   const byte = (offset) => actionByte(mem, token, offset, openBus),
     box = [];
-  for (let n = 0; n < 4; n++)
-    Object.defineProperty(box, n, { enumerable: true, get: () => byte(3 + n) });
+  for (let n = 0; n < BOX_FIELDS; n++)
+    Object.defineProperty(box, n, { enumerable: true, get: () => byte(BOX_START + n) });
   return {
     get speed() {
       return byte(0);
@@ -49,7 +73,7 @@ export function actionHeader(mem, token, openBus = true) {
     },
     box,
     get height() {
-      return byte(7);
+      return byte(HEIGHT_FIELD);
     },
   };
 }

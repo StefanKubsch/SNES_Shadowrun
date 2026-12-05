@@ -96,7 +96,8 @@
           "323: object animation, sprite layout and tile upload sources consume loaded pictures, including shadow bytes and empty cells.",
           "329: sprite drawing resolves each loaded picture layout once and traverses its dimensions and cells; byte/word layout readers are deleted, and original picture extraction lives only in tools. Published layout tokens remain open.",
           "330: animation and portrait tile reloads traverse loaded picture tile pairs; shadow rules and biases read named fields. The decoded byte reconstruction and per-half source resolver are deleted.",
-          "331: selection, turning and collision use named action headers and directions; animation reads picture words directly, including zero-start direction words. Header-byte/frame-byte maps and shape wrappers are deleted; original extraction is tools-only."
+          "331: selection, turning and collision use named action headers and directions; animation reads picture words directly, including zero-start direction words. Header-byte/frame-byte maps and shape wrappers are deleted; original extraction is tools-only.",
+          "337: action selection and collision traverse named kind lists and record references; the cursor-keyed list-word map is deleted. Diagnostic cursor publication and exceptional selections remain isolated."
         ],
         "remaining": [
           "Replace published action, frame and picture cursor tokens with named traversal. Graphics uploads remain phase 5."

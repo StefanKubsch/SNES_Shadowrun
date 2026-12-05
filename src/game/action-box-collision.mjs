@@ -2,15 +2,8 @@
 // The largest overlapping height ignores the actor's own box and allowed player.
 import { collisionQueryState } from '../state/collision-query.mjs';
 import { STATIC_GRID_LAYOUT } from '../state/static-grid.mjs';
-import { ACTION_BANK, actionHeader, actionWord, kindActionList } from '../content/actions.mjs';
-import {
-  BYTE_BITS,
-  BYTE_SIGN,
-  HIGH_BYTE_MASK,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { ACTION_BANK, selectedAction } from '../content/actions.mjs';
+import { BYTE_BITS, BYTE_SIGN, HIGH_BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { longObjectWord } from '../state/objects.mjs';
 
 // The player figure's box is passed by an object with both flag bits 0 and 1.
@@ -20,8 +13,7 @@ const PLAYER_PASSES = 3;
 // object word.
 const POSITION_SHIFT = 2,
   COLUMN_SHIFT = 3,
-  ROW_SHIFT = 1,
-  TOP_BIT = WORD_BITS - 1;
+  ROW_SHIFT = 1;
 const FOUND = WORD_MASK;
 
 const swapBytes = (value) => ((value >>> BYTE_BITS) | (value << BYTE_BITS)) & WORD_MASK;
@@ -83,12 +75,13 @@ export function testActionBoxCollision(mem) {
   // shifted out as carry) is added to the kind's entry.
   const kind = longObjectWord(mem, 'kind', object),
     direction = state.directionArgument;
-  state.action.offset =
-    ((direction << 1) & WORD_MASK) + kindActionList(mem, kind) + (direction >>> TOP_BIT);
+  const action = selectedAction(mem, kind, direction, false);
+  state.action.offset = action.entry;
   state.action.bankWord = ACTION_BANK;
   state.shape.bankWord = ACTION_BANK;
-  state.shape.offset = actionWord(mem, state.action.offset, 0, false);
-  const shape = actionHeader(mem, state.shape.offset, false),
+  const selected = action.read();
+  state.shape.offset = selected.token;
+  const shape = selected.header,
     box = shape.box;
   ['lowX', 'highX', 'lowY', 'highY'].forEach((at, n) => {
     const value = box[n];

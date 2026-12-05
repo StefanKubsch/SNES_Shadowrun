@@ -3070,3 +3070,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   The product roomHeader reader is deleted; the capacity audit retains its raw
   reader in tools/read-rooms.mjs. Tests compare all 498 entrance groupings and
   edited room/music references. The line ceiling falls to 77,973.
+
+- 2026-12-05, phase 4 step 337 (named action selection): selection and collision
+  choose headers through decoded kind lists and record references. The cursor-keyed
+  list-word map is deleted. Diagnostic publications retain the original arithmetic;
+  exceptional selections, including the final self-referencing kind, keep the raw
+  boundary. Exhaustive regular selections match original headers without image reads,
+  and edited list references select their replacement record. Animation state still
+  publishes direction tokens. The line ceiling falls to 77,972.
