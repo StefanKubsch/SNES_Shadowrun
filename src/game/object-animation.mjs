@@ -9,7 +9,12 @@ import {
 } from '../state/objects.mjs';
 import { sendEvents, tasksOf } from '../script/task-api.mjs';
 import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
-import { pictureBankOf, pictureRecordByte, pictureRecordWord } from '../content/pictures.mjs';
+import {
+  pictureBankOf,
+  pictureRecordByte,
+  pictureRecordWord,
+  objectPicture,
+} from '../content/pictures.mjs';
 import { FRAME_BANK, frameWord } from '../content/animations.mjs';
 import { BYTE_MASK, BYTE_SIGN, HIGH_BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
@@ -107,7 +112,8 @@ export function stepAnimationInPlace(h, slot) {
   const start = picture | HIGH_PICTURE;
   state.pointer.offset = start;
   state.picture.offset = start;
-  const tiles = pictureRecordByte(mem, state.pointer.address, 0),
+  const record = objectPicture(mem, state.pointer.address),
+    tiles = record ? record.tiles.length : pictureRecordByte(mem, state.pointer.address, 0),
     held = () => {
       putObject('pictureChange', state.pointer.offset ^ state.pictureBit);
       return done();
@@ -150,20 +156,31 @@ export function stepAnimationInPlace(h, slot) {
   let job = state.uploadIndex,
     tileSlot = getObject('vramSlotHead');
   // A picture without tiles counts down from 0 through FFFF, as the original's DEC.
-  for (let n = tiles || WORD_MASK + 1; n; n--)
-    ({ job, tileSlot } = queueTileUploads(mem, state, state.pointer, job, tileSlot));
+  for (let n = 0, count = tiles || WORD_MASK + 1; n < count; n++)
+    ({ job, tileSlot } = queueTileUploads(
+      mem,
+      state,
+      state.pointer,
+      job,
+      tileSlot,
+      record?.tiles[n],
+    ));
   state.tileCount = 0;
   state.uploadIndex = job;
 
   // The picture shown, its shadow rule and depth bias.
   putFar('picture', state.pointer.offset ^ state.pictureBit);
-  const rule = pictureRecordWord(mem, state.pointer.address, FIRST_CELL) & SHADOW_MASK;
+  const rule =
+    (record ? record.cells[0] : pictureRecordWord(mem, state.pointer.address, FIRST_CELL)) &
+    SHADOW_MASK;
   putObject('depthRule', rule);
   if (rule) {
     putObject('depthRule', rule | SHADOW_RULE);
     const before = (state.picture.offset - 1) & WORD_MASK;
     state.picture.offset = before;
-    const bias = pictureRecordWord(mem, state.picture.address, 0),
+    const bias = record
+        ? record.shadow & BYTE_MASK
+        : pictureRecordWord(mem, state.picture.address, 0),
       extended = bias & BYTE_SIGN ? bias | HIGH_BYTE_MASK : bias & BYTE_MASK;
     putObject('depthBias', (extended << BIAS_SHIFT) & WORD_MASK);
   }

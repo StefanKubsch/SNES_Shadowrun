@@ -3020,3 +3020,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   validated placement until graphics transport retires the image. All 2,329 layouts
   are compared to original bytes with product image reads disabled. Published
   layout identifiers remain open motion-content work. The line ceiling falls to 78,132.
+
+- 2026-12-05, phase 4 step 330 (picture upload traversal): animation and portrait
+  reloads resolve each picture once and pass its tile pairs to the upload boundary.
+  Tile count, shadow rule and signed shadow bias read named fields. The decoded
+  byte reconstruction and per-half address resolver are deleted; picture-records.mjs
+  joins its sole owner in pictures.mjs. Exceptional starts retain isolated raw reads.
+  Cursor publication and upload encoding remain open; the line ceiling is 78,128.

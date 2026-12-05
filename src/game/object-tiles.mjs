@@ -10,7 +10,7 @@ import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
 import { queueTileUploads } from '../platform/object-tile-uploads.mjs';
-import { PICTURE_BANK } from '../content/pictures.mjs';
+import { PICTURE_BANK, objectPicture } from '../content/pictures.mjs';
 import { FRAME_BANK, frameWord } from '../content/animations.mjs';
 
 const HIGH_PICTURE = WORD_SIGN,
@@ -98,6 +98,7 @@ function* reloadSequence(h, events, slot) {
 
   // The current picture: the stream's word before the frame offset.
   let tiles = 0,
+    record,
     full = false;
   yield () => {
     const directions = lowObjectWord(wram, 'actionDirections', slot);
@@ -106,6 +107,7 @@ function* reloadSequence(h, events, slot) {
       picture = (frameWord(mem, state.stream.address, frame) + 1) & WORD_MASK;
     state.reloadPicture.offset = picture | HIGH_PICTURE;
     state.reloadPicture.bankWord = PICTURE_BANK + (picture & HIGH_PICTURE ? 1 : 0);
+    record = objectPicture(mem, state.reloadPicture.address - 1);
     tiles = lowObjectWord(wram, 'vramSlotCount', slot);
     if (!tiles) return;
     state.reloadTiles = tiles;
@@ -121,8 +123,15 @@ function* reloadSequence(h, events, slot) {
   yield () => {
     let job = state.uploadIndex,
       tileSlot = lowObjectWord(wram, 'vramSlotHead', slot);
-    for (let n = tiles; n; n--)
-      ({ job, tileSlot } = queueTileUploads(mem, state, state.reloadPicture, job, tileSlot));
+    for (let n = 0; n < tiles; n++)
+      ({ job, tileSlot } = queueTileUploads(
+        mem,
+        state,
+        state.reloadPicture,
+        job,
+        tileSlot,
+        record?.tiles[n],
+      ));
     state.reloadTiles = 0;
     state.uploadIndex = job;
   };

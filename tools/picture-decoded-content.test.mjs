@@ -2,18 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { pictureRecordByte, pictureRecordWord, pictureLayout } from '../src/content/pictures.mjs';
-import { pictureRecords, pictureTileSource } from '../src/content/picture-records.mjs';
+import { objectPicture, pictureLayout, pictureRecords } from '../src/content/pictures.mjs';
+import { queueTileUploads } from '../src/platform/object-tile-uploads.mjs';
 
-test('all object pictures, layouts, tile sources and shadows match without image reads', () => {
+const noImage = (gameContent) => ({
+  gameContent,
+  read8: () => {
+    throw new Error('address read');
+  },
+});
+test('all object pictures traverse loaded layouts, tile pairs and shadows without image reads', () => {
   const raw = new VmMemory(cartridge.rom, undefined, null, cartridge.present),
-    mem = {
-      gameContent: structuredClone(cartridge.gameContent),
-      read8: () => {
-        throw new Error('address read');
-      },
-    };
+    mem = noImage(structuredClone(cartridge.gameContent));
   for (const picture of pictureRecords(mem)) {
+    assert.equal(objectPicture(mem, picture.address), picture);
+    assert.equal(picture.tiles.length, raw.read8(picture.address));
+    if (picture.shadow !== null)
+      assert.equal(picture.shadow, (raw.read8(picture.address - 1) ^ 128) - 128);
     const layout = pictureLayout(mem, picture.layout >>> 16, picture.layout & 0xffff);
     assert.equal(layout.width, raw.read8(picture.layout));
     assert.equal(layout.height, raw.read8(picture.layout + 1));
@@ -25,32 +30,48 @@ test('all object pictures, layouts, tile sources and shadows match without image
         raw.read8(picture.layout + 3 + n),
       ),
     );
-    for (let at = picture.token; at < picture.end; at++) {
-      assert.equal(pictureRecordByte(mem, at, 0), raw.read8(at));
-      if (at + 1 < picture.end) assert.equal(pictureRecordWord(mem, at, 0), raw.read16(at));
-    }
-    for (let at = picture.address + 1; at < picture.layout; at += 2) {
-      const word = raw.read16(at);
-      assert.deepEqual(pictureTileSource(mem, at), {
-        source: word & 0xffc0,
-        bank: 0x8e + (word & 63),
-      });
-    }
+    picture.tiles.forEach((pair, n) =>
+      pair.forEach((source, half) => {
+        const word = raw.read16(picture.address + 1 + n * 4 + half * 2);
+        assert.deepEqual(source, { source: word & 0xffc0, bank: 0x8e + (word & 63) });
+      }),
+    );
   }
 });
 
-test('picture edits and empty cells are independent of the compatibility image', () => {
-  const gameContent = structuredClone(cartridge.gameContent),
-    picture = gameContent.pictures[0];
-  picture.width = 17;
-  const mem = {
-      gameContent,
-      read8: () => {
-        throw new Error('address read');
-      },
-    },
+test('picture edits use loaded records and keep exact start and layout identities', () => {
+  const gameContent = structuredClone(cartridge.gameContent);
+  gameContent.pictures[0].width = 17;
+  gameContent.pictures[0].tiles[0][0] = '8F:9000';
+  const mem = noImage(gameContent),
     record = pictureRecords(mem)[0];
-  assert.equal(pictureRecordByte(mem, record.layout, 0), 17);
-  assert.equal(pictureTileSource(mem, record.layout), undefined);
-  assert.equal(pictureTileSource(mem, record.address + 2), undefined);
+  assert.equal(pictureLayout(mem, record.layout >>> 16, record.layout & 0xffff).width, 17);
+  assert.deepEqual(objectPicture(mem, record.address).tiles[0][0], { source: 0x9000, bank: 0x8f });
+  assert.equal(objectPicture(mem, record.address + 1), undefined);
+  assert.equal(objectPicture(mem, record.layout), undefined);
+});
+
+test('tile uploads traverse the supplied pair while publishing each job and advancing the cursor', () => {
+  const jobs = {},
+    reads = [],
+    cursor = { offset: 0x8001, address: 0x9b8001 },
+    pair = [
+      { source: 0x9000, bank: 0x8f },
+      { source: 0xa040, bank: 0x90 },
+    ],
+    state = { job: (n) => (jobs[n] ??= {}), readNext: (n) => n + 2 },
+    mem = {
+      read8: (at) => {
+        reads.push(at);
+        assert.ok(at >= 0x80aeb4 && at <= 0x80aec5);
+        return at & 255;
+      },
+    };
+  assert.deepEqual(queueTileUploads(mem, state, cursor, 0, 0, pair), { job: 4, tileSlot: 2 });
+  assert.deepEqual(jobs, {
+    2: { ...pair[0], address: 0xb5b4 },
+    4: { ...pair[1], address: 0xc5c4 },
+  });
+  assert.equal(cursor.offset, 0x8005);
+  assert.deepEqual(reads, [0x80aeb4, 0x80aeb5, 0x80aec4, 0x80aec5]);
 });
