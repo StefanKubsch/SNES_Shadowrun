@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-04",
   "focus": "Readable game, phase 3: named game state (docs/READABLE-GAME.md). Batch: HANDOFF.md.",
-  "next_step": "Phase 3: all groups except state-boundaries complete (steps 276, 284, 299, 302, 304). Next: state-boundaries (workspace.mjs, projection layout bases; task heap retired, step 309; hydration, step 310).",
+  "next_step": "Phase 3: all groups except state-boundaries complete (steps 276, 284, 299, 302, 304). Next: state-boundaries (projection layout bases; steps 309 to 311 retired the task heap, hydration and workspace.mjs).",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -229,7 +229,7 @@
         "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks.",
         "remaining": [
           "game/game-screen.mjs initialises the transfer-channel workspace (phase 5).",
-          "State schemas still carry layout bases used by the projection. The address resolver workspace-words.mjs is gone (step 293); the compatibility view workspace.mjs remains for the window map and status bar buffers (phase 5) and the Matrix text queue and topic list contracts."
+          "State schemas still carry layout bases used by the projection. workspace.mjs serves only the window map and status bar buffers (phase 5, step 311); the Matrix text queue and topic list contracts use the byte boundary directly."
         ]
       }
     ],

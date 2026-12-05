@@ -45,7 +45,7 @@ export const CONSUMER_BOUNDARIES = Object.freeze({
 export const ORIGINAL_INDEX_CONTRACT = 'contract:original-index';
 export const PROVIDER_BOUNDARIES = Object.freeze({
   'state/matrix-text.mjs': {
-    helpers: ['read16Bank0', 'workspaceMemory', 'write16Bank0'],
+    helpers: ['readStateByte', 'writeStateByte'],
     phase: ORIGINAL_INDEX_CONTRACT,
     reason:
       'Text queue entries past the Matrix owner field keep the original word alias over the neighbouring owners.',
@@ -110,8 +110,9 @@ export const PROVIDER_BOUNDARIES = Object.freeze({
   },
   'state/workspace.mjs': {
     helpers: ['readStateByte', 'writeStateByte'],
-    phase: '3:state-boundaries',
-    reason: 'The address-resolving compatibility view itself, over the owner dispatch.',
+    phase: '5:presentation',
+    reason:
+      'The compatibility view of the window map and status bar buffers at run-time offsets (state-bar.mjs, window-screen.mjs).',
   },
 });
 export function auditProviders(providers, boundaries = PROVIDER_BOUNDARIES) {

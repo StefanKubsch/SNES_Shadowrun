@@ -1,6 +1,7 @@
-// Compatibility view over the byte boundary for the buffers that callers still reach
-// at run-time offsets (the window map and status bar, phase 5) and the original-index
-// contracts (the Matrix text queue and topic list). Named records use their owners.
+// Compatibility view over the byte boundary for the presentation buffers that callers
+// still reach at run-time offsets: the window map and the status bar (state-bar.mjs,
+// window-screen.mjs), until phase 5. Named records use their owners; original-index
+// contracts (Matrix text queue, topic list) use the byte boundary directly.
 import { readStateByte, writeStateByte } from './objects.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';

@@ -1,13 +1,12 @@
 import { ownedField } from './named-fields.mjs';
-import { matrixWorkWord } from './objects.mjs';
+import { matrixWorkWord, readStateByte, writeStateByte } from './objects.mjs';
 // Matrix text ring, typing cursor, gauges and shared colour-cycle state.
 // Existing object/Matrix owners remain authoritative; encoded content stays separate.
 import * as W from '../data/wram.mjs';
-import { workspaceMemory } from './workspace.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
 import { MATRIX_COUNT_TEXT, matrixCountTextWord } from './scene-room.mjs';
 
-import { BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
 export const MATRIX_TEXT_CONTENT = Object.freeze({
   countText: W.MATRIX_IC_TEXT_BUFFER,
   countTextEnd: W.MATRIX_IC_TEXT_END,
@@ -43,8 +42,9 @@ const OWNED_FIELDS = {
 };
 const states = new WeakMap();
 // Normal ring entries access their arrays directly. Damaged or odd cursors retain
-// the byte boundary, including overlaps with adjacent fields and whole bank words.
-function queueField(raw, name) {
+// the byte boundary, including overlaps with adjacent fields and whole bank words
+// (an original-index contract: the word at the work RAM offset base + offset).
+function queueField(wram, name) {
   const { base, count, stride } = MATRIX_FIELDS[name];
   const indexOf = (offset) => {
     const index = offset / stride;
@@ -53,21 +53,25 @@ function queueField(raw, name) {
   return {
     read(offset) {
       const index = indexOf(offset);
-      return index !== -1 ? matrixState(raw.wram)[name][index] : raw.read16Bank0(base + offset);
+      if (index !== -1) return matrixState(wram)[name][index];
+      const at = base + offset;
+      return readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
     },
     write(offset, value) {
       const index = indexOf(offset);
-      if (index !== -1) matrixState(raw.wram)[name][index] = value;
-      else raw.write16Bank0(base + offset, value);
+      if (index !== -1) matrixState(wram)[name][index] = value;
+      else {
+        writeStateByte(wram, base + offset, value & BYTE_MASK);
+        writeStateByte(wram, base + offset + 1, (value >>> BYTE_BITS) & BYTE_MASK);
+      }
     },
   };
 }
 export function matrixTextWindowState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  const raw = workspaceMemory(mem.wram),
-    addresses = queueField(raw, 'textQueueAddresses'),
-    banks = queueField(raw, 'textQueueBanks');
+  const addresses = queueField(mem.wram, 'textQueueAddresses'),
+    banks = queueField(mem.wram, 'textQueueBanks');
   state = Object.defineProperties(
     {
       readQueueAddress: addresses.read,

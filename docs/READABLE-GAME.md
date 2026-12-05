@@ -2832,3 +2832,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   bytes a read uses (byte views keep the other byte), found no such read. Both stores
   now start at zero and no longer read the byte boundary; a read before write gives
   zero. Both providers leave the state inventory. All golden traces pass.
+- 2026-12-05, phase 3 step 311 (workspace.mjs to phase 5): the Matrix text queue's
+  original-index carry reads and writes its words directly through the byte boundary,
+  as the topic list does. workspace.mjs now serves only the window map and status bar
+  buffers at run-time offsets (state-bar.mjs, window-screen.mjs) and is a phase 5
+  presentation boundary in the state inventory, which lists no phase 3 provider any
+  more. All golden traces pass.
