@@ -1,0 +1,24 @@
+node_modules/
+.cache/
+# Local ROM inputs for generators and original comparisons.
+*.smc
+*.sfc
+# Personal browser save exports; keep local files outside version control.
+/Shadowrun.srm
+/shadowrun-saves.shadowrun
+# Generated analysis reports; rebuild them with npm run rebuild:artifacts.
+# Recorded and retained inputs stay versioned.
+/analysis/*
+!/analysis/rom-palettes.json
+!/analysis/rom-reads.json
+!/analysis/rom-vram.json
+# Static copy of the game page (npm run build:web).
+/dist/
+# Local agent instructions, hooks, hook settings and handoffs; kept on disk, not versioned.
+/.claude/
+/.codex/
+/CLAUDE.md
+/AGENTS.md
+/HANDOFF.md
+/tools/hooks/
+/tools/post-edit-eslint.test.mjs

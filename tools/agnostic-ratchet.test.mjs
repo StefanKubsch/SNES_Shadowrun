@@ -1,0 +1,55 @@
+// The references of src/ to the original system may only fall (docs/READABLE-GAME.md):
+// ROM and WRAM addresses, direct page and hardware register names, and address notation
+// in comments (the presentation layer src/platform/ apart). When a block removes
+// references, lower the ceilings here to the new counts (node tools/agnostic-counts.mjs).
+// The same applies to the line count below.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { agnosticCounts } from './agnostic-counts.mjs';
+
+const CEILINGS = Object.freeze({
+  romLiterals: 893,
+  wramImports: 49,
+  hardwareImports: 20,
+  directPageNames: 20,
+  addressComments: 1395,
+});
+
+// Code lines of src/ outside src/browser/, src/crt/ and src/platform/ (user decision
+// 2026-12-05): a block that replaces a path deletes the old one in the same commit. Lower
+// this ceiling to the
+// new count after each block; raising it needs a stated reason in the commit message.
+// Raised once to 75,756 by user decision 2026-12-09 for the shared reference codec and
+// picture references (docs/READABLE-GAME.md, step 435). Raised by 14 lines to 75,219 by user
+// decision 2026-12-09 for the tileset references (step 456). Raised to 75,340 by user decision
+// 2026-12-09 for the 60 Hz title (US end values, loading passes, idle pictures, US song).
+// Raised by 24 lines to 75,324 by user decision 2026-12-09 for the Matrix text cursor (step 476).
+// Raised by 69 lines to 75,393 for the text references (step 478, user permission 2026-12-09):
+// each native text id is encoded where it reaches the printer.
+// Raised by 30 lines to 75,415 for the frame callback references (step 480, user permission
+// 2026-12-09): the named frame job table and its codec.
+// Raised by 24 lines to 75,439 for reading Matrix text words through the cursor (step 481,
+// user permission 2026-12-09): a quarter of the CPU work of the per-byte text search.
+// Raised by 28 lines to 75,432 for the runner record references (step 483, user permission
+// 2026-12-09).
+// Raised by 13 lines to 75,445 for message lists by text cursor (step 484, user permission
+// 2026-12-09).
+// Raised by 10 lines to 75,455 for the named Matrix texts (step 485, user permission
+// 2026-12-09); 21 ROM literals leave src/.
+// Raised by 15 lines to 75,470 for the named native texts (step 486, user permission
+// 2026-12-09): one table replaces 45 original text ids and their encoding calls.
+// From 2026-12-11 (user decision) src/platform/ is outside the count, like src/browser/ and
+// src/crt/: phase 5 moves the SNES encoding there. The ceiling fell from 75,253 to 74,253
+// with that exemption (step 490).
+const LINE_CEILING = 73387;
+
+test('src/ gains no new references to the original system', () => {
+  const { totals } = agnosticCounts();
+  for (const [name, ceiling] of Object.entries(CEILINGS))
+    assert.ok(totals[name] <= ceiling, `${name}: ${totals[name]} > ${ceiling}`);
+});
+
+test('game, content and platform code in src/ does not grow', () => {
+  const { lines } = agnosticCounts();
+  assert.ok(lines <= LINE_CEILING, `code lines: ${lines} > ${LINE_CEILING}`);
+});

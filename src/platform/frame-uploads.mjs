@@ -1,0 +1,284 @@
+// The upload jobs of the game NMI handler 80:C152 on the SNES picture: each reads its request
+// (src/state/frame-jobs.mjs), sends it through the video interface and acknowledges it.
+import { frameJobsState } from '../state/frame-jobs.mjs';
+import * as W from '../data/wram.mjs';
+import { spriteTable } from '../state/sprites.mjs';
+import { videoOf } from '../video/picture-video.mjs';
+import { gameFrameState } from '../state/game-frame.mjs';
+import {
+  GLOVE_KIND_CROSSHAIR,
+  GLOVE_KIND_SPELL,
+} from '../script/native-glove-crosshair-limits.mjs';
+import { cycleRecords } from '../content/cycle-records.mjs';
+import { CYCLE_TABLE } from '../data/palette-cycles.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+import { characterSource, slotAddress } from './object-tile-uploads.mjs';
+import { textTileWord } from './game-screen-video.mjs';
+import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
+import { screenShadowByte } from './screen-shadows.mjs';
+import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+
+export const PICTURE_UPLOAD_BYTES = 0x40;
+
+// The presentation buffers in work RAM that the NMI sends: the OAM buffer, the window
+// map, the text mask and the picture byte buffer.
+export const FRAME_BUFFERS = Object.freeze({
+  sprites: W.SPRITE_BUFFER,
+  windowMap: WINDOW_BUFFER_LAYOUT.map,
+  textMask: WINDOW_BUFFER_LAYOUT.mask,
+  pictureBytes: PICTURE_UPLOAD_BYTES,
+});
+
+// The palettes and the 15 colours sent from colour 1 of a slot: the scene palettes
+// (bank 8C, 32 bytes each) to the BG slots, the object palettes (bank 8D, 16 bytes each)
+// to the OBJ slots from CGRAM colour 128.
+const SCENE_PALETTES = 0x8cf624,
+  SCENE_PALETTE_SHIFT = 5,
+  OBJECT_PALETTES = 0x8df1ba,
+  PALETTE_SHIFT = 4,
+  OBJ_FIRST_COLOUR = 0x81,
+  // The list index (two bytes per entry) times 8 is the slot's first colour.
+  LIST_TO_COLOUR_SHIFT = 3,
+  // ASL into the carry: the bit that leaves a word or a byte.
+  WORD_TOP = 15,
+  BYTE_TOP = 7;
+// The carry the original's last ASL leaves when it shifts a word (or a byte) by shift.
+const wordShiftCarry = (value, shift) => (value >>> (WORD_TOP - (shift - 1))) & 1,
+  byteShiftCarry = (value, shift) => ((value & BYTE_MASK) >>> (BYTE_TOP - (shift - 1))) & 1;
+// A palette's source: the table's offset plus the palette number shifted (with the
+// shift's carry), in the table's bank.
+const paletteSource = (table, palette, shift) =>
+  (table & ~WORD_MASK) |
+  (((palette << shift) + (table & WORD_MASK) + wordShiftCarry(palette, shift)) & WORD_MASK);
+
+// 81:A919: with open NMI job lists, each object palette of the upload list (from the
+// last entry down) to its OBJ palette slot by DMA on channel 4. The original's shifts
+// carry into its additions: the source gets bit 12 of the palette number, the colour
+// bit 5 of the list index (0 for the game's lists).
+export function uploadObjectPalettes(wram, port) {
+  const state = frameJobsState(wram);
+  if (!state.jobs) return;
+  const video = videoOf(port);
+  const bytes = state.objectPaletteBytes;
+  if (!bytes) return;
+  let y = (bytes - 2) & WORD_MASK;
+  do {
+    const palette = state.objectPalette(y);
+    video.sendPalette(
+      paletteSource(OBJECT_PALETTES, palette, PALETTE_SHIFT),
+      (y << LIST_TO_COLOUR_SHIFT) + OBJ_FIRST_COLOUR + byteShiftCarry(y, LIST_TO_COLOUR_SHIFT),
+    );
+    y = (y - 2) & WORD_MASK;
+  } while (!(y & WORD_SIGN));
+}
+
+// 80:999A: with a scene palette request, the scene palettes of the list (from the entry
+// at twice the count down to the one at index 2; the word at index 0 is not sent) to the
+// BG palette slots by DMA on channel 4, then the backdrop colour; the request is then
+// cleared. The source gets the shifts' carry (bit 11 of the palette number); the slot's
+// first colour is the list index times 8 plus 1.
+export function uploadScenePalettes(wram, port) {
+  const state = frameJobsState(wram);
+  if (!state.sceneUpload) return;
+  const video = videoOf(port);
+  const count = state.sceneCount;
+  if (!count) return;
+  let y = (count << 1) & WORD_MASK;
+  do {
+    const palette = state.scenePalette(y);
+    video.sendPalette(
+      paletteSource(SCENE_PALETTES, palette, SCENE_PALETTE_SHIFT),
+      (y << LIST_TO_COLOUR_SHIFT) + 1,
+    );
+    y = (y - 2) & WORD_MASK;
+  } while (y);
+  video.setColour(0, state.backdrop);
+  state.sceneUpload = 0;
+}
+
+// The source of a palette cycle step at a colour position (src/data/palette-cycles.mjs):
+// with loaded records the token of its colour range, else the record word's colours in
+// the cycle bank. A position outside the loaded colours stops at the frontier.
+export function paletteCycleSource(mem, position) {
+  const ranges = cycleRecords(mem)?.colours;
+  if (!ranges) return (CYCLE_TABLE & ~WORD_MASK) | position;
+  for (const range of ranges)
+    if (position >= range.position && position < range.position + 2 * range.values.length)
+      return range.token + position - range.position;
+  return taskStop('palette_cycle_step_open', { position });
+}
+
+// A cycle slot's direction word holds the scene palette slot in bits 4-7 and the cycle's
+// first colour in that palette in bits 0-3 (src/game/scene-load.mjs). In mode 1 the BG
+// palettes take 16 colours each from CGRAM colour 0 (Book I, book1_text.pdf PDF 212,
+// A-17), so its low byte is the CGRAM colour.
+const cycleCgramColour = (direction) => direction & BYTE_MASK;
+
+// 81:80C4: a requested palette cycle step by DMA on channel 0 from the source of its
+// colour position to its slot's first colour; the length is the single PALETTE_BYTES
+// word. The request is then cleared. Returns whether a step was sent (channel 0 then
+// holds the step's registers).
+export function uploadPaletteCycleStep(mem, port) {
+  const state = frameJobsState(mem.wram);
+  const position = state.cyclePointer;
+  if (!position) return false;
+  const slot = state.cycleSlot;
+  videoOf(port).sendPaletteStep(
+    paletteCycleSource(mem, position),
+    state.cycleBytes,
+    cycleCgramColour(state.cycleDirection(slot)),
+  );
+  state.cyclePointer = 0;
+  return true;
+}
+
+// 81:A958: with open NMI job lists, each VRAM upload record (from the index in the
+// direct page down to 0) by DMA on channel 1: a fixed-size picture from its object
+// character's source to its tile slot's VRAM word address. The index is left past the
+// first record (negative).
+export function uploadPictureRecords(mem, port) {
+  const state = frameJobsState(mem.wram);
+  if (!state.jobs) return;
+  let x = state.uploadIndex;
+  if (x & WORD_SIGN) return;
+  const video = videoOf(port);
+  do {
+    video.sendVramRecord(
+      characterSource(state.pictureCharacter(x)),
+      FRAME_BUFFERS.pictureBytes,
+      slotAddress(mem, state.pictureSlot(x)),
+    );
+    x = (x - 2) & WORD_MASK;
+  } while (!(x & WORD_SIGN));
+  state.uploadIndex = x;
+}
+
+// A portrait record's colours follow 3 bytes after it; a sent request is negative.
+const PORTRAIT_COLOURS_OFFSET = 3,
+  REQUEST_SENT = WORD_MASK;
+// The glove pictures (bank 8D), one per glove kind, sent as two halves to the OBJ
+// characters 0 and 0x10 (VRAM words 0 and 100); the glove is OAM entry 0, hidden at
+// Y F0 without a glove.
+const GLOVE_CROSSHAIR_PICTURE = 0x8dfb78,
+  GLOVE_ACTION_PICTURE = 0x8dfbf8,
+  GLOVE_SPELL_PICTURE = 0x8dfc78,
+  GLOVE_HALF_BYTES = 0x40,
+  GLOVE_LOWER_VRAM = 0x100,
+  HIDDEN_Y = 0xf0;
+
+// 80:8FBA: a requested portrait's characters by DMA on channel 0 (set up by the portrait
+// code) to the requested VRAM word address, then its 15 colours by DMA on channel 4
+// to the portrait palette: the pointer's loaded portrait (index from 1), else the record
+// at its address. The request is then marked as sent.
+export function uploadPortraitGraphics(wram, port, portraits = []) {
+  const state = frameJobsState(wram);
+  const request = state.portraitRequest;
+  if (request & WORD_SIGN) return;
+  videoOf(port).startVramTransfer(request);
+  const pointer = state.portraitPointer;
+  videoOf(port).sendPalette(
+    portraits[pointer - 1]?.colours.token ??
+      (state.portraitBank << WORD_BITS) | ((pointer + PORTRAIT_COLOURS_OFFSET) & WORD_MASK),
+    state.portraitColour,
+  );
+  state.portraitRequest = REQUEST_SENT;
+}
+
+// 80:C06B: after a glove change the picture of the new kind (crosshair, spell or action
+// glove) by DMA on channel 0, then the glove as OAM entry 0: its X, and its Y, tile 0
+// and priority 3, or the hidden Y without a glove.
+export function uploadGlove(wram, port) {
+  const state = frameJobsState(wram);
+  const video = videoOf(port),
+    kind = state.glovePicture;
+  if (kind) {
+    const picture =
+      kind === GLOVE_KIND_CROSSHAIR
+        ? GLOVE_CROSSHAIR_PICTURE
+        : kind === GLOVE_KIND_SPELL
+          ? GLOVE_SPELL_PICTURE
+          : GLOVE_ACTION_PICTURE;
+    video.sendSplitPicture(picture, GLOVE_HALF_BYTES, GLOVE_LOWER_VRAM);
+    state.glovePicture = 0;
+  }
+  const x = state.gloveX;
+  if (!state.gloveKind) video.hideFirstSprite(x, HIDDEN_Y);
+  else video.setFirstSprite(x, state.gloveY, 0, OAM_PRIORITY_3);
+}
+
+// The text tiles: cleared from the zero byte at 81:AC8C in chunks of 1400 bytes (140
+// tiles) by DMA on channel 6, the window map buffer (740 bytes) to the BG3 map, the text
+// buffer's mask by channel 7 and its read back from VRAM by channel 5 (10 bytes). The
+// requests name text tiles by number; textTileWord gives their VRAM words. The DMA modes,
+// B-bus registers and banks of channels 5 to 7 are set by the font upload (81:AB2C).
+const TEXT_CLEAR_SOURCE = 0x81ac8c,
+  TEXT_TILE_CHUNK = 0x1400,
+  TEXT_TILE_BYTES = 0x10,
+  WINDOW_MAP_BYTES = 0x740,
+  BG3_MAP_VRAM = 0x7800,
+  TEXT_READBACK_BYTES = 0x10;
+
+// 81:A9E1: the text uploads the window code requested. A tile clear sends up to 1400
+// bytes per NMI and moves on by as many VRAM words; the window map, the text buffer's
+// mask and its read back (after the latching dummy read of VMDATAH) are sent whole.
+// Each request is cleared when it is done.
+export function clearTextTiles(wram, port) {
+  const state = frameJobsState(wram);
+  const video = videoOf(port);
+  if (state.tileUpload) {
+    let bytes = state.tileBytes;
+    if (bytes > TEXT_TILE_CHUNK) {
+      state.tileBytes = bytes - TEXT_TILE_CHUNK;
+      bytes = TEXT_TILE_CHUNK;
+    } else state.tileUpload = 0;
+    const tile = state.clearTile;
+    state.clearTile = tile + TEXT_TILE_CHUNK / TEXT_TILE_BYTES;
+    video.clearVramChunk(TEXT_CLEAR_SOURCE, bytes, textTileWord(tile));
+  }
+  if (state.mapUpload) {
+    video.copyWramToVram(FRAME_BUFFERS.windowMap, WINDOW_MAP_BYTES, BG3_MAP_VRAM);
+    state.mapUpload = 0;
+  }
+  if (state.bufferUpload) {
+    video.copyWramToVram(FRAME_BUFFERS.textMask, state.bufferBytes, textTileWord(state.bufferTile));
+    state.bufferUpload = 0;
+  }
+  if (state.bufferReadback) {
+    video.readVramToWram(
+      textTileWord(state.bufferTile),
+      TEXT_READBACK_BYTES,
+      FRAME_BUFFERS.textMask,
+    );
+    state.bufferReadback = 0;
+  }
+}
+
+// 81:A98E: with open NMI job lists, the OAM buffer to the OAM by DMA on channel 2 (from
+// OAM address 0 with the priority rotation bit); the job lists are then closed. The
+// game's sprite list (src/state/sprites.mjs) goes with it: the picture back end takes
+// the sprites in their OAM form (src/platform/sprite-buffer.mjs).
+export function uploadSprites(wram, port) {
+  const state = frameJobsState(wram);
+  if (!state.jobs) return;
+  videoOf(port).sendOamBuffer(
+    FRAME_BUFFERS.sprites,
+    OAM_BYTES,
+    OAMADDH_PRIORITY_ROTATION << BYTE_BITS,
+    spriteTable(wram),
+  );
+  state.jobs = 0;
+}
+
+// The game NMI's screen shadows (brightness, main, sub and window layers, H-DMA
+// channels), copied to their registers after the jobs (80:C188).
+const SCREEN_SHADOWS = Object.freeze([
+  ['mainLayers', 'setMainLayers'],
+  ['subLayers', 'setSubLayers'],
+  ['windowLayers', 'setMainWindowLayers'],
+  ['programs', 'enableHdma'],
+]);
+export function sendScreenShadows(wram, video) {
+  video.setDisplay(gameFrameState(wram).displayByte);
+  for (const [shadow, method] of SCREEN_SHADOWS) video[method](screenShadowByte(wram, shadow));
+}

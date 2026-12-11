@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cartridge } from './cartridge-harness.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
+import { detachObjectStorage, objectTable } from '../src/state/objects.mjs';
+import { detachCollisionStorage } from '../src/state/collision.mjs';
+import { movingGridState } from '../src/state/moving-grid.mjs';
+import { motionCollisionState } from '../src/state/motion-collision.mjs';
+import { heightCells, upperXEdge } from '../src/game/object-collision.mjs';
+import * as W from '../src/data/wram.mjs';
+test(`motion collision retains static object and player filters`, () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null);
+  detachObjectStorage(mem.wram);
+  detachCollisionStorage(mem.wram);
+  const objects = objectTable(mem.wram),
+    grid = movingGridState(mem.wram);
+  objects.x[0] = 4;
+  objects.y[0] = 4;
+  objects.boxHeight[0] = 10;
+  objects.flags[0] = 3;
+  const box = grid.box(0);
+  box.x0 = 0;
+  box.y0 = 0;
+  box.x1 = 2;
+  box.y1 = 2;
+  box.bottom = 0;
+  box.top = 5;
+  grid.node(0).boxOffset = 0;
+  grid.node(0).next = 0x8000;
+  mem.write16(W.WRAM + W.STATIC_CELL_HEADS, 0);
+  grid.writeHead(0, 0x8000);
+  grid.writeOwner(0, 2);
+  assert.deepEqual(heightCells(mem.wram, 0), { height: 64, free: false });
+  objects.flags[0] = 0;
+  assert.deepEqual(heightCells(mem.wram, 0), { height: 0, free: true });
+  grid.writeOwner(0, 0);
+  assert.deepEqual(upperXEdge(mem.wram, 0), { height: 5, free: false });
+  mem.write16(W.WRAM + W.STATIC_CELL_HEADS, 0x8000);
+  grid.writeHead(0, 0);
+  assert.deepEqual(heightCells(mem.wram, 0), { height: 0, free: true });
+  grid.writeOwner(0, 2);
+  mem.write16(W.WRAM + W.PLAYER_OBJECT, 2);
+  objects.flags[0] = 3;
+  assert.deepEqual(heightCells(mem.wram, 0), { height: 0, free: true });
+  objects.flags[0] = 0;
+  assert.deepEqual(heightCells(mem.wram, 0), { height: 5, free: false });
+});
+test(`motion collision reads the collision owner and stops outside a field`, () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null);
+  detachCollisionStorage(mem.wram);
+  const state = motionCollisionState(mem.wram);
+  mem.write16(W.WRAM + W.COLLISION_BOX_X0 + 12, 0x1234);
+  assert.equal(state.box(12).x0, 0x1234);
+  mem.write16(W.COLLISION_BOX_OBJECT + 3, 0xabcd);
+  assert.equal(state.owner(12), 0xabcd);
+  // Unaligned and out-of-field offsets are unreachable over all rooms
+  // (collision-capacity-audit.test.mjs) and stop the task.
+  const stop = { reason: 'state_index_open' };
+  assert.throws(() => state.box(1).x0, stop);
+  assert.throws(() => state.owner(0xfbb0), stop);
+});

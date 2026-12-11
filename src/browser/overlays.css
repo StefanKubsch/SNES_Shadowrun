@@ -1,0 +1,561 @@
+/* One visual contract for the handbook, settings and future overlays. */
+:root:has(.overlay-dialog[open]) {
+  overflow: hidden;
+}
+.overlay-dialog {
+  --overlay-gap: 8px;
+  --overlay-inset: 14px;
+  --overlay-title-size: 15px;
+  --overlay-section-size: 14px;
+  --overlay-text-size: 13px;
+  --overlay-copy-size: 12px;
+  box-sizing: border-box;
+  width: min(880px, calc(100vw - 24px));
+  height: fit-content;
+  max-width: none;
+  max-height: min(780px, calc(100dvh - 24px));
+  padding: 0;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: var(--overlay-text-size);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-dim);
+  border-radius: 8px;
+  box-shadow:
+    0 0 28px var(--ui-glow-soft),
+    0 16px 80px #0009;
+  text-align: left;
+}
+.overlay-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.overlay-dialog::backdrop {
+  background: #000b;
+}
+.overlay-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--overlay-gap);
+  padding: 9px var(--overlay-inset);
+  border-bottom: 1px solid var(--ui-line-faint);
+}
+.overlay-dialog h2,
+.overlay-dialog h3,
+.overlay-dialog legend {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ui-phosphor);
+}
+.overlay-dialog h2 {
+  font-size: var(--overlay-title-size);
+}
+.overlay-dialog h3,
+.overlay-dialog legend {
+  font-size: var(--overlay-section-size);
+}
+.overlay-header button {
+  flex-shrink: 0;
+}
+.overlay-dialog button,
+.overlay-dialog label {
+  padding: 6px 9px;
+  font: inherit;
+}
+.overlay-dialog button:disabled {
+  cursor: default;
+}
+.overlay-dialog p,
+.overlay-dialog small {
+  margin: 4px 0;
+  font-size: var(--overlay-copy-size);
+  line-height: inherit;
+  /* One text colour in every overlay; the page-level muted paragraph colour does not apply. */
+  color: var(--ui-text);
+}
+.overlay-dialog :focus-visible {
+  outline: 2px solid var(--ui-phosphor);
+  outline-offset: 2px;
+}
+.overlay-dialog [aria-pressed='true'] {
+  background: var(--ui-active);
+  border-color: var(--ui-phosphor);
+  color: var(--ui-phosphor-bright);
+}
+.overlay-body {
+  min-width: 0;
+  min-height: 0;
+  padding: 10px var(--overlay-inset) var(--overlay-inset);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.overlay-card {
+  min-width: 0;
+  margin: 0;
+  padding: 9px 10px;
+  background: var(--ui-card);
+  border: 1px solid var(--ui-line-faint);
+  border-radius: 6px;
+}
+.about-content {
+  text-align: center;
+}
+.about-content a {
+  color: var(--ui-phosphor);
+  overflow-wrap: anywhere;
+}
+.about-content hr {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--ui-line-faint);
+}
+.settings-content,
+.audio-profile-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--overlay-gap);
+}
+.settings-content > :is(h3, p, fieldset, #bindings, #save-slot-list, #four-save-slots) {
+  grid-column: 1 / -1;
+}
+.settings-content .overlay-card button {
+  width: 100%;
+  text-align: left;
+}
+.overlay-dialog fieldset {
+  min-width: 0;
+}
+.audio-profile-list {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.audio-profile-list > p {
+  grid-column: 1 / -1;
+}
+.audio-profile-list legend {
+  margin-bottom: 4px;
+}
+#audio-settings label {
+  display: flex;
+  align-items: center;
+  gap: var(--overlay-gap);
+  padding: 3px 0;
+  border: 0;
+}
+.overlay-dialog input[type='radio'] {
+  position: static;
+  width: auto;
+  height: auto;
+  opacity: 1;
+  flex-shrink: 0;
+  accent-color: var(--ui-phosphor);
+}
+.overlay-dialog input[type='range'] {
+  box-sizing: border-box;
+  position: static;
+  width: 100%;
+  height: auto;
+  opacity: 1;
+  accent-color: var(--ui-phosphor);
+}
+.overlay-dialog input[type='search'] {
+  box-sizing: border-box;
+  position: static;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 9px;
+  opacity: 1;
+  font: inherit;
+  color: inherit;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line-dim);
+  border-radius: 4px;
+}
+#audio-settings {
+  width: min(1040px, calc(100vw - 24px));
+}
+#audio-settings label:focus-within {
+  outline: none;
+}
+#audio-settings .audio-profile-list .overlay-card:has(input:checked) label span {
+  color: var(--ui-phosphor-bright);
+}
+.audio-frequency-chart {
+  align-self: start;
+}
+.audio-frequency-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.audio-frequency-chart svg text {
+  fill: var(--ui-text);
+  font-family: inherit;
+  font-size: 18px;
+}
+.audio-chart-grid {
+  stroke: var(--ui-line-faint);
+  stroke-width: 1;
+}
+.audio-response-line {
+  fill: none;
+  stroke-width: 2;
+}
+.audio-response-line.is-baseline {
+  stroke: var(--ui-text-muted);
+}
+.audio-response-line.is-comparison {
+  stroke: var(--ui-phosphor-bright);
+  stroke-dasharray: 6 3;
+}
+.audio-chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 16px;
+}
+.audio-chart-key[hidden] {
+  display: none;
+}
+.audio-chart-key::before {
+  content: '';
+  width: 24px;
+  border-top: 2px solid var(--ui-text-muted);
+}
+.audio-chart-key.is-comparison::before {
+  border-top: 2px dashed var(--ui-phosphor-bright);
+}
+.audio-response-readout {
+  font-variant-numeric: tabular-nums;
+}
+#audio-settings .audio-profile-list {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+#audio-settings .audio-profile-list .overlay-card {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+}
+#audio-settings .audio-profile-list > p {
+  margin: 0;
+}
+#tribute-volume-controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+@media (max-width: 760px) {
+  #audio-settings .settings-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .audio-frequency-chart svg text {
+    font-size: 20px;
+  }
+}
+#soundtrack-status {
+  display: block;
+  font-size: var(--overlay-copy-size);
+}
+.settings-buttons {
+  display: grid;
+  gap: var(--overlay-gap);
+  align-content: start;
+}
+#controls {
+  display: block;
+}
+#controls #bindings div {
+  min-height: 28px;
+  gap: var(--overlay-gap);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ui-line-faint);
+}
+#controls #bindings small {
+  margin-top: 2px;
+}
+#controls:not([data-explanations='on']) #bindings small {
+  display: none;
+}
+/* The handbook adds navigation and independent reading scroll to the same body. */
+.manual-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--overlay-gap);
+  overflow: hidden;
+}
+.manual-body {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: var(--overlay-gap);
+  flex: 1;
+  min-height: 0;
+}
+.manual-nav,
+.manual-scroll {
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.manual-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--overlay-gap);
+}
+.manual-nav button {
+  flex-shrink: 0;
+  text-align: left;
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+.manual-content,
+.manual-chapter {
+  display: grid;
+  gap: var(--overlay-gap);
+}
+.manual-content {
+  width: 100%;
+}
+.manual-welcome {
+  padding: 0;
+}
+.overlay-dialog .manual-results {
+  color: var(--ui-text-muted);
+}
+.manual-results:empty {
+  display: none;
+}
+.overlay-dialog table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--overlay-copy-size);
+  overflow-wrap: anywhere;
+}
+.overlay-dialog th,
+.overlay-dialog td {
+  text-align: left;
+  padding: 6px;
+  border-bottom: 1px solid var(--ui-line-faint);
+}
+@media (max-width: 600px) {
+  .overlay-dialog {
+    --overlay-gap: 6px;
+    --overlay-inset: 10px;
+    --overlay-title-size: 13px;
+  }
+  .overlay-header {
+    padding-block: 8px;
+  }
+  .overlay-body {
+    padding-top: 8px;
+  }
+  .settings-content,
+  .audio-profile-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .manual-body {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+}
+
+/* Layout and decorations of specific settings inside the common shell. */
+#bindings {
+  display: grid;
+  gap: 3px;
+  margin: 8px 0;
+}
+#bindings div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+#bindings span {
+  overflow-wrap: anywhere;
+}
+#bindings strong,
+#bindings small {
+  display: block;
+}
+#bindings small {
+  margin-top: 4px;
+  color: var(--ui-text-muted);
+}
+/* Slot occupancy dot (start.mjs showSlots): red used, green free. */
+#save-slot-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--overlay-gap);
+}
+#save-slot-list > .overlay-card:not([hidden]) {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+#save-slot-list h3 {
+  grid-column: 2;
+}
+#save-slot-list p {
+  grid-column: 2;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.save-preview {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line-faint);
+  overflow: hidden;
+}
+.save-preview img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.save-preview span {
+  padding: 3px;
+  color: var(--ui-text-muted);
+  font-size: var(--overlay-copy-size);
+  text-align: center;
+}
+#save-slot-list button {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  position: relative;
+  width: auto;
+  text-align: center;
+  padding-right: 20px;
+}
+#saves {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.save-export-actions {
+  display: flex;
+  gap: var(--overlay-gap);
+}
+.settings-content .save-export-actions button {
+  flex: 1;
+  width: auto;
+  text-align: center;
+}
+#saves .overlay-card > label {
+  display: block;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  #save-slot-list {
+    grid-template-columns: 1fr;
+  }
+  #save-slot-list > .overlay-card:not([hidden]) {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+}
+#save-slot-list button[data-occupied]::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ui-phosphor);
+}
+#save-slot-list button[data-occupied='true']::after {
+  background: #e0443a;
+}
+/* Save status (start.mjs showSave): a successful import stands out in green with a
+   check mark, a failure in red; ordinary status lines stay plain. */
+#save-status[data-tone='imported'],
+#save-status[data-tone='error'] {
+  padding: 8px 10px;
+  font-size: var(--overlay-text-size);
+  font-weight: 700;
+  border-radius: 6px;
+}
+#save-status[data-tone='imported'] {
+  color: var(--ui-text);
+  background: var(--ui-active);
+  border: 1px solid var(--ui-phosphor);
+}
+#save-status[data-tone='imported']::before {
+  content: '✔ ';
+  color: var(--ui-phosphor);
+}
+#save-status[data-tone='error'] {
+  color: #ffe6e3;
+  background: #4a1b17;
+  border: 1px solid #e0443a;
+}
+/* Import safety question (start.mjs confirmImport), above the save overlay. */
+.confirm-dialog {
+  width: min(440px, calc(100vw - 32px));
+}
+.confirm-dialog .overlay-body {
+  display: grid;
+  gap: var(--overlay-gap);
+}
+.confirm-dialog p {
+  font-size: var(--overlay-text-size);
+}
+.confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--overlay-gap);
+}
+#crt-settings fieldset {
+  border: 0;
+  padding: 6px 0 0;
+  margin: 0;
+  min-width: 0;
+}
+#crt-settings label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+}
+#crt-settings input[type='range'] {
+  position: static;
+  width: 100%;
+  height: auto;
+  opacity: 1;
+  grid-column: 1 / -1;
+  accent-color: var(--ui-phosphor);
+}
+#crt-settings fieldset:disabled,
+#crt-settings h3[data-disabled],
+#crt-settings fieldset:enabled [data-disabled],
+#audio-settings .audio-profile-list:disabled,
+#tribute-volume-controls:disabled,
+#audio-settings .audio-frequency-chart[aria-disabled='true'] {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.overlay-dialog fieldset:disabled label,
+.overlay-dialog fieldset:disabled input {
+  cursor: default;
+}
+#crt-reset {
+  margin-top: 4px;
+}

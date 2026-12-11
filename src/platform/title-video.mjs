@@ -1,0 +1,131 @@
+// The title's frame uploads on the SNES picture (its frame jobs in src/frontend/title.mjs):
+// the prologue map, the title sprites, the pan and scroll maps and the scroll colours,
+// all by DMA on channel 0; and its layers: the front layer is BG1, the middle layer
+// BG2 and the back layer BG3. The picture shows front and middle with character bases
+// 3 (BG1) and 1 (BG2); its blend adds the front layer at half to the middle layer on
+// the sub screen.
+import { sendFrontendSprites } from './sprite-buffer.mjs';
+import { tableAt } from '../content/table-value.mjs';
+import { titleBuffer, titleBufferAddress, TITLE_RESOURCES } from '../state/title.mjs';
+import {
+  BG_1,
+  BG_2,
+  BG_3,
+  CGADSUB_HALF,
+  CGSWSEL_SUB_SCREEN,
+  LAYER_BG1,
+  LAYER_BG2,
+} from '../constants/ppu.mjs';
+import { WORD_BITS } from '../constants/bits.mjs';
+
+// The prologue map goes to VRAM word 1000; a title map of 800 bytes comes from bank 7E;
+// the scroll colours (96 bytes) go to CGRAM from colour 16.
+const PROLOGUE_MAP_VRAM = 0x1000,
+  WRAM_SOURCE = (TITLE_RESOURCES.sourceBase >>> WORD_BITS) << WORD_BITS,
+  MAP_BYTES = 0x800,
+  SCROLL_FIRST_COLOUR = 0x10,
+  SCROLL_COLOURS_BYTES = 0x60;
+const PICTURE_LAYERS = LAYER_BG1 | LAYER_BG2,
+  PICTURE_CHARACTERS = 0x13,
+  BLEND_MATH = CGADSUB_HALF | LAYER_BG1;
+
+// Show the title picture: front and middle layer, the middle one at line view.
+export function showTitlePicture(video, view) {
+  video.setMainLayers(PICTURE_LAYERS);
+  video.setCharacterBases(BG_1, PICTURE_CHARACTERS);
+  video.setVerticalScroll(BG_2, view);
+}
+// Show the picture's middle layer at line view.
+export function setTitlePictureView(video, view) {
+  video.setVerticalScroll(BG_2, view);
+}
+// Show the front layer only.
+export function showTitleFrontLayer(video) {
+  video.setMainLayers(LAYER_BG1);
+}
+// Start the blend: the front layer on the main screen, the middle one behind it.
+export function startTitleBlend(video) {
+  video.setMainLayers(LAYER_BG1);
+  video.setSubLayers(LAYER_BG2);
+  video.setColourSelect(CGSWSEL_SUB_SCREEN);
+  video.setColourMathLayers(BLEND_MATH);
+}
+// End the blend: the front layer alone, nothing behind it.
+export function endTitleBlend(video) {
+  video.setMainLayers(LAYER_BG1);
+  video.setSubLayers(0);
+}
+// Scroll the front, middle and back layer across to their columns.
+export function scrollTitleAcross(video, front, middle, back) {
+  video.setHorizontalScroll(BG_1, front);
+  video.setHorizontalScroll(BG_2, middle);
+  video.setHorizontalScroll(BG_3, back);
+}
+// Scroll the front layer down to its line; the middle layer too unless middle is
+// undefined.
+export function scrollTitleDown(video, front, middle) {
+  video.setVerticalScroll(BG_1, front);
+  if (middle !== undefined) video.setVerticalScroll(BG_2, middle);
+}
+
+// The prologue map, with the text layer's vertical scroll set between the channel's
+// set-up and its start.
+export function sendPrologueMap(video, scroll) {
+  const map = {
+    to: 'vram',
+    source: titleBufferAddress('prologueMap'),
+    bytes: TITLE_RESOURCES.prologueMapBytes,
+    address: PROLOGUE_MAP_VRAM,
+  };
+  video.transfer(0, map, ['address', 'modeAndTarget', 'source', 'bytes']);
+  video.setVerticalScroll(BG_3, scroll);
+  video.transfer(0, map, ['increment', 'bank', 'start']);
+}
+// The title sprite buffer into the OAM.
+export function sendTitleSprites(video, wram) {
+  sendFrontendSprites(video, wram, TITLE_RESOURCES.spriteSource);
+}
+// A title map: 800 bytes from source (an address word in bank 7E) to the VRAM word vram.
+function sendTitleMap(video, source, vram) {
+  video.transfer(0, { to: 'vram', source: WRAM_SOURCE | source, bytes: MAP_BYTES, address: vram }, [
+    'increment',
+    'mode',
+    'target',
+    'source',
+    'bank',
+    'bytes',
+    'address',
+    'start',
+  ]);
+}
+// The title map of an upload entry (the word index of its time) in one of the title's
+// upload tables (frontend_vram_copies for the pan, frontend_vram_uploads for the scroll):
+// after the time word, its source word in bank 7E and its VRAM word, which follow the
+// title scene list's map and character bases.
+export function sendTitleUpload(video, table, entry) {
+  sendTitleMap(video, tableAt(table, entry + 1), tableAt(table, entry + 2));
+}
+// A scroll colour (CGRAM colour 16 to 63) in the title palette buffer, which holds them
+// from its start.
+export function setTitleScrollColour(mem, colour, value) {
+  titleBuffer(mem, 'palette').setWord((colour - SCROLL_FIRST_COLOUR) * 2, value);
+}
+// Stop the title's display programs (HDMAEN 0). The exit by a held button writes the
+// word 0, which also clears MEMSEL (420D) after HDMAEN, as the original does.
+export function stopTitlePrograms(video, held) {
+  if (held) video.enableHdmaWord(0);
+  else video.enableHdma(0);
+}
+// The title palette buffer's scroll colours.
+export function sendTitleColours(video) {
+  video.transfer(
+    0,
+    {
+      to: 'cgram',
+      address: SCROLL_FIRST_COLOUR,
+      source: titleBufferAddress('palette'),
+      bytes: SCROLL_COLOURS_BYTES,
+    },
+    ['address', 'mode', 'target', 'source', 'bank', 'bytes', 'start'],
+  );
+}

@@ -1,0 +1,54 @@
+import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cartridge } from './cartridge-harness.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
+import { sceneTileCacheState, TILE_CACHE_LAYOUT } from '../src/state/scene-tile-cache.mjs';
+import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachCameraMaps } from '../src/state/camera-maps.mjs';
+import { detachCollisionStorage } from '../src/state/collision.mjs';
+import { uploadSceneTilesSequence } from '../src/game/scene-tiles.mjs';
+import * as W from '../src/data/wram.mjs';
+
+test(`scene tile cache keeps the adjacent terminator over the collision owner and stops outside it`, () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null);
+  detachObjectWork(mem.wram);
+  detachScratchSlots(mem.wram);
+  detachSceneRoom(mem.wram);
+  detachCameraMaps(mem.wram);
+  detachCollisionStorage(mem.wram);
+  const cache = sceneTileCacheState(mem.wram),
+    writes = [],
+    video = {
+      setVramIncrement() {},
+      setVramAddress() {},
+      writeVramWords: (value) => writes.push(value),
+      writeVramBytes: (...value) => writes.push(value),
+    },
+    sequence = uploadSceneTilesSequence({ a: { mem, video } });
+  sequence.next().value();
+  assert.equal(cache.entry(TILE_CACHE_LAYOUT.lastOffset).next, 0xffff);
+  cache.entry(-2).key = 0x1234;
+  assert.equal(cache.entry(TILE_CACHE_LAYOUT.lastOffset).next, 0x1234);
+  cache.dataOffset = 0xffff;
+  assert.equal(cache.output, (W.TILE_CACHE_DATA - 1) & 0xffff);
+  cache.quarter = 32;
+  assert.equal(mem.read16(W.WRAM + W.TILE_QUARTER_OFFSET), 32);
+  cache.writeComposed(0, 0xabcd, 2);
+  cache.writeComposed(1, 0x12, 1);
+  assert.equal(cache.readComposed(0, 2), 0x12cd);
+  // The cache data lies in the collision owner: 64 entries of 128 bytes. A read past
+  // the owner's fields (only a damaged data offset) stops the task.
+  mem.write16(W.WRAM + W.TILE_CACHE_DATA + 0x1ffe, 0x5678);
+  assert.equal(cache.readData(0x1ffe, 2), 0x5678);
+  assert.equal(cache.readData(0x1fff, 1), 0x56);
+  assert.throws(() => cache.readData(0xffff, 2), { reason: 'state_index_open' });
+  assert.throws(() => cache.readComposed(32, 1), { reason: 'state_index_open' });
+  cache.entry(0).next = 0;
+  assert.throws(() => sequence.next().value(), {
+    taskBoundary: true,
+    reason: 'tile_cache_end_required',
+  });
+  assert.equal(writes.length, 0);
+});

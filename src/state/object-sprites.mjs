@@ -1,0 +1,146 @@
+// Per-object sprite projection and occlusion workspace over shared state owners:
+// the scene owner's occlusion buffers, wall map, heights and tiles and entered
+// object, and the sprite list. Each access runs in source order; an offset outside
+// its field stops the task, except for the wall tables (see wall below).
+import { STATE_LAYOUT } from './state-layout.mjs';
+import * as W from '../data/wram.mjs';
+import { OBJECT_LIST_FIELDS, objectListWordField, tileEntryInLowMirror } from './object-lists.mjs';
+import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
+import { readStateWord } from './objects.mjs';
+import { spriteTable } from './sprites.mjs';
+import { ownedField } from './named-fields.mjs';
+import { cameraState } from './camera.mjs';
+import { windowsText } from './windows-text.mjs';
+import { textPointerUpperWord, textPointerUpperByte } from './matrix.mjs';
+import { serviceWords, lowByte } from './service-words.mjs';
+import { BYTE_MASK } from '../constants/bits.mjs';
+import { taskStop } from '../system/task-stop.mjs';
+export const SPRITE_FLAGS = Object.freeze({
+  cellBits: W.CELL_BITS,
+  frontWall: W.CELL_FRONT_WALL,
+  open: W.CELL_OPEN,
+  covered: W.OBJECT_COVERED,
+  hidden: W.OBJECT_HIDDEN,
+  onScreen: W.OBJECT_ON_SCREEN,
+});
+export const OCCLUSION_LAYOUT = Object.freeze({
+  columnBytes: W.OCCLUSION_COLUMN_BYTES,
+  cellBytes: W.WALL_CELL_BYTES,
+  wordCells: W.WALL_WORD_CELLS,
+});
+const FIELDS = {
+    picture: 14,
+    pictureBank: 16,
+    screenX: 17,
+    screenXHigh: 18,
+    topY: 20,
+    screenY: 23,
+    anchorX: 26,
+    anchorY: 29,
+    columns: 32,
+    rows: 35,
+    rowsLeft: 38,
+    tile: 41,
+    paletteSlot: 44,
+    cellX: 47,
+    cellY: 50,
+    cellRows: 56,
+    cellColumns: 59,
+    mapWord: 65,
+    cellOffset: 68,
+    firstWordCells: 71,
+    wordCells: 74,
+    cellRowsLeft: 77,
+    columnWord: 83,
+    columnsLeft: 86,
+    depthOrder: 89,
+    columnAligned: 89,
+    rowOffset: 92,
+    firstCellY: 95,
+    topCellY: 98,
+    cameraX: 101,
+    scratch: 107,
+    spriteIndex: 132,
+  },
+  // The depth word at 35 lies on the Matrix text pointer's bytes (step 265), the
+  // camera y copy at 68 on the action menu's window (windows-text.mjs, step 269).
+  // Picture parts start at part 3; part n's priority is occlusion mask n - 3.
+  FIRST_PART_OFFSET = 6;
+// The sprite pass's words (direct page addresses in decimal), its own service words
+// (service-words.mjs); the sprite list (sprite-pass.mjs) shares the OAM offset.
+export const spriteDrawWords = serviceWords(FIELDS);
+const states = new WeakMap();
+export function objectSpriteState(mem) {
+  let state = states.get(mem);
+  if (state) return state;
+  const { wram } = mem;
+  // A scene owner word field at a byte offset.
+  const word = (name, offset) => {
+    const index = offset / 2;
+    if (!Number.isInteger(index) || index < 0 || index >= SCENE_ROOM_FIELDS[name].count)
+      taskStop('state_index_open', { name, index: offset });
+    return index;
+  };
+  const buffer = (name) => ({
+    read: (offset) => sceneRoomState(wram)[name][word(name, offset)],
+    write: (offset, value) => {
+      sceneRoomState(wram)[name][word(name, offset)] = value;
+    },
+  });
+  // A wall table word. The original reads it long in bank 7F at the table plus the
+  // 16-bit offset, so an object above or left of the map reaches the end of bank 7F
+  // (offset FFF6 reaches its last words) and the wrapped offset comes back to the
+  // table's start.
+  // Words inside the table read its owner; any other word reads the two bytes of that
+  // bank 7F address through the byte boundary, over whichever owners hold them
+  // (contract:original-index). Only the last byte of bank 7F has no following byte.
+  const wall = (name) => {
+    const { count } = SCENE_ROOM_FIELDS[name],
+      base = STATE_LAYOUT.sceneRoom[name];
+    return (offset) => {
+      const index = offset / 2;
+      if (Number.isInteger(index) && index >= 0 && index < count)
+        return sceneRoomState(wram)[name][index];
+      const at = base + offset;
+      if (at + 1 >= wram.length) taskStop('state_index_open', { name, index: offset });
+      return readStateWord(wram, at);
+    };
+  };
+  const masks = buffer('occlusionMasks'),
+    words = spriteDrawWords(wram);
+  state = Object.defineProperties(
+    {
+      camera: cameraState(wram),
+      masks,
+      tiles: buffer('occlusionTiles'),
+      partPriority: (offset) => masks.read(offset - FIRST_PART_OFFSET),
+      // The next VRAM tile of the slot chain: the low byte of its list word, with the
+      // list's whole-word guard.
+      nextTile(offset) {
+        const field = OBJECT_LIST_FIELDS.nextTile;
+        if (!tileEntryInLowMirror(field, offset))
+          taskStop('object_slot_required', { field, index: offset });
+        return objectListWordField(wram, field + offset).get() & BYTE_MASK;
+      },
+      wallMap: wall('wallMap'),
+      wallHeight: wall('wallHeights'),
+      wallTile: wall('wallTiles'),
+      sprites: spriteTable(wram),
+    },
+    {
+      ...words,
+      cameraY: ownedField(wram, windowsText, 'actionWindow'),
+      enteredObject: ownedField(wram, sceneRoomState, 'enteredObject'),
+      enteredFlags: ownedField(wram, sceneRoomState, 'enteredFlags'),
+      pictureBankByte: lowByte(words.pictureBank),
+      screenXHigh: lowByte(words.screenXHigh),
+      tileByte: lowByte(words.tile),
+      depth: textPointerUpperWord(wram),
+      priority: textPointerUpperWord(wram),
+      priorityByte: textPointerUpperByte(wram),
+      scratchByte: lowByte(words.scratch),
+    },
+  );
+  states.set(mem, state);
+  return state;
+}

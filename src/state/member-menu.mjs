@@ -1,0 +1,83 @@
+import { sceneRoomState } from './scene-room.mjs';
+import { frontendState } from './frontend.mjs';
+// Selection and windows shared by the party, status, item and spell menus.
+// Named fields use the existing independent window owner during phase 3.
+import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
+import { runnerState } from './runners.mjs';
+import { argumentWord } from './object-work.mjs';
+import { windowManagerState } from './windows.mjs';
+import { runnerMetadata } from '../content/runners.mjs';
+import { PAD_SELECT } from '../data/wram.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+
+const states = new WeakMap();
+export function memberMenuState(mem) {
+  let state = states.get(mem);
+  if (state) return state;
+  const field = (name, index = 0) =>
+      indexedField(mem.wram, WINDOW_TEXT_FIELDS, windowsText, name, index),
+    selected = field('memberIndex'),
+    descriptors = { argument: argumentWord(mem.wram, 0) };
+  for (const [name, owner] of Object.entries({
+    number: 'memberNumber',
+    object: 'memberObject',
+    health: 'memberCount',
+    portrait: 'memberPortrait',
+    datajack: 'memberDatajack',
+    active: 'memberActive',
+    itemsAtOnce: 'itemsAtOnce',
+    redrawPortrait: 'portraitRedraw',
+    endWord: 'dialogEnd',
+    runSpell: 'spellRunsScript',
+    itemClass: 'itemClass',
+  }))
+    descriptors[name] = field(owner);
+  for (const [index, name] of ['window', 'menuWindow', 'submenuWindow', 'extraWindow'].entries())
+    descriptors[name] = field('menuWindows', index);
+  descriptors.runnerIndex = {
+    get() {
+      const value = selected.get();
+      return (value & WORD_SIGN ? value - WORD_MASK - 1 : value) / 2;
+    },
+    set(value) {
+      selected.set(value * 2);
+    },
+  };
+  state = Object.defineProperties({ text: windowManagerState(mem.wram) }, descriptors);
+  const pressed = ownedField(mem.wram, frontendState, 'padPressed');
+  const notices = Array.from({ length: 4 }, (_, index) => field('noticeWindows', index));
+  Object.defineProperties(state, {
+    player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
+    storyStage: ownedField(mem.wram, sceneRoomState, 'storyStage'),
+    hasNotices: { get: () => notices.some((notice) => !(notice.get() & WORD_SIGN)) },
+    selectPressed: { get: () => (pressed.get() & PAD_SELECT) !== 0 },
+    details: { get: () => runnerMetadata(mem, state.runnerIndex) },
+    stats: {
+      get: () =>
+        Number.isInteger(state.runnerIndex) && state.runnerIndex >= 0 && state.runnerIndex < 13
+          ? runnerState(mem, state.runnerIndex).stats
+          : state.details.stats,
+    },
+    equipment: { get: () => runnerState(mem, (selected.get() & 0x3fff) / 2) },
+    resources: { get: () => runnerState(mem, selected.get() >>> 1) },
+  });
+  const inventory = new Map();
+  state.inventoryRow = (index) => {
+    let row = inventory.get(index);
+    if (!row) {
+      row = Object.defineProperties(
+        {},
+        {
+          text: field('listNames', index),
+          actor: field('listIndices', index),
+          count: field('listValues', index),
+        },
+      );
+      inventory.set(index, row);
+    }
+    return row;
+  };
+  states.set(mem, state);
+  return state;
+}

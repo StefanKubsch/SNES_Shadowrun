@@ -1,0 +1,62 @@
+// The cutscene layers on the SNES picture (src/cutscene/): the near layer is BG1, the far
+// layer BG2 and the text layer BG3. The far layer's map (the scene picture) is at VRAM
+// word 0000, the text layer's map at word 0800.
+import { cutsceneBuffer, cutsceneBufferAddress, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
+import { BG_1, BG_2, TILE_H_FLIP, TILE_PRIORITY } from '../constants/ppu.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+
+const PICTURE_MAP_VRAM = 0,
+  TEXT_MAP_VRAM = 0x800,
+  MAP_BYTES = CUTSCENE_RESOURCES.mapBytes;
+// The mirrored picture 81:CF79: the 30 rows of 32 words swap their halves with the H
+// flip; 780 bytes go to VRAM.
+const PICTURE_ROWS = 0x1e,
+  ROW_BYTES = 0x40,
+  HALF_ROW_WORDS = 0x10,
+  ROW_MIRROR = 0x3e,
+  PICTURE_BYTES = 0x780;
+
+// Scroll the far layer across to its column and the near layer down to its line, each
+// as two scroll bytes (the near line's bytes as the scene keeps them).
+export function scrollCutsceneLayers(video, farColumn, nearLow, nearHigh) {
+  video.setScrollBytes(BG_2, false, farColumn & BYTE_MASK, farColumn >>> BYTE_BITS);
+  video.setScrollBytes(BG_1, true, nearLow, nearHigh);
+}
+// Show the far layer from line.
+export function setCutsceneFarLine(video, line) {
+  video.setVerticalScroll(BG_2, line);
+}
+// Mirror the scene picture left to right and show it on the far layer.
+export function showMirroredCutscenePicture(mem, video) {
+  const picture = cutsceneBuffer(mem, 'picture');
+  for (let row = PICTURE_ROWS - 1; row >= 0; row--)
+    for (let n = 0, at = row * ROW_BYTES; n < HALF_ROW_WORDS; n++, at += 2) {
+      const left = picture.word(at) ^ TILE_H_FLIP,
+        mirror = at ^ ROW_MIRROR,
+        right = picture.word(mirror) ^ TILE_H_FLIP;
+      picture.setWord(mirror, left);
+      picture.setWord(at, right);
+    }
+  const words = [];
+  for (let at = 0; at < PICTURE_BYTES; at += 2) words.push(picture.word(at));
+  video.setVramWords(PICTURE_MAP_VRAM, words);
+}
+// Clear the text layer's map to blank tiles in front of the other layers.
+export function clearCutsceneText(mem) {
+  const map = cutsceneBuffer(mem, 'textMap');
+  for (let at = MAP_BYTES - 2; at >= 0; at -= 2) map.setWord(at, TILE_PRIORITY);
+}
+// Show the text layer's map by DMA on channel 0 (the channel mode and target are one
+// 16-bit store).
+export function sendCutsceneText(video) {
+  video.transfer(
+    0,
+    {
+      to: 'vram',
+      source: cutsceneBufferAddress('textMap'),
+      bytes: MAP_BYTES,
+      address: TEXT_MAP_VRAM,
+    },
+    ['address', 'modeAndTarget', 'source', 'bytes', 'increment', 'bank', 'start'],
+  );
+}

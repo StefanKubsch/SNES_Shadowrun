@@ -1,0 +1,678 @@
+{
+  "updated": "2026-12-11",
+  "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
+  "next_step": "presentation-retirement: neutral names, platform-owned buffer addresses and the golden projection of platform buffers. See HANDOFF.md.",
+  "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
+  "open_issues": [
+    "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
+    "Examination: unreproduced report to watch during the final user test run. Its European cleanup condition is tested; other story routes remain unproved. A change requires a reproducible counterexample. See docs/BUGFIXES.md.",
+    "Menu credits audio reproduced from the 2026-11-15 recording and corrected (docs/TITLE-CYCLE-LIFT.md). The separate report of missing menu move sounds after game over still needs a recording (docs/RECORDING.md)."
+  ],
+  "accepted_model_assumptions": [
+    "OBJ time over: a partly loaded OBJ keeps its leftmost on-screen tiles in screen order, whatever the H flip. Book I leaves the choice open; the evidence is a synthetic Mesen2 2.2.1 comparison (tools/mesen-obj-time-over.test.mjs), not Nintendo hardware documentation; docs/PPU-ROOM.md.",
+    "PAL 1CHIP audio remains a nominal 32 kHz baseband model: 100 nF input coupling, 100 kohm input and ideal source, flat normalized S-MIX, assumed 330 pF AV shunts and 47 kohm load. Other profiles are labelled hypotheses. Original impedances/transfer, DAC images, noise and nonlinearity remain unresolved; docs/AUDIO-OUTPUT.md.",
+    "PAL 1CHIP RGB assumes C11 = 470 nF and negligible residual ghosting. Nominal 0.8 V DAC swing, 6.5 dB S-RGB gain and ideal buffer/clamp remain assumptions. An assumed 2 m solid-PE coax cable adds lumped capacitance. Exact gain, internal bandwidth, coupling, real cable construction, line inductance/loss/reflections and brightness-DAC settling remain unresolved; see docs/VIDEO-OUTPUT.md.",
+    "CRT centre convergence translation is retained after profile-specific sampled quadrature. The result is not a global error bound or support for arbitrary gradients; displacement variation and footprint scale/shear remain an explicit approximation (docs/CRT-FILTER.md).",
+    "The curved surface retains centre intersections and diagonal footprints. A combined curvature/convergence review with grille, wires and halo found small sampled differences for the current profile; omitted intra-pixel shear and changing derivatives remain approximations, not globally bounded errors (docs/CRT-FILTER.md).",
+    "CRT spot growth with beam current: labelled hypothesis (2026-12-04); docs/CRT-FILTER.md."
+  ],
+  "implementation_limits": [
+    "Shader limits: LIGHT and spot radius 64 (spot at the largest current), halo radius 128, 16 oversamples, two wires; other profiles are rejected."
+  ],
+  "optional_quality_checks": [],
+  "references": [
+    "docs/FRAME-DESCRIPTION.md",
+    "docs/REGISTER-COMPAT-BOUNDARY.md",
+    "docs/LIVE-LOOP-SERVICES.md",
+    "docs/FRONTEND-SERVICE-COMPOSITION.md",
+    "docs/NATIVE-SERVICE-COMPOSITION.md",
+    "docs/SCHEDULER-SERVICE-COMPOSITION.md",
+    "docs/STATE-MODEL-REBUILD.md",
+    "docs/PPU-BROWSER.md",
+    "docs/LANGUAGES.md",
+    "docs/CHARACTER-STREAM-EDITING.md",
+    "docs/CHEATS.md",
+    "docs/MANUAL.md",
+    "docs/TRIBUTE-SOUNDTRACK.md",
+    "docs/STRATEGY.md",
+    "docs/ROM-FREE.md",
+    "docs/PACKED-ASSET-EDITING.md",
+    "docs/ROM-UNREAD-AUDIT.md",
+    "docs/ROM-CODE-AUDIT.md",
+    "docs/TEXT-REFERENCES.md",
+    "docs/EDITABLE-TEXT.md",
+    "docs/MATRIX-TEXT-EDITING.md",
+    "docs/PACKED-TEXT-EDITING.md",
+    "docs/WORKFLOW.md",
+    "docs/GENERATOR-DEPENDENCIES.md",
+    "docs/RECORDING.md",
+    "docs/BUGFIXES.md",
+    "docs/CRT-FILTER.md",
+    "docs/VIDEO-OUTPUT.md",
+    "docs/CRT-BEZEL.md",
+    "docs/START-SCREEN.md",
+    "docs/TCRF-NOTES.md",
+    "docs/CRT-RESEARCH.md",
+    "docs/VM-ARCHITECTURE.md",
+    "docs/SOUND-DRIVER.md",
+    "docs/AUDIO-OUTPUT.md",
+    "docs/MAP-STREAM-EDITING.md",
+    "docs/SCENE-STREAM-EDITING.md",
+    "docs/SCENE-SHAPE-EDITING.md",
+    "docs/SCRIPT-VM-LIFT.md",
+    "docs/GLOVE-MOVEMENT-COMPOSITION.md",
+    "docs/HIT-SCENE-COMPOSITION.md",
+    "docs/DIALOG-SERVICE-COMPOSITION.md"
+  ],
+  "phase5_completion": {
+    "baseline_commit": "3afda62",
+    "baseline_date": "2026-12-11",
+    "status": "accepted",
+    "interpretation": "Groups define presentation ownership and closure criteria, not commit counts. Game code states the picture in neutral terms; src/platform/ and src/video/ encode it for the SNES picture back end, and golden pictures stay pixel-identical. Approach and block rules: docs/READABLE-GAME.md, 'Phase 5 completion'. Replace and delete in the same block, the line ratchet and the lean runtime rules of phase 4 apply.",
+    "measurements": {
+      "snes_video_calls_outside_platform": 148,
+      "files_with_snes_video_calls": 16,
+      "lines_naming_video_hardware_outside_platform": 725,
+      "files_naming_video_hardware_outside_platform": 69,
+      "platform_lines": 687
+    },
+    "measurement_limits": "Calls are counted by PictureVideo method name in src/ outside video, platform, apu, crt and browser; the term count is lexical (VRAM, DMA, H-DMA, OAM, CGRAM) and includes comments.",
+    "groups": [
+      {
+        "id": "frame-jobs",
+        "status": "done",
+        "scope": "NMI job lists, VRAM upload records, the game screen transfer channel workspace, game-nmi and system/nmi uploads, the VRAM text read-back.",
+        "completion": "Game code queues neutral requests (show picture tiles, map, text, palette) that carry content references; the platform keeps the job lists and DMA encoding. No game module calls transfer, setUpDma, copyWramToVram or readVramToWram.",
+        "delivered": [
+          "487: the video calls pass no original instruction sites any more; PictureVideo ignored them. The site tables of the game NMI jobs, the game screen, the dialog screen and the portrait window and tiles are deleted. Hardware port sites (system registers) stay for the system group. Golden traces unchanged. ROM literals 952; line ceiling 75,305.",
+          "488: the game screen's copy of the text upload job (runTextUploads) is deleted; the font upload runs the NMI job clearTextTiles, the one remaining path for text tile clears, the window map, the text mask and its VRAM read-back. Golden traces unchanged. Line ceiling 75,258.",
+          "489: the SNES encoding of the game NMI uploads (scene, object, cycle and portrait palettes, VRAM upload records, portrait characters, glove picture and sprite, text tiles and read-back, OAM) moves to src/platform/frame-uploads.mjs; src/game/game-nmi.mjs keeps the frame order, map edges, joypad, brightness fade and screen shadows. Golden traces unchanged. ROM literals 945; line ceiling 75,253.",
+          "490: the SNES set-up of the game screen (mode 1 map and character bases, the DMA channels of the NMI jobs, the OAM fill, the font and the window style tiles and colours) moves to src/platform/game-screen-video.mjs; game-screen.mjs keeps the glove, camera, palette, object slot and window state. By user decision 2026-12-11 the line ratchet leaves src/platform/ out (74,253 lines outside it, 1,039 in it). Golden traces unchanged. ROM literals 941.",
+          "491: the scene start video reset, the packed pictures of the scene command lists and the composed scene tile upload move to src/platform/scene-screen-video.mjs; the game screen H-DMA stop joins setUpGameLayers. Golden traces unchanged. ROM literals 940; line ceiling 74,228.",
+          "492: the title's frame uploads (prologue map, title sprites, pan and scroll maps, scroll colours) move to src/platform/title-video.mjs. Golden traces unchanged. Line ceiling 74,192.",
+          "493: the start menu's frame uploads (menu sprites, menu map, menu colours, title stripes) move to src/platform/start-menu-video.mjs. Golden traces unchanged. Line ceiling 74,154.",
+          "494: the Matrix scene's video memory writes (sprites, text layer and text row clears, map words) move to src/platform/matrix-video.mjs. Golden traces unchanged. ROM literals 939; line ceiling 74,132.",
+          "495: palette cycle slots and the step request hold a colour position instead of a bank 8B offset; the platform resolves it (paletteCycleSource). Golden traces alley, badge and game-over re-recorded without --accept (state only). Line ceiling 74,129."
+        ],
+        "closure": "Closed 2026-12-11 by user decision after step 495: no game module calls setUpDma, copyWramToVram or readVramToWram; the remaining transfer calls are H-DMA set-ups of the cutscenes, the intro and the title, moved to screen-setups. Portrait requests already carry the loaded portrait index and live in src/platform/portrait-tiles.mjs. The sources of the object tile upload records move to sprites with the tile slot uploads."
+      },
+      {
+        "id": "sprites",
+        "status": "done",
+        "scope": "OAM buffer and high bits, object select, first sprite, object tile uploads and their picture cursors, the tile slot free list. Includes the sources of the object tile upload records (bank and offset words written by src/platform/object-tile-uploads.mjs), to become content references.",
+        "completion": "The game publishes a sprite list of position, picture reference, palette, priority and flips; the platform owns OAM layout, size bits and tile slot uploads. Whether tile slot allocation stays game state is decided in the group's first block.",
+        "delivered": [
+          "496: the OAM form of the object pass's sprite entries (low table entry, wall sprite tile word, list end, X bit 8 and small size patterns) moves to src/platform/sprite-entries.mjs. Decision: tile slot chains and the free list stay game state (a full list holds a picture change); slot VRAM words and upload records stay platform encoding. Golden traces unchanged. Line ceiling 74,108.",
+          "497: the Matrix sprite entries (src/platform/matrix-video.mjs) and the intro and title object sprites (src/platform/intro-sprites.mjs) move to the platform layer. Golden traces unchanged. Line ceiling 74,064.",
+          "498: the cutscene sprites (src/platform/cutscene-sprites.mjs), the scene start's sprite hiding (hideSceneSprites) and the start menu's object select move to the platform layer. Golden traces unchanged. Line ceiling 74,048.",
+          "499: the sprite list becomes neutral game state (src/state/sprites.mjs: column 0-511, top line, picture 0-511, palette, priority, flips, large); its OAM form, the old buffer byte boundary and the projection move to src/platform/oam-sprites.mjs, and the picture back end encodes the list at the OAM job. The sprite pass resets sizes and hides entries in neutral fields. Golden traces unchanged (the projection writes the OAM form). Line ceiling 74,021.",
+          "500: the game states sprite priorities as numbers: object parts 2 (in front) or 3 (covered) in the occlusion masks, intro and title objects a palette and priority look; src/platform/sprite-entries.mjs and intro-sprites.mjs encode the attribute bits. The glove sprite was already platform-only (frame-uploads.mjs reads glove kind and position). All ten golden traces re-recorded without --accept (state only: the mask values and their text pointer alias). Line ceiling 74,020.",
+          "501: object tile upload records hold the object character number and the tile slot position instead of source bank, offset and VRAM word; uploadVramRecords in src/platform/frame-uploads.mjs resolves them (characterSource, slotAddress in src/platform/object-tile-uploads.mjs). The bank list is no longer written. All ten golden traces re-recorded without --accept (state only). Line ceiling 74,020.",
+          "502: the title objects' OAM entries and high table bits (81:E57E) move from src/frontend/start-menu.mjs to setTitleSprites in src/platform/start-menu-video.mjs; the start menu state drops its sprite byte writers. Golden traces unchanged. Line ceiling 74,012.",
+          "503 (user decision 2026-12-11): the front end sprite buffer becomes a second neutral list (frontendSprites in src/state/sprites.mjs) instead of OAM bytes in the object table storage at 7E:0F1E; its OAM-offset accessors move to src/platform/oam-sprites.mjs and PictureVideo.copySpritesToOam sends the list (copyToOam removed). The object table storage there is no longer overwritten. Golden traces: alley, badge, bed, new-game and spell re-recorded without --accept (state only); attract, matrix, cutscenes, intro and game-over with --accept, because hidden sprites (Y F0) now carry the name and attribute bytes of earlier front end sprites instead of object table leftovers: picture, audio and SRAM hashes identical over every frame, inputs identical. Line ceiling 73,996.",
+          "504: the object pass enters sprites by list index instead of OAM byte offset (spriteIndex, direct page word 84) and passes the palette slot number; src/platform/sprite-entries.mjs shifts it into the attribute byte. The sprite pass hides the remaining sprites from the index; the original hide jump word (7E:000E) is no longer written. All ten golden traces re-recorded without --accept (state only). Line ceiling 73,986."
+        ],
+        "closure": "Closed 2026-12-11 after step 504: the game publishes two neutral sprite lists (src/state/sprites.mjs: the object pass list and the front end list) with column, top line, picture, palette, priority, flips and size, enters sprites by index and states priorities and palette slots as numbers. OAM layout, high table bits, the old buffer byte boundary, the transfers and the object tile upload resolution live in src/platform/. Tile slot chains and the free list stay game state (step 496). Front end producers in src/platform/ still address the front end list by OAM byte offset, which is platform encoding."
+      },
+      {
+        "id": "tile-layers",
+        "status": "done",
+        "scope": "Scene maps and camera column and row uploads, map edges, the scene tile cache and wall tiles, layer modes, map and character bases, scroll.",
+        "completion": "Scenes declare layers (tile set, map, scroll, priority) and map edits; VRAM word addresses, map and character bases and BG mode values exist only in the platform.",
+        "delivered": [
+          "505: the camera's map edges name the layer map column and row (0-31) they fill instead of the BG1 and BG2 VRAM word addresses; src/platform/map-edges.mjs derives the addresses from the game screen's map bases. The second address words (7E:0CCE, 0CD4) are no longer written. All ten golden traces re-recorded without --accept (state only). Line ceiling 73,973.",
+          "506: the title names front, middle and back layers; src/platform/title-video.mjs shows the picture at a view line, the front layer alone, starts and ends the blend and scrolls the layers across and down, holding the BG numbers, character bases, screen layers and colour math. Golden traces unchanged. Line ceiling 73,954.",
+          "507: src/platform/cutscene-layers.mjs maps the cutscene's near, far and text layers to BG1-BG3 and their maps (VRAM 0000 and 0800); the cutscenes scroll, set the far line, show the mirrored picture and clear and show the text layer through it. H-DMA line programs stay for screen-setups. Golden traces unchanged. Line ceiling 73,905.",
+          "508: src/platform/matrix-video.mjs maps the Matrix near, far and text layers to BG1-BG3 and their maps (2000, 2400); the Matrix scene shows its layers and screen, scrolls the layers and shows maps by layer name, column and row. The start menu shows its title layers through showMenuTitleLayers. Matrix map edits and the text cursor keep VRAM words for a later block. Golden traces unchanged. Line ceiling 73,891.",
+          "509: the Matrix layer copies (map edits, typed text rows, gauges) queue the layer, the word position in its map and the source buffer's Matrix bank offset instead of VRAM word, bank and VMAINC; sendVramCopies in src/platform/matrix-transfers.mjs resolves them at the NMI. The text cursor and the gauge targets are text layer positions (home 2 instead of 0802); the 16 x 16 tile to BG map word encoding moves to matrixTileEntry in src/platform/matrix-video.mjs. Golden trace matrix re-recorded without --accept (state only), the others unchanged. Line ceiling 73,869.",
+          "510: the game screen shows its map layers with the sprites (showGameLayers) and its text layer (showGameTextLayer) through src/platform/game-screen-video.mjs, which sets the BG1, BG2, OBJ and BG3 bits in the main layer shadow; src/game/game-screen.mjs no longer imports layer masks. Golden traces unchanged. Line ceiling 73,863."
+        ],
+        "closure": "Closed 2026-12-11 after step 510: the camera, title, cutscene, Matrix, start menu and game screen name their layers (near, far, text; front, middle, back) and map positions; VRAM map words, map and character bases, BG numbers and layer masks of these screens live in src/platform/. The scene layer maps keep their map word format (tile stack number, palette, priority, flips): it is the neutral tile map the scene composition produces, with the composed stacks as its tile set, so it stays game state. The title map uploads (tables frontend_vram_copies and frontend_vram_uploads) depend on the register state the title scene list 81:F6EF sets (BG1SC 01, BG2SC 09, BG3SC 11) and mix map and character uploads; they move to screen-setups. The register resets of src/system/main-reset.mjs stay with the system start."
+      },
+      {
+        "id": "text-and-windows",
+        "status": "done",
+        "scope": "Window map buffer, state bar, text tiles and instant text, window open and styles, dialog screen, portrait tiles and portrait window.",
+        "completion": "Windows are named screen rectangles with frame style, contents and opening extent; text is drawn as decoded glyph rows into named text areas. The window map and text tile buffers belong to the platform.",
+        "delivered": [
+          "511: the text tile clear (window open) and the text buffer upload and read back (text drawing) name the text tile by number (clearTile, bufferTile at 7E:020A and 020E, without the window map word priority and flip bits) instead of its VRAM word; textTileWord in src/platform/game-screen-video.mjs adds the BG3 character base (5000) at the NMI, and the clear moves on by 140 tiles per 1400-byte chunk. Golden traces alley, badge, bed, game-over, matrix, new-game and spell re-recorded without --accept (state only). Line ceiling 73,861.",
+          "512: window open, window text (cursor and decimal digits), text drawing and the state bar compute their products, quotients and remainders in plain arithmetic instead of the CPU's multiplier and divider (WRMPYA/B, WRDIVL/B, RDDIVL, RDMPYL) and the PPU's signed multiplier (M7A, M7B, MPYL); src/system/word-division.mjs keeps the zero divisor rule (quotient FFFF, remainder the dividend), checked against the arithmetic unit of src/vm/memory.mjs. Golden traces unchanged. Ceilings: ROM literals 900 (device sites gone), hardware imports 21, lines 73,798.",
+          "513: Jake's state bar draws named cells (cap, segment, end, partial end, empty segment, partial by table entry) by row and column; src/platform/state-bar-tiles.mjs encodes their BG3 map words (palette 3, priority, mirrors) and writes them into the window map buffer, keeping the word wrap of the column offset. Golden traces unchanged. Line ceiling 73,781.",
+          "514: window drawing names its frame pieces and text cells by window map cell (row times 32 plus column); the window record and the drawing's row start hold cells instead of byte offsets. src/platform/window-map.mjs encodes the frame pieces, writes the cells and loads the window map with the tile bias 2017 (81:A9B2). Golden traces alley, badge, bed, game-over, matrix, new-game and spell re-recorded without --accept (state only). Line ceiling 73,769.",
+          "515: window text tiles (next, first, initial and cursor tile) are text tile numbers 27 to 3FF instead of map words with the priority bit; the allocation wraps at 400 and keeps the original's word comparison and carry edges; src/platform/window-map.mjs adds the priority bit to the text cells. All ten golden traces re-recorded without --accept (state only). Line ceiling 73,769.",
+          "516: the four text upload requests (window map, tile clear, text buffer, read back) and their waits share requestTextUpload in src/game/text-uploads.mjs; window drawing, window open and text drawing drop their three copies, and instant text takes the wait branches from there. Golden traces unchanged. Ceilings: ROM literals 896, lines 73,730.",
+          "517: loading a window style keeps the loaded style check, the style argument and the window map source in src/game/game-screen.mjs; showWindowStyle in src/platform/window-styles.mjs unpacks the style's tiles into the window map buffer as staging, reads its colours, sends both and returns the window map source. Golden traces unchanged. Line ceiling 73,722.",
+          "518: text drawing names mask rows and pixel bytes; src/platform/text-masks.mjs stores them as BG3 plane bytes (maskFirstTile, drawMaskRow, closeMaskTile, setMaskUpload). The pending mask counts rows over the original's byte field; the drawing's scratch words for masks and glyph bits are gone. Golden traces unchanged. Line ceiling 73,689.",
+          "519: window records keep a palette number (0 to 7) instead of map word bits; scripts pass the palette in bits 10 to 12 of the notice's attribute argument (all 367 calls of native C8 pass 0, 400 or 800), read through a palette view on the opening arguments; src/platform/window-map.mjs places it in the map word. Golden traces alley, badge, bed, game-over, matrix, new-game and spell re-recorded without --accept (state only). Line ceiling 73,684.",
+          "520: the window map cells, the text mask bytes and the NMI's presentation buffer addresses (FRAME_BUFFERS) move from src/state/ into src/platform/window-map.mjs, text-masks.mjs and frame-uploads.mjs; their storage stays in the window and text layout for the golden projection. Golden traces unchanged. Line ceiling 73,652."
+        ],
+        "closure": "Closed 2026-12-11 after step 520: windows are screen rectangles named by map cell, with frame pieces, a palette number (scripts pass it in bits 10 to 12 of their attribute word), text tiles by number and their opening extent; text is drawn as mask rows and pixel bytes, and the window style load, the window map and text mask encoding and their buffers are reached only through src/platform/. Their storage stays in the window and text layout, which the golden projection reads. Dialog screen and portrait tiles and window were already platform modules (src/platform/dialog-screen.mjs, portrait-tiles.mjs, portrait-window.mjs). Remaining limits: the opening arguments keep the raw attribute word for the language notice sizes; the drawing keeps the original word edges of its pixel arithmetic."
+      },
+      {
+        "id": "palettes-and-effects",
+        "status": "done",
+        "scope": "Scene and object palettes, palette cycle steps, portrait colours, colour ramp, fixed colour, colour math, brightness and fades, the ending palette copy into 81:FF40.",
+        "completion": "The game sets palette slots from palette references and states colour effects and fades by name; CGRAM indices, colour byte encoding and colour math register values exist only in the platform.",
+        "delivered": [
+          "521: colour effects by name: the main loop's flash and grey or red colour ramp, the cleared effect of the dialog and the Matrix fades to and from white call src/platform/colour-effects.mjs, which holds the COLDATA and CGADSUB values; the Matrix text and blink colours name text palettes (src/platform/matrix-video.mjs). Golden traces unchanged. Line ceiling 73,621.",
+          "522: brightness and fades by name: src/platform/display.mjs holds the display byte (INIDISP bits 0-3 and the forced blank): turning the screen off, a brightness level (the cutscenes), the fades in and out (moved from src/video/fades.mjs), the game screen shadow's off state and its fade step; the game NMI's screen shadow copies move to src/platform/frame-uploads.mjs. Golden traces unchanged. Line ceiling 73,576.",
+          "523: palette slots to CGRAM in the platform: the scene colour shadow (7E:0D1E, with its original-index overrun) is written only by copyPalette in src/platform/scene-palette.mjs; the provider boundary of src/state/frame-control.mjs is deleted. A palette cycle slot publishes its direction word (scene palette slot in bits 4-7, first colour in bits 0-3), and src/platform/frame-uploads.mjs turns it into the CGRAM colour. Golden traces unchanged. Line ceiling 73,570.",
+          "524: title and menu colours by colour number: the start menu's base, gradient and fade colours and the title's scroll colours are set by CGRAM colour number through setMenuColour, menuColour (src/platform/start-menu-video.mjs) and setTitleScrollColour (src/platform/title-video.mjs), which hold the palette buffers' byte layout; the named gradient and fade buffers are deleted. Golden traces unchanged. Line ceiling 73,570."
+        ],
+        "closure": "Closed 2026-12-11 after step 524: no module outside src/platform/ and src/video/ calls the colour, fixed colour, colour math or display setters or names CGRAM colour indices; colours stay 15-bit BGR words (the palette content format). The ending palette copy into 81:FF40 is resolved in the platform from the raw-byte asset. The scene list palette commands go with screen-setups, the register resets with the system group, INIDISP_SHADOW with presentation-retirement."
+      },
+      {
+        "id": "screen-setups",
+        "status": "done",
+        "scope": "Title, start menu, boot screens, intro, cutscenes and the Matrix scene: layer setup, display programs (H-DMA) and intro window. Includes the H-DMA transfer and enable calls left by frame-jobs (cutscene-animation, cutscene-scene, intro-scene, matrix-scene, the title H-DMA stops). Includes the title map uploads (frontend_vram_copies, frontend_vram_uploads: title buffers in bank 7E to map and character words the title scene list sets; moved from tile-layers 2026-12-11).",
+        "completion": "Each screen declares its layers, windows and effects in neutral terms; H-DMA tables and channel numbers exist only in the platform.",
+        "delivered": [
+          "525: the intro and cutscene windows by name: src/platform/scene-window.mjs (replacing intro-window.mjs) holds the edge program on H-DMA channel 7, the intro edge table copy, the cutscene tables' bank and the window masks; the intro and the cutscenes call showIntroWindow and showCutsceneWindow. Golden traces unchanged. Line ceiling 73,519.",
+          "526: the cutscene display programs by name: src/platform/cutscene-programs.mjs holds the layer program (channel 5, TM per line) and the far layer scroll program (channel 6, BG2HOFS per line) with their entry layout, end marks and channel enables; the cutscene animations state text lines and scroll entries by index. Golden traces unchanged. Line ceiling 73,484.",
+          "527: the Matrix window split and the title's program stop by name: src/platform/matrix-video.mjs holds the message window split (channel 6 BG3SC switch, channel 5 BG3VOFS scroll table) and its window line (startMatrixWindowSplit, setMatrixWindowScroll); src/platform/title-video.mjs stops the title's programs (stopTitlePrograms, including the held exit's word write). Golden traces unchanged. Ceilings: ROM literals 895, hardware imports 20, lines 73,457.",
+          "528: title map uploads and scene list registers in the platform: the title names the due entry of its pan or scroll upload table and src/platform/title-video.mjs reads its source word and VRAM word (sendTitleUpload); the scene list's single register command writes through setSceneRegister in src/platform/scene-screen-video.mjs. Golden traces unchanged. Ceilings: ROM literals 893, lines 73,453."
+        ],
+        "closure": "Closed 2026-12-11 after step 528: no module outside src/platform/ and src/video/ calls an H-DMA, transfer or window setter or names a DMA channel. src/video/scene-screen.mjs is presentation layer; the title upload tables keep their VRAM words as loaded content, read only by the platform."
+      },
+      {
+        "id": "presentation-retirement",
+        "status": "in_progress",
+        "scope": "Remaining presentation constants in src/data/wram.mjs, hardware register imports of presentation code, the golden projection of platform buffers.",
+        "completion": "No module outside src/platform/ and src/video/ imports presentation registers or names VRAM, DMA, H-DMA, OAM or CGRAM in code; the projection reads every presentation buffer from the platform. System, input and audio registers are out of scope.",
+        "delivered": [
+          "529: neutral names for the presentation buffers in work RAM: 33 constants of src/data/wram.mjs and their users in src/ and tools/ drop VRAM, DMA, H-DMA, OAM and register names (tile slots, picture upload records, Matrix transfer and copy records, the display, layer and program shadows, the window edge tables, the sprite buffers, the portrait upload request); the scene list command constant becomes SCENE_COMMAND_PACKED_PICTURE (its content value packed-vram is unchanged). Identifiers only: addresses, state field names and golden traces unchanged. Line ceiling 73,453.",
+          "530: character sheets and sprite fields by name: src/data/vram-tiles.mjs becomes src/data/character-sheets.mjs (CHARACTER_FORMATS, CHARACTER_SHEET_WIDTH; the asset names and the sheet format string stay), the platform's sprite buffer field layout is SPRITE_BUFFER_FIELDS, and the last hardware terms in work RAM and layout comments go. Golden traces unchanged. Line ceiling 73,453.",
+          "531: the title's PAL check by name: isPalPicture in src/platform/display.mjs reads STAT78 bit 4 as the high byte of the STAT77 word at the caller's site; the title keeps its 0200-position offset and no longer imports PPU status registers. Golden traces unchanged. Line ceiling 73,451.",
+          "532: platform-only buffer addresses in the platform: 13 work RAM constants used only by platform modules (the scene colour shadow, the picture byte buffer, the Matrix copy record fields, the portrait and dialog window edges) move from src/data/wram.mjs into src/platform/scene-palette.mjs, frame-uploads.mjs, matrix-transfers.mjs and portrait-window.mjs; seven tools import them from there. Golden traces unchanged. Ceilings: lines 73,434, address comments 1,399.",
+          "533: the window map and the text mask become a platform owner: src/platform/window-buffers.mjs holds their fields and layout (TEXT_MASK_BUFFER leaves src/data/wram.mjs) and registers WINDOW_BUFFER_OWNER in the state owner registry, so the byte boundary and the golden projection read them from the platform; the window text owner drops its map and mask fields. tools/state-owners.test.mjs pins the platform owners of the sprite buffer and the window buffers. Golden traces unchanged. Line ceiling 73,431.",
+          "534: the camera's map edge buffers become a platform owner: src/platform/map-edge-buffers.mjs holds the column and row words of the high and low layers (rowHigh, rowLow, columnHigh, columnLow) with their layout and registers MAP_EDGE_OWNER; the camera scroll writes them through writeMapEdgeWord and the NMI edge upload reads their layout there. The camera map owner drops columnBg1/2 and rowBg1/2; MAP_COLUMN_BG1/2, MAP_ROW_BG1/2 and MAP_LINE_BYTES leave src/data/wram.mjs. Golden traces unchanged. Ceilings: lines 73,412, address comments 1,397.",
+          "535: the layer and program shadows become a platform owner: src/platform/screen-shadows.mjs holds the TM, TS, TMW and HDMAEN shadow words (mainLayers, subLayers, windowLayers, programs) and registers SCREEN_SHADOW_OWNER; the game screen setup clears them through clearScreenShadows, the game layers join through the platform, and the NMI sends them from there. The frontend owner and the game frame state keep the brightness and fade only; hdmaChannels is gone, and the four shadow addresses leave src/data/wram.mjs. Golden traces unchanged. Line ceiling 73,391.",
+          "536: the dialog's window edge table becomes a platform owner: src/platform/window-edges.mjs holds the 16 bytes from 7E:0144 that H-DMA sends to WH0 to WH3 and registers WINDOW_EDGE_OWNER; the window text owner drops dialogHdma and DIALOG_WINDOW_EDGES leaves src/data/wram.mjs. The portrait window edges (portraitHdma) stay in the window text owner, because the eighth spell name row reads on into them (an original-index overlap). Golden traces unchanged. Ceilings: lines 73,388, address comments 1,396.",
+          "537: the Matrix layer copy queue by neutral names: the matrix owner fields dmaEnd and dmaRecords become copyEnd and copiesPending, sendVramCopies becomes sendLayerCopies, and the Matrix sprite pass counts sprite list entries instead of OAM offsets. Field names only; golden traces unchanged.",
+          "538: object tile slots and frame upload calls by neutral names: the object fields vramSlotCount and vramSlotHead become tileSlotCount and tileSlotHead, and the game NMI calls uploadPictureRecords and uploadSprites (src/platform/frame-uploads.mjs) instead of uploadVramRecords and uploadOam. Names only; golden traces unchanged.",
+          "539: the portrait window edge table joins the platform owner of the window edges: src/platform/window-edges.mjs holds it as the field portrait (13 bytes from 7E:1F3F) beside the dialog table; the window text owner drops portraitHdma and PORTRAIT_WINDOW_EDGES leaves src/data/wram.mjs. The eighth spell name row keeps reading on into these bytes (an original-index overlap), now through the platform owner. Golden traces unchanged. Ceilings: lines 73,387, address comments 1,395.",
+          "540: the platform sprite buffer module by a neutral name: src/platform/oam-sprites.mjs becomes sprite-buffer.mjs, and its registry exports become detachSpriteBuffer, spriteBufferByte, setSpriteBufferByte, projectSpriteBuffer and restoreSpriteBuffer, so the state registry and the state modules that import it name no OAM. The character sheet layout vramLayout becomes sheetLayout with sheet_* fault codes. Golden traces unchanged."
+        ]
+      }
+    ]
+  },
+  "phase4_completion": {
+    "baseline_commit": "1112b53",
+    "baseline_date": "2026-12-05",
+    "interpretation": "Groups define content ownership and closure criteria, not commit counts. Direct records must reach the browser worker and golden runs. A renamed address reader does not close a group. User decision 2026-12-05: a block deletes the path it replaces in the same commit; the byte-view comparison lives in the block test under tools/, not in src/. Each group removes its own src/data/ readers when it closes. The line ratchet in tools/agnostic-ratchet.test.mjs may only fall (docs/READABLE-GAME.md, 'Replace and delete in the same block').",
+    "groups": [
+      {
+        "id": "entity-records",
+        "status": "complete",
+        "scope": "Actors, kinds, runners, default equipment and member records.",
+        "completion": "Regular entity queries read loaded records without reconstructing or reading their cartridge bytes; exceptional original indices remain isolated.",
+        "delivered": [
+          "314: actor and kind records loaded from assets, passed to the worker and read directly by placement, creation, inventory and script queries.",
+          "315: runner defaults, names, member record fields, weapon bonuses and regular room runner searches read decoded records or Jake's named mutable stats.",
+          "347: actor, kind, runner, dialog, portrait and topic queries require the loaded records; the catalogue reconstruction from the image is deleted, and memories without loaded content take the per-entry byte boundary. Original actor and kind extraction is tools-only; test memories carry the loaded records through tools/cartridge-harness.mjs.",
+          "378: actor and kind validation returns shared numeric records directly; the duplicate entity parser and per-placement result objects are deleted.",
+          "379: runner validation returns shared numeric metadata, equipment and named stats; runtime parsing/cache and repeated name/record parsing are deleted. Jake remains mutable and exceptional rows retain byte reads.",
+          "405: the item menu reads loaded actors and the shared kind and placement queries. The duplicate actorDetails, kindDetails and actorContent queries with their eager exceptional readers are deleted; every loaded actor references a loaded kind.",
+          "432: runner glove names read the loaded rows; the repeated image row search is deleted, and a missing match reads only the original name word, absent in the package as before.",
+          "482: the unread runner resource cursor (direct page 6B to 6D: record address, bank and doubled magic) is no longer published by restoring runners or raising state counts and magic; the raises return only their maximum. Golden traces unchanged. Line ceiling 75,404.",
+          "483: the runner record pointer at direct page A2 to A4 (Strength lookup, Matrix entry) holds the runner index from 1 in the record bank through gameContent.runnerReferences; the Matrix entry reads the decker computer skill from named stats, and missing-row aliases keep their address. Golden traces unchanged. Line ceiling 75,432."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "Actor references retain byte-offset numbers and saved-record references until their consumers migrate.",
+          "Text names retain printer text identifiers until text-content.",
+          "Raw-ROM tools and unaligned or out-of-table indices retain the existing address readers and bytes; these are not decoded rows."
+        ]
+      },
+      {
+        "id": "motion-content",
+        "status": "complete",
+        "scope": "Action lists, action records, animation frames, shapes and object pictures.",
+        "completion": "Actions and animation traverse named lists and records; no regular content cursor resolves cartridge addresses.",
+        "delivered": [
+          "321: loaded action lists, record headers, direction offsets and collision shapes; cursor tokens remain transitional identifiers.",
+          "322: animation stepping and tile reloads read loaded direction and frame words, preserving zero-direction offsets and picture bank bits.",
+          "323: object animation, sprite layout and tile upload sources consume loaded pictures, including shadow bytes and empty cells.",
+          "329: sprite drawing resolves each loaded picture layout once and traverses its dimensions and cells; byte/word layout readers are deleted, and original picture extraction lives only in tools. Published layout tokens remain open.",
+          "330: animation and portrait tile reloads traverse loaded picture tile pairs; shadow rules and biases read named fields. The decoded byte reconstruction and per-half source resolver are deleted.",
+          "331: selection, turning and collision use named action headers and directions; animation reads picture words directly, including zero-start direction words. Header-byte/frame-byte maps and shape wrappers are deleted; original extraction is tools-only.",
+          "337: action selection and collision traverse named kind lists and record references; the cursor-keyed list-word map is deleted. Diagnostic cursor publication and exceptional selections remain isolated.",
+          "356: action selection, turns, animation steps and tile reloads traverse one sequence view over loaded directions and pictures. The duplicate direction map and frameWord/actionDirection paths are deleted; first-frame queries cover all eight directions without image reads. Exceptional turn byte reads and frame word reads remain distinct and late cursor publication is preserved.",
+          "369: action placement returns validated kind lists, shared headers, direction starts and picture words directly. Worker clones retain header identity; the runtime action-record catalogue and retained source blocks/layout are deleted. Exceptional selection, open-bus, width and publication contracts remain isolated.",
+          "370: animation direction, first-frame and picture queries read loaded records directly; the per-query sequence object and closures are deleted. Exceptional byte/word widths, carry and late cursor publications remain unchanged.",
+          "397: action selections share validated entry/direction identities and aliased kind lists. Regular selection/record result copies and deferred-read closures are deleted; exceptional selections carry a scalar sum until the ordered record read. Turning/collision publication and open-bus modes remain distinct.",
+          "400: animation steps query named object fields directly and tile uploads return only the next slot. Four per-step closures, the deferred-picture closure and per-tile result objects are deleted; both consumers keep local job advancement after successful ordered publication.",
+          "403: action-box collision and action selection write the header box and edges through named fields. Per-call name arrays, forEach closures, the tuple loop and variable-key state accesses are deleted; exceptional box reads keep their interleaved order.",
+          "433: the object word actionDirections and the selection directions argument hold record indices (recording format 6); animation queries take the reference, exceptional tables keep their bank 8C address through an address/index swap, and the transient stream and pointer publications of the directions cursor are deleted.",
+          "435: the object words picture and pictureChange hold picture indices through the shared reference codec (src/content/reference-codec.mjs); directions references use the same codec. Frame words and upload sources stay picture words, decoded at the object word boundary.",
+          "436: the group closes. The animation step no longer publishes the picture word before its start cursor overwrites it. The remaining action cursors are compatibility contracts (boundaries)."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "The action entry cursor stays a bank 8C address: after a turn the original reuses it as the object slot of the idle selection (80:E1AA, docs/BUGFIXES.md), and the uncorrected path must read the same object words.",
+          "The action record cursor (direct page 04) stays a bank 8C address: it shares its word with the direction argument, which later callers may read before they publish a new one.",
+          "Frame offsets stay byte offsets from the direction table: turning keeps their low-byte phase with 8-bit arithmetic (src/game/object-turn.mjs).",
+          "Frame words, tile upload sources and the animation pointers stay picture words and addresses; graphics transfer encoding belongs to phase 5."
+        ]
+      },
+      {
+        "id": "room-content",
+        "status": "in_progress",
+        "scope": "Rooms, actor placement lists, geometry, camera bounds, facing, zones and map streams.",
+        "completion": "Room construction, placement and spatial queries read decoded records and arrays; exceptional indices have explicit contracts.",
+        "delivered": [
+          "318: room entry metadata, scene/music, actor placements, facing and camera limits read decoded records; loader-provided tokens preserve existing cursor values.",
+          "325: scene object headers, graphic parts and collision box definitions use loaded records with loader-owned tokens.",
+          "332: sight boxes and points use loaded room arrays; invalid indices keep their raw arithmetic boundary. Room extraction is tools-only; published room-list tokens remain open.",
+          "333: scene construction and collision grids traverse named object positions, parts and signed boxes. The object-byte reconstruction and objectDefinitionByte wrapper are deleted.",
+          "336: credits choose music through loaded entrance/room records; save previews group entrance entries by decoded room identity. The last product roomHeader byte reader is deleted.",
+          "338: static room boxes and script/exit zones traverse loaded arrays. All rooms and inclusive zone boundaries match raw construction with room image reads disabled; edited boxes and script zero are authoritative.",
+          "340: swarm targets read loaded room points and delete their separate point arithmetic; exceptional points retain pointer-bank open bus and live per-axis cursors.",
+          "342: scene shapes, layers and static object collision traverse loaded scene records; the loader retains backdrop edits. Scene and packed-stream extraction are tools-only. All 165 projected results match without scene-buffer reads after unpacking.",
+          "359: room transitions share one header reader and discover lists through loaded successors. Scene selection refreshes the live header after camera reads/publication. Exceptional cursors retain lazy count reads and bank-local wrapping.",
+          "372: room validation returns shared header/camera records and list successors before worker cloning. Runtime room index construction, header array searches and regular header result wrappers are deleted. Loaded queries return the room itself; exceptional headers retain lazy byte reads.",
+          "374: object placement returns validated numeric header positions, parts and signed collision boxes before worker cloning. Runtime object catalogue construction and retained source headers/layout are deleted; exceptional starts retain the byte boundary.",
+          "375: scene graphic validation returns numeric cells, dimensions and depth modes with shared sorted ranges before worker cloning. Runtime parsing, sorting, WeakMap and retained source graphics/layout are deleted; exceptional starts retain their existing byte reads.",
+          "380: scene validation prepares numeric geometry and object-list publication tokens before worker cloning. Runtime catalogue/cache, duplicate shape encoding and source row aliases are deleted; every scene and collision result remains exact.",
+          "394: sight boxes and camera limits are shared named records prepared during validated placement. Source arrays and repeated regular result construction are deleted; the limited exceptional camera cache remains. Worker identities, edited assets and exceptional read ordering are covered.",
+          "395: entrance queries return shared validated records, with one named height field. Room entry publishes a scalar header identity instead of constructing entry and bank/offset objects. Source z fields are deleted; saved room identifiers and exceptional read widths remain unchanged.",
+          "396: placement captures shared rooms and returns validated actor placement records directly. Source flags/actor fields, per-query copies and list method/getter closures are deleted. Captured ownership, edited assets and exceptional count/row reads retain their contracts.",
+          "399: room points become shared named x/y/height records during validation. Source coordinate arrays and regular field-index arithmetic are deleted; waypoint, swarm and velocity queries retain their distinct exceptional reads and live field ordering.",
+          "402: the camera clamp reads named fields of the shared loaded bounds. The exceptional getter view, its WeakMap cache and the per-call clamp closure are deleted; exceptional sources read each limit live in the original order. A measured formation-cache removal was slower and was not kept.",
+          "404: player zones test the captured position and live list records through plain functions; swarm path and wave motion step named fields. Per-frame position arrays, list, content and limit-search closures, per-member axis/advance closures and tuple loops are deleted. Live list pointers and first-failing-limit reads are unchanged.",
+          "455: the scene building and static collision definition words hold object record indices from 1 through the shared reference codec (objectReferences); sceneDefinition indexes the records directly and the range search for objects is deleted. Exceptional table words decode to their original address for byte reads (definitionAddress). Golden traces re-recorded: only state hashes change. Tools-only exports (STATUS_SUBMENUS, dataLength, textPointerLabel) moved to tools to offset the codec lines.",
+          "457: the published room header word (direct page header and the script header query) holds the room index from 1 through the shared reference codec (roomLayout.references); the bank keeps bit 15 of the table word. Header content and actor placement index the loaded rooms; the address-keyed header map is deleted, and exceptional entries decode to their original address for byte reads (roomHeaderAddress). Room list cursors stay addresses. Golden traces re-recorded: only state hashes change. Tools-only exports (second portrait HDMA, karma row and member record aliases) moved to tools to offset the codec lines.",
+          "459: the published camera box pointer holds its room index from 1 in the room bank. Box words repeat across the two room banks, so the shared codec takes an optional reference function and keys the box codec on long pointers (roomLayout.boxes); camera bounds index the loaded rooms and the address-keyed camera map is deleted. Exceptional boxes decode to their original address for live limit reads. Golden traces re-recorded: only state hashes change. Tools-only layout constants (bank wrap, shared graphics, row depth, part count, tileset end and bank, task wait, script call argument count, last creation slot, state count) moved to tools/original-layout-constants.mjs and the test modules to offset the lines.",
+          "461: the room list cursors (actors end, script list, points and sight) hold list indices from 1 in the room bank (roomLayout.cursors, a banked reference codec over the list addresses). A loaded room keeps its first list's cursor and each list the next one, so the collision grid, zones, list discovery, waypoints, swarm targets and sight boxes follow loaded successors without address arithmetic; the address-keyed list map is deleted. Exceptional cursors decode to their original address and re-encode their arithmetic (roomListAddress, roomListCursorAt). Golden traces re-recorded: only state hashes change. Tools-only layout constants (object type fields, equipment and dialog fields, table ends, bank bases, karma menu lists) moved to tools/original-layout-constants.mjs to offset the lines."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "Room tile and scene streams reach their WRAM buffers through the loaded packed runs; the published unpacking source holds the stream index (step 462), including the 1536 fixed-length room tile streams.",
+          "The camera column and row map uploads (VRAM addresses and pending flags) are presentation transfers and belong to phase 5 (user decision 2026-12-11)."
+        ]
+      },
+      {
+        "id": "scene-content",
+        "status": "in_progress",
+        "scope": "Scene command lists, additions, cutscenes, intro, title and start-menu sources.",
+        "completion": "Scene flows consume decoded commands and sources; platform transfer encoding stays in presentation.",
+        "delivered": [
+          "341: all scene command lists and continuation chains traverse loaded commands; cutscene list selection uses loaded references. Original extraction and graphics inference are tools-only; raw exceptional lists and edited command-table aliases retain their lazy parser.",
+          "358: scene source selection uses loaded offset and full bank-word records. The following table byte remains part of the bank word, including the final entry. Original table extraction moves to tools; exceptional indices retain lazy reads.",
+          "368: scene placement returns validated command programs and numeric scene-list references, with continuation chains resolved before worker cloning. Runtime normalization, catalogue construction and retained source runs are deleted; command aliases and unknown starts retain their lazy parser.",
+          "387: title and start-menu tables share cloneable validated arrays. Runtime catalogue builders, table closures and both lazy caches are deleted; index diagnostics and edited values are preserved.",
+          "388: intro and cutscene tables share cloneable validated arrays for animation, spawns, sounds, sprites and scene setup. Runtime catalogue builders, table closures and lazy caches are deleted; odd offsets and late reads keep their diagnostics and ordering.",
+          "391: scene dispatch targets, operation names and standard-program compatibility are prepared before worker cloning. Runtime dispatch decoding, the shared cache entry and repeated whole-table compatibility checks are deleted. Edited aliases and unknown targets keep the lazy parser and exact diagnostics.",
+          "460: the published scene graphic pointer holds the graphic table index from 1 in the graphic bank (bankedReferenceCodec; graphic words repeat across the eight banks). One pointer query replaces the separate graphic, bank and offset queries; drawing indexes the loaded graphics and the sorted range search is deleted. Exceptional entries decode to their original address for byte reads. Golden traces re-recorded: only state hashes change. The scene list command targets moved to tools.",
+          "468: the scene object list cursor (direct page 77 to 79) holds the list index from 1 when the scene has loaded content; the static collision grid takes the list by index and advances it by one. Without content it keeps the address in the unpacked record and its byte reads. The WRAM address tokens of the loaded lists and their search are deleted. Golden traces re-recorded: only state hashes change. Line ceiling 75,184.",
+          "474: the member record cursor (direct page F9 to FB) is deleted: the status screen, party status, karma and spell menus wrote it, but their values come from named runner stats and no service reads it. Golden traces re-recorded: only state hashes change. Line ceiling 75,300.",
+          "475: the portrait record pointer (direct page F6 to F8) holds the loaded portrait index from 1 with the original bank; the NMI palette upload takes that portrait's colours, and a value past the loaded portraits stays an original record address. Golden traces re-recorded: only state hashes change.",
+          "476: the Matrix text pointer (direct page 34 to 36) holds a loaded text's index from 1 above a 10-bit position in the text's bank; other cursors (the IC count text in WRAM) keep their address. Text words are still read by address and the queue entries keep their addresses. Golden matrix trace re-recorded: only state bytes 34 and 35 change. Line ceiling raised by user decision to 75,324.",
+          "477: the Matrix text ring entries hold the text cursor (loaded text index from 1 above a 10-bit position) beside their bank word, and starting a text copies it into the pointer. The cursor ignores bits above the bank, so message list texts, whose bank word carries the next list byte, publish their index too. Golden matrix trace re-recorded: only state bytes change.",
+          "480: the published NMI callback (direct page 6E to 70) holds its frame job index from 1 in the original bank through the shared codec over the named frame jobs (src/content/frame-callbacks.mjs); dispatch, instant text and Matrix gating compare references, and the address-keyed job map is deleted. Golden traces re-recorded: only state bytes change. Line ceiling 75,415.",
+          "481: Matrix typing reads code words from the loaded text by cursor index and position and steps the cursor within the text; the address path stays for words across a text end and the IC count text. The per-byte text search leaves the typing loop (microquery 39 to 42 ms down to 8 to 10 ms). Golden traces unchanged. Line ceiling 75,439.",
+          "484: Matrix message list entries name their text by cursor, prepared at load; system messages queue the cursors directly and only long-address callers convert once. Golden traces unchanged. Line ceiling 75,445."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "Published scene references hold record indices: the scene graphic pointer (step 460), the scene object list cursor (step 468), the tileset block and attribute words (step 456) and the scene stream through the unpacking source (step 462). The scene record itself lies in WRAM.",
+          "Packed graphics and palette source transport (character transfers, palette byte encoding and NMI uploads) is presentation and belongs to phase 5 (user decision 2026-12-11)."
+        ]
+      },
+      {
+        "id": "text-content",
+        "status": "complete",
+        "scope": "Text identifiers, dialogs, topics, notices, menu and Matrix texts, font and language edits.",
+        "completion": "Text consumers use named text records and decoded sequences; editing, language selection and missing entries keep their documented behaviour.",
+        "delivered": [
+          "316: member menus, status rows, numbered text and spell identities, upgrade limits and notice sounds consume loaded table records.",
+          "317: dialog records, topic labels, portrait metadata, dialog music and menu labels come directly from loaded assets.",
+          "319: start-menu callers use named labels; original strings come from loaded records, with edit/language precedence preserved by the content adapter.",
+          "328: glyph rows and metrics, text composition and language sizing use loaded font/table records with immediate language overrides and English restoration.",
+          "345: the printer and the width measurement read decoded character pairs of the loaded texts and installed port texts; the decoder bit words 0206 to 0209 are scratch (recording format 5, user decision 2026-12-05). Original text extraction is tools-only; ids that start no loaded text keep the isolated encoded reader.",
+          "346: Matrix text code words, the IC count template and the system message lists (with the byte after each entry in its bank word) come from the loaded Matrix texts; cursors outside them (the WRAM count text) read memory, and indices past the lists keep the original word reads and count-zero loop. Original Matrix extraction is tools-only.",
+          "349: language selection no longer copies and patches the image font and widths; glyph queries take the selected language records first, and English restoration only drops them.",
+          "352: installing a language with loaded tables prepares all seven translated packed sources as literal/reference runs. Runtime translation reads no language bank bytes; switching back drops that ownership, while shared credits graphics remain English outside their owner snapshot.",
+          "353: original, translated and edited packed-text snapshots pin all three loaded source records across language switches. Font/map payloads come from validated records rather than image decoding/copying; temporary banks prepare their own runs with exact adjacent-byte diagnostics. Snapshot encoding remains for compatibility tokens and results.",
+          "367: Matrix placement returns validated text codes and message queue entries, including the following byte in each bank word. Worker clones consume these directly; the runtime encoder, lazy catalogue builder and retained source strings are deleted.",
+          "371: language validation returns glyphs indexed by character code. Font rows, widths and numeric table overrides share those records; the repeated per-query glyph searches and their callbacks are deleted. Switching languages keeps current ownership.",
+          "381: text validation/placement returns an indexed map of character pairs in its existing tree and leaf pass. Duplicate encoder construction, separate pair pass, source row wrappers and runtime index/cache are deleted; port precedence and exceptional starts remain exact.",
+          "383: dialog/topic placement returns numeric entry programs and text names in its validation pass. Portrait and music references are shared before worker cloning. The runtime dialog builder/cache and retained dialog/topic source rows are deleted.",
+          "384: start-menu text validation returns indexed strings directly. Worker queries share the index; the lazy runtime builder/cache and retained source row wrappers are deleted. Terminators, bank wrapping and language/edit precedence remain unchanged.",
+          "385: karma, spell, skill and status definitions are prepared from validated numeric tables before worker cloning. Runtime menu construction/cache and redundant runner-name conversion are deleted. Spell-level queries are plain functions preserving exceptional offset/carry word reads.",
+          "462: published unpacking results hold the stream index from 1 in the caller's bank word (gameContent.streamReferences, a banked reference codec over the loaded packed streams), whatever language or edit supplies the runs; the language A1 and snapshot A2 layout tokens are no longer published. Unloaded sources keep their pointer. Golden traces unchanged. The dialog bank base and portrait colour start moved to tools/original-layout-constants.mjs to offset the lines.",
+          "478: printer and width arguments, work-memory menu text lists and notice texts hold text references (loaded text index from 1, gameContent.textReferences); the loaded pairs are an array and the id-keyed pair map is deleted. Content, languages, edits and native constants keep original ids and are encoded at their queries; table and port lists are encoded when read; the saved spell name keeps its original id. Golden traces re-recorded: only state bytes change. Line ceiling 75,393.",
+          "479: translated and edited packed streams are selected by their English stream (language runs keyed by English address, snapshot.plans); the A1 and A2 token banks, languageStreamSource and the token-keyed language plan map are deleted, and tools/ keep the raw layouts at tools-only addresses. Golden traces unchanged. Line ceiling 75,385.",
+          "485: Matrix natives queue their fourteen fixed texts by name (MATRIX_TEXT, index from 1) instead of ROM addresses; the IC count text in work RAM keeps its address. Golden traces unchanged. ROM literals 1,033; line ceiling 75,455.",
+          "486: the 45 native texts are named text references (NATIVE_TEXT, src/data/native-texts.mjs) pinned to their original ids in tools; the native id constants and their encoding calls are deleted, while port-bank lists, port texts and the saved spell name keep original ids. Golden traces unchanged. Line ceiling 75,470."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "Content records, languages, text edits and the port bank keep original text ids; their queries encode them to text references (src/content/texts.mjs), and a reference that names no loaded text decodes to its original id for port texts or the encoded bits at that address.",
+          "The saved selected spell name keeps its original text id, so .srm files are unchanged; the printer encodes it.",
+          "Matrix text cursors outside the loaded texts (the IC count text in work RAM) keep their address, and the IC count template is read by address.",
+          "Language and edit layouts exist only while their runs are prepared; tools keep raw layouts at tools-only addresses for comparisons."
+        ]
+      },
+      {
+        "id": "lookup-content",
+        "status": "complete",
+        "scope": "Numeric tables, formation, combat, Matrix and frontend lookup data.",
+        "completion": "Consumers index loaded numeric tables directly; valid and exceptional indices are covered separately.",
+        "delivered": [
+          "320: named table consumers, formation, player/NPC movement and selection steps read loaded values; numeric normalization preserves signed words and source identifiers; language font metrics override original widths.",
+          "339: shot spread, shot facings and impact offsets/kinds use named numeric words. A shared table-word adapter replaces the movement-specific decoder and cache; raw exceptional calls retain width and carry.",
+          "340: bobbing, orbit and swarm motion use loaded wave bytes; swarm creation uses named script tables. Duplicate wave readers and source offsets are deleted; raw exceptional calls retain word width.",
+          "343: decimal powers, status dispatch, menu/dialog/text tables, formation and fixed-colour phases use named numeric entries. The whole-table compatibility reader is deleted; original table/animation extraction is tools-only.",
+          "350: named whole-table queries require loaded records. The remaining generic image fallback is deleted; product fixtures carry loaded tables, while original comparisons decode their reference through tools/read-tables.mjs. Exceptional individual reads retain their existing width and carry contracts.",
+          "382: table validation returns shared unsigned numeric arrays and a worker-cloneable name index. Runtime numeric encoding and per-memory text, notice and font table caches are deleted; source strings are not retained. Language widths and exceptional read contracts remain distinct.",
+          "386: Matrix control tables share validated arrays through cloneable views. Animation words are returned by validation; runtime image reads, table closures and the lazy Matrix cache are deleted. Index diagnostics are unchanged.",
+          "389: task creation, scheduler wait checks and native calls query loaded signatures through plain functions. The per-memory signature accessor object, closures and WeakMap are deleted. Zero values, replacement catalogues and exceptional read widths remain exact.",
+          "390: random generation and encoded unpacking query shared loaded numeric arrays directly. Both lazy system-table caches and their decode closures are deleted; device read order, rejection and partial-output contracts are unchanged.",
+          "392: selection movement returns eight shared unsigned direction records prepared before worker cloning. The runtime table cache and regular per-query result allocation are deleted; exceptional indices retain lazy per-axis byte reads and failures.",
+          "393: H-DMA display programs query shared loaded arrays once per channel and frame. The final generic table-cache consumer is migrated; decodeOnce, its WeakMap and per-content Maps are deleted. Mutable sources and exceptional tails keep live byte reads."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "Exceptional indices retain their original raw read width, wrapping and ordering; wrapped formation members explicitly bypass decoded entries.",
+          "Numeric identities used by presentation, input and audio retain their established representation until those destination phases."
+        ]
+      },
+      {
+        "id": "graphics-content",
+        "status": "in_progress",
+        "scope": "Tiles, tilesets, graphics parts, portraits, palettes and palette cycles.",
+        "completion": "Decoded pictures, tiles and colours reach the presentation boundary without the cartridge image; rendering and transfers belong to phase 5.",
+        "delivered": [
+          "324: palette cycle metadata and colour-array copies use loaded records; NMI transfer encoding remains phase 5.",
+          "326: scene tileset selection, block words and attribute bytes use loaded tilesets; column-first order and exceptional pointer reads are retained.",
+          "327: all scene-part graphic cells, palette attributes and row/cell depth values come from loaded records, with loader-owned source tokens.",
+          "334: scene graphics traverse named dimensions, palette attributes and cells with row/cell depth; decodedGraphicByte is deleted. Published source tokens and presentation encoding remain open.",
+          "335: grid placement traverses loaded tileset blocks and attributes in column-first order; the tileset byte decoder and section ranges are deleted.",
+          "344: scene palette copies traverse loaded palette/cycle colour words; byte encoding lives in the presentation adapter. Content byte readers and original palette/cycle extraction are removed from src; packed overlaps and NMI transfer transport remain explicit.",
+          "354: all 1536 fixed-length room-tile sources and their lookup entries are loaded records after edits. Cache misses execute fixed 128-byte plans without image reads; headerless sources never invent preceding bytes or apply to other requested lengths. Regular and wrapping output/state match the raw decoder.",
+          "355: forward picture transfers select all 11 uncompressed character ranges from loaded pixel sheets. Planar encoding lives in the presentation adapter; WRAM and other sources retain live reads. Original BMP output moved to tools/write-bmp.mjs, leaving only product loading in src.",
+          "360: sprite high-bit patterns, mirrored tile bytes and object slot-half destinations use loaded numeric records. A shared presentation word reader preserves two ordered byte reads for exceptional targets; the duplicate raw picture-word reader is deleted.",
+          "361: printer masks and partial status-bar tiles use loaded numeric records; direct source addresses and their duplicate word readers are deleted. All masks and tiles match without image reads; index wrapping and exceptional byte widths remain exact.",
+          "362: intro, dialog and member portrait window initialization uses loaded edge-byte records. The replaced source addresses are deleted; all table bytes, projected window state and channel setup match with image reads disabled. Table-end bytes remain exceptional reads.",
+          "363: portrait loading selects packed streams directly from loaded portrait records; their colours join the named palette ranges. The raw pointer reader and no-op unpack wrapper are deleted. Every portrait matches original stream bytes, colours and projected unpacked/shifted state without image reads.",
+          "364: forward transfers and scene colour copies share one palette-byte encoder over loaded scene, object, cycle and portrait colours. The character-only adapter and duplicate palette copy path are deleted; mutable sources keep live reads and incomplete transfers keep their written prefix.",
+          "365: frame construction executes all seven immutable display programs from loaded byte records. Direct source reads remain only for mutable tables, unusual starts and missing tails. Every program produces identical frame rows without image reads; edited edges and live RAM updates remain authoritative.",
+          "366: window style metadata reads loaded long table entries and its six colours use the shared palette encoder. The dedicated image source address and byte reader are deleted; wrapped style indices keep lazy field order and missing tails.",
+          "373: picture validation returns numeric picture/layout records and tile source pairs directly. Worker queries share those records; the raw picture catalogue, runtime parsing/sorting and its WeakMap are deleted. Exact starts, exceptional layouts and published tokens retain their boundaries.",
+          "376: tileset validation returns numeric column-first block words and attributes directly. Worker queries share those records; runtime string splitting/parsing, WeakMap and retained source blocks/layout are deleted. Every block and edited asset retains its raw-byte comparison.",
+          "377: palette, portrait and cycle validation returns shared numeric colour ranges. Cycle fields and the first-match palette index are loaded once. Runtime parsing, sorting, caches, repeated palette searches and duplicate colour strings are deleted; transfers retain live exceptional reads. Resource review replaces 13,704 graphic-cell objects and unused source fields with compact depth/tile arrays; regular drawing consumes them directly.",
+          "398: scene graphic and tileset source queries return shared validated worker records. Regular source wrappers are deleted; captured ownership, edited assets and lazy exceptional field order remain covered.",
+          "426: fixed-source DMA fills, all table bytes and the title colours reach transfers from loaded tables and palettes; a fixed cartridge source is read once per DMA. The loader prepares character transfer records; the runtime WeakMap and sheet decoding are deleted.",
+          "427: every presentation table byte (menu items, sound effects, H-DMA programs at any start, glyph widths past the table) comes from the loaded table and only bytes outside every table read live; the HDMA source map is deleted. The state bar reads actor 318's loaded record reference. Outside audio, only original-index contracts and the ending palette copy into the packed stream 81:FF40 still read the image.",
+          "456: the scene building block and attribute words hold tileset indices from 1 through the shared reference codec (tilesetReferences); grid placement selects the loaded tileset by index instead of searching both tokens. Exceptional tilesets read their encoded table words in order and decode them for byte reads (tilesetAddress). All 256 tileset bytes match the old selection and table words. Golden traces unchanged. Line ceiling raised once by 14 to 75,219 (user decision 2026-12-09).",
+          "458: the published palette cycle record word holds the cycle index from 1: the loader keeps the six cycle records as an array and looks palettes up to their index; the token-keyed record map is deleted. Memories without loaded content keep the original record word and its lazy reads. The colour table pointer stays a transfer source address. Golden traces unchanged.",
+          "463: the window map source word (WINDOW_MAP_SOURCE, in the colour bank of WINDOW_MAP_SOURCE_BANK) holds the stream index from 1 through the shared stream codec (streamReference, streamSource in src/content/packed-streams.mjs); the unpacker publishes through the same helper. The single-use output length wrapper is inlined. Golden traces re-recorded: only state hashes change. The portrait record bank byte moved to tools to offset the lines."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "The animation picture cursors (direct page 11 to 13, 35 to 37, 3E to 40 and 41 to 43) and the sprite pass picture words step through picture records within one call; their bytes lie in STATE_SCRATCH (scratch probe, steps 257 and 281), so they are not published state. The picture offset at 35 and 36 shares the Matrix text pointer's upper word, as the original writes it.",
+          "Object picture and picture change words hold picture references (pictureReferences); palettes are numeric indices and palette cycle records hold the cycle index (step 458).",
+          "Transfer sources stay addresses until phase 5 (user decision 2026-12-11): the queued VRAM upload records (tile sources and banks), the palette cycle colour table pointer and request pointer, the NMI portrait and window uploads, and the ending palette copy into the packed stream 81:FF40."
+        ]
+      },
+      {
+        "id": "cartridge-retirement",
+        "status": "complete",
+        "scope": "Loader, raw and filler data, packed source bridges, sound source transport and remaining address consumers.",
+        "completion": "The shipped loader no longer builds a cartridge address image. Any later-phase consumer has an explicit data interface; audio playback remains phase 7 and presentation remains phase 5.",
+        "delivered": [
+          "348: the original readers of dialogs, portraits, topics, runners, font, tiles, tilesets, object graphics and types, VRAM tiles, header and menu texts moved from src/data to tools/read-dialogs.mjs, read-graphics.mjs and read-frontend.mjs; src/data keeps placement and validation. Sound and SPC driver readers remain for phase 7.",
+          "351: all 253 length-prefixed packed sources are decoded once after loader edits into cloneable literal/reference runs and compatibility results. Runtime unpack executes those runs without source image reads; unusual starts, fixed-length mismatches and mutable streams keep the isolated lazy parser. Room tile streams and translated/temporary sources remain open.",
+          "357: script/native argument counts, result flags and native target identities come from loaded call-signature records. Byte normalization and odd script argument truncation match placement. The product-only-unused bytecode lookup moves to tools/task-oracle/script-for-code.mjs; exceptional call ids retain raw read widths.",
+          "401: packed preparation collects completed runs directly, deleting literal-count tokens, reduction and conversion. Compact array copies avoid retained growth capacity. Resource review deletes duplicate graphic bank/offset fields and exceptional wrappers; scalar queries retain captured ownership. Snapshot encoding remains open.",
+          "428: sound placement returns validated directories, item and mode lists and block lists of encoded byte chunks or repeated words; the music loader traverses them and its byte-level directory and list readers are deleted. Golden audio hashes are unchanged.",
+          "429: the startup IPL upload sends the driver bytes returned by driver placement; the per-byte image read is deleted and the published source pointer is kept.",
+          "430: the browser keeps only the 83 recorded original-form bytes present (assets/vm-original-bytes.json, tools/extract-original-bytes.mjs); other cartridge reads report rom_byte_absent. Golden tests replay on this product view.",
+          "431: documented contract ranges join the recorded original bytes (the unequip row 80:9811 past the runner rows); live test files read no cartridge byte outside the asset.",
+          "437: the header and vectors and the unreferenced scripts, whose bytes the product never reads, are no longer placed by the src loader; their placements move to tools/image-header.mjs and tools/image-orphan-scripts.mjs, and tools/full-cartridge.mjs builds the full image for tools. Filler runs stay: packed-run preparation fetches words past stream ends into them.",
+          "438: script placement returns only the call signatures; the 93,632 bytes of script bytecode and its tables are placed by tools/image-scripts.mjs. The one bytecode byte the packed-run preparation fetches past a stream end (82:D7B8) comes from assets/vm-original-bytes.json, which the loader now writes into bytes no placement wrote.",
+          "439: the loader keeps the character transfer records and validated picture records without writing them into the image (259,168 and 37,563 bytes); tools/image-content.mjs writes their bytes for tools.",
+          "440: action placement validates lists, records and kind lists and returns the records with their layout (actionRecords) without writing 28,592 bytes; tools/image-content.mjs writes them, accepting the original bytes the loader took from the asset only with the same value.",
+          "441: room placement validates and encodes each room once for its layout but no longer writes the 33,982 bytes of rooms, zero fill and entrance table; tools/image-content.mjs writes them from the unchanged asset.",
+          "442: text placement encodes each text for its layout check and character pairs but no longer writes the text tree or the encoded texts; tools/image-content.mjs writes them.",
+          "443: object type and graphic placement return validated records without writing their 16,244 and 35,689 bytes; tools/image-content.mjs writes them. The packed-run margin bytes 81:FFF2 and 8A:883E join the original bytes asset as contract ranges.",
+          "444: tileset placement returns validated tilesets without writing their 8,456 bytes or pointer tables; tools/image-content.mjs writes them. Palettes stay: seven palette bytes lie behind packed streams and are fetched by packed-run preparation.",
+          "445: a probe of every remaining placement found load-time readers only for tables, room tiles, LZ streams, palettes, two portrait bytes and fillers. Sound placement (soundRecords) validates and encodes the data, lists and directories without writing 106,982 bytes; the loader keeps the driver bytes (spcDriverBytes) without writing 3,157 bytes; tools/image-sound.mjs writes both.",
+          "446: dialog, portrait, topic and runner placement return validated records (dialogRecords, portraitRecords, topicWords, runnerRecords) without writing; tools/image-dialogs.mjs writes them. The portrait bytes 87:FFB4 and 89:C1AA, fetched by packed-run preparation past stream ends, join the original bytes asset (96 bytes in 13 runs).",
+          "447: actor, kind, scene list and palette cycle placement return validated records (actorRecords, kindRecords, sceneListRecords, paletteCycleRecords) without writing; tools/image-world.mjs writes them, the scene lists and cycles through an optional emit callback of their record functions.",
+          "448: menu text, Matrix text and font placement return validated records (menuTextRecords, matrixTextRecords, fontGlyphs) without writing; tools/image-texts.mjs writes them. The raw bytes leave the loader entirely (tools/image-raw.mjs); the product no longer reads vm-raw.json. The loader writes into the image only the room tile and LZ streams, palettes, fillers, original bytes and the edits that read them.",
+          "449: table placement (tableRecords) validates without writing; encoders and edits take the unpacker bit lengths from the loaded record, and tools/image-tables.mjs writes the tables.",
+          "450: palette placement (paletteRecords) validates without writing and the fillers move to tools/image-fillers.mjs. Seven palette bytes and the filler byte 8A:FFFB, fetched by packed-run preparation past stream ends, join the original bytes asset (104 bytes in 21 runs).",
+          "451: room tile and LZ streams, the scene table and the original bytes live in source bytes (src/data/source-bytes.mjs); placement, edits and packed-run preparation use them, and the product image holds only the 104 original bytes. tools/full-cartridge.mjs writes the source bytes and the room tile pointer table (tools/image-streams.mjs).",
+          "452: the loader returns the original bytes as a Map by ROM offset and VmMemory reads them from it; the page passes the Map to the worker. The shipped loader builds no cartridge address image.",
+          "453: translated packed streams become runs once in buildLanguage (which takes the loaded tables) instead of at every language switch; edited snapshots lay out text, map and font only to prepare runs. The language bank A1 and snapshot bank A2 are no longer memory: their addresses stay published tokens and reads fault unmapped_read. Only the four snapshot map/font plans keep encoded bytes; serialized loaded content falls from 3,912,818 to 3,763,779 bytes. Raw comparisons read the layouts through tools/packed-layouts.mjs.",
+          "454: VmMemory reads cartridge bytes only through rom.get(offset): the product Map of original bytes, or the tools image with its presence mask (tools/cartridge-image.mjs). The image and presence branches leave src/; LiveGame takes only the data package. The group closes: the shipped loader builds no address image and every later-phase consumer has a data interface.",
+          "466: the published sound directory pointer (7E:008C to 008E) holds the loaded directory's index from 1 in its original bank; the music loader indexes the loaded directories, and the address search and the byte-wise pointer writer are deleted. Golden traces re-recorded: only state hashes change. Line ceiling 75,202.",
+          "467: the IPL upload no longer publishes the driver's ROM address into direct page 89 to 8B, which the scratch probe proved free of frame state and nothing reads; the upload source parameter, the joined scratch word writer and the driver address constant are deleted. Golden traces unchanged. Line ceiling 75,187."
+        ],
+        "remaining": [],
+        "boundaries": [
+          "Original-index contracts and the bytes packed-run preparation fetches past stream ends come from assets/vm-original-bytes.json through the VmMemory lookup; an unrecorded read faults rom_byte_absent.",
+          "The port extension bank A0 (four save slots) is port data, not cartridge content.",
+          "Stream CPU addresses, the language tokens A1 and the snapshot tokens A2 are internal run keys; published unpacking results (step 462) and the window map source (step 463) hold stream indices.",
+          "Sound records reach the APU through the original transfer protocol, and the driver bytes through the IPL upload; the protocol belongs to phase 7.",
+          "The load-time source bytes (src/data/source-bytes.mjs) exist only while the loader prepares runs; tools keep them with keepSources."
+        ]
+      }
+    ]
+  },
+  "phase3_completion": {
+    "baseline_commit": "9bd7c0d",
+    "baseline_date": "2026-11-30",
+    "interpretation": "The eight groups are closure areas, not an estimate of commits or elapsed time. All remain open until their completion criteria pass. Named adapters alone do not close a group.",
+    "measurements": {
+      "state_modules": 100,
+      "modules_naming_legacy_helpers": 84,
+      "wram_imports_outside_platform": 60
+    },
+    "measurement_limits": "The helper count is a lexical dependency signal, not a count of unmigrated fields. It includes independent-owner bridges, content cursors and presentation adapters. WRAM import counts also include later-phase work.",
+    "groups": [
+      {
+        "id": "objects",
+        "status": "complete",
+        "scope": "Creation, actions, facing, animation, lifecycle and shared draw/graphics-slot lists.",
+        "completion": "Game state and inter-service arguments have named ownership. Remaining content/presentation cursors are isolated; no object game state depends on raw workspace aliases.",
+        "remaining": [],
+        "permanent_contracts": [
+          "objects.mjs: an out-of-table object index (such as none) reads the word the original reaches through its data bank.",
+          "object-lists.mjs and object-lifecycle.mjs: creation, animation and removal reach the draw and tile lists through the caller data bank with index carry; a word in work RAM is the named list word, a word outside it stays a bus access (step 297).",
+          "object-lists.mjs: an odd or out-of-span draw or tile list entry (a damaged index) reads and writes the two bytes of the original absolute access through the byte boundary.",
+          "object-sprites.mjs: a wall table word outside its table (an object above or left of the map) reads the two bytes of the original long access in bank 7F through the byte boundary."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 299,
+          "evidence": [
+            "Object game state has named owners: the object table and its records, object work (creation, action and caller words), the sprite pass and drawing service words (steps 259, 265, 269, 270) and the draw order, tile chains and picture jobs on the Matrix overlay owner.",
+            "Inter-service arguments are named: caller arguments by position (step 285), script and native call arguments by position, the seventh and eighth on the scratch slots at 0C and 0E (step 289), and other caller words by object work, scratch slot or low page owner (steps 283 to 288). The address resolver workspace-words.mjs is retired (step 293).",
+            "Caller bank list accesses reach the named list word in work RAM (step 297); the state inventory lists no object provider with a bridge or bank zero method other than original-index contracts.",
+            "The remaining paths past a table are permanent original-index contracts: the out-of-table object index, the caller bank list carry outside work RAM, damaged list entries (step 290) and wall words outside their table (step 291)."
+          ]
+        }
+      },
+      {
+        "id": "motion",
+        "status": "complete",
+        "scope": "Movement, collision, static/moving grids, formation, camera and scrolling.",
+        "completion": "Motion, trail, grid and camera state use named records. Formation has no direct workspace reads. Compatibility arithmetic is isolated from game logic.",
+        "remaining": [],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 299,
+          "evidence": [
+            "Motion, trail, grid and camera state use named records and service words: swarm lists (step 242), camera scrolling, facing, clamp, motion pass and static grid locals (steps 255, 258, 262), projected words, grid arguments, frame bank word and node cursor (step 287).",
+            "The room start, zone search and tile stack words share the direct page words 0E to 21 as in the original and are named by owner (step 292).",
+            "Formation and the other motion modules have no bridge import, bank zero method, work RAM bus access or compatibility path (state inventory and source search, step 299); the original quirks of the room entry are documented in ROOM-ENTRY-LIFT.md."
+          ]
+        }
+      },
+      {
+        "id": "interface",
+        "status": "complete",
+        "scope": "Windows, text, menus, notices, glove, mouse controls and save previews.",
+        "completion": "Every state consumer uses named records, including browser integration. Packed text and drawing buffers remain explicit data/presentation contracts.",
+        "remaining": [],
+        "permanent_contracts": [
+          "topics.mjs: a topic index past the list reaches the neighbouring work RAM bytes through the byte boundary, the long access with index carry or the unwrapped dialog path (BUGFIXES.md keyword overflow); places in the list are the scene owner bytes (step 300)."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 302,
+          "evidence": [
+            "Interface state uses named records: windows, text drawing state, the action menu window and list storage in windows-text.mjs (steps 268 to 270), glove search and start menu colour words as service owners (steps 255, 256), window, menu, notice, dialog and status caller words by position or owner (steps 285, 286), choice list rows in the topic choice words (step 295) and topic places in the scene owner (step 300).",
+            "Consumers, including the browser, have no raw import, bank zero method or byte-image index (state inventory); save previews read through the named functions of storage/srm.mjs.",
+            "Drawing buffers are explicit presentation contracts: state-bar.mjs and window-screen.mjs write the window map buffer at run-time offsets through workspace.mjs until phase 5. Menu list texts are read through their list pointers as content references.",
+            "The topic list overflow past the list is a permanent original-index contract (BUGFIXES.md keyword overflow)."
+          ]
+        },
+        "deferred": [
+          "state-bar.mjs and window-screen.mjs: window map buffer at run-time offsets (phase 5:presentation)."
+        ]
+      },
+      {
+        "id": "combat-party",
+        "status": "complete",
+        "scope": "Combat, targeting, party, runners, actor state, spells, equipment and saved game fields.",
+        "completion": "Saved/game fields and caller state have single named owners. Opaque content references are isolated; only the save serializer knows the saved byte layout.",
+        "remaining": [],
+        "permanent_contracts": [
+          "object-records.mjs: a script record identifier outside actorRecords (none, or an object without a task) reaches the byte the original indexed access reaches.",
+          "spell-selection.mjs: a saved spell level reference outside the spell levels of the leader reads the work RAM byte the original long read in bank 7E reaches, through the byte boundary (step 298)."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 299,
+          "evidence": [
+            "Saved and game fields have single named owners in saved-game.mjs and the runner, party, combat and actor owners; the .srm layout lives only in storage/srm.mjs.",
+            "Caller state is named: party resource, runner lifecycle, combat query and hit caller words by position or owner (step 285), party and selected member through the window owner and script records keyed by the state store (step 250), the member record cursor and spell cast words by owner (step 294).",
+            "Opaque content references are isolated: runner record addresses come from content/runners.mjs; a saved spell level reference outside the leader spell levels and a script record outside actorRecords are original-index contracts (steps 250, 298)."
+          ]
+        }
+      },
+      {
+        "id": "rooms-scenes",
+        "status": "complete",
+        "scope": "Room transitions, placement/addition, scene building, palettes, tile caches and story state.",
+        "completion": "Scene state is independent of old workspace addresses; content streams and transfer buffers are isolated with an explicit later-phase owner.",
+        "remaining": [],
+        "permanent_contracts": [
+          "saved-script-variables.mjs: a script variable at an odd byte offset or past the field reaches the overlapping words and neighbouring work RAM bytes of the original long access in bank 7E with carry, through the byte boundary; even offsets in the field are the scene owner words (step 301)."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 304,
+          "evidence": [
+            "Scene state has named owners independent of workspace addresses: scene builder drawing and shape words and the tile cache lookup as service words (steps 259, 261), content cursors, record cursor and build words by owner (step 287), room start, zone and tile stack words by owner (step 292), the player object through the scene owner (step 303) and script variables in the field as scene owner words (step 301).",
+            "The scene and room code has no bus access of its own (source search, step 304) and no provider with a bridge or bank zero method other than original-index contracts (state inventory).",
+            "Content streams are isolated in content modules (actors, room actors, room entry, room lists and scenes) and become decoded records in phase 4; transfer buffers are named presentation buffers (named-buffers.mjs) whose long addresses serve only the transfers (phase 5)."
+          ]
+        },
+        "deferred": [
+          "Content streams in content/actors, room-actors, room-entry, room-lists and scenes (phase 4:data).",
+          "Transfer buffers through named-buffers.mjs and the scene tile upload lists (phase 5:presentation)."
+        ]
+      },
+      {
+        "id": "matrix",
+        "status": "complete",
+        "scope": "Matrix entry, world, persona/node state, text and scene transitions.",
+        "completion": "Named Matrix records replace implicit ordinary-room aliases. Shared fields have one owner and explicit phase transitions; drawing/content work is separately bounded.",
+        "remaining": [],
+        "permanent_contracts": [
+          "matrix-text.mjs: text queue entries past the field keep the original word alias over the neighbouring owners."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 276,
+          "evidence": [
+            "Matrix state has named owners: decker, scene, text and world fields in matrix.mjs, node rows and columns and object lists by name (steps 237, 243), the text pointer (step 265), the entry arguments and record cursor (steps 271, 272) and the IC count text as a named wall map overlay (step 274).",
+            "Shared storage is explicit: the Matrix work words are a named overlay in the object owner (MATRIX_WORK in objects.mjs, time-shared like the front end words, since no room objects exist while the Matrix runs), and its map and screen buffers are reached only through state/matrix-bank.mjs (step 275).",
+            "Drawing and content work is bounded: runner rows are content queries (step 273), the Matrix control tables and animations are decoded content (matrix-tables.mjs, phase 4), and the buffers go to VRAM and H-DMA by their long address from matrix-bank.mjs (phase 5).",
+            "Layout bases of the owners and overlays belong to the state-boundaries group; the object record lookup keeps the objects group's data bank contract."
+          ]
+        }
+      },
+      {
+        "id": "frontend",
+        "status": "complete",
+        "scope": "Boot, title, intro, cutscenes, frame control, random state and audio transport state.",
+        "completion": "Game/frontend control state uses named owners. Callback identities, hardware transport and packed sources are isolated rather than treated as game-state fields.",
+        "remaining": [],
+        "permanent_contracts": [
+          "boot.mjs: reset leaves the code bank in the two stack bytes below 01FF (publishResetResidue), a platform reset residue written once, not a game-state field.",
+          "frame-control.mjs: scene lists write the palette shadow by byte offset through the byte boundary; a long copy runs on past it over the following owners (contract:original-index)."
+        ],
+        "closure": {
+          "date": "2026-12-04",
+          "step": 284,
+          "evidence": [
+            "Frontend control state has named owners: input, display shadows, fade, options, frame counter and random byte in frontend.mjs, the interrupt mask (NMITIMEN shadow, step 281) and the NMI callback with its bank (step 280); the prologue, title and cutscene phase words (frontend-phase.mjs, step 254), the intro and scene words of FRONTEND_WORK in the object owner, the start menu rows and title frames.",
+            "Caller words are named, not resolved by address: random and sound arguments are object work words, the cleared words, start menu words and the phase words on frame-state bytes are low page words of scratch-slots.mjs (steps 282, 283). Frame control, random, boot, start menu and sound state no longer use workspace-words.mjs.",
+            "Callback identity and hardware transport are isolated: the callback is an opaque frame job token read through frame control (live-frame-jobs.mjs), NMITIMEN and HDMA writes go through the port, the palette shadow is written through the byte boundary (step 282).",
+            "Packed sources and screen buffers are named presentation buffers with long addresses only for the transfers (named-buffers.mjs, steps 277, 278); the start menu cartridge colour tables stay content reads (phase 4).",
+            "The low direct page scratch is probe-proved (step 281); layout bases of the owners belong to the state-boundaries group."
+          ]
+        }
+      },
+      {
+        "id": "state-boundaries",
+        "status": "complete",
+        "scope": "Caller workspaces, task compatibility, schema/layout metadata, save/recording compatibility and diagnostic projection.",
+        "completion": "Live game state no longer requires the old memory image. Layout projection belongs to tools; save/recording adapters own compatibility. All groups pass golden state, picture, audio and save checks.",
+        "remaining": [],
+        "closure": {
+          "date": "2026-12-05",
+          "step": 312,
+          "evidence": [
+            "Live play needs no WRAM task heap: tasks run only through the JS scheduler; the original's heap allocator and WRAM task API are a test oracle in tools/task-oracle (step 309).",
+            "Service and front end phase words start at zero instead of reading the byte boundary on first access; a read-before-write probe over all golden traces and the live tests found no read of a used byte before its first write (step 310).",
+            "workspace.mjs serves only the window map and status bar buffers (phase 5); the Matrix text queue and topic list carries use the byte boundary directly as original-index contracts (step 311). The state inventory lists no phase 3 provider.",
+            "Owner schemas carry only their shape; every work RAM base lives in the compatibility layout src/state/state-layout.mjs, used by the byte boundary, original-index contracts, stored pointer values, the recording hash and the diagnostic projection. A snapshot of all 425 owner fields was identical before and after (step 312)."
+          ]
+        },
+        "deferred": [
+          "The game screen transfer-channel workspace in game/game-screen.mjs (phase 5:presentation).",
+          "workspace.mjs for the window map and status bar buffers at run-time offsets (phase 5:presentation)."
+        ]
+      }
+    ],
+    "exit_criteria": [
+      "All eight groups meet their completion criteria; no group closes merely because its public accessors have names.",
+      "Every remaining legacy-layout dependency has a specific data, presentation, input or audio contract and destination phase; no blanket exception for src/state. Original out-of-range index paths are permanent contracts (decision 2026-12-04).",
+      "Golden traces, saved-game compatibility and recording replay pass without re-recording references for the migration. Recording replay means format 2 checks; format 1 files replay without check comparison (decision 2026-12-04).",
+      "A structural inventory prevents new direct game-state memory accesses and the final milestone uses verify:release:full."
+    ],
+    "review": {
+      "date": "2026-12-03",
+      "evidence": [
+        "Golden traces reach no unowned workspace byte (observeRawWorkspace) and name no owner field by address (observeOwnerResolution, step 244; the NMI callback bank word exception ended in step 280).",
+        "tools/game-state-inventory.mjs classifies every consumer bridge import (1: screen transfer setup; the recording hash moved to the storage adapter in step 252) and every provider bridge import (10 providers, two of them the first-access imports of the phase and service owners) with a reason and destination; new or stale entries fail its test.",
+        "Game and frontend modules import only button, flag and setting values from the layout, no addresses."
+      ],
+      "decision": {
+        "date": "2026-12-04",
+        "text": "Out-of-range indexes that the original resolves through its data bank (object none index, object list and text queue carry, topic overflow) are original behaviour and permanent compatibility contracts (contract:original-index in tools/game-state-inventory.mjs). They stay isolated in their providers and do not block a group from closing."
+      },
+      "decisions": [
+        {
+          "date": "2026-12-04",
+          "text": "Recording format 2 hashes the state without STATE_SCRATCH (the golden trace scratch ranges, src/storage/recording-image.mjs). Format 1 files replay their inputs; their checks are not compared. Caller arguments may therefore move into service owners of their own."
+        },
+        {
+          "date": "2026-12-04",
+          "text": "STATE_SCRATCH widens by the direct page caller words that tools/golden/scratch-probe.mjs proved free of frame state over every golden trace (37 to 67, 6A to 6D, 71 to 76, 7A to 81, 84 and 85, A0 to A7, AD, AF to D1, D4 to DA). Golden traces were re-recorded with unchanged code (only state hashes changed); recordings move to format 3, formats 1 and 2 replay without check comparison. Bytes that keep frame state (34 to 36, 68 and 69, 77 to 79, 82 and 83, 86 to 88, 8C to 8E, 9A to 9F, A8 to AC, AE, D2 and D3, F3 to FF) need named owners."
+        },
+        {
+          "date": "2026-12-04",
+          "text": "STATE_SCRATCH holds only direct page bytes that tools/golden/scratch-probe.mjs proved free of frame state. The low direct page (00 to 33, taken whole from the first golden trace definition) keeps 00 and 01, 04, 08 to 0F, 14 to 19, 1C and 1D and 30 as state (step 281; 16 because the shared cutscene speed reads it); service and frontend phase words on those bytes share them with their owners again, as the original writes them there. Golden traces re-recorded with unchanged picture, video, audio and SRAM hashes; recordings move to format 4, formats 1 to 3 replay without check comparison."
+        }
+      ]
+    }
+  }
+}

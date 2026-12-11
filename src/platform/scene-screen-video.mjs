@@ -1,0 +1,91 @@
+// The scene screen on the SNES picture: the video reset of the scene start (81:EB97),
+// the packed pictures of the scene command lists (81:EC2F) and the composed scene tiles
+// of the room load (81:9AE6).
+import { sendFrontendSprites } from './sprite-buffer.mjs';
+import {
+  frameControlState,
+  SCENE_LIST_BUFFER,
+  SCENE_SPRITE_BUFFER,
+} from '../state/frame-control.mjs';
+import { videoOf } from '../video/picture-video.mjs';
+import {
+  CGRAM_COLOURS,
+  OAM_BYTES,
+  OAM_ENTRY_BYTES,
+  OAM_LOW_TABLE_BYTES,
+  PLANE_PAIR_BYTES,
+  VMAINC_INCREMENT_AFTER_HIGH,
+} from '../constants/ppu.mjs';
+
+// The scene start fills CGRAM from colour 16 on (wrapping) with the clear colour;
+// 81:EE4E is the zero byte that clears VRAM.
+const FIRST_CLEARED_COLOUR = 0x10,
+  VRAM_ZERO_BYTE = 0x81ee4e,
+  OAM_OFF_SCREEN = 0xf0ff;
+// The room's composed tiles go to VRAM from word address 1000: a 4-bit character is
+// 16 words (Book I PDF 197, A-2; layout figure on PDF 207, A-12), two plane pairs,
+// each row the low and the high byte of a VRAM word.
+const SCENE_TILES_VRAM = 0x1000,
+  PLANE_BYTES = 8,
+  PLANE_PAIRS = 2,
+  EMPTY_TILE = new Array(PLANE_PAIRS * PLANE_BYTES).fill(0);
+
+// Hide every sprite of the scene sprite buffer (X FF, Y F0) and clear its high table
+// (81:EDB6).
+export function hideSceneSprites(wram) {
+  const state = frameControlState(wram);
+  for (let at = 0; at < OAM_LOW_TABLE_BYTES; at += OAM_ENTRY_BYTES)
+    state.writeSceneSpriteWord(at, OAM_OFF_SCREEN);
+  for (let at = OAM_LOW_TABLE_BYTES; at < OAM_BYTES; at += 2) state.writeSceneSpriteWord(at, 0);
+}
+// Default registers, empty VRAM, the (hidden) scene sprites in the OAM and the colours
+// from 16 on in the clear colour, read after the OAM copy.
+export function resetSceneVideo(video, wram) {
+  video.resetRegisters();
+  video.clearVram(VRAM_ZERO_BYTE);
+  sendFrontendSprites(video, wram, SCENE_SPRITE_BUFFER);
+  video.setColours(
+    FIRST_CLEARED_COLOUR,
+    ...Array(CGRAM_COLOURS).fill(frameControlState(wram).clearColour),
+  );
+}
+
+// A single register write of a scene list (a PPU register's low address byte and its
+// value), in bank 80 (the data bank of 81:ECB7) as a byte at the original's site.
+const REGISTER_BANK = 0x800000,
+  REGISTER_SITE = 0x81ecc7;
+export function setSceneRegister(port, register, value) {
+  port.write(REGISTER_BANK | register, value, 1, REGISTER_SITE);
+}
+// A packed picture of a scene list, unpacked into the scene list buffer, to VRAM at the
+// word address by DMA on channel 0.
+export function sendScenePicture(video, address, bytes) {
+  videoOf(video).transfer(0, { to: 'vram', address, bytes, source: SCENE_LIST_BUFFER.source }, [
+    'increment',
+    'mode',
+    'target',
+    'address',
+    'bytes',
+    'source',
+    'bank',
+    'start',
+  ]);
+}
+
+// The scene tile upload starts at the first scene tile, word by word.
+export function startSceneTiles(video) {
+  video.setVramIncrement(VMAINC_INCREMENT_AFTER_HIGH, 2);
+  video.setVramAddress(SCENE_TILES_VRAM);
+}
+// An unused stack entry sends a tile of zeros.
+export function sendEmptySceneTile(video) {
+  video.writeVramWords(EMPTY_TILE);
+}
+// The next composed tile of the scene tile cache (its 32 bytes plane by plane).
+export function sendSceneTile(video, cache) {
+  for (let pair = 0; pair < PLANE_PAIRS; pair++)
+    for (let row = 0; row < PLANE_BYTES; row++) {
+      const at = pair * PLANE_PAIR_BYTES + row;
+      video.writeVramBytes(cache.readComposed(at, 1), cache.readComposed(at + PLANE_BYTES, 1));
+    }
+}

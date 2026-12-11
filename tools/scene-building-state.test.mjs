@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cartridge } from './cartridge-harness.mjs';
+import { VmMemory } from '../src/vm/memory.mjs';
+import { sceneBuildingState } from '../src/state/scene-building.mjs';
+import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { drawSceneShapes } from '../src/game/scene-load.mjs';
+
+test(`shape state retains cross-bank reads and low-word cursor wrap`, () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null);
+  detachSceneRoom(mem.wram);
+  const state = sceneBuildingState(mem.wram);
+  state.record.offset = 0xffff;
+  state.record.bank = 0x7e;
+  state.count = 1;
+  mem.write16(0x7effff, 0);
+  mem.write16(0x7f0001, 7);
+  state.writeGrid(2, 0x1234);
+  drawSceneShapes(mem, mem.wram);
+  assert.equal(state.readGrid(0), 7);
+  assert.equal(state.readGrid(2), 0);
+  assert.equal(state.record.offset, 3);
+  assert.equal(state.record.bank, 0x7e);
+  assert.equal(state.count, 0);
+  assert.equal(state.shape.cells, 0xffff);
+  // Shape positions are word aligned; an unaligned grid offset stops the task.
+  assert.throws(() => state.writeGrid(1, 0xabcd), { reason: 'scene_buffer_offset_open' });
+});

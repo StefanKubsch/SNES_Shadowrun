@@ -1,0 +1,59 @@
+// Movement requests share the room point cursor and named object fields.
+// Waypoint records come from the room list view; byte-offset object IDs remain caller bridges.
+import { roomTransitionState } from '../state/room-transition.mjs';
+import { objectFacingState } from '../state/object-facing.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
+import { waypointWord } from '../content/room-lists.mjs';
+import { setLongObjectWord, setObjectWord } from '../state/objects.mjs';
+const MOTION_STRAIGHT = 0,
+  MOTION_BY_AXES = 1,
+  MOTION_START = 1,
+  NO_MOTION = 0,
+  POINT_SCALE = 4;
+
+function startMotion(mem, object, mode, x, y) {
+  setLongObjectWord(mem, 'motionMode', object, mode);
+  setLongObjectWord(mem, 'motionX', object, x);
+  setLongObjectWord(mem, 'motionY', object, y);
+  setLongObjectWord(mem, 'motionActive', object, MOTION_START);
+}
+
+// 80:C6F3 (straight) and 80:C6F8 (axis by axis): move the object towards target.
+export const moveToObject = (mem, object, target, straight = false) =>
+  startMotion(mem, object, straight ? MOTION_STRAIGHT : MOTION_BY_AXES, 0, target);
+// 80:C716 (straight) and 80:C71D (axis by axis): move the object towards the player
+// figure; returns the player's slot for the second argument word.
+export function moveToPlayer(mem, object, straight = false) {
+  const player = objectFacingState(mem).player;
+  moveToObject(mem, object, player, straight);
+  return player;
+}
+// 80:C79C (straight) and 80:C7A1 (axis by axis): move the object towards the point x, y.
+export const moveToPoint = (mem, object, x, y, straight = false) =>
+  startMotion(
+    mem,
+    object,
+    straight ? MOTION_STRAIGHT : MOTION_BY_AXES,
+    (x * POINT_SCALE) & WORD_MASK,
+    (y * POINT_SCALE) & WORD_MASK,
+  );
+// 80:C7C2: stop the object's motion.
+export const stopMotion = (mem, object) =>
+  setLongObjectWord(mem, 'motionActive', object, NO_MOTION);
+
+const WAYPOINT_FIELDS = ['x', 'y', 'height'];
+// The waypoint's field in the room's point list, times four.
+const scaledWaypointWord = (mem, waypoint, field) =>
+  (waypointWord(mem, roomTransitionState(mem.wram).points.address, waypoint, field) * POINT_SCALE) &
+  WORD_MASK;
+// 80:C6BF (straight) and 80:C6C4 (axis by axis): move the object towards the waypoint.
+export function moveToWaypoint(mem, object, waypoint, straight = false) {
+  const [x, y] = WAYPOINT_FIELDS.map((field) => scaledWaypointWord(mem, waypoint, field));
+  startMotion(mem, object, straight ? MOTION_STRAIGHT : MOTION_BY_AXES, x, y);
+}
+// 80:D105: place the object on the waypoint and stop its motion.
+export function placeOnWaypoint(mem, object, waypoint) {
+  for (const field of WAYPOINT_FIELDS)
+    setObjectWord(mem, field, object, scaledWaypointWord(mem, waypoint, field));
+  stopMotion(mem, object);
+}

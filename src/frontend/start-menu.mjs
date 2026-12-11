@@ -1,0 +1,627 @@
+import { tableAt } from '../content/table-value.mjs';
+import { paletteColour } from '../content/palette-records.mjs';
+// Start-menu playback, options and title animation.
+// The menu starts its song, shows the title picture with four animations, waits for
+// the music, lets a light run down the title and fades its colours in, then offers
+// New game, Saved game and Options (and Credits in the port). B or Start chooses,
+// Up and Select or Down move; the menu times out as if cancelled. It returns the
+// save slot (FFFF: a new game) or FFFE (cancelled).
+import { readSaveSettings, writeSaveSettings } from '../storage/srm.mjs';
+import { sceneFrames } from '../system/scene-frames.mjs';
+import { waitStatus } from '../system/wait-status.mjs';
+import { languageMenuArrowShift, beginFrontendMenu } from '../data/language.mjs';
+import { FOUR_SAVE_SLOTS, saveSlotCount, saveSlotValid } from '../game/save-slots.mjs';
+import { sendOutputMode, storeSettingsChecksum } from './settings.mjs';
+import { creditsRequested, markStartMenu, requestCredits } from '../game/credits.mjs';
+import { sceneRuntime } from '../system/scene-runtime.mjs';
+import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
+import { runSceneList } from '../system/scene-list.mjs';
+import { unpack } from '../system/unpack.mjs';
+import { readJoypad } from '../system/joypad.mjs';
+import { startSong } from '../apu/music-mode.mjs';
+import { setSceneScreen } from '../video/scene-screen.mjs';
+import { fadeIn, fadeOut } from '../platform/display.mjs';
+import { menuColour, setMenuColour } from '../platform/start-menu-video.mjs';
+import { clearIntroObjects } from '../intro/intro-objects.mjs';
+import {
+  menuBuffer,
+  startMenuState,
+  START_MENU_RESOURCES,
+  START_MENU_RULES,
+} from '../state/start-menu.mjs';
+import {
+  sendMenuColours,
+  sendMenuMap,
+  sendMenuSprites,
+  sendTitleStripes,
+  setMenuObjectSizes,
+  setTitleSprites,
+  showMenuTitleLayers,
+} from '../platform/start-menu-video.mjs';
+import { APUIO2 } from '../constants/hardware-registers.mjs';
+import { COLOUR_MASK, TILE_PALETTE_STEP, TILE_PRIORITY } from '../constants/ppu.mjs';
+import {
+  APU_COMMAND_SOUND_VOICES,
+  APU_COMMAND_SOUND_VOLUME,
+  APU_COMMAND_VOLUME_TARGET,
+  APU_FULL_VOLUME,
+} from '../constants/sound-commands.mjs';
+import {
+  BYTE_BITS,
+  BYTE_MASK,
+  BYTE_SIGN,
+  WORD_BITS,
+  WORD_MASK,
+  WORD_SIGN,
+} from '../constants/bits.mjs';
+import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+import { MENU_TEXTS, menuTextByte, menuTextTranslation } from '../content/frontend.mjs';
+
+const FRONTEND_BANK = 0x81;
+// Characters: the font word of c is at START_MENU_RESOURCES.font + 2 (c - 20), shown with priority
+// and palette 1 and XORed with the text palette mask (a disabled row XORs palette 1 back to
+// 0); the highlight swaps palettes 1 and 2. The font draws the arrow for '#'.
+const FONT_FIRST_CODE = 0x20,
+  MENU_TEXT_ATTRIBUTES = TILE_PRIORITY | TILE_PALETTE_STEP,
+  MENU_DISABLED_XOR = TILE_PALETTE_STEP,
+  MENU_HIGHLIGHT_TOGGLE = TILE_PALETTE_STEP * 3,
+  MENU_BLANK_CHAR = FONT_FIRST_CODE,
+  MENU_ARROW_CHAR = 0x23,
+  MENU_BLINKS = 8,
+  BLINK_HALF_FRAMES = 2;
+// Layout as tilemap byte offsets (40 per tile row): rows every second tile row from
+// tile row 16, the arrow in column 8, the texts in column 10, the copyright in tile
+// row 26, column 2; the tilemap goes to VRAM word 0800.
+const MENU_FIRST_ROW = 0x400,
+  MENU_ROW_STEP = 0x80,
+  MENU_ROW_TILES = 0x20,
+  MENU_ARROW_ROW_1 = MENU_FIRST_ROW + 0x10,
+  MENU_TEXT_ROW_1 = MENU_FIRST_ROW + 0x14,
+  COPYRIGHT_POSITION = 0x684,
+  // "RESUME GAME 1": its slot digit (12th character) for the four-slot option.
+  SLOT_DIGIT = 0x31,
+  SLOT_DIGIT_OFFSET = 24;
+const menuRow = (row) => MENU_TEXT_ROW_1 + row * MENU_ROW_STEP;
+const MUSIC_SETTING_CYCLE = START_MENU_RULES.musicFull * 2 + 1;
+// The menu: song 2, the scene list 81:F7B5, the title colours 0-15 from 85:EBC0, the
+// fade colours 16-63 start white; animation graphics into bank 7F; the music cue 2
+// on APU port 2; B or Start chooses, Up moves back, Select or Down forward; the
+// timeout (sooner right after the title) acts as cancel.
+const SONG_START_MENU = 2,
+  START_MENU_LIST = 0x81f7b5,
+  TITLE_BASE_COLOURS = 0x85ebc0,
+  // The base colours 0-15 and the fade colours 16-63; white starts the fade.
+  TITLE_BASE_LAST = 15,
+  TITLE_FADE_FIRST = 16,
+  TITLE_FADE_LAST = 63,
+  WHITE = COLOUR_MASK,
+  WRAM_HIGH_BANK = 0x7f,
+  LARGE_FRAMES_PACKED = 0x87d71a,
+  SMALL_FRAMES_PACKED = 0x84f9e8,
+  LARGE_FRAME_GRAPHICS = 0x0018,
+  SMALL_FRAME_GRAPHICS = 0x8018,
+  MENU_START_CUE = 2,
+  MENU_CUE_SITE = 0x81e1b6,
+  MENU_CONFIRM = START_MENU_RULES.buttonB | START_MENU_RULES.start,
+  MENU_PREVIOUS = START_MENU_RULES.up,
+  MENU_NEXT = START_MENU_RULES.select | START_MENU_RULES.down,
+  MENU_MOVE_SOUND = 0x2209,
+  MENU_CHOOSE_SOUND = 0x2208,
+  MENU_TIMEOUT = 0x960,
+  MENU_TIMEOUT_AFTER_TITLE = 0x12c,
+  MENU_NONE = WORD_MASK,
+  MENU_CANCELLED = 0xfffe,
+  MENU_ROWS = 3,
+  MENU_SAVED_GAME = 1,
+  MENU_OPTIONS = 2,
+  MENU_CREDITS = 3,
+  OPTIONS_ROWS = 4;
+// The title start : music cue 3; a light runs down the gradient colours
+// 8-15 (two frames a step, its colour growing by GRADIENT_STEP, the colour three behind
+// it back to the base); the colours 16-63 fade in from white over twelve frames.
+const TITLE_MUSIC_CUE = 3,
+  TITLE_CUE_SITE = 0x81e510,
+  CUE_BRANCH_OFFSET = 5,
+  TITLE_GRADIENT_FIRST = 8,
+  TITLE_GRADIENT_LAST = 15,
+  TITLE_GRADIENT_TAIL = 3,
+  TITLE_GRADIENT_STEP = 0x863,
+  TITLE_FADE_STEPS = 12,
+  TITLE_FADE_TAIL_STEP = 6,
+  FADE_SOURCE_COLOURS = 0x85ebe0,
+  // The sounds of the last two animations (frontend_sound_words) start with them.
+  TITLE_START_SOUNDS = [2, 3];
+// The animations : four of 24 frames; every eighth frame each one below its
+// last frame steps on, and a random finished one restarts with a chance of 30 in
+// 2048, its sound on voices 1-3, then voice 0 again. Frame graphics (81:E684,
+// 81:E699): rows of eight frames of 80 bytes; the second of each pair uses frames
+// 24-47; the large ones send four stripes 400 apart. Ten stripes go to the VRAM
+// words of frontend_text_vram.
+const ANIMATIONS = 4,
+  ANIMATION_FRAMES = 24,
+  ANIMATION_LAST_FRAME = ANIMATION_FRAMES - 1,
+  ANIMATION_PERIOD_MASK = 7,
+  ANIMATION_INDEX_MASK = 6,
+  RESTART_ROLL_MASK = 0x7ff,
+  RESTART_CHANCE = 0x1e,
+  RESTART_VOICES = 0x0e,
+  RANDOM_INCREMENT = 0xadb,
+  FRAME_COLUMN_MASK = 7,
+  FRAME_ROW_MASK = 0xf8,
+  LARGE_STRIPES = 4,
+  // Animations 2 and 3 are large; the second of each pair uses frames 24-47.
+  LARGE_ANIMATIONS = [
+    [2, 0],
+    [3, ANIMATION_FRAMES],
+  ],
+  LARGE_STRIPE_STEP = 0x400;
+
+const swap = (value) => ((value << BYTE_BITS) | (value >>> BYTE_BITS)) & WORD_MASK;
+
+// The menu tables of bank 81 by name (src/data/tables.mjs).
+
+// Draw the text at the long address text (00 ends it, or its translation) from
+// tilemap offset x.
+export function drawMenuText(mem, x, text) {
+  const state = startMenuState(mem);
+  const xor = state.textXor,
+    translated = menuTextTranslation(mem, text);
+  if (translated) x = (x + translated.shift) & WORD_MASK;
+  for (let i = 0; ; i++) {
+    const c = translated ? (translated.codes[i] ?? 0) & BYTE_MASK : menuTextByte(mem, text, i);
+    if (c === 0) return;
+    const glyph = (((c - FONT_FIRST_CODE) & WORD_MASK) << 1) & WORD_MASK;
+    menuBuffer(mem, 'map').setWord(
+      x,
+      (menuBuffer(mem, 'font').word(glyph) | MENU_TEXT_ATTRIBUTES) ^ xor,
+    );
+    x = (x + 2) & WORD_MASK;
+  }
+}
+// Clear the menu tilemap, draw the copyright and enable every row.
+export function clearMenuTilemap(mem) {
+  const state = startMenuState(mem);
+  beginFrontendMenu(mem);
+  for (let at = START_MENU_RESOURCES.mapBytes - 2; at >= 0; at -= 2)
+    menuBuffer(mem, 'map').setWord(at, MENU_TEXT_ATTRIBUTES);
+  state.textXor = 0;
+  drawMenuText(mem, COPYRIGHT_POSITION, MENU_TEXTS.copyright);
+  state.enableRows();
+}
+// The tilemap offset of the menu row of cursor plus base: the original swaps the
+// bytes and halves, adding the shifted-out bit as the carry.
+const rowOffset = (cursor, base) => {
+  const swapped = swap(cursor);
+  return ((swapped >>> 1) + base + (swapped & 1)) & WORD_MASK;
+};
+// Draw the character c at the arrow column of the cursor's row ; the
+// original passes it through the character argument as a one-character text in the data bank.
+function drawArrow(m, c, bank) {
+  const state = startMenuState(m.mem);
+  const { mem } = m;
+  state.text = c;
+  const x = (rowOffset(state.cursor, MENU_ARROW_ROW_1) + languageMenuArrowShift(mem)) & WORD_MASK;
+  drawMenuText(mem, x, (bank << WORD_BITS) | START_MENU_RESOURCES.textArgument);
+}
+// Move the arrow to row.
+export function moveArrow(m, row, bank) {
+  const state = startMenuState(m.mem);
+  drawArrow(m, MENU_BLANK_CHAR, bank);
+  state.cursor = row;
+  drawArrow(m, MENU_ARROW_CHAR, bank);
+}
+// Swap palettes 1 and 2 in the cursor's row.
+export function toggleMenuHighlight(mem) {
+  const state = startMenuState(mem);
+  let x = rowOffset(state.cursor, MENU_FIRST_ROW);
+  for (let n = 0; n < MENU_ROW_TILES; n++, x = (x + 2) & WORD_MASK)
+    menuBuffer(mem, 'map').setWord(x, menuBuffer(mem, 'map').word(x) ^ MENU_HIGHLIGHT_TOGGLE);
+}
+
+// The start menu texts , with the port's Credits row.
+export function drawStartMenu(m) {
+  const { mem } = m;
+  clearMenuTilemap(mem);
+  [MENU_TEXTS.startNewGame, MENU_TEXTS.startSavedGame, MENU_TEXTS.options].forEach((text, row) =>
+    drawMenuText(mem, menuRow(row), text),
+  );
+  if (m.h.a.vm?.startMenuCredits) {
+    const label = mem.languageData ? 'MITWIRKENDE' : 'CREDITS',
+      at = menuRow(MENU_CREDITS) + languageMenuArrowShift(mem);
+    for (let i = 0; i < label.length; i++) {
+      const tile = menuBuffer(mem, 'font').word((label.charCodeAt(i) - FONT_FIRST_CODE) * 2);
+      menuBuffer(mem, 'map').setWord(at + i * 2, tile | MENU_TEXT_ATTRIBUTES);
+    }
+  }
+}
+// The saved games : a row per slot, disabled when its checksum fails
+// (valid(slot) runs the save code's 81:B1AB), then Exit. Slots 3 and 4 (four-slot
+// option, src/game/save-slots.mjs) draw "RESUME GAME 1" with their own digit.
+export function drawResumeMenu(m, slots, valid) {
+  const state = startMenuState(m.mem);
+  const { mem } = m;
+  clearMenuTilemap(mem);
+  for (let slot = slots - 1; slot >= 0; slot--)
+    if (!valid(slot)) state.setDisabled(slot * 2, MENU_DISABLED_XOR);
+  for (let slot = 0; slot < slots; slot++) {
+    state.textXor = state.disabled(slot * 2);
+    const x = menuRow(slot);
+    drawMenuText(mem, x, slot === 1 ? MENU_TEXTS.resumeGame2 : MENU_TEXTS.resumeGame1);
+    if (slot < 2) continue;
+    const digit = SLOT_DIGIT + slot,
+      tile =
+        (menuBuffer(mem, 'font').word((digit - FONT_FIRST_CODE) * 2) | MENU_TEXT_ATTRIBUTES) ^
+        state.textXor,
+      translated = menuTextTranslation(mem, MENU_TEXTS.resumeGame1),
+      index = translated?.slotIndex ?? translated?.codes.indexOf(SLOT_DIGIT),
+      at = translated ? x + translated.shift + 2 * index : x + SLOT_DIGIT_OFFSET;
+    if (!translated || index >= 0) menuBuffer(mem, 'map').setWord(at, tile);
+  }
+  state.textXor = 0;
+  drawMenuText(mem, menuRow(slots), MENU_TEXTS.exit);
+}
+// Whether the save slot passes its checksum: the save code's 81:B1AB, called from
+// 81:E3E5 (saveSlotValid of src/game/save-slots.mjs, with its direct page writes).
+export const validSaveSlot = (h) => (slot) =>
+  saveSlotValid(h.a.mem, slot, saveSlotCount(h.a) === FOUR_SAVE_SLOTS);
+// The options : control type, output mode, music, Exit.
+export function drawOptionsMenu(m) {
+  const { mem } = m;
+  clearMenuTilemap(mem);
+  const settings = readSaveSettings(mem.sram),
+    music = settings.music & START_MENU_RULES.musicMask;
+  drawMenuText(
+    mem,
+    menuRow(1),
+    settings.stereo & START_MENU_RULES.stereoOn ? MENU_TEXTS.stereophonic : MENU_TEXTS.monophonic,
+  );
+  drawMenuText(
+    mem,
+    menuRow(0),
+    settings.control & START_MENU_RULES.controlA
+      ? MENU_TEXTS.controlTypeA
+      : MENU_TEXTS.controlTypeB,
+  );
+  drawMenuText(
+    mem,
+    menuRow(2),
+    music === 0
+      ? MENU_TEXTS.musicOff
+      : music === START_MENU_RULES.musicEvent
+        ? MENU_TEXTS.musicEvent
+        : MENU_TEXTS.musicFull,
+  );
+  drawMenuText(mem, menuRow(OPTIONS_ROWS - 1), MENU_TEXTS.optionsExit);
+}
+
+// The graphics source of an animation frame in bank 7F (81:E684 small, 81:E699 large).
+const frameSource = (frame, large) => {
+  const column = swap(frame & FRAME_COLUMN_MASK) >>> 1,
+    row = swap(frame & FRAME_ROW_MASK);
+  return (
+    (((large ? (row << 1) & WORD_MASK : row >>> 1) | column) +
+      (large ? LARGE_FRAME_GRAPHICS : SMALL_FRAME_GRAPHICS)) &
+    WORD_MASK
+  );
+};
+// The ten stripe sources of the four animations.
+export function setAnimationSources(mem) {
+  const state = startMenuState(mem);
+  const frame = (n) => state.frame(n * 2).value;
+  let at = 0;
+  const put = (value) => {
+    menuBuffer(mem, 'stripes').setWord(at, value);
+    at += 2;
+  };
+  put(frameSource(frame(0), false));
+  put(frameSource((frame(1) + ANIMATION_FRAMES) & WORD_MASK, false));
+  for (const [n, offset] of LARGE_ANIMATIONS) {
+    let source = frameSource((frame(n) + offset) & WORD_MASK, true),
+      carry = 0;
+    put(source);
+    for (let stripe = 1; stripe < LARGE_STRIPES; stripe++) {
+      const total = source + LARGE_STRIPE_STEP + carry;
+      source = total & WORD_MASK;
+      carry = total >>> WORD_BITS;
+      put(source);
+    }
+  }
+}
+// One step of the frontend random number with the carry in; returns the
+// new value and the carry out.
+function nextRandom(mem, carry) {
+  const state = startMenuState(mem);
+  const value = state.randomLow ^ state.randomHigh ^ state.frameCounter,
+    total = value + RANDOM_INCREMENT + carry,
+    low = total & WORD_MASK,
+    rolled = ((low << 1) | (total >>> WORD_BITS)) & WORD_MASK;
+  state.randomLow = low;
+  state.randomHigh = rolled;
+  return { value: rolled, carry: low >>> (WORD_BITS - 1) };
+}
+
+// Frame jobs return directly; the compatibility entry above owns the original RTL.
+export function updateStartMenuFrame(h, carry) {
+  const m = sceneRuntime(h),
+    state = startMenuState(m.mem),
+    { mem, video } = m,
+    t = mem.gameContent.frontendTables.menu;
+  sendMenuSprites(video, mem.wram);
+  sendMenuMap(video);
+  sendMenuColours(video);
+  if (state.frameCounter !== 0) {
+    sendTitleStripes(mem, video);
+    if ((state.frameCounter & ANIMATION_PERIOD_MASK) === 0) {
+      for (let n = ANIMATIONS - 1; n >= 0; n--) {
+        const animation = state.frame(n * 2),
+          frame = animation.value;
+        if (frame === ANIMATION_LAST_FRAME) carry = 1;
+        else {
+          animation.value = frame + 1;
+          carry = frame === WORD_MASK ? 1 : 0;
+        }
+      }
+      setAnimationSources(mem);
+    }
+    state.frameCounter = state.frameCounter + 1;
+    const first = nextRandom(mem, carry),
+      index = first.value & ANIMATION_INDEX_MASK,
+      animation = state.frame(index);
+    if (animation.value === ANIMATION_LAST_FRAME) {
+      // CMP equal leaves the carry set for the second number.
+      const roll = nextRandom(mem, 1).value & RESTART_ROLL_MASK;
+      if (roll < RESTART_CHANCE) {
+        animation.value = 0;
+        m.sound(APU_COMMAND_SOUND_VOICES, RESTART_VOICES);
+        m.sound(APU_COMMAND_SOUND_VOLUME, tableAt(t.sounds, index >>> 1));
+        m.sound(APU_COMMAND_SOUND_VOICES, 1);
+      }
+    }
+  }
+  state.held = readJoypad(m.port);
+}
+
+// One fade step of the title colours 16-63 from white.
+export function fadeTitleColours(mem, step) {
+  const t = mem.gameContent.frontendTables.menu,
+    entry = step >>> 1,
+    shift = tableAt(t.fadeShifts, entry),
+    mask = tableAt(t.fadeMasks, entry);
+  for (let n = TITLE_FADE_LAST; n >= TITLE_FADE_FIRST; n--) {
+    // LSR shift times on a 16-bit word.
+    const source = FADE_SOURCE_COLOURS + (n - TITLE_FADE_FIRST) * 2,
+      colour = shift >= WORD_BITS ? 0 : ((paletteColour(mem, source) ^ WHITE) & mask) >>> shift;
+    setMenuColour(mem, n, colour ^ WHITE);
+  }
+}
+// The title objects : four large objects, the animations at their first
+// frame with two sounds, OBJSEL and the main screen with objects.
+function showTitleObjects(m) {
+  const state = startMenuState(m.mem);
+  const { mem, video } = m,
+    t = mem.gameContent.frontendTables.menu;
+  setTitleSprites(mem);
+  for (let n = 0; n < ANIMATIONS; n++) state.frame(n * 2).value = 0;
+  for (const n of TITLE_START_SOUNDS) m.sound(APU_COMMAND_SOUND_VOLUME, tableAt(t.sounds, n));
+  setAnimationSources(mem);
+  setMenuObjectSizes(video);
+  showMenuTitleLayers(video, true);
+  // An 8-bit INC: only the low byte of the frame counter counts.
+  state.frameByte = (state.frameByte + 1) & BYTE_MASK;
+}
+
+// Ordinary menu playback returns the selected game, cancel or timeout marker.
+export function* chooseStartGame(h, events, afterTitle) {
+  const clock = sceneFrames(h, events, 'start-menu');
+  let m, state;
+  const wait = () => clock.wait(m),
+    input = () => clock.input(m),
+    cursor = () => state.cursor,
+    pressed = () => state.pressed;
+  // The music cue: LDA 2142 / CMP #cue / BNE until the sound driver's port 2 shows it.
+  const cue = function* (site, value) {
+    for (;;) {
+      let port;
+      yield () => (port = m.port.read(APUIO2, 1, site));
+      if (port === value) return;
+      const difference = (port - value) & BYTE_MASK,
+        after = waitStatus(
+          h,
+          events,
+          FLAG_NEGATIVE | FLAG_ZERO | FLAG_CARRY,
+          FLAG_MEMORY_8BIT |
+            (port >= value ? FLAG_CARRY : 0) |
+            (difference & BYTE_SIGN ? FLAG_NEGATIVE : 0),
+        );
+      yield* clock.atBranch(site + CUE_BRANCH_OFFSET, after);
+    }
+  };
+  // The menu draws in data bank 81 , which the arrow text uses.
+  const menuBank = () => FRONTEND_BANK;
+  const disabled = () => state.disabled((cursor() << 1) & WORD_MASK) !== 0;
+  const next = (rows) =>
+    moveArrow(
+      m,
+      ((cursor() === ((rows - 1) & WORD_MASK) ? WORD_MASK : cursor()) + 1) & WORD_MASK,
+      menuBank(),
+    );
+  // Choose a row of rows : the cursor, or FFFF after the timeout.
+  const choose = function* (rows) {
+    yield () => {
+      drawArrow(m, MENU_ARROW_CHAR, menuBank());
+      while (disabled()) next(rows);
+    };
+    for (;;) {
+      yield* wait();
+      const timeout = (state.timeout - 1) & WORD_MASK;
+      state.timeout = timeout;
+      if (timeout === 0 || creditsRequested(h.a.vm)) {
+        markStartMenu(h.a.vm, false);
+        state.cursor = MENU_NONE;
+        return;
+      }
+      markStartMenu(h.a.vm, true);
+      yield* input();
+      if (pressed() & MENU_CONFIRM) break;
+      yield () => {
+        if (pressed() & MENU_PREVIOUS) {
+          m.sound(APU_COMMAND_SOUND_VOLUME, MENU_MOVE_SOUND);
+          state.timeout = MENU_TIMEOUT;
+          do moveArrow(m, ((cursor() === 0 ? rows : cursor()) - 1) & WORD_MASK, menuBank());
+          while (disabled());
+        }
+        if (pressed() & MENU_NEXT) {
+          m.sound(APU_COMMAND_SOUND_VOLUME, MENU_MOVE_SOUND);
+          state.timeout = MENU_TIMEOUT;
+          do next(rows);
+          while (disabled());
+        }
+      };
+    }
+    yield () => {
+      markStartMenu(h.a.vm, false);
+      drawArrow(m, MENU_BLANK_CHAR, menuBank());
+      m.sound(APU_COMMAND_SOUND_VOLUME, MENU_CHOOSE_SOUND);
+    };
+  };
+  // Blink the chosen row.
+  const blink = function* () {
+    for (let n = MENU_BLINKS; n > 0; n--) {
+      state.text = n;
+      for (let f = 0; f < BLINK_HALF_FRAMES; f++) yield* wait();
+      yield () => toggleMenuHighlight(m.mem);
+      for (let f = 0; f < BLINK_HALF_FRAMES; f++) yield* wait();
+    }
+    state.text = 0;
+  };
+  const finish = function* (result) {
+    yield () => m.sound(APU_COMMAND_VOLUME_TARGET, 0);
+    yield* fadeOut(m.video, wait);
+    yield () => {
+      disableNmi(m.wram, m.port);
+    };
+    return result;
+  };
+
+  yield () => {
+    m = sceneRuntime(h);
+    state = startMenuState(m.mem);
+    const { mem, wram, video, port } = m;
+    m.sound(APU_COMMAND_VOLUME_TARGET, APU_FULL_VOLUME);
+    startSong(mem, port, SONG_START_MENU);
+    startSceneScreen(wram, video, port);
+    clearIntroObjects(wram);
+    setSceneScreen(video);
+    runSceneList(mem, video, port, START_MENU_LIST);
+    enableNmiAndJoypad(wram, port);
+    clearMenuTilemap(mem);
+    for (let n = TITLE_FADE_LAST; n >= TITLE_FADE_FIRST; n--) setMenuColour(mem, n, WHITE);
+    for (let n = TITLE_BASE_LAST; n >= 0; n--)
+      setMenuColour(mem, n, paletteColour(mem, TITLE_BASE_COLOURS + n * 2));
+    unpack(mem, LARGE_FRAMES_PACKED, WRAM_HIGH_BANK, LARGE_FRAME_GRAPHICS);
+    unpack(mem, SMALL_FRAMES_PACKED, WRAM_HIGH_BANK, SMALL_FRAME_GRAPHICS);
+  };
+  yield* cue(MENU_CUE_SITE, MENU_START_CUE);
+  yield* fadeIn(m.video, wait);
+  yield* titleStart();
+  yield () => {
+    state.timeout = afterTitle ? MENU_TIMEOUT_AFTER_TITLE : MENU_TIMEOUT;
+  };
+  for (;;) {
+    yield () => {
+      drawStartMenu(m);
+      state.cursor = 0;
+    };
+    const rows = h.a.vm?.startMenuCredits ? MENU_ROWS + 1 : MENU_ROWS;
+    yield* choose(rows);
+    yield () => (state.choice = MENU_NONE);
+    const row = cursor();
+    if (row === 0) {
+      yield* blink();
+      return yield* finish(state.choice);
+    }
+    if (row & WORD_SIGN) return yield* finish(MENU_CANCELLED);
+    if (row === MENU_SAVED_GAME) {
+      const slots = saveSlotCount(h.a);
+      yield () => {
+        drawResumeMenu(m, slots, validSaveSlot(h));
+        state.cursor = 0;
+      };
+      yield* choose(slots + 1);
+      const slot = cursor();
+      if (slot & WORD_SIGN) return yield* finish(MENU_CANCELLED);
+      if (slot === slots) continue;
+      yield () => (state.choice = slot);
+      yield* blink();
+      return yield* finish(slot);
+    }
+    if (h.a.vm?.startMenuCredits && row === MENU_CREDITS) {
+      requestCredits(h.a.vm);
+      return yield* finish(MENU_CANCELLED);
+    }
+    if (row !== MENU_OPTIONS) continue;
+    yield () => (state.cursor = 0);
+    for (;;) {
+      yield () => {
+        storeSettingsChecksum(m.mem);
+        sendOutputMode(m);
+        drawOptionsMenu(m);
+      };
+      yield* choose(OPTIONS_ROWS);
+      const option = cursor();
+      if (option & WORD_SIGN) return yield* finish(MENU_CANCELLED);
+      if (option === OPTIONS_ROWS - 1) break;
+      yield () => {
+        const { mem } = m,
+          settings = readSaveSettings(mem.sram);
+        if (option === 0)
+          writeSaveSettings(mem.sram, {
+            control: (settings.control ^ START_MENU_RULES.controlA) & START_MENU_RULES.controlA,
+          });
+        else if (option === 1)
+          writeSaveSettings(mem.sram, {
+            stereo: (settings.stereo ^ START_MENU_RULES.stereoOn) & START_MENU_RULES.stereoOn,
+          });
+        else writeSaveSettings(mem.sram, { music: (settings.music || MUSIC_SETTING_CYCLE) >>> 1 });
+      };
+    }
+  }
+
+  // 81:E50C: the title start after the music cue.
+  function* titleStart() {
+    yield* cue(TITLE_CUE_SITE, TITLE_MUSIC_CUE);
+    const { mem } = m,
+      gradient = (n, value) => setMenuColour(mem, n, value);
+    yield () => {
+      const colour = menuColour(mem, TITLE_GRADIENT_FIRST);
+      state.titleColour = colour;
+      state.titleBaseColour = colour;
+    };
+    for (let n = TITLE_GRADIENT_LAST; n >= TITLE_GRADIENT_FIRST; n--) {
+      yield* wait();
+      yield* wait();
+      yield () => {
+        if (n <= TITLE_GRADIENT_LAST - TITLE_GRADIENT_TAIL)
+          gradient(n + TITLE_GRADIENT_TAIL, state.titleBaseColour);
+        const colour = (state.titleColour + TITLE_GRADIENT_STEP) & WORD_MASK;
+        state.titleColour = colour;
+        gradient(n, colour);
+      };
+    }
+    for (let step = 0; step < TITLE_FADE_STEPS; step++) {
+      yield* wait();
+      yield () => {
+        fadeTitleColours(mem, step);
+        if (step >= TITLE_FADE_TAIL_STEP)
+          // The tail's colours 10, 9 and 8 back to the base, two steps each.
+          gradient(
+            TITLE_GRADIENT_FIRST + TITLE_GRADIENT_TAIL - 1 - ((step - TITLE_FADE_TAIL_STEP) >>> 1),
+            state.titleBaseColour,
+          );
+        showMenuTitleLayers(m.video, false);
+      };
+    }
+    yield* wait();
+    yield () => showTitleObjects(m);
+  }
+}

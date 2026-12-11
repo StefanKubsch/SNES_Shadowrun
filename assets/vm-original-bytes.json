@@ -1,0 +1,90 @@
+{
+  "format": "shadowrun-original-bytes-1",
+  "scope": "Cartridge bytes the product reads in original form, recorded over all golden scenarios and the live benchmark, plus the regular paths those runs do not reach (tools/extract-original-bytes.mjs). Every other cartridge read reports rom_byte_absent.",
+  "runs": [
+    {
+      "address": "80:9811",
+      "hex": "06080405013C0400"
+    },
+    {
+      "address": "80:9906",
+      "hex": "97A0"
+    },
+    {
+      "address": "80:9A66",
+      "hex": "1FA9"
+    },
+    {
+      "address": "81:D694",
+      "hex": "08"
+    },
+    {
+      "address": "81:FF1A",
+      "hex": "00"
+    },
+    {
+      "address": "81:FF40",
+      "hex": "40071300010C02014C030C000C03018C0201CC040C6A830E1029750057EAA6FE8A7D23DF08BC60077F2A9BF95537F2AA99FCAAA9AFE50009EC15060F005420D9A289"
+    },
+    {
+      "address": "81:FFF2",
+      "hex": "10"
+    },
+    {
+      "address": "82:D7B8",
+      "hex": "86"
+    },
+    {
+      "address": "84:FD0B",
+      "hex": "00"
+    },
+    {
+      "address": "84:FEEE",
+      "hex": "00"
+    },
+    {
+      "address": "85:EBC0",
+      "hex": "00"
+    },
+    {
+      "address": "86:FA31",
+      "hex": "00"
+    },
+    {
+      "address": "87:FFB4",
+      "hex": "9A"
+    },
+    {
+      "address": "88:8598",
+      "hex": "00"
+    },
+    {
+      "address": "89:C1AA",
+      "hex": "71"
+    },
+    {
+      "address": "89:E04E",
+      "hex": "00"
+    },
+    {
+      "address": "8A:883E",
+      "hex": "04"
+    },
+    {
+      "address": "8A:FFFB",
+      "hex": "FF"
+    },
+    {
+      "address": "8C:8C8C",
+      "hex": "BF02D302E702FB02"
+    },
+    {
+      "address": "8C:EFDA",
+      "hex": "566A"
+    },
+    {
+      "address": "8C:FFFE",
+      "hex": "0A0E"
+    }
+  ]
+}

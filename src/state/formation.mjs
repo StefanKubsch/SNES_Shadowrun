@@ -1,0 +1,92 @@
+// The party's trail: ordinary step indices and named position records over the
+// existing independent owner. Steps wrap within the trail; another step stops the task.
+import { COMBAT_FIELDS, combatState } from './combat.mjs';
+import { sceneRoomState } from './scene-room.mjs';
+import { indexedField, ownedField } from './named-fields.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { NO_OBJECT, noObjectWord, objectIndex, objectTable } from './objects.mjs';
+
+export const FORMATION_STEPS = COMBAT_FIELDS.formationX.count;
+const states = new WeakMap();
+export function formationState(mem) {
+  let state = states.get(mem);
+  if (state) return state;
+  const field = (name, index = 0) =>
+      indexedField(mem.wram, COMBAT_FIELDS, combatState, name, index),
+    index = field('formationIndex'),
+    unmoved = field('formationUnmoved'),
+    records = new Map(),
+    leaders = new Map();
+  state = Object.defineProperties(
+    {},
+    {
+      player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
+      hitFrames: field('hitFrames'),
+      head: {
+        get: () => index.get() / 2,
+        set(value) {
+          index.set(value * 2);
+        },
+      },
+      moving: {
+        get: () => unmoved.get() === 0,
+        set(value) {
+          unmoved.set(value ? 0 : WORD_MASK);
+        },
+      },
+    },
+  );
+  // Capture the player identity once; coordinates and direction stay live reads. Without
+  // a player figure (attract mode, cutscenes) the word is NO_OBJECT, and the original
+  // records the words before the fields (noObjectWord); another non-slot stops the task.
+  state.leader = (slot) => {
+    let record = leaders.get(slot);
+    if (!record) {
+      record = Object.defineProperties(
+        {},
+        Object.fromEntries(
+          ['x', 'y', 'height', 'direction'].map((name) => [
+            name,
+            {
+              enumerable: true,
+              get: () =>
+                slot === NO_OBJECT
+                  ? noObjectWord(mem.wram, name)
+                  : objectTable(mem.wram)[name][objectIndex(slot)],
+            },
+          ]),
+        ),
+      );
+      leaders.set(slot, record);
+    }
+    return record;
+  };
+  state.step = (at) => {
+    let record = records.get(at);
+    if (!record) {
+      record = Object.defineProperties(
+        {},
+        {
+          x: field('formationX', at),
+          y: field('formationY', at),
+          height: field('formationHeight', at),
+          direction: field('formationDirection', at),
+        },
+      );
+      records.set(at, record);
+    }
+    return record;
+  };
+  state.retreat = () => {
+    const previous = (index.get() - 2) & WORD_MASK;
+    index.set(previous & WORD_SIGN ? (FORMATION_STEPS - 1) * 2 : previous);
+    return state.step(state.head);
+  };
+  state.following = (spacing) => {
+    let at = (index.get() + spacing * 2) & WORD_MASK;
+    if (at >= FORMATION_STEPS * 2) at -= FORMATION_STEPS * 2;
+    return state.step(at / 2);
+  };
+  states.set(mem, state);
+  return state;
+}
