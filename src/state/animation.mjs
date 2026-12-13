@@ -3,7 +3,8 @@
 import * as W from '../data/wram.mjs';
 import { objectWork } from './object-work.mjs';
 import { scratchSlots } from './scratch-slots.mjs';
-import { uploadRecordWord, setUploadRecordWord, textPointerUpperWord } from './matrix.mjs';
+import { textPointerUpperWord } from './matrix.mjs';
+import { uploadRecordWord, setUploadRecordWord } from '../platform/transfer-buffers.mjs';
 import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import {
@@ -34,7 +35,7 @@ const BANK_WORD_HIGH = Object.freeze({
   stream: (wram) => ownedByte(wram, objectWork, 'reloadPictureOffset', 0, 0),
   reloadPicture: (wram) => ownedByte(wram, objectWork, 'reloadTiles', 0, 0),
 });
-// A queued VRAM upload record's words (matrix.mjs, uploadRecordWord).
+// A queued picture upload record's words (platform/transfer-buffers.mjs).
 const JOB_FIELDS = { character: 'sources', slot: 'addresses' };
 const states = new WeakMap();
 export function animationState(wram) {

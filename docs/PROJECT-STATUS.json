@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-13",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
   "next_step": "presentation-retirement: neutral names, platform-owned buffer addresses and the golden projection of platform buffers. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
@@ -193,7 +193,8 @@
           "539: the portrait window edge table joins the platform owner of the window edges: src/platform/window-edges.mjs holds it as the field portrait (13 bytes from 7E:1F3F) beside the dialog table; the window text owner drops portraitHdma and PORTRAIT_WINDOW_EDGES leaves src/data/wram.mjs. The eighth spell name row keeps reading on into these bytes (an original-index overlap), now through the platform owner. Golden traces unchanged. Ceilings: lines 73,387, address comments 1,395.",
           "540: the platform sprite buffer module by a neutral name: src/platform/oam-sprites.mjs becomes sprite-buffer.mjs, and its registry exports become detachSpriteBuffer, spriteBufferByte, setSpriteBufferByte, projectSpriteBuffer and restoreSpriteBuffer, so the state registry and the state modules that import it name no OAM. The character sheet layout vramLayout becomes sheetLayout with sheet_* fault codes. Golden traces unchanged.",
           "541: neutral presentation table names in the asset, lookup catalog, loaded views and extraction tool. Frontend pan and scroll copies, text positions, sprite masks, window edges and fill bytes keep their addresses, lengths and values. The shared table format stays shadowrun-tables-v2; golden traces unchanged.",
-          "542: the scene and object palette upload lists become the platform paletteBuffers owner. Allocation slots and palette cycles stay game state. The object list still continues into the scene owner palette slots on overflow; byte routing and golden projection share the platform storage."
+          "542: the scene and object palette upload lists become the platform paletteBuffers owner. Allocation slots and palette cycles stay game state. The object list still continues into the scene owner palette slots on overflow; byte routing and golden projection share the platform storage.",
+          "543: picture upload list fragments and their guarded word interface move from the Matrix owner into platform transferBuffers. Named Matrix fields still own shared game bytes; normal record reads join both owners without copying, and odd or outside indices retain their stop."
         ]
       }
     ]

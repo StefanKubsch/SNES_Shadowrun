@@ -4,7 +4,7 @@
 // encoded pointers remain bridges.
 import * as W from '../data/wram.mjs';
 import { paletteState } from './palettes.mjs';
-import { uploadRecordWord } from './matrix.mjs';
+import { uploadRecordWord } from '../platform/transfer-buffers.mjs';
 import { objectListWordField } from './object-lists.mjs';
 import { objectWork } from './object-work.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';

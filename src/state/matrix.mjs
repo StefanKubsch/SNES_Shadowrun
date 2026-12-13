@@ -6,8 +6,6 @@ import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
 import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
-import { taskStop } from '../system/task-stop.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 const field = (count = 1, bytes = 2, stride = bytes) => Object.freeze({ count, bytes, stride });
 export const MATRIX_FIELDS = Object.freeze({
   textPointer: field(),
@@ -46,13 +44,10 @@ export const MATRIX_FIELDS = Object.freeze({
   animationStep: field(W.MATRIX_OBJECT_END / 2),
   animationClock: field(W.MATRIX_OBJECT_END / 2),
   animationSpeed: field(W.MATRIX_OBJECT_END / 2),
-  uploadBanksTail: field((W.PICTURE_UPLOAD_SOURCES - W.MATRIX_BLINK - 2) / 2),
-  uploadSourcesHead: field((W.MATRIX_NODE_COLUMNS - W.PICTURE_UPLOAD_SOURCES) / 2),
   nodeColumns: field((W.MATRIX_NODE_ROWS - W.MATRIX_NODE_COLUMNS) / 2),
   nodeRows: field((W.MATRIX_TEXT_BUSY - W.MATRIX_NODE_ROWS) / 2),
   textQueueAddresses: field(8, 2, 4),
   textQueueBanks: field(8, 2, 4),
-  uploadAddressesTail: field((W.PALETTE_UPLOAD_LIST_BYTES - W.MATRIX_MAP - 2) / 2),
   deckerHealth: field(1, 1),
   computerSkill: field(1, 1),
   deckerMemory: field(1, 1),
@@ -80,35 +75,3 @@ export function textPointerUpperWord(wram) {
 }
 // Its low byte alone (direct page 35).
 export const textPointerUpperByte = (wram) => ownedByte(wram, matrixState, 'textPointer', 0, 1);
-
-// Outside the Matrix the frame's VRAM upload records (animation.mjs queues them,
-// frame-jobs.mjs sends them) use these fields' storage: one word per record in each
-// of three lists, source bank, source address and VRAM word address. One owner holds
-// both uses in turn. A record index is a word offset; outside the lists, or on a byte
-// no Matrix field holds, the task stops.
-const UPLOAD_RECORD_LISTS = Object.freeze({
-    banks: W.PICTURE_UPLOAD_BANKS,
-    sources: W.PICTURE_UPLOAD_SOURCES,
-    addresses: W.PICTURE_UPLOAD_SLOTS,
-  }),
-  UPLOAD_RECORD_BYTES = W.PICTURE_UPLOAD_SOURCES - W.PICTURE_UPLOAD_BANKS;
-function uploadRecordAt(list, offset) {
-  if (!Number.isInteger(offset) || offset < 0 || offset >= UPLOAD_RECORD_BYTES || offset % 2)
-    taskStop('state_index_open', { name: list + 'UploadRecords', index: offset });
-  return UPLOAD_RECORD_LISTS[list] + offset;
-}
-function recordByte(wram, at) {
-  return owner.byte(wram, at) ?? taskStop('state_index_open', { name: 'uploadRecords', index: at });
-}
-export function uploadRecordWord(wram, list, offset) {
-  const at = uploadRecordAt(list, offset);
-  return recordByte(wram, at) | (recordByte(wram, at + 1) << BYTE_BITS);
-}
-export function setUploadRecordWord(wram, list, offset, value) {
-  const at = uploadRecordAt(list, offset);
-  if (
-    !owner.setByte(wram, at, value & BYTE_MASK) ||
-    !owner.setByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK)
-  )
-    taskStop('state_index_open', { name: 'uploadRecords', index: at });
-}

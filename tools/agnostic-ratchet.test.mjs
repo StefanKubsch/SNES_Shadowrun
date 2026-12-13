@@ -41,7 +41,7 @@ const CEILINGS = Object.freeze({
 // From 2026-12-11 (user decision) src/platform/ is outside the count, like src/browser/ and
 // src/crt/: phase 5 moves the SNES encoding there. The ceiling fell from 75,253 to 74,253
 // with that exemption (step 490).
-const LINE_CEILING = 73387;
+const LINE_CEILING = 73350;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

@@ -29,6 +29,7 @@ import {
 import { WINDOW_BUFFER_OWNER } from '../platform/window-buffers.mjs';
 import { MAP_EDGE_OWNER } from '../platform/map-edge-buffers.mjs';
 import { SCREEN_SHADOW_OWNER } from '../platform/screen-shadows.mjs';
+import { TRANSFER_BUFFER_OWNER } from '../platform/transfer-buffers.mjs';
 import { PALETTE_BUFFER_OWNER } from '../platform/palette-buffers.mjs';
 import { WINDOW_EDGE_OWNER } from '../platform/window-edges.mjs';
 import { COMBAT_FIELDS, combatState, detachCombat, combatByte, setCombatByte } from './combat.mjs';
@@ -121,6 +122,7 @@ export const STATE_OWNERS = Object.freeze([
     windowTextByte,
     setWindowTextByte,
   ),
+  TRANSFER_BUFFER_OWNER,
   PALETTE_BUFFER_OWNER,
   WINDOW_BUFFER_OWNER, // the window map and text mask, a platform layout
   MAP_EDGE_OWNER, // the camera's map edges, a platform layout

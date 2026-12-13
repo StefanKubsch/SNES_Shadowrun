@@ -1,3 +1,7 @@
+import {
+  TRANSFER_BUFFER_FIELDS,
+  detachTransferBuffers,
+} from '../src/platform/transfer-buffers.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATRIX_FIELDS, matrixState, detachMatrix } from '../src/state/matrix.mjs';
@@ -129,4 +133,11 @@ test('fixtures and the live loop keep Matrix storage resident', () => {
   matrixState(game.memory.wram).health[0] = 30;
   assert.equal(game.memory.read16(W.MATRIX_HEALTH), 30);
   assert.equal(game.memory.wram[W.MATRIX_HEALTH], 0);
+});
+
+test('picture upload fragments import and project without overlapping Matrix state', () => {
+  storageContract(TRANSFER_BUFFER_FIELDS, detachTransferBuffers, [
+    MATRIX_FIELDS,
+    SCENE_ROOM_FIELDS,
+  ]);
 });

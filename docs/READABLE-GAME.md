@@ -5262,3 +5262,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   The continued object upload word crosses from the platform list into the game
   allocation slots without adding a capacity guard. The owner registry supplies
   byte routing and golden projection from the same arrays.
+- 2026-12-13, phase 5 step 543 (presentation-retirement, picture upload records):
+  the three list fragments between Matrix fields move to the platform transferBuffers
+  owner. The guarded uploadRecordWord/setUploadRecordWord interface moves with them;
+  shared Matrix fields retain their game ownership. Reads and writes join the same
+  arrays without copying or new per-frame allocation. Odd offsets and outside records
+  retain their previous stop; import, byte routing and projection cover every fragment.

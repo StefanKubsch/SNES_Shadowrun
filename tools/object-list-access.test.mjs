@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { transferBuffers } from '../src/platform/transfer-buffers.mjs';
 import { animationState } from '../src/state/animation.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
 import { objectLifecycleState } from '../src/state/object-lifecycle.mjs';
@@ -51,7 +52,7 @@ test('cached draw and upload views share late-detached owners and stop at odd re
     job[field] = value;
     assert.equal(frame[read](0), value);
   }
-  assert.equal(matrixState(mem.wram).uploadSourcesHead[0], 0x1234);
+  assert.equal(transferBuffers(mem.wram).uploadSourcesHead[0], 0x1234);
   // An odd record offset (unreachable: the empty index is FFFE) stops the task.
   assert.throws(() => (animation.job(1).character = 0xabcd), { reason: 'state_index_open' });
   assert.throws(() => frame.pictureCharacter(1), { reason: 'state_index_open' });
