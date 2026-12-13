@@ -7,7 +7,8 @@ import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { titleState, TITLE_RESOURCES as R } from '../src/state/title.mjs';
 import { drawPrologueLine, moveTitleWindow } from '../src/frontend/title.mjs';
-import * as W from '../src/data/wram.mjs';
+import { frontendBufferAddress } from '../src/platform/frontend-map-buffers.mjs';
+import { INTRO_WINDOW_ENTRY_BYTES } from '../src/platform/scene-window.mjs';
 const fixture = () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);
   detachObjectStorage(mem.wram);
@@ -38,9 +39,9 @@ test(`prologue retains centring, end delay and title workspace aliases`, () => {
 });
 test(`title window retains byte wrap and one-line early exit`, () => {
   const mem = fixture(),
-    first = W.INTRO_WINDOW_EDGES,
-    second = first + W.INTRO_WINDOW_ENTRY_BYTES,
-    third = second + W.INTRO_WINDOW_ENTRY_BYTES;
+    first = frontendBufferAddress('introWindow'),
+    second = first + INTRO_WINDOW_ENTRY_BYTES,
+    third = second + INTRO_WINDOW_ENTRY_BYTES;
   mem.write8(first, 0);
   mem.write8(second, 255);
   mem.write8(third, 123);

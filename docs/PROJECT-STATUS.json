@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-13",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: finish the Matrix-bank and cutscene presentation overlays, then review the remaining presentation boundary. See HANDOFF.md.",
+  "next_step": "presentation-retirement: audit title/start-menu buffers and remaining game-side tile/sprite encoding after the shared-overlay migration. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -202,7 +202,8 @@
           "548: the encoded display word joins platform screenShadows; its low-byte masking and forced-blank operations stay in the platform. Fade progression stays game state. Clearing layer/program shadows preserves the display word, and byte fades preserve its high byte. DISPLAY_SHADOW leaves data/wram.mjs.",
           "549: platform sharedObjectRecords routes and projects the live frameCount and pictureChange arrays shared with Matrix copies. Animation retains its state, full object schemas remain available to continued fields, and the diagnostic object schema excludes the shared fields. No second storage or per-frame copy.",
           "550: Matrix character tiles, scroll table, text row, edit ring and gauges become platform presentation views over the same room geometry. Glyph and gauge encoding move to matrix-text-video; text commands and shown values stay game state. Shared aliases and partial publication remain intact. Line ceiling 73,243.",
-          "551: cutscene picture, line-scroll, text, layer-program and glyph buffers become platform views of the existing geometry storage. Credits content stays in game state; glyph writes preserve high bytes and wrapped character lookup. Program/picture aliases, long carry and snapshot restoration remain intact. Line ceiling 73,214."
+          "551: cutscene picture, line-scroll, text, layer-program and glyph buffers become platform views of the existing geometry storage. Credits content stays in game state; glyph writes preserve high bytes and wrapped character lookup. Program/picture aliases, long carry and snapshot restoration remain intact. Line ceiling 73,214.",
+          "552: frontend map/window views move from camera state to the platform over the same layer arrays. Intro map priority, prologue map clearing and intro/title window-table narrowing are platform operations; setup order, byte wraps and boundaries remain unchanged. Intro presentation constants leave WRAM data. Line ceiling 73,133."
         ]
       }
     ]

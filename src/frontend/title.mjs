@@ -1,3 +1,5 @@
+import { narrowIntroWindow } from '../platform/scene-window.mjs';
+import { clearPrologueMap } from '../platform/frontend-map-buffers.mjs';
 import { tableAt } from '../content/table-value.mjs';
 // Title and prologue playback with their frame callbacks.
 // The prologue scrolls its text up over 980 frames while the title song fades in.
@@ -167,7 +169,7 @@ export function drawPrologueLine(mem) {
 // Narrow the title window by a line : the first H-DMA entry loses a line
 // until one is left, the second and third take the count of the second plus one.
 export function moveTitleWindow(wram) {
-  titleState(wram).narrowWindow();
+  narrowIntroWindow(wram);
 }
 // One fade step of the blend : the original ANDs the step's mask with zero
 // and shifts the result, so colours 16-63 of the title palette become black.
@@ -416,7 +418,7 @@ export function* playTitle(h, events) {
       for (const name of ['prologueScroll', 'prologueDelay', 'prologueRead']) state[name] = 0;
       lagFree(events).elapse(PROLOGUE_SETUP_MASTER_CLOCKS);
       enableNmiAndJoypad(wram, port);
-      state.clearPrologueMap();
+      clearPrologueMap(m.wram);
     };
     yield* fadeIn(m.video, wait);
     for (let frame = PROLOGUE_FRAMES; ;) {

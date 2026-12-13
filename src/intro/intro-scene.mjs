@@ -18,8 +18,8 @@ import {
   placeFirstNearObjects,
   stepIntroFrame,
 } from './intro-objects.mjs';
-import { introSceneState, INTRO_RESOURCES } from '../state/intro-scene.mjs';
-import { TILE_PRIORITY } from '../constants/ppu.mjs';
+import { introSceneState } from '../state/intro-scene.mjs';
+import { prioritizeIntroMap } from '../platform/frontend-map-buffers.mjs';
 import {
   APU_COMMAND_FADE_STEP,
   APU_COMMAND_SOUND_VOICES,
@@ -79,8 +79,7 @@ export function setUpIntroScene(m) {
       tableAt(t.unpacks, at + 2),
     );
   }
-  for (let at = 0; at < INTRO_RESOURCES.mapBytes; at += 2)
-    state.writeMap(at, state.readMap(at) | TILE_PRIORITY);
+  prioritizeIntroMap(wram);
   state.title.position = 0;
   placeFirstNearObjects(m);
 }

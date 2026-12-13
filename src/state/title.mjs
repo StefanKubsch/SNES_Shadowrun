@@ -7,8 +7,6 @@ import { frontendPhaseWords } from './frontend-phase.mjs';
 import { ownedField } from './named-fields.mjs';
 import { namedBuffers } from './named-buffers.mjs';
 import { frontendState } from './frontend.mjs';
-import { frontendBufferByte, setFrontendBufferByte } from './camera-maps.mjs';
-import { BYTE_MASK } from '../constants/bits.mjs';
 export const TITLE_RESOURCES = Object.freeze({
   sourceBase: W.WRAM,
   menuFont: W.MENU_FONT_TILES,
@@ -35,25 +33,7 @@ export function titleState(wram) {
   if (state) return state;
   const prologue = frontendPhaseWords(wram, 'prologue');
   state = Object.defineProperties(
-    {
-      // The window table's first entry shrinks by one line down to 1; the second and
-      // third entries both take the second's count plus one.
-      narrowWindow() {
-        const byte = (offset) => frontendBufferByte(wram, 'introWindow', offset),
-          setByte = (offset, value) => setFrontendBufferByte(wram, 'introWindow', offset, value),
-          second = W.INTRO_WINDOW_ENTRY_BYTES,
-          third = 2 * W.INTRO_WINDOW_ENTRY_BYTES;
-        if (byte(0) === 1) return;
-        setByte(0, (byte(0) - 1) & BYTE_MASK);
-        const grown = (byte(second) + 1) & BYTE_MASK;
-        setByte(third, grown);
-        setByte(second, grown);
-      },
-      clearPrologueMap() {
-        for (let offset = 0; offset < W.PROLOGUE_TILEMAP_BYTES; offset++)
-          setFrontendBufferByte(wram, 'prologueMap', offset, 0);
-      },
-    },
+    {},
     {
       prologueRead: prologue.read,
       prologueDelay: prologue.delay,

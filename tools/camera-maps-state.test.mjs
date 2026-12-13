@@ -1,18 +1,16 @@
+import {
+  frontendBufferByte,
+  frontendBufferWord,
+  setFrontendBufferByte,
+  setFrontendBufferWord,
+} from '../src/platform/frontend-map-buffers.mjs';
 import { withBases } from './state-layout-fields.mjs';
 import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import {
-  CAMERA_MAP_FIELDS,
-  cameraMaps,
-  detachCameraMaps,
-  frontendBufferByte,
-  frontendBufferWord,
-  setFrontendBufferByte,
-  setFrontendBufferWord,
-} from '../src/state/camera-maps.mjs';
+import { CAMERA_MAP_FIELDS, cameraMaps, detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { readStateByte, writeStateByte, fillStateBytes } from '../src/state/objects.mjs';
 import { COLLISION_FIELDS } from '../src/state/collision.mjs';
 import { OBJECT_FIELDS, OBJECT_SLOTS } from '../src/state/objects.mjs';

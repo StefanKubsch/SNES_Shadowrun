@@ -5350,3 +5350,35 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Existing hardware contracts in cutscene-programs.mjs and cutscene-layers.mjs
   remain unchanged; tile-word fields follow Book I PDF 205 (step 550). Credits
   layout, scrolling, animation and timers stay game code. Golden traces unchanged.
+
+- 2026-12-13, phase 5 step 552 (frontend layer and intro window views):
+  frontend-map-buffers.mjs exposes the prologue map, intro map and intro window
+  table over the existing camera layer arrays. Priority encoding of the intro map
+  and clearing of the prologue map move there; narrowIntroWindow in scene-window.mjs
+  updates the window line-count bytes in their original store order. Game code
+  chooses when to call them. The four intro map/window layout constants leave
+  data/wram.mjs, and the intro state no longer exposes map bytes or resources.
+  Tests retain source/copy/mode ordering, byte wrapping and the one-line early exit;
+  new cases cover exact map limits, shared geometry/snapshot aliases, unchanged
+  window edge bytes and a boundary word's written prefix before its second byte
+  stops. Hardware encoding follows the unchanged scene-window.mjs contract
+  (Book I PDF 126, 2-27-12; H-DMA line-count format PDF 87 and 152) and tile priority
+  follows PDF 205 (step 550). No timing or transfer semantics change.
+  Golden traces are not re-recorded. Ceilings: lines 73,133, WRAM imports 46,
+  address comments 1,387; ROM literals 893 and hardware imports 20 stay unchanged.
+
+  Local warmed workloads for 549 to 552 (Node, 2026-12-13, 10,000 warm-up calls):
+  200,000 shared animation/platform array writes and reads took 1.12 ms;
+  200,000 Matrix glyph row writes took 26.29 ms; 20,000 health gauge draws and
+  copy requests (copy cursor reset per draw) took 25.68 ms; 200,000 pairs of cutscene
+  scroll-entry/layer-line writes took 43.65 ms; 200,000 intro-window narrowing calls
+  (first count reset to two each time) took 26.97 ms. These are isolated workload
+  timings, not evidence for a whole-game CPU or retained-memory improvement.
+  Storage remains shared; there are no new per-frame arrays, row copies or mirrors.
+
+  Batch 549 to 552 shared incremental release passed: 1,309/1,309 tests in 325
+  files, 51 files unchanged, no failures or skips; test phase 660 seconds, total
+  recorded steps 679 seconds. Both artifact passes ran 30 generators and reused
+  three; all 98 artifacts matched. AC sources stayed unchanged; syntax parsed 1,312
+  modules. Format, diff and LFS checks passed. Summary:
+  .cache/release/last-summary.json; passing logs were removed automatically.

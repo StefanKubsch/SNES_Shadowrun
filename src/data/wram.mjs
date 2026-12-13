@@ -696,10 +696,6 @@ export const PROLOGUE_TEXT = 0x62a8;
 export const PROLOGUE_FONT_TILES = 0x7e56a8;
 export const PROLOGUE_TILEMAP = 0x7e4ea8;
 export const PROLOGUE_TILEMAP_BYTES = 0x800;
-// Window H-DMA table of the intro (81:D642 copies 81:D687 here; tables.mjs
-// intro_window_edges): entries of a line count and the two bytes for WH0/WH1.
-export const INTRO_WINDOW_EDGES = 0x7e8ea8;
-export const INTRO_WINDOW_ENTRY_BYTES = 3;
 // Objects of the intro 81:DFE7 and the title pan (81:E8E5 clears them, 81:DC43, 81:E900
 // and 81:E971 add them; the NMIs 81:D9D5 of the title pan and 81:DF0E of the intro draw and
 // animate them): eight near and eight far objects, each an animation offset (negative:
@@ -715,10 +711,6 @@ export const INTRO_NEAR_Y = 0x117e;
 export const INTRO_FAR_Y = 0x118e;
 export const INTRO_NEAR_EVENT = 0x119e;
 export const INTRO_FAR_EVENT = 0x11a0;
-// Scratch of 81:D9D5, 81:E900 and 81:E971: the X argument and the scroll position.
-// A tilemap of the intro background unpacked by 81:D83E; 81:D60F gives every tile word priority.
-export const INTRO_MAP = 0x7e76a8;
-export const INTRO_MAP_BYTES = 0x800;
 // Global settings in battery-backed SRAM bank 70 (81:D5F4 defaults, 81:D5D0 checksum;
 // src/game/save-slots.mjs): output mode (SETTINGS_STEREO_ON, sent as APU command 14),
 // control type (bit 0: type A), music (0 off, 1 event, otherwise full) and checksum.

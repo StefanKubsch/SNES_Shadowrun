@@ -7,8 +7,11 @@
 // 129, 2-27-15) for the layers the scene names; the window logic (WBGLOG, WOBJLOG, PDF
 // 127) stays OR.
 import { tableByte } from '../data/named-tables.mjs';
-import { setFrontendBufferByte } from '../state/camera-maps.mjs';
-import { INTRO_RESOURCES } from '../state/intro-scene.mjs';
+import {
+  frontendBufferByte,
+  setFrontendBufferByte,
+  frontendBufferAddress,
+} from './frontend-map-buffers.mjs';
 import {
   LAYER_BG1,
   LAYER_BG2,
@@ -18,7 +21,7 @@ import {
   WINDOW_1_INVERT,
   WINDOW_HIGH_LAYER_SHIFT,
 } from '../constants/ppu.mjs';
-import { WORD_BITS } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
 
 const WINDOW_CHANNEL = 7,
   HDMA_CHANNEL_7 = 1 << WINDOW_CHANNEL,
@@ -45,7 +48,7 @@ function maskLayers(video, layers) {
 // The intro window: its edge table copied to work RAM, the near, far and text layers
 // and the sprites masked.
 export function showIntroWindow(mem, video) {
-  const edges = { to: 'windowEdges', source: INTRO_RESOURCES.window };
+  const edges = { to: 'windowEdges', source: frontendBufferAddress('introWindow') };
   video.transfer(WINDOW_CHANNEL, edges, ['source']);
   for (let n = 0; n < INTRO_WINDOW_BYTES; n++)
     setFrontendBufferByte(mem.wram, 'introWindow', n, introWindowByte(mem, n));
@@ -61,4 +64,19 @@ export function showCutsceneWindow(video, table) {
     ['source', 'mode', 'target', 'bank'],
   );
   maskLayers(video, CUTSCENE_LAYERS);
+}
+
+export const INTRO_WINDOW_ENTRY_BYTES = 3;
+// Narrow the first entry to one line, growing both following entries from the
+// second count. Keep the byte wrap and the original third-before-second stores.
+export function narrowIntroWindow(wram) {
+  const byte = (offset) => frontendBufferByte(wram, 'introWindow', offset),
+    setByte = (offset, value) => setFrontendBufferByte(wram, 'introWindow', offset, value),
+    second = INTRO_WINDOW_ENTRY_BYTES,
+    third = 2 * INTRO_WINDOW_ENTRY_BYTES;
+  if (byte(0) === 1) return;
+  setByte(0, (byte(0) - 1) & BYTE_MASK);
+  const grown = (byte(second) + 1) & BYTE_MASK;
+  setByte(third, grown);
+  setByte(second, grown);
 }
