@@ -5,6 +5,7 @@ import { readJoypad } from '../system/joypad.mjs';
 import { introObjectState } from '../state/intro-objects.mjs';
 import {
   hideIntroSprites,
+  clearIntroSpriteSizes,
   sendIntroSprites,
   setIntroGridSprite,
 } from '../platform/intro-sprites.mjs';
@@ -124,7 +125,6 @@ export function addNearObject(m, x, y, scroll) {
 // x, y, from OAM byte offset at with the palette and priority of look.
 // A grid not on screen horizontally is skipped. Returns the next OAM offset.
 export function drawSpriteGrid(m, picture, x, y, look, at) {
-  const state = introObjectState(m.wram);
   const t = introTables(m.mem),
     columns = tableAt(t.columns, picture),
     width = (columns * TILE_SIZE) & WORD_MASK,
@@ -138,7 +138,7 @@ export function drawSpriteGrid(m, picture, x, y, look, at) {
       name = character,
       count = columns;
     do {
-      at = setIntroGridSprite(t, state, at, column, top, look, name);
+      at = setIntroGridSprite(t, m.wram, at, column, top, look, name);
       name = (name + 1) & WORD_MASK;
       column = (column + TILE_SIZE) & WORD_MASK;
       count = (count - 1) & WORD_MASK;
@@ -158,7 +158,7 @@ export function drawIntroObjects(m) {
   const { video } = m,
     t = introTables(m.mem);
   sendIntroSprites(video, m.wram);
-  state.clearSizes();
+  clearIntroSpriteSizes(m.wram);
   const animate = (state.frame & ANIMATION_PERIOD_MASK) === 0;
   let at = 0;
   for (let slot = DRAWN_SLOTS - 1; slot >= 0; slot--) {
@@ -263,7 +263,7 @@ function drawPanList(m, t, list, look, scroll, period, restart, at) {
 }
 // Hide the objects from at to the end of the low table.
 function hideRemainingObjects(wram, at) {
-  hideIntroSprites(introObjectState(wram), at);
+  hideIntroSprites(wram, at);
 }
 // Run the events of a list whose time is the frame counter, from the offset at the
 // word event; add(x, y) adds the object. The offset of the next event is kept.
@@ -288,7 +288,7 @@ function runPanEvents(m, events, event, add) {
 export function drawPanObjects(m, position) {
   const state = introObjectState(m.wram);
   const t = introTables(m.mem);
-  state.clearSizes();
+  clearIntroSpriteSizes(m.wram);
   let at = drawPanList(
     m,
     t,

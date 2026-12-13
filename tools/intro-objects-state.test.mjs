@@ -8,6 +8,11 @@ import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachSpriteBuffer } from '../src/platform/sprite-buffer.mjs';
 import { introObjectState } from '../src/state/intro-objects.mjs';
 import {
+  setIntroGridSprite,
+  clearIntroSpriteSizes,
+  hideIntroSprites,
+} from '../src/platform/intro-sprites.mjs';
+import {
   clearIntroObjects,
   addNearObject,
   startFarObject,
@@ -71,4 +76,19 @@ test(`intro sprite guard retains the last write before exhaustion`, () => {
     tableAt(t.characters, picture) | 0x2000,
   );
   assert.equal(frontendSpriteByte(m.mem.wram, 'entries', 508), 0);
+});
+test('intro sprite attributes add with carry and X bits retain the low-byte slot alias', () => {
+  const m = fixture(),
+    t = introTables(m.mem);
+  clearIntroSpriteSizes(m.wram);
+  setIntroGridSprite(t, m.wram, 256, 0xffff, 0x1234, { palette: 1, priority: 2 }, 0x3ff);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 256), 0x34ff);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 258), 0x25ff);
+  // Entry 64's X high bit aliases entry 0, as in the original's byte-sized offset.
+  assert.equal(frontendSpriteByte(m.wram, 'sizes', 0), tableAt(t.spriteXBits, 0));
+  assert.equal(frontendSpriteByte(m.wram, 'sizes', 16), 0);
+  hideIntroSprites(m.wram, 508);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 508), 0xf0ff);
+  assert.throws(() => hideIntroSprites(m.wram, 512), { reason: 'intro_oam_frontier', at: 512 });
+  assert.equal(frontendSpriteByte(m.wram, 'sizes', 0), tableAt(t.spriteXBits, 0));
 });

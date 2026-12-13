@@ -5450,3 +5450,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   descending part order and live scene reads remain in game code. Existing Book I
   PDF 198 (A-3) sprite fields are unchanged; tests cover pre-existing flips, position
   wrapping and the two large-sprite bits. Golden traces unchanged. Line ceiling: 73,025.
+
+- 2026-12-13, phase 5 step 558 (intro sprite storage boundary): intro/title sprite
+  encoding, high-bit updates, clearing and hiding now access platform sprite storage
+  directly. The intro state retains only object lists, animation, events and input;
+  its five sprite writer/reader closures and source alias are deleted. Grid layout,
+  sheet progression, animation and timing stay in the intro. Tests pin additive
+  attribute carry, negative X, the entry-64 high-bit alias, hiding and exhaustion.
+  The existing Book I PDF 198 (A-3) contract and golden traces stay unchanged.
+  Line ceiling: 73,013.
