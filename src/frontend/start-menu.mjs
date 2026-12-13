@@ -1,3 +1,4 @@
+import { menuBuffer, START_MENU_RESOURCES } from '../platform/start-menu-buffers.mjs';
 import { tableAt } from '../content/table-value.mjs';
 import { paletteColour } from '../content/palette-records.mjs';
 // Start-menu playback, options and title animation.
@@ -23,12 +24,7 @@ import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut } from '../platform/display.mjs';
 import { menuColour, setMenuColour } from '../platform/start-menu-video.mjs';
 import { clearIntroObjects } from '../intro/intro-objects.mjs';
-import {
-  menuBuffer,
-  startMenuState,
-  START_MENU_RESOURCES,
-  START_MENU_RULES,
-} from '../state/start-menu.mjs';
+import { startMenuState, START_MENU_RULES } from '../state/start-menu.mjs';
 import {
   sendMenuColours,
   sendMenuMap,

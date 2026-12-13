@@ -27,7 +27,8 @@ import { fadeIn, fadeOut, isPalPicture } from '../platform/display.mjs';
 import { setTitleScrollColour, stopTitlePrograms } from '../platform/title-video.mjs';
 import { setUpIntroScene, setUpIntroWindow, setUpTitleAudio } from '../intro/intro-scene.mjs';
 import { clearIntroObjects, drawPanObjects } from '../intro/intro-objects.mjs';
-import { titleBuffer, titleState, TITLE_RESOURCES } from '../state/title.mjs';
+import { titleState } from '../state/title.mjs';
+import { titleBuffer, TITLE_RESOURCES } from '../platform/title-buffers.mjs';
 import {
   endTitleBlend,
   scrollTitleAcross,

@@ -6,7 +6,7 @@
 // the sub screen.
 import { sendFrontendSprites } from './sprite-buffer.mjs';
 import { tableAt } from '../content/table-value.mjs';
-import { titleBuffer, titleBufferAddress, TITLE_RESOURCES } from '../state/title.mjs';
+import { titleBuffer, titleBufferAddress, TITLE_RESOURCES } from './title-buffers.mjs';
 import {
   BG_1,
   BG_2,

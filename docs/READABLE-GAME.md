@@ -5382,3 +5382,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   three; all 98 artifacts matched. AC sources stayed unchanged; syntax parsed 1,312
   modules. Format, diff and LFS checks passed. Summary:
   .cache/release/last-summary.json; passing logs were removed automatically.
+
+- 2026-12-13, phase 5 step 553 (title and start-menu presentation buffers):
+  title-buffers.mjs and start-menu-buffers.mjs own the font, map, palette, text
+  and stripe views and their upload resources. State modules retain clocks,
+  choices and shared animation fields. The views still use the same live bus;
+  camera geometry, snapshots, overflow and bank-crossing accesses are unchanged.
+  Existing title-state and named-buffer tests follow the new presentation entry.
+  Golden traces are unchanged. Ceilings: lines 73,084, WRAM imports 45,
+  direct-page names 19.

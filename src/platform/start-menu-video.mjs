@@ -2,7 +2,7 @@
 // src/frontend/start-menu.mjs): the menu sprites, the menu map, the menu colours and the
 // animated title stripes, all by DMA on channel 0.
 import { tableAt } from '../content/table-value.mjs';
-import { menuBuffer, START_MENU_RESOURCES } from '../state/start-menu.mjs';
+import { menuBuffer, START_MENU_RESOURCES } from './start-menu-buffers.mjs';
 import {
   sendFrontendSprites,
   setFrontendSpriteByte,

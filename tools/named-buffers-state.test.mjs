@@ -6,7 +6,7 @@ import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { namedBuffers } from '../src/state/named-buffers.mjs';
 import { cutsceneBufferAddress } from '../src/platform/cutscene-buffers.mjs';
-import { titleBufferAddress } from '../src/state/title.mjs';
+import { titleBufferAddress } from '../src/platform/title-buffers.mjs';
 
 test('a named buffer reads and writes words and bytes at its long address', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null),
