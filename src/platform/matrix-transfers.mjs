@@ -8,7 +8,13 @@
 // offset word (+4) and map position word (+6); a zero count ends the list.
 import { ownedField } from '../state/named-fields.mjs';
 import { frameRequests } from './frame-requests.mjs';
-import { readStateByte, writeStateByte } from '../state/objects.mjs';
+import {
+  OBJECT_FIELDS,
+  OBJECT_SLOTS,
+  objectTable,
+  readStateByte,
+  writeStateByte,
+} from '../state/objects.mjs';
 import { MATRIX_BUFFERS, matrixBankAddress, setMatrixBankWord } from '../state/matrix-bank.mjs';
 import { matrixLayerWord, matrixTileEntry } from './matrix-video.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
@@ -43,9 +49,25 @@ function queueControl(wram) {
   }
   return control;
 }
-const readRecordWord = (wram, at) =>
-  readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
+// Copy records are a view of live object fields, never a second byte buffer.
+// Resolve aligned words directly; odd and out-of-table original indices retain
+// the byte boundary, including the unused high byte of the layer word.
+const objectWords = [];
+for (const [name, base] of Object.entries(OBJECT_FIELDS))
+  for (let index = 0; index < OBJECT_SLOTS; index++)
+    objectWords[base + index * Uint16Array.BYTES_PER_ELEMENT] = { name, index };
+const readRecordWord = (wram, at) => {
+  const field = objectWords[at];
+  return field
+    ? objectTable(wram)[field.name][field.index]
+    : readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
+};
 const writeRecordWord = (wram, at, value) => {
+  const field = objectWords[at];
+  if (field) {
+    objectTable(wram)[field.name][field.index] = value;
+    return;
+  }
   writeStateByte(wram, at, value & BYTE_MASK);
   writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
 };
@@ -56,7 +78,11 @@ export function queueLayerCopy(wram, bytes, source, layer, position) {
   const control = queueControl(wram),
     at = control.end;
   writeRecordWord(wram, MATRIX_COPY_BYTE_COUNT + at, bytes);
-  writeStateByte(wram, RECORD_LAYER + at, LAYER_CODES[layer]);
+  writeRecordWord(
+    wram,
+    RECORD_LAYER + at,
+    (readRecordWord(wram, RECORD_LAYER + at) & ~BYTE_MASK) | LAYER_CODES[layer],
+  );
   writeRecordWord(wram, MATRIX_COPY_SOURCE + at, source);
   writeRecordWord(wram, RECORD_POSITION + at, position);
   writeRecordWord(wram, MATRIX_COPY_BYTE_COUNT + MATRIX_COPY_RECORD_BYTES + at, 0);
@@ -80,7 +106,7 @@ export function sendLayerCopies(wram, video) {
       if (transfer.bytes === 0) return null;
       transfer.source = matrixBankAddress(readRecordWord(wram, MATRIX_COPY_SOURCE + at));
       transfer.address = matrixLayerWord(
-        LAYER_NAMES[readStateByte(wram, RECORD_LAYER + at)],
+        LAYER_NAMES[readRecordWord(wram, RECORD_LAYER + at) & BYTE_MASK],
         readRecordWord(wram, RECORD_POSITION + at),
       );
       at += MATRIX_COPY_RECORD_BYTES;

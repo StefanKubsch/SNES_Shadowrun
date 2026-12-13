@@ -99,6 +99,36 @@ test('matrix DMA records retain their object overlay, order and NMI reset', () =
   assert.equal(live.wram[MATRIX_COPY_BYTE_COUNT], 0);
 });
 
+test('Matrix copy records preserve shared object words, layer padding and odd queue indices', () => {
+  for (const offset of [0, 1, 80, 88]) {
+    const mem = blankMemory();
+    const control = frameRequests(mem.wram);
+    control.copyEnd[0] = offset;
+    mem.write16(MATRIX_COPY_BYTE_COUNT + offset + 2, 0xabcd);
+    queueLayerCopy(mem.wram, 0x1234, 0x5678, 'text', 0x9abc);
+    const projected = toWram(mem);
+    const word = (at) => projected[at] | (projected[at + 1] << 8);
+    assert.equal(word(MATRIX_COPY_BYTE_COUNT + offset), 0x1234);
+    assert.equal(word(MATRIX_COPY_BYTE_COUNT + offset + 2), 0xab02);
+    assert.equal(word(MATRIX_COPY_BYTE_COUNT + offset + 4), 0x5678);
+    assert.equal(word(MATRIX_COPY_BYTE_COUNT + offset + 6), 0x9abc);
+    assert.equal(word(MATRIX_COPY_BYTE_COUNT + offset + 8), 0);
+    mem.write16(MATRIX_COPY_BYTE_COUNT + offset, 0x4321);
+    control.copiesPending[0] = 1;
+    // The consumer begins at record zero; this case observes the shared object word.
+    if (offset === 0) {
+      objectTable(mem.wram).frameCount[objectTable(mem.wram).frameCount.length - 1] = 0x2468;
+      const sent = [];
+      sendLayerCopies(mem.wram, {
+        copyToVram(next) {
+          for (let record; (record = next());) sent.push({ ...record });
+        },
+      });
+      assert.equal(sent[0].bytes, 0x2468);
+    }
+  }
+});
+
 test('matrix text ring preserves bank words and wraps through the independent queue', () => {
   const reference = blankMemory(),
     live = blankMemory();

@@ -5279,3 +5279,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   picture source record and frame request reads/writes, 1,200,000 operations total,
   took 25.7 ms. This is a host microbenchmark, not a browser frame-rate measurement.
   The moved paths add no per-frame array copies or allocations. Line ceiling 73,331.
+
+- 2026-12-13, phase 5 step 545 (shared Matrix copy records): aligned copy words
+  resolve directly to live object arrays, including records that continue into the
+  next object field. The layer byte preserves its neighbouring high byte. Odd and
+  outside indices retain the byte boundary. Projection still reads the shared game
+  arrays; no independent copy of their bytes is introduced. Golden traces unchanged.
