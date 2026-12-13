@@ -5285,3 +5285,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   next object field. The layer byte preserves its neighbouring high byte. Odd and
   outside indices retain the byte boundary. Projection still reads the shared game
   arrays; no independent copy of their bytes is introduced. Golden traces unchanged.
+
+- 2026-12-13, phase 5 step 546 (frame job count): frameRequests owns the open job
+  count. Animation, sprite and portrait producers publish there; the NMI consumes
+  and clears the same word. Matrix persona x coordinates continue through it,
+  including odd words across both neighbours. The old Matrix tail loses that word;
+  byte routing and golden projection use its platform owner. Golden traces unchanged.

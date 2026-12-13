@@ -25,6 +25,7 @@ import * as W from '../src/data/wram.mjs';
 
 import { cartridgeImage } from './cartridge-image.mjs';
 import { MATRIX_COPY_BYTE_COUNT } from '../src/platform/matrix-transfers.mjs';
+import { matrixObjectListWord } from '../src/state/matrix-world.mjs';
 test('matrix fields import and project every independent entry without overlapping prior owners', () => {
   storageContract(MATRIX_FIELDS, detachMatrix, [COMBAT_FIELDS, SCENE_ROOM_FIELDS]);
 });
@@ -59,7 +60,7 @@ test('ordinary draw-list and NMI/VRAM queues use the same matrix-owned bytes', (
   mem.write16(W.PICTURE_UPLOAD_BANKS, 0x7e);
   mem.write16(W.PICTURE_UPLOAD_SLOTS, 0x5678);
   assert.equal(state.speedXTail[0], 6);
-  assert.equal(state.personaXTail[0], 3);
+  assert.equal(frameRequests(mem.wram).jobs[0], 3);
   assert.equal(state.animationClock[(W.PICTURE_UPLOAD_BANKS - W.MATRIX_ANIMATION_CLOCK) / 2], 0x7e);
   assert.equal(state.health[0], 0x5678);
   mem.write16(W.PICTURE_UPLOAD_SOURCES + 0x20, 0x9abc);
@@ -197,4 +198,18 @@ test('picture source records share Matrix queue control mailboxes in both direct
   assert.equal(state.copiesPending[0], 0x1234);
   state.copiesPending[0] = 0xabcd;
   assert.equal(uploadRecordWord(mem.wram, 'sources', offset), 0xabcd);
+});
+
+test('open frame jobs remain a live word of the Matrix persona coordinate list', () => {
+  const mem = blankMemory(),
+    state = frameRequests(mem.wram),
+    offset = W.NMI_JOB_LISTS - W.MATRIX_PERSONA_X;
+  matrixObjectListWord(mem.wram, 'x', offset).set(0x1234);
+  assert.equal(state.jobs[0], 0x1234);
+  state.jobs[0] = 0xabcd;
+  assert.equal(matrixObjectListWord(mem.wram, 'x', offset).get(), 0xabcd);
+  matrixObjectListWord(mem.wram, 'x', offset + 1).set(0x5678);
+  assert.equal(state.jobs[0], 0x78cd);
+  assert.equal(matrixState(mem.wram).personaXTail[0] & 0xff, 0x56);
+  assert.equal(toWram(mem)[W.NMI_JOB_LISTS], 0xcd);
 });

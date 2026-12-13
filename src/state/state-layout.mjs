@@ -260,7 +260,7 @@ export const STATE_LAYOUT = Object.freeze({
     deckerRecord: W.DECKER_RECORD,
     speedXTail: W.DRAW_LIST_INDEX,
     speedYHead: W.MATRIX_SPEED_Y,
-    personaXTail: W.NMI_JOB_LISTS,
+    personaXTail: W.NMI_JOB_LISTS + 2,
     personaY: W.MATRIX_PERSONA_Y,
     animation: W.MATRIX_ANIMATION,
     animationStep: W.MATRIX_ANIMATION_STEP,

@@ -21,6 +21,7 @@
 // byte; Book I 2-17-1, 2-27-14), puts the VRAM word address into the request 7E:0140
 // and waits until the NMI has run the transfer and set the request negative. With the
 // lag-free frame model the NMI arrives at the wait's branch 80:901F.
+import { frameRequests } from './frame-requests.mjs';
 import { waitStatus } from '../system/wait-status.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
@@ -30,7 +31,6 @@ import { videoOf } from '../video/picture-video.mjs';
 import { dialogContent } from '../content/dialogs.mjs';
 import { romAddress } from '../data/rom-bytes.mjs';
 import {
-  NMI_JOB_LISTS,
   SPRITE_SIZE_TABLE,
   PALETTE_UPLOAD_LIST_BYTES,
   PORTRAIT_UPLOAD_REQUEST,
@@ -123,7 +123,7 @@ export function* uploadSecondPortrait(h, events, mirrored = false) {
     setWord(wram, SECOND_FIRST[0], SECOND_FIRST[1]);
     setWord(wram, SECOND_SECOND[0], (mirrored ? MIRROR_BIT : 0) | SECOND_SECOND[1]);
     setWord(wram, SPRITE_SIZE_TABLE, SECOND_OAM_HIGH);
-    setWord(wram, NMI_JOB_LISTS, word(wram, NMI_JOB_LISTS) + 1);
+    frameRequests(wram).jobs[0]++;
   };
 }
 // The portrait job's DMA channel 0 setup of 80:8FF5: 1000 bytes from 7F:5250 to VMDATA

@@ -9,6 +9,7 @@ export const MATRIX_COPY_END = 0x1748,
   MATRIX_COPIES_PENDING = 0x174a;
 const word = Object.freeze({ count: 1, bytes: 2, stride: 2 });
 export const FRAME_REQUEST_FIELDS = Object.freeze({
+  jobs: word,
   tileUpload: word,
   mapUpload: word,
   bufferUpload: word,
@@ -25,6 +26,7 @@ export const FRAME_REQUEST_FIELDS = Object.freeze({
 const owner = workOwner(
   FRAME_REQUEST_FIELDS,
   Object.freeze({
+    jobs: W.NMI_JOB_LISTS,
     tileUpload: W.TEXT_TILE_UPLOAD,
     mapUpload: W.TEXT_MAP_UPLOAD,
     bufferUpload: W.TEXT_BUFFER_UPLOAD,

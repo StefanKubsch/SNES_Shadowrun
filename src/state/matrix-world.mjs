@@ -1,4 +1,4 @@
-import { frameRequests } from '../platform/frame-requests.mjs';
+import { FRAME_REQUEST_FIELDS, frameRequests } from '../platform/frame-requests.mjs';
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
@@ -58,16 +58,18 @@ const FIELDS = {
     direction: 'directions',
     turnTarget: 'turnTargets',
   };
-// The Matrix object lists by object offset (33 words each). Three run on across
-// owners in the order the original lays them out: x from the object numbers into
-// the Matrix owner, x speed from the object flags into it, and y speed from it into
-// the object numbers. An odd offset joins two bytes of the list.
+// Matrix object lists cross owners in original order. Persona x shares the frame
+// job count between its object prefix and Matrix tail; odd offsets join live bytes.
 const objectSegment = (name) => [objectTable, OBJECT_SCHEMA, name],
   matrixSegment = (name) => [matrixState, MATRIX_FIELDS, name],
   list = (segments, start = 0) => Object.freeze({ segments, start });
 const OBJECT_LIST_SEGMENTS = Object.freeze({
   x: list(
-    [objectSegment('number'), matrixSegment('personaXTail')],
+    [
+      objectSegment('number'),
+      [frameRequests, FRAME_REQUEST_FIELDS, 'jobs'],
+      matrixSegment('personaXTail'),
+    ],
     W.MATRIX_PERSONA_X - STATE_LAYOUT.objects.number,
   ),
   y: list([matrixSegment('personaY')]),

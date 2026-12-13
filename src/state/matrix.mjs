@@ -36,7 +36,7 @@ export const MATRIX_FIELDS = Object.freeze({
   deckerRecord: field(),
   speedXTail: field((W.MATRIX_SPEED_Y - W.DRAW_LIST_INDEX) / 2),
   speedYHead: field((W.OBJECT_NUMBER - W.MATRIX_SPEED_Y) / 2),
-  personaXTail: field((W.MATRIX_PERSONA_Y - W.NMI_JOB_LISTS) / 2),
+  personaXTail: field((W.MATRIX_PERSONA_Y - W.NMI_JOB_LISTS - 2) / 2),
   personaY: field(W.MATRIX_OBJECT_END / 2),
   animation: field(W.MATRIX_OBJECT_END / 2),
   animationStep: field(W.MATRIX_OBJECT_END / 2),

@@ -44,7 +44,7 @@ test('cached draw and upload views share late-detached owners and stop at odd re
   assert.equal(objectWork(mem.wram).uploadIndex[0], 4);
   animation.writeNext(0, 0x4567);
   assert.equal(next.get(), 0x4567);
-  assert.equal(matrixState(mem.wram).personaXTail[1], 0x4567);
+  assert.equal(matrixState(mem.wram).personaXTail[0], 0x4567);
   for (const [field, read, value] of [
     ['character', 'pictureCharacter', 0x1234],
     ['slot', 'pictureSlot', 0x56],

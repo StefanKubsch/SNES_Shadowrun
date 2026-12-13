@@ -1,3 +1,4 @@
+import { frameRequests } from '../platform/frame-requests.mjs';
 // Draw-list sorting and sprite-pass state: the sort keys, the index of the next sprite
 // and the hiding of the sprites left over.
 import * as W from '../data/wram.mjs';
@@ -6,7 +7,6 @@ import {
   objectDrawList,
   drawEntryInLowMirror,
   drawIndexField,
-  objectListWordField,
 } from './object-lists.mjs';
 import { SPRITE_COUNT, SPRITE_HIDDEN_TOP, spriteTable } from './sprites.mjs';
 import { sceneRoomState } from './scene-room.mjs';
@@ -57,7 +57,7 @@ export function spritePassState(wram) {
     {
       spriteIndex: spriteDrawWords(wram).spriteIndex,
       lastIndex: drawIndexField(wram),
-      jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
+      jobs: ownedField(wram, frameRequests, 'jobs'),
       player: ownedField(wram, sceneRoomState, 'playerObject'),
     },
   );

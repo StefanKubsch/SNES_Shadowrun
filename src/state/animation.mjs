@@ -1,6 +1,6 @@
+import { frameRequests } from '../platform/frame-requests.mjs';
 // Animation work pointers, tile-slot free list and queued picture uploads. Each
 // guarded access runs in source order; record creation performs no preflight.
-import * as W from '../data/wram.mjs';
 import { objectWork } from './object-work.mjs';
 import { scratchSlots } from './scratch-slots.mjs';
 import { textPointerUpperWord } from './matrix.mjs';
@@ -104,7 +104,7 @@ export function animationState(wram) {
     },
     {
       drawIndex: drawIndexField(wram),
-      jobs: objectListWordField(wram, W.NMI_JOB_LISTS),
+      jobs: ownedField(wram, frameRequests, 'jobs'),
       ...Object.fromEntries(
         ANIMATION_FIELDS.map((name) => [name, ownedField(wram, objectWork, name)]),
       ),
