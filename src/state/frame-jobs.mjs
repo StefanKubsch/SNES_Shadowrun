@@ -1,7 +1,7 @@
-// Pending frame transfers over shared named owners: the palette lists of the scene
-// owner (palettes.mjs) and the VRAM upload records (matrix.mjs). Request
-// acknowledgement stays with its caller, after output. Presentation buffers and
-// encoded pointers remain bridges.
+import { frameRequests } from '../platform/frame-requests.mjs';
+// Pending frame transfers over platform mailboxes and palette/picture record views.
+// Request acknowledgement stays with its caller, after output; shared game fields
+// remain authoritative for record bytes that have another meaning in the Matrix.
 import * as W from '../data/wram.mjs';
 import { paletteState } from './palettes.mjs';
 import { uploadRecordWord } from '../platform/transfer-buffers.mjs';
@@ -11,7 +11,6 @@ import { ownedField, ownedByte } from './named-fields.mjs';
 import { cameraMaps } from './camera-maps.mjs';
 import { combatState } from './combat.mjs';
 import { sceneRoomState } from './scene-room.mjs';
-import { windowsText } from './windows-text.mjs';
 import { servicePointers } from './service-pointers.mjs';
 // Upload requests and their sizes in their owners: [owner, field, index].
 const OWNED = {
@@ -27,15 +26,15 @@ const OWNED = {
   cyclePointer: [sceneRoomState, 'paletteRequestPointer'],
   cycleSlot: [sceneRoomState, 'paletteRequestSlot'],
   cycleBytes: [sceneRoomState, 'paletteBytes'],
-  portraitRequest: [windowsText, 'portraitRequest'],
-  tileUpload: [windowsText, 'tileUpload'],
-  tileBytes: [windowsText, 'tileBytes'],
-  clearTile: [windowsText, 'clearTile'],
-  mapUpload: [windowsText, 'mapUpload'],
-  bufferUpload: [windowsText, 'bufferUpload'],
-  bufferReadback: [windowsText, 'bufferReadback'],
-  bufferBytes: [windowsText, 'bufferBytes'],
-  bufferTile: [windowsText, 'bufferTile'],
+  portraitRequest: [frameRequests, 'portraitRequest'],
+  tileUpload: [frameRequests, 'tileUpload'],
+  tileBytes: [frameRequests, 'tileBytes'],
+  clearTile: [frameRequests, 'clearTile'],
+  mapUpload: [frameRequests, 'mapUpload'],
+  bufferUpload: [frameRequests, 'bufferUpload'],
+  bufferReadback: [frameRequests, 'bufferReadback'],
+  bufferBytes: [frameRequests, 'bufferBytes'],
+  bufferTile: [frameRequests, 'bufferTile'],
 };
 const states = new WeakMap();
 export function frameJobsState(wram) {
@@ -65,7 +64,7 @@ export function frameJobsState(wram) {
       // The glove's screen coordinates are the high bytes of its fixed-point position.
       gloveX: ownedByte(wram, combatState, 'gloveX', 0, 1),
       gloveY: ownedByte(wram, combatState, 'gloveY', 0, 1),
-      portraitColour: ownedByte(wram, windowsText, 'portraitPaletteStart', 0, 0),
+      portraitColour: ownedByte(wram, frameRequests, 'portraitPaletteStart', 0, 0),
     },
   );
   states.set(wram, state);

@@ -1,3 +1,4 @@
+import { FRAME_REQUEST_FIELDS, frameRequests } from '../platform/frame-requests.mjs';
 import { argumentWord } from './object-work.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 // Named window records over the independent window owner. Handles remain opaque
@@ -52,7 +53,8 @@ const managers = new WeakMap();
 export function windowManagerState(wram) {
   let state = managers.get(wram);
   if (state) return state;
-  const field = (name) => ownedField(wram, windowsText, name),
+  const field = (name) =>
+      ownedField(wram, name in FRAME_REQUEST_FIELDS ? frameRequests : windowsText, name),
     // The caller arguments by position (window and menu views keep them non-enumerable).
     argument = (position) => ({ ...argumentWord(wram, position), enumerable: false }),
     fields = {

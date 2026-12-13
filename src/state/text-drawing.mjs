@@ -1,3 +1,4 @@
+import { frameRequests } from '../platform/frame-requests.mjs';
 // Named text composition workspace. Byte views preserve neighbouring scratch bytes;
 // mask and text buffer indexes outside their buffers stop the task.
 import { argumentWords } from './object-work.mjs';
@@ -27,8 +28,8 @@ export function textDrawingState(wram) {
   for (const name of OWN_WORDS) descriptors[name] = words[name];
   descriptors.wordStateByte = lowByte(words.wordState);
   descriptors.workLowByte = lowByte(words.workWord);
-  descriptors.uploadTile = ownedField(wram, windowsText, 'bufferTile');
-  descriptors.uploadBytes = ownedField(wram, windowsText, 'bufferBytes');
+  descriptors.uploadTile = ownedField(wram, frameRequests, 'bufferTile');
+  descriptors.uploadBytes = ownedField(wram, frameRequests, 'bufferBytes');
   state = Object.defineProperties(
     {
       buffer: windowManagerState(wram),

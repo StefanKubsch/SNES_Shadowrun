@@ -7,7 +7,7 @@
 // byte spacing in the object table's storage: count word (+0), layer byte (+2), source
 // offset word (+4) and map position word (+6); a zero count ends the list.
 import { ownedField } from '../state/named-fields.mjs';
-import { matrixState } from '../state/matrix.mjs';
+import { frameRequests } from './frame-requests.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 import { MATRIX_BUFFERS, matrixBankAddress, setMatrixBankWord } from '../state/matrix-bank.mjs';
 import { matrixLayerWord, matrixTileEntry } from './matrix-video.mjs';
@@ -35,8 +35,8 @@ function queueControl(wram) {
     control = Object.defineProperties(
       {},
       {
-        end: ownedField(wram, matrixState, 'copyEnd'),
-        pending: ownedField(wram, matrixState, 'copiesPending'),
+        end: ownedField(wram, frameRequests, 'copyEnd'),
+        pending: ownedField(wram, frameRequests, 'copiesPending'),
       },
     );
     controls.set(wram, control);

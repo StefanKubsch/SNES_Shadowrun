@@ -1,3 +1,4 @@
+import { MATRIX_COPY_END } from '../src/platform/frame-requests.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -94,7 +95,7 @@ test(`Matrix transfer end alias keeps the captured cursor and publication order`
   const mem = blankMemory(),
     state = matrixSceneState(mem);
   detachMatrix(mem.wram);
-  const offset = W.MATRIX_TRANSFER_END - MATRIX_COPY_BYTE_COUNT;
+  const offset = MATRIX_COPY_END - MATRIX_COPY_BYTE_COUNT;
   state.copyEnd = offset;
   queueLayerCopy(mem.wram, 4, 0x1234, 'text', 0x5678);
   assert.equal(state.copyEnd, offset + MATRIX_COPY_RECORD_BYTES);

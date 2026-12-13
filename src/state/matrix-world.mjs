@@ -1,3 +1,4 @@
+import { frameRequests } from '../platform/frame-requests.mjs';
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
@@ -46,7 +47,7 @@ const FIELDS = {
     held: [frontendState, 'padHeld'],
     pressed: [frontendState, 'padPressed'],
     random: [frontendState, 'randomState'],
-    copiesPending: [matrixState, 'copiesPending'],
+    copiesPending: [frameRequests, 'copiesPending'],
     computerSkill: [matrixState, 'computerSkill'],
   },
   // Object lists of the Matrix work in the object owner.

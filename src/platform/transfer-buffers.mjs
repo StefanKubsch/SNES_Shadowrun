@@ -1,3 +1,4 @@
+import { frameRequestByte, setFrameRequestByte } from './frame-requests.mjs';
 // The platform storage of picture upload list fragments between Matrix fields.
 // Named Matrix fields retain the bytes they share with upload records. The registry
 // routes all fragments here and projects them at their original positions.
@@ -25,7 +26,9 @@ export const transferBuffers = owner.table,
   detachTransferBuffers = owner.detach;
 export const TRANSFER_BUFFER_OWNER = Object.freeze({ name: 'transferBuffers', ...owner });
 const setRecordByte = (wram, at, value) =>
-  owner.setByte(wram, at, value) || setMatrixByte(wram, at, value);
+  owner.setByte(wram, at, value) ||
+  setMatrixByte(wram, at, value) ||
+  setFrameRequestByte(wram, at, value);
 
 // Picture upload records share game fields while the Matrix runs. The unused
 // fragments belong to this platform owner; the other bytes keep their game owner.
@@ -45,6 +48,7 @@ function recordByte(wram, at) {
   return (
     owner.byte(wram, at) ??
     matrixByte(wram, at) ??
+    frameRequestByte(wram, at) ??
     taskStop('state_index_open', { name: 'uploadRecords', index: at })
   );
 }

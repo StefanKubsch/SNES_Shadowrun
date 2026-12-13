@@ -1,3 +1,4 @@
+import { frameRequests } from '../platform/frame-requests.mjs';
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
 import { matrixWorkWord, readStateByte, writeStateByte } from './objects.mjs';
@@ -32,7 +33,7 @@ const OWNED_FIELDS = {
   pointer: [matrixState, 'textPointer'],
   pointerBank: [matrixState, 'textPointerBank'],
   deathCounter: [matrixState, 'deathCounter'],
-  copiesPending: [matrixState, 'copiesPending'],
+  copiesPending: [frameRequests, 'copiesPending'],
   health: [matrixState, 'health'],
   memory: [matrixState, 'memory'],
   memoryShown: [matrixState, 'memoryShown'],

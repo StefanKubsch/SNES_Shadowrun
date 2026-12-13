@@ -1,3 +1,11 @@
+import { uploadRecordWord, setUploadRecordWord } from '../src/platform/transfer-buffers.mjs';
+import {
+  FRAME_REQUEST_FIELDS,
+  detachFrameRequests,
+  frameRequests,
+  MATRIX_COPIES_PENDING,
+} from '../src/platform/frame-requests.mjs';
+import { WINDOW_TEXT_FIELDS } from '../src/state/windows-text.mjs';
 import {
   TRANSFER_BUFFER_FIELDS,
   detachTransferBuffers,
@@ -68,7 +76,7 @@ test('matrix DMA records retain their object overlay, order and NMI reset', () =
   for (const mem of [reference, live]) {
     queueLayerCopy(mem.wram, 0x20, 0x015a, 'text', 0);
     queueLayerCopy(mem.wram, 4, 0x1234, 'far', 0x40);
-    mem.write16(W.MATRIX_TRANSFER_RECORDS, 1);
+    mem.write16(MATRIX_COPIES_PENDING, 1);
     const copies = [];
     sendLayerCopies(mem.wram, {
       copyToVram(next) {
@@ -86,8 +94,8 @@ test('matrix DMA records retain their object overlay, order and NMI reset', () =
     ],
   );
   assert.deepEqual(toWram(live), toWram(reference));
-  assert.equal(matrixState(live.wram).copyEnd[0], 0);
-  assert.equal(matrixState(live.wram).copiesPending[0], 0);
+  assert.equal(frameRequests(live.wram).copyEnd[0], 0);
+  assert.equal(frameRequests(live.wram).copiesPending[0], 0);
   assert.equal(live.wram[MATRIX_COPY_BYTE_COUNT], 0);
 });
 
@@ -140,4 +148,23 @@ test('picture upload fragments import and project without overlapping Matrix sta
     MATRIX_FIELDS,
     SCENE_ROOM_FIELDS,
   ]);
+});
+
+test('frame transfer requests import and project without overlapping game or upload storage', () => {
+  storageContract(FRAME_REQUEST_FIELDS, detachFrameRequests, [
+    MATRIX_FIELDS,
+    SCENE_ROOM_FIELDS,
+    WINDOW_TEXT_FIELDS,
+    TRANSFER_BUFFER_FIELDS,
+  ]);
+});
+
+test('picture source records share Matrix queue control mailboxes in both directions', () => {
+  const mem = blankMemory(),
+    state = frameRequests(mem.wram);
+  const offset = MATRIX_COPIES_PENDING - W.PICTURE_UPLOAD_SOURCES;
+  setUploadRecordWord(mem.wram, 'sources', offset, 0x1234);
+  assert.equal(state.copiesPending[0], 0x1234);
+  state.copiesPending[0] = 0xabcd;
+  assert.equal(uploadRecordWord(mem.wram, 'sources', offset), 0xabcd);
 });

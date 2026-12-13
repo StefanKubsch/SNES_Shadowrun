@@ -23,8 +23,6 @@ export const MATRIX_FIELDS = Object.freeze({
   frames: field(),
   foughtIc: field(),
   icCounted: field(),
-  copyEnd: field(),
-  copiesPending: field(),
   memoryLimit: field(),
   memoryShown: field(),
   memory: field(),

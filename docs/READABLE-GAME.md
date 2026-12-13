@@ -5268,3 +5268,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   shared Matrix fields retain their game ownership. Reads and writes join the same
   arrays without copying or new per-frame allocation. Odd offsets and outside records
   retain their previous stop; import, byte routing and projection cover every fragment.
+- 2026-12-13, phase 5 step 544 (presentation-retirement, frame transfer requests):
+  window, text and portrait transfer mailboxes and the Matrix copy queue controls
+  become the platform frameRequests owner. Window/text and Matrix producers publish
+  through the same arrays that the NMI reads and acknowledges. The guarded picture
+  source record view still reaches the Matrix copy controls at their original offsets.
+  Matrix copy records retain their object-field aliases; their platform projection
+  remains open. Storage contracts and registry disjointness cover every mailbox.
+  Local warmed workload (Node, 2026-12-13): 200,000 iterations of palette list,
+  picture source record and frame request reads/writes, 1,200,000 operations total,
+  took 25.7 ms. This is a host microbenchmark, not a browser frame-rate measurement.
+  The moved paths add no per-frame array copies or allocations. Line ceiling 73,331.

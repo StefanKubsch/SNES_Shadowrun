@@ -8,7 +8,10 @@ const SCENE_LIST = 0x0cfe,
   OBJECT_LIST = 0x17d6,
   LIST_WORDS = 8;
 const words = Object.freeze({ count: LIST_WORDS, bytes: 2, stride: 2 });
-export const PALETTE_BUFFER_FIELDS = Object.freeze({ paletteList: words, objectPaletteList: words });
+export const PALETTE_BUFFER_FIELDS = Object.freeze({
+  paletteList: words,
+  objectPaletteList: words,
+});
 const owner = workOwner(
   PALETTE_BUFFER_FIELDS,
   Object.freeze({ paletteList: SCENE_LIST, objectPaletteList: OBJECT_LIST }),

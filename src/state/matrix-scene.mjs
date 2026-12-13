@@ -1,3 +1,4 @@
+import { frameRequests } from '../platform/frame-requests.mjs';
 import { matrixState } from './matrix.mjs';
 import { frontendState } from './frontend.mjs';
 import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
@@ -37,8 +38,8 @@ const OWNED_WORDS = {
   cpuBits: [matrixState, 'cpuBits'],
   dataBits: [matrixState, 'dataBits'],
   deathCounter: [matrixState, 'deathCounter'],
-  copyEnd: [matrixState, 'copyEnd'],
-  copiesPending: [matrixState, 'copiesPending'],
+  copyEnd: [frameRequests, 'copyEnd'],
+  copiesPending: [frameRequests, 'copiesPending'],
   downloadBits: [matrixState, 'downloadBits'],
   farScrollX: [matrixState, 'farScrollX'],
   farScrollY: [matrixState, 'farScrollY'],
