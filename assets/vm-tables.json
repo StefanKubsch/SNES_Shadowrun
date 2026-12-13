@@ -224,7 +224,7 @@
    "values": [-64,-62,2,66,64,62,-2,-66]
   },
   {
-   "name": "matrix_oam_x_bits",
+   "name": "matrix_sprite_x_bits",
    "address": "81:BE65",
    "values": [1,4,16,64]
   },
@@ -234,12 +234,12 @@
    "values": [0,480]
   },
   {
-   "name": "matrix_bg3_hdma",
+   "name": "matrix_text_layer_bands",
    "address": "81:C101",
    "values": [6,12,68,8,127,12,0]
   },
   {
-   "name": "matrix_vram_fill",
+   "name": "matrix_layer_fill",
    "address": "81:B258",
    "values": [0]
   },
@@ -344,22 +344,22 @@
    "values": ["81:CFCC","81:D02A","81:D160","81:D146","81:D153","81:D1F0"]
   },
   {
-   "name": "scene_window_hdma",
+   "name": "scene_window_edges",
    "address": "81:D42B",
    "values": ["81:D437","81:D44D","81:D44D","81:D463","81:D463","81:D44D"]
   },
   {
-   "name": "scene_window_hdma_a",
+   "name": "scene_window_edges_a",
    "address": "81:D437",
    "values": [58,255,0,1,11,244,2,9,246,92,8,247,2,9,246,1,11,244,58,255,0,0]
   },
   {
-   "name": "scene_window_hdma_b",
+   "name": "scene_window_edges_b",
    "address": "81:D44D",
    "values": [58,255,0,1,43,212,2,41,214,92,40,215,2,41,214,1,43,212,58,255,0,0]
   },
   {
-   "name": "scene_window_hdma_c",
+   "name": "scene_window_edges_c",
    "address": "81:D463",
    "values": [58,255,0,1,59,196,2,57,198,92,56,199,2,57,198,1,59,196,58,255,0,0]
   },
@@ -469,7 +469,7 @@
    "values": [0,150,172,10,246,95,4,278,111,16,470,95,65535]
   },
   {
-   "name": "frontend_vram_copies",
+   "name": "frontend_pan_copies",
    "address": "81:DC92",
    "values": ["0100","4EA8","0000","0200","56A8","0400","0300","5EA8","0000","0400","66A8","0400","FFFF"]
   },
@@ -564,12 +564,12 @@
    "values": [78,82,76,79,81,80,80,82]
   },
   {
-   "name": "frontend_vram_uploads",
+   "name": "frontend_scroll_copies",
    "address": "81:DD8B",
    "values": ["03E8","66A8","0000","07D0","46A8","1000","0810","4EA8","1400","0850","56A8","1800","0890","5EA8","1C00","0BB8","76A8","0C00","FFFF"]
   },
   {
-   "name": "frontend_text_vram",
+   "name": "frontend_text_positions",
    "address": "81:E7A0",
    "values": ["6000","6040","6080","6180","6280","6380","60C0","61C0","62C0","63C0"]
   },
@@ -599,7 +599,7 @@
    "values": ["0000","4210","6318","739C","7BDE","7FFF"]
   },
   {
-   "name": "frontend_oam",
+   "name": "frontend_sprites",
    "address": "81:E5CB",
    "values": [112,35,0,48,162,58,4,48,64,34,8,48,192,34,12,48]
   },
@@ -609,17 +609,17 @@
    "values": [0,"81:EC41","81:EC42","81:EC68","81:EC4F","81:ECB7","81:ECCE","81:ECCF","81:ECD0"]
   },
   {
-   "name": "dialog_window_hdma",
+   "name": "dialog_window_edges",
    "address": "80:8F87",
    "values": [26,255,0,64,58,57,41,255,0,64,198,197,127,255,0,0]
   },
   {
-   "name": "weapon_window_hdma",
+   "name": "portrait_window_edges",
    "address": "80:E480",
    "values": [26,255,0,64,58,57,127,255,0,127,255,0,0]
   },
   {
-   "name": "intro_window_hdma",
+   "name": "intro_window_edges",
    "address": "81:D687",
    "values": [56,255,0,56,0,255,56,0,255,1,255,0,0]
   },
@@ -689,12 +689,12 @@
    "values": ["80:FF98","81:FF3A"]
   },
   {
-   "name": "oam_fill",
+   "name": "sprite_fill",
    "address": "81:A7FB",
    "values": [240]
   },
   {
-   "name": "scene_dma_fill",
+   "name": "scene_picture_fill",
    "address": "81:EE4E",
    "values": [0]
   },
@@ -714,7 +714,7 @@
    "values": ["0000","3000","27F0","3280"]
   },
   {
-   "name": "intro_oam_x_bits",
+   "name": "intro_sprite_x_bits",
    "address": "81:E8E1",
    "values": [1,4,16,64]
   },

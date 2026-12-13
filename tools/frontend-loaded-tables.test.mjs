@@ -15,13 +15,13 @@ test('edited title and menu tables reach consumers before the first query', asyn
     if (name !== 'vm-tables.json') return bytes;
     const asset = JSON.parse(new TextDecoder().decode(bytes));
     asset.tables.find((row) => row.name === 'frontend_menu_fade_masks').values[0] = '1234';
-    asset.tables.find((row) => row.name === 'frontend_oam').values[0] = 37;
+    asset.tables.find((row) => row.name === 'frontend_sprites').values[0] = 37;
     return new TextEncoder().encode(JSON.stringify(asset));
   });
   const content = compareTableGroups(loaded, 'frontendTables');
   assert.equal(tableAt(content.frontendTables.title.fadeMasks, 0), 0x1234);
   assert.equal(tableAt(content.frontendTables.menu.objects, 0), 37);
-  content.tableRecords.get('frontend_oam')[0] = 0;
+  content.tableRecords.get('frontend_sprites')[0] = 0;
   assert.equal(tableAt(content.frontendTables.menu.objects, 0), 0);
   assert.notEqual(tableAt(cartridge.gameContent.frontendTables.menu.objects, 0), 37);
 });

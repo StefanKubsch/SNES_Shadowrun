@@ -59,7 +59,7 @@ export function beginPortraitWindow(h) {
   video.setWindowSelect(PORTRAIT_WINDOW.select);
   video.setWindowLogic(0);
   for (let x = HDMA_LAST_BYTE; x >= 0; x--)
-    writeStateByte(wram, DIALOG_WINDOW_EDGES + x, tableByte(mem, 'dialog_window_hdma', x));
+    writeStateByte(wram, DIALOG_WINDOW_EDGES + x, tableByte(mem, 'dialog_window_edges', x));
   video.setUpHdmaTable(
     PORTRAIT_WINDOW.hdmaMode,
     PORTRAIT_WINDOW.hdmaTarget,
@@ -122,7 +122,7 @@ export function beginMemberPortraitWindow(h) {
   video.setWindowSelect(PORTRAIT_WINDOW.select);
   video.setWindowLogic(0);
   for (let n = 0; n <= MEMBER_HDMA_LAST_BYTE; n++)
-    writeStateByte(wram, PORTRAIT_WINDOW_EDGES + n, tableByte(mem, 'weapon_window_hdma', n));
+    writeStateByte(wram, PORTRAIT_WINDOW_EDGES + n, tableByte(mem, 'portrait_window_edges', n));
   video.setUpHdmaTable(
     PORTRAIT_WINDOW.hdmaMode,
     PORTRAIT_WINDOW.hdmaTarget,

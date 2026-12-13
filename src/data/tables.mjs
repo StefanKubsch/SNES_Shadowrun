@@ -67,14 +67,14 @@
 //     of the kind 2 to 4 (the words for 0 and 1 have no reader),
 //   - matrix_neighbour_offsets 81:B9C0: the eight neighbours B959 counts
 //     damage tiles 08 to 0F in,
-//   - matrix_oam_x_bits 81:BE65: the bit BD99 sets in the OAM high table
+//   - matrix_sprite_x_bits 81:BE65: the bit BD99 sets in the OAM high table
 //     7E:111E for an object left of the screen, by its slot within the byte,
 //   - matrix_blink_colors 81:BFD4: the two BGR colours (black, green) the
 //     matrix NMI writes byte by byte to CGRAM 9 and 13 in turn,
-//   - matrix_bg3_hdma 81:C101: the HDMA table C029 gives channel 6 for 2109
+//   - matrix_text_layer_bands 81:C101: the HDMA table C029 gives channel 6 for 2109
 //     (BG3SC, mode 0): line counts 06, 44, 7F with the values 0C, 08, 0C,
 //     end 00 (Book I chapter 17.2, PDF 87),
-//   - matrix_vram_fill 81:B258: the fixed source byte of the DMA B228 that
+//   - matrix_layer_fill 81:B258: the fixed source byte of the DMA B228 that
 //     clears 0800 bytes of VRAM from word 0800,
 // - bar_remainder_tiles 81:B026: the tile word AF1F writes to 7E:2446+X for
 //   the division remainder 0 to 30 (docs/reference/render-routines.md#af1f),
@@ -99,8 +99,8 @@
 //     the frame counts scene_frames D3FB and scene_end_frames D407,
 //   - scene_sprite_bases D413 (D4E8, CF79 displacements),
 //   - scene_animation_calls D41F: JMP ($D41F,X) at CF76,
-//   - scene_window_hdma D42B: the HDMA table of channel 7 (mode 1, 2126 and
-//     2127, Book I chapter 17.2, PDF 87), one of scene_window_hdma_a/b/c
+//   - scene_window_edges D42B: the HDMA table of channel 7 (mode 1, 2126 and
+//     2127, Book I chapter 17.2, PDF 87), one of scene_window_edges_a/b/c
 //     D437/D44D/D463 (line count and two bytes, end 00),
 // - obj_size_clear_masks 80:B18A and obj_x_high_bits 80:B85E: for each OBJ
 //   slot 0 to 127 the AND mask that clears its size bit and the bit that
@@ -126,7 +126,7 @@
 //   zero), also in assets/slot-motion-direction-data.json,
 // - intro_spawns 81:DC78: entries of three words (frame offset - 3C, X and Y
 //   twice their value) DC43 puts in the intro slots, ending with FFFF,
-// - frontend_vram_copies 81:DC92: entries of three words (the screen
+// - frontend_pan_copies 81:DC92: entries of three words (the screen
 //   7E:001E, WRAM source in bank 7E, VRAM word address) for the 0800 byte
 //   DMA of src/frontend/title.mjs, ending with FFFF,
 // - shot_kinds 80:8A13 (by direction 7E:1198) and shot_spread_x/y
@@ -153,22 +153,22 @@
 //   D83E unpacks, ending with 0000,
 // - intro_e900_x/y 81:E12A/E13A: the positions twice their value the intro
 //   hands E900 every eight steps,
-// - frontend_vram_uploads 81:DD8B: entries of three words (the time
+// - frontend_scroll_copies 81:DD8B: entries of three words (the time
 //   7E:001E, WRAM source in bank 7E, VRAM word address) of the frontend NMI,
 //   ending with FFFF,
-// - frontend_text_vram 81:E7A0 (the VRAM word of each text row E6AE sends)
+// - frontend_text_positions 81:E7A0 (the VRAM word of each text row E6AE sends)
 //   and frontend_sound_words 81:E7B4 (F007 command 7 words of E57E/E6AE),
 // - frontend_menu_fade_shifts/masks 81:D90F/D91B (D8E5) and
 //   frontend_text_fade_shifts/masks 81:E60B/E617 (E5DB): the shift count
 //   and colour mask of each fade step,
-// - frontend_oam 81:E5CB: four OBJ entries E57E copies to 7E:0F1E,
+// - frontend_sprites 81:E5CB: four OBJ entries E57E copies to 7E:0F1E,
 // - scene_list_commands 81:EC2F: JSR ($EC2F,X) at EC28 by the scene list
 //   command (proof/system/main-scene-video.mjs, src/data/scene-lists.mjs);
 //   command 0 ends a list before the jump,
 // - window HDMA tables (line count and two bytes for 2126/2127, end 00):
-//   dialog_window_hdma 80:8F87 (8F3A copies the 16 bytes to 7E:0144),
-//   weapon_window_hdma 80:E480 (F254 to 7E:1F3F) and
-//   intro_window_hdma 81:D687 (to 7E:8EA8),
+//   dialog_window_edges 80:8F87 (8F3A copies the 16 bytes to 7E:0144),
+//   portrait_window_edges 80:E480 (F254 to 7E:1F3F) and
+//   intro_window_edges 81:D687 (to 7E:8EA8),
 // - menu item lists for A6C7 (text pointers, 0 ends): dialog_menu_items
 //   80:920D (91E2), modal_menu_items 80:CD91 (Yes/No), save_menu_items
 //   80:CE65 and main_menu_items 80:CEC3 (CE6D), karma_menu_items 80:EF78,
@@ -183,12 +183,12 @@
 //   sound_effects) the main loop upkeep picks at random for C46E,
 // - aa9c_sources 80:FFAD: the two long pointers of the packed streams AA9C
 //   unpacks (proof/render/aa9c.mjs),
-// - oam_fill 81:A7FB and scene_dma_fill 81:EE4E: fixed DMA source bytes,
+// - sprite_fill 81:A7FB and scene_picture_fill 81:EE4E: fixed DMA source bytes,
 // - scene_displacements_d022/d0fd 81:D022/D0FD: the byte CFCC and its
 //   neighbours mask (3, 7) for D4E8; the word read takes the next byte too,
 // - scene_sprite_parts 81:D529: two OBJ parts of D4E8 (offset word at
 //   D527 + X shares these bytes: X 6 and 2 read D52D/D529 and D52F/D52B),
-// - intro_oam_x_bits 81:E8E1: the X bit 8 per slot that E83A sets.
+// - intro_sprite_x_bits 81:E8E1: the X bit 8 per slot that E83A sets.
 // The matrix animation lists 81:BE69 to BEC2 (MATRIX_ANIMATIONS) follow:
 // picture words BD99 takes one per step into 7E:13DA, each list ends with
 // FFFF (start again) or FFFE (stop). The pointer tables above, B8AD and
@@ -256,10 +256,10 @@ export const LOOKUP_TABLES = [
   ['matrix_side_kinds', 0x81b662, 2, 4],
   ['matrix_object_marks', 0x81b94f, 2, 5],
   ['matrix_neighbour_offsets', 0x81b9c0, 's2', 8],
-  ['matrix_oam_x_bits', 0x81be65, 1, 4],
+  ['matrix_sprite_x_bits', 0x81be65, 1, 4],
   ['matrix_blink_colors', 0x81bfd4, 2, 2],
-  ['matrix_bg3_hdma', 0x81c101, 1, 7],
-  ['matrix_vram_fill', 0x81b258, 1, 1],
+  ['matrix_text_layer_bands', 0x81c101, 1, 7],
+  ['matrix_layer_fill', 0x81b258, 1, 1],
   ['bar_remainder_tiles', 0x81b026, 2, 31],
   ['save_slot_offsets', 0x81b124, 2, 4],
   ['intro_sprite_tiles', 0x81e991, 2, 49],
@@ -280,10 +280,10 @@ export const LOOKUP_TABLES = [
   ['scene_end_frames', 0x81d407, 2, 6],
   ['scene_sprite_bases', 0x81d413, 2, 6],
   ['scene_animation_calls', 0x81d41f, 'pointer', 6],
-  ['scene_window_hdma', 0x81d42b, 'pointer', 6],
-  ['scene_window_hdma_a', 0x81d437, 1, 22],
-  ['scene_window_hdma_b', 0x81d44d, 1, 22],
-  ['scene_window_hdma_c', 0x81d463, 1, 22],
+  ['scene_window_edges', 0x81d42b, 'pointer', 6],
+  ['scene_window_edges_a', 0x81d437, 1, 22],
+  ['scene_window_edges_b', 0x81d44d, 1, 22],
+  ['scene_window_edges_c', 0x81d463, 1, 22],
   ['obj_size_clear_masks', 0x80b18a, 1, 128],
   ['obj_x_high_bits', 0x80b85e, 1, 128],
   ['sound_effects', 0x80c4b3, 'hex', 54],
@@ -305,7 +305,7 @@ export const LOOKUP_TABLES = [
   ['motion_x_b', 0x80c7ec, 's2', 8],
   ['motion_y_b', 0x80c7fc, 's2', 8],
   ['intro_spawns', 0x81dc78, 2, 13],
-  ['frontend_vram_copies', 0x81dc92, 'hex', 13],
+  ['frontend_pan_copies', 0x81dc92, 'hex', 13],
   ['shot_kinds', 0x808a13, 2, 8],
   ['shot_spread_x', 0x808a23, 's2', 8],
   ['shot_spread_y', 0x808a33, 's2', 8],
@@ -324,18 +324,18 @@ export const LOOKUP_TABLES = [
   ['intro_unpacks', 0x81d85c, 'hex', 16],
   ['intro_e900_x', 0x81e12a, 2, 8],
   ['intro_e900_y', 0x81e13a, 2, 8],
-  ['frontend_vram_uploads', 0x81dd8b, 'hex', 19],
-  ['frontend_text_vram', 0x81e7a0, 'hex', 10],
+  ['frontend_scroll_copies', 0x81dd8b, 'hex', 19],
+  ['frontend_text_positions', 0x81e7a0, 'hex', 10],
   ['frontend_sound_words', 0x81e7b4, 'hex', 4],
   ['frontend_menu_fade_shifts', 0x81d90f, 2, 6],
   ['frontend_menu_fade_masks', 0x81d91b, 'hex', 6],
   ['frontend_text_fade_shifts', 0x81e60b, 2, 6],
   ['frontend_text_fade_masks', 0x81e617, 'hex', 6],
-  ['frontend_oam', 0x81e5cb, 1, 16],
+  ['frontend_sprites', 0x81e5cb, 1, 16],
   ['scene_list_commands', 0x81ec2f, 'pointer', 9],
-  ['dialog_window_hdma', 0x808f87, 1, 16],
-  ['weapon_window_hdma', 0x80e480, 1, 13],
-  ['intro_window_hdma', 0x81d687, 1, 13],
+  ['dialog_window_edges', 0x808f87, 1, 16],
+  ['portrait_window_edges', 0x80e480, 1, 13],
+  ['intro_window_edges', 0x81d687, 1, 13],
   ['dialog_menu_items', 0x80920d, 'text', 4],
   ['modal_menu_items', 0x80cd91, 'text', 3],
   ['save_menu_items', 0x80ce65, 'text', 4],
@@ -349,12 +349,12 @@ export const LOOKUP_TABLES = [
   ['skill_names', 0x80e8bc, 'text', 6],
   ['upkeep_sound_args', 0x80ff73, 2, 3],
   ['aa9c_sources', 0x80ffad, 'long', 2],
-  ['oam_fill', 0x81a7fb, 1, 1],
-  ['scene_dma_fill', 0x81ee4e, 1, 1],
+  ['sprite_fill', 0x81a7fb, 1, 1],
+  ['scene_picture_fill', 0x81ee4e, 1, 1],
   ['scene_displacements_d022', 0x81d022, 1, 8],
   ['scene_displacements_d0fd', 0x81d0fd, 1, 16],
   ['scene_sprite_parts', 0x81d529, 'hex', 4],
-  ['intro_oam_x_bits', 0x81e8e1, 1, 4],
+  ['intro_sprite_x_bits', 0x81e8e1, 1, 4],
   ['karma_spell_stats', 0x80efe2, 'hex', 6],
   ['karma_spell_names', 0x80efee, 'text', 6],
   ['karma_spell_limits', 0x80effa, 2, 6],

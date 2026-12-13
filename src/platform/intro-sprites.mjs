@@ -33,7 +33,7 @@ export function setIntroGridSprite(tables, state, at, column, top, look, charact
       byte = Math.floor(object / HIGH_TABLE_SLOTS);
     state.writeSizeByte(
       byte,
-      state.readSizeByte(byte) | tableAt(tables.oamXBits, object % HIGH_TABLE_SLOTS),
+      state.readSizeByte(byte) | tableAt(tables.spriteXBits, object % HIGH_TABLE_SLOTS),
     );
   }
   state.writeSpriteByte(at, column & BYTE_MASK);

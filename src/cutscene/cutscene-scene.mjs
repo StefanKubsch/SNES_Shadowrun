@@ -100,7 +100,7 @@ export function* playCutscene(h, events, scene, argument) {
   yield () => {
     const { wram, video } = m;
     fillTextMap(m);
-    showCutsceneWindow(video, tableAt(t.windowHdma, n));
+    showCutsceneWindow(video, tableAt(t.windowEdges, n));
     state.brightnessTarget = FULL_BRIGHTNESS;
     state.brightness = 0;
     const mode = tableAt(t.audioModes, n);

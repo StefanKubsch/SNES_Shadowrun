@@ -24,7 +24,7 @@ const MENU_MAP_VRAM = 0x800,
 const MENU_OBJSEL = 0x23;
 
 // The title objects (81:E57E): four large objects, whose OAM entries come from the menu
-// table (frontend_oam), into the menu sprite buffer, with high table bits 10 each
+// table (frontend_sprites), into the menu sprite buffer, with high table bits 10 each
 // (Book I PDF 198, A-3).
 const TITLE_OBJECT_BYTES = 16,
   TITLE_SPRITES_HIGH = 0xaa;
@@ -96,7 +96,7 @@ export function sendTitleStripes(mem, video) {
         to: 'vram',
         source: menuBuffer(mem, 'stripes').word(n * 2),
         bytes: TITLE_STRIPE_BYTES,
-        address: tableAt(t.stripeVram, n),
+        address: tableAt(t.stripePositions, n),
       },
       ['source', 'bytes', 'address', 'start'],
     );

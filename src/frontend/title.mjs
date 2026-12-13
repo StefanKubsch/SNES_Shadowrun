@@ -242,7 +242,7 @@ export function updateTitleScrollFrame(h) {
   const t = m.mem.gameContent.frontendTables.title,
     upload = state.upload;
   if (upload & 1)
-    taskStop('title_table_index_frontier', { table: 'frontend_vram_uploads', upload });
+    taskStop('title_table_index_frontier', { table: 'frontend_scroll_copies', upload });
   const n = upload >>> 1;
   if (tableAt(t.scrollUploads, n) < position) {
     state.upload = upload + UPLOAD_ENTRY_WORDS * 2;

@@ -136,7 +136,7 @@ const TITLE_MUSIC_CUE = 3,
 // 2048, its sound on voices 1-3, then voice 0 again. Frame graphics (81:E684,
 // 81:E699): rows of eight frames of 80 bytes; the second of each pair uses frames
 // 24-47; the large ones send four stripes 400 apart. Ten stripes go to the VRAM
-// words of frontend_text_vram.
+// words of frontend_text_positions.
 const ANIMATIONS = 4,
   ANIMATION_FRAMES = 24,
   ANIMATION_LAST_FRAME = ANIMATION_FRAMES - 1,

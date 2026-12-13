@@ -27,12 +27,12 @@ const WINDOW_CHANNEL = 7,
   CUTSCENE_LAYERS = LAYER_BG1 | LAYER_BG2 | LAYER_OBJ,
   // The cutscene window tables lie in bank 81.
   CUTSCENE_WINDOW_BANK = 0x81,
-  // The original copies 14 bytes: the 13 of intro_window_hdma and the byte after it.
+  // The original copies 14 bytes: the 13 of intro_window_edges and the byte after it.
   INTRO_WINDOW_BYTES = 14;
 
 // A byte of the loaded intro window edges; the byte after the table keeps its
 // exceptional read.
-export const introWindowByte = (mem, n) => tableByte(mem, 'intro_window_hdma', n);
+export const introWindowByte = (mem, n) => tableByte(mem, 'intro_window_edges', n);
 
 // Start the edge program and mask the layers with the window.
 function maskLayers(video, layers) {

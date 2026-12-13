@@ -99,7 +99,7 @@ function sendTitleMap(video, source, vram) {
   ]);
 }
 // The title map of an upload entry (the word index of its time) in one of the title's
-// upload tables (frontend_vram_copies for the pan, frontend_vram_uploads for the scroll):
+// upload tables (frontend_pan_copies for the pan, frontend_scroll_copies for the scroll):
 // after the time word, its source word in bank 7E and its VRAM word, which follow the
 // title scene list's map and character bases.
 export function sendTitleUpload(video, table, entry) {

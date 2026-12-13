@@ -5250,3 +5250,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   OAM. In src/data/character-sheets.mjs vramLayout becomes sheetLayout and the fault
   codes become sheet_format_required, sheet_size_required and
   sheet_pixel_range_required. Golden traces unchanged.
+- 2026-12-13, phase 5 step 541 (presentation-retirement, table names): the lookup
+  catalog, assets/vm-tables.json, loaded views and extraction tool use neutral names
+  for frontend copies and text positions, sprite masks, window edges and fill bytes.
+  The format validates names against the catalog, so both sides change together;
+  addresses, sizes, order and values stay identical. Existing editable assets need
+  the same name migration. Raw-byte round trips remain covered by vm-cartridge tests.

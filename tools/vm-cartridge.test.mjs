@@ -960,12 +960,12 @@ test('the lookup tables of banks 80 and 81 come from vm-tables.json', () => {
   assert.deepEqual(named.matrix_track_calls.slice(0, 2), ['81:BC41', 0]);
   // Save slots lie 0FFE bytes apart in SRAM; the HDMA table ends with 00.
   assert.deepEqual(named.save_slot_offsets, [0, 0xffe, 0x1ffc, 0x2ffa]);
-  assert.deepEqual(named.matrix_bg3_hdma, [6, 0xc, 0x44, 8, 0x7f, 0xc, 0]);
+  assert.deepEqual(named.matrix_text_layer_bands, [6, 0xc, 0x44, 8, 0x7f, 0xc, 0]);
   // The intro frames stop with -1 and loop with -2; scene 5 has no audio mode.
   assert.equal(named.intro_frames[19], -1);
   assert.equal(named.intro_frames.at(-1), -2);
   assert.equal(named.scene_audio_modes[5], -1);
-  assert.equal(named.scene_window_hdma[0], '81:D437');
+  assert.equal(named.scene_window_edges[0], '81:D437');
   // Karma: the first attribute is Body at 7E:3BFB, raised up to 20.
   assert.equal(texts.get(named.karma_attribute_names[0]), 'Body');
   assert.deepEqual([named.karma_attribute_stats[0], named.karma_attribute_limits[0]], ['3BFB', 20]);

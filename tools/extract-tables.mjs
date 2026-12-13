@@ -120,11 +120,11 @@ const hdma = (name, unit) => {
   )
     throw new Error(`${name} is no HDMA table`);
 };
-hdma('matrix_bg3_hdma', 1);
-for (const t of ['a', 'b', 'c']) hdma(`scene_window_hdma_${t}`, 2);
-hdma('dialog_window_hdma', 2);
-hdma('weapon_window_hdma', 2);
-hdma('intro_window_hdma', 2);
+hdma('matrix_text_layer_bands', 1);
+for (const t of ['a', 'b', 'c']) hdma(`scene_window_edges_${t}`, 2);
+hdma('dialog_window_edges', 2);
+hdma('portrait_window_edges', 2);
+hdma('intro_window_edges', 2);
 // Menu item lists end with 0 and hold no other 0.
 for (const name of [
   'status_menu_items',
@@ -137,10 +137,10 @@ for (const name of [
   if (byName[name].indexOf(0) !== byName[name].length - 1)
     throw new Error(`${name} breaks its layout`);
 const hdmaStarts = new Set(
-  ['a', 'b', 'c'].map((t) => tables.find((x) => x.name === `scene_window_hdma_${t}`).address),
+  ['a', 'b', 'c'].map((t) => tables.find((x) => x.name === `scene_window_edges_${t}`).address),
 );
-if (!byName.scene_window_hdma.every((p) => hdmaStarts.has(p)))
-  throw new Error('scene_window_hdma names no HDMA table');
+if (!byName.scene_window_edges.every((p) => hdmaStarts.has(p)))
+  throw new Error('scene_window_edges names no HDMA table');
 // Intro frames name the 49 pictures or end with -1/-2; the event lists hold
 // entries of three words in time order and end with FFFF.
 if (
@@ -153,8 +153,8 @@ for (const name of [
   'intro_events_e900',
   'intro_events_e971',
   'intro_spawns',
-  'frontend_vram_copies',
-  'frontend_vram_uploads',
+  'frontend_pan_copies',
+  'frontend_scroll_copies',
 ]) {
   const v = byName[name].map((x) => (typeof x === 'string' ? parseInt(x, 16) : x)),
     times = v.filter((_, k) => k % 3 === 0 && k < v.length - 1);

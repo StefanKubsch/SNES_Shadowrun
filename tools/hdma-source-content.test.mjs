@@ -18,7 +18,7 @@ function display(mem, source, matrix = false) {
 test('all seven immutable display programs produce identical frame rows without image reads', () => {
   const sources = cartridge.gameContent.tables.filter(
     (table) =>
-      table.name.includes('hdma') &&
+      (table.name.includes('window_edges') || table.name === 'matrix_text_layer_bands') &&
       LOOKUP_TABLES.find((entry) => entry.name === table.name).size === 1,
   );
   assert.equal(sources.length, 7);
@@ -29,7 +29,7 @@ test('all seven immutable display programs produce identical frame rows without 
     mem.gameContent = structuredClone(cartridge.gameContent);
     mem.read8 = () => assert.fail('display program image read');
     const source = address(row.address),
-      matrix = row.name === 'matrix_bg3_hdma',
+      matrix = row.name === 'matrix_text_layer_bands',
       expected = display(raw, source, matrix),
       actual = display(mem, source, matrix);
     assert.deepEqual(actual.describe(), expected.describe(), row.name);
@@ -40,7 +40,7 @@ test('all seven immutable display programs produce identical frame rows without 
 test('edited display programs control rows; unusual starts stay loaded and missing tails read live', () => {
   const mem = cartridgeMemory();
   mem.gameContent = structuredClone(cartridge.gameContent);
-  const row = mem.gameContent.tables.find((table) => table.name === 'intro_window_hdma'),
+  const row = mem.gameContent.tables.find((table) => table.name === 'intro_window_edges'),
     source = address(row.address);
   row.values[1] = 123;
   const reads = [];
@@ -84,7 +84,7 @@ test('mutable display programs read their current RAM bytes on every frame', () 
 test('display frames resolve replacement loaded arrays', () => {
   const mem = cartridgeMemory();
   mem.gameContent = structuredClone(cartridge.gameContent);
-  const name = 'intro_window_hdma',
+  const name = 'intro_window_edges',
     row = mem.gameContent.tables.find((table) => table.name === name),
     source = address(row.address),
     video = display(mem, source);

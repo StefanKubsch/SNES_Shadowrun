@@ -15,9 +15,9 @@ const INTRO = {
   spawnY: 'intro_e900_y',
   soundLevels: 'intro_sound_voices',
   soundPans: 'intro_sound_pans',
-  oamXBits: 'intro_oam_x_bits',
+  spriteXBits: 'intro_sprite_x_bits',
   unpacks: 'intro_unpacks',
-  windowHdma: 'intro_window_hdma',
+  windowEdges: 'intro_window_edges',
 };
 const CUTSCENE = {
   audioModes: 'scene_audio_modes',
@@ -29,7 +29,7 @@ const CUTSCENE = {
   endFrames: 'scene_end_frames',
   spriteBases: 'scene_sprite_bases',
   animationCalls: 'scene_animation_calls',
-  windowHdma: 'scene_window_hdma',
+  windowEdges: 'scene_window_edges',
   engineDisplacements: 'scene_displacements_d022',
   pitchDisplacements: 'scene_displacements_d0fd',
   spriteParts: 'scene_sprite_parts',

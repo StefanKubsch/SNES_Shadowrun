@@ -32,8 +32,8 @@ test('all intro edge bytes and edited portrait edges are authoritative', () => {
     mem = cartridgeMemory();
   mem.gameContent = structuredClone(cartridge.gameContent);
   const tables = mem.gameContent.tables;
-  tables.find((t) => t.name === 'dialog_window_hdma').values[15] = 123;
-  tables.find((t) => t.name === 'weapon_window_hdma').values[12] = 234;
+  tables.find((t) => t.name === 'dialog_window_edges').values[15] = 123;
+  tables.find((t) => t.name === 'portrait_window_edges').values[12] = 234;
   mem.read8 = () => {
     throw Error('window edge image read');
   };

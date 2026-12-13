@@ -32,7 +32,7 @@ const NAMES = {
   sideKinds: 'matrix_side_kinds',
   objectMarks: 'matrix_object_marks',
   neighbourOffsets: 'matrix_neighbour_offsets',
-  oamXBits: 'matrix_oam_x_bits',
+  spriteXBits: 'matrix_sprite_x_bits',
   blinkColours: 'matrix_blink_colors',
 };
 export const prepareMatrixTables = (records) =>

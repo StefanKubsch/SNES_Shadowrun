@@ -138,7 +138,7 @@ test('every table byte reaches transfers from the loaded table, edits included',
   for (const table of LOOKUP_TABLES)
     for (let n = 0; n < table.length; n++)
       assert.equal(tableSourceByte(mem, table.address + n), raw.read8(table.address + n));
-  content.tableRecords.get('scene_dma_fill')[0] = 0x5a;
+  content.tableRecords.get('scene_picture_fill')[0] = 0x5a;
   assert.equal(transferSourceByte(mem, 0x81ee4e), 0x5a);
   assert.equal(tableSourceByte(mem, 0x81ee4f), undefined);
 });

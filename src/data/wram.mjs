@@ -700,7 +700,7 @@ export const PROLOGUE_FONT_TILES = 0x7e56a8;
 export const PROLOGUE_TILEMAP = 0x7e4ea8;
 export const PROLOGUE_TILEMAP_BYTES = 0x800;
 // Window H-DMA table of the intro (81:D642 copies 81:D687 here; tables.mjs
-// intro_window_hdma): entries of a line count and the two bytes for WH0/WH1.
+// intro_window_edges): entries of a line count and the two bytes for WH0/WH1.
 export const INTRO_WINDOW_EDGES = 0x7e8ea8;
 export const INTRO_WINDOW_ENTRY_BYTES = 3;
 // Objects of the intro 81:DFE7 and the title pan (81:E8E5 clears them, 81:DC43, 81:E900

@@ -166,7 +166,7 @@ export function clearMatrixSpriteSizes(state) {
 // name and attributes); returns the next entry's offset. Three overlapping word writes
 // leave X, Y and the picture word in the entry. A sprite left of the screen sets X bit 8;
 // the original indexes the high table with the slot within its byte, so the bit always
-// lands in the first word (tables.oamXBits, src/data/matrix-tables.mjs).
+// lands in the first word (tables.spriteXBits, src/data/matrix-tables.mjs).
 export function setMatrixSprite(tables, state, oam, screenX, screenY, picture) {
   state.sprites.write(oam, screenX);
   state.sprites.write(OAM_Y_BYTE + oam, screenY);
@@ -174,7 +174,7 @@ export function setMatrixSprite(tables, state, oam, screenX, screenY, picture) {
   const next = oam + OAM_ENTRY_BYTES;
   if (screenX & WORD_SIGN) {
     const slotInByte = ((next >>> 2) - 1) & OAM_HIGH_SLOT_MASK,
-      bit = tableAt(tables.oamXBits, slotInByte);
+      bit = tableAt(tables.spriteXBits, slotInByte);
     state.sizes.write(0, bit | state.sizes.read(0));
   }
   return next;
