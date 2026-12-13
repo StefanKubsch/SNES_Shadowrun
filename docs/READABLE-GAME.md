@@ -5401,3 +5401,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   before destination writes. Tile fields follow the existing Book I PDF 205
   contract (step 550); no hardware semantics change. Golden traces unchanged.
   Line ceiling: 73,077.
+
+- 2026-12-13, phase 5 step 555 (title animation graphics layout): the platform
+  owns the two unpack destinations and the frame-to-stripe mapping for the title
+  graphics. The four live frame values are read between their stripe groups, as
+  before; ten source words are published in order without a copied frame array.
+  Progression, random restarts, sounds and loading time stay game decisions.
+  Tests pin both sheet halves, ten exact sources, source-word wrapping and
+  partial publication when a later frame read fails. Golden traces unchanged.
+  Ceilings: lines 73,038, address comments 1,385.

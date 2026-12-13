@@ -1,4 +1,8 @@
-import { menuBuffer, START_MENU_RESOURCES } from '../platform/start-menu-buffers.mjs';
+import { START_MENU_RESOURCES } from '../platform/start-menu-buffers.mjs';
+import {
+  setTitleAnimationStripes,
+  loadTitleAnimationGraphics,
+} from '../platform/title-animation.mjs';
 import {
   clearMenuMap,
   menuCharacterTile,
@@ -25,7 +29,6 @@ import { creditsRequested, markStartMenu, requestCredits } from '../game/credits
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
-import { unpack } from '../system/unpack.mjs';
 import { readJoypad } from '../system/joypad.mjs';
 import { startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
@@ -93,11 +96,8 @@ const SONG_START_MENU = 2,
   TITLE_FADE_FIRST = 16,
   TITLE_FADE_LAST = 63,
   WHITE = COLOUR_MASK,
-  WRAM_HIGH_BANK = 0x7f,
   LARGE_FRAMES_PACKED = 0x87d71a,
   SMALL_FRAMES_PACKED = 0x84f9e8,
-  LARGE_FRAME_GRAPHICS = 0x0018,
-  SMALL_FRAME_GRAPHICS = 0x8018,
   MENU_START_CUE = 2,
   MENU_CUE_SITE = 0x81e1b6,
   MENU_CONFIRM = START_MENU_RULES.buttonB | START_MENU_RULES.start,
@@ -143,16 +143,7 @@ const ANIMATIONS = 4,
   RESTART_ROLL_MASK = 0x7ff,
   RESTART_CHANCE = 0x1e,
   RESTART_VOICES = 0x0e,
-  RANDOM_INCREMENT = 0xadb,
-  FRAME_COLUMN_MASK = 7,
-  FRAME_ROW_MASK = 0xf8,
-  LARGE_STRIPES = 4,
-  // Animations 2 and 3 are large; the second of each pair uses frames 24-47.
-  LARGE_ANIMATIONS = [
-    [2, 0],
-    [3, ANIMATION_FRAMES],
-  ],
-  LARGE_STRIPE_STEP = 0x400;
+  RANDOM_INCREMENT = 0xadb;
 
 const swap = (value) => ((value << BYTE_BITS) | (value >>> BYTE_BITS)) & WORD_MASK;
 
@@ -283,38 +274,9 @@ export function drawOptionsMenu(m) {
   drawMenuText(mem, menuRow(OPTIONS_ROWS - 1), MENU_TEXTS.optionsExit);
 }
 
-// The graphics source of an animation frame in bank 7F (81:E684 small, 81:E699 large).
-const frameSource = (frame, large) => {
-  const column = swap(frame & FRAME_COLUMN_MASK) >>> 1,
-    row = swap(frame & FRAME_ROW_MASK);
-  return (
-    (((large ? (row << 1) & WORD_MASK : row >>> 1) | column) +
-      (large ? LARGE_FRAME_GRAPHICS : SMALL_FRAME_GRAPHICS)) &
-    WORD_MASK
-  );
-};
-// The ten stripe sources of the four animations.
+// Animation decisions remain here; the platform maps frames to graphics stripes.
 export function setAnimationSources(mem) {
-  const state = startMenuState(mem);
-  const frame = (n) => state.frame(n * 2).value;
-  let at = 0;
-  const put = (value) => {
-    menuBuffer(mem, 'stripes').setWord(at, value);
-    at += 2;
-  };
-  put(frameSource(frame(0), false));
-  put(frameSource((frame(1) + ANIMATION_FRAMES) & WORD_MASK, false));
-  for (const [n, offset] of LARGE_ANIMATIONS) {
-    let source = frameSource((frame(n) + offset) & WORD_MASK, true),
-      carry = 0;
-    put(source);
-    for (let stripe = 1; stripe < LARGE_STRIPES; stripe++) {
-      const total = source + LARGE_STRIPE_STEP + carry;
-      source = total & WORD_MASK;
-      carry = total >>> WORD_BITS;
-      put(source);
-    }
-  }
+  setTitleAnimationStripes(mem, startMenuState(mem));
 }
 // One step of the frontend random number with the carry in; returns the
 // new value and the carry out.
@@ -507,8 +469,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     for (let n = TITLE_FADE_LAST; n >= TITLE_FADE_FIRST; n--) setMenuColour(mem, n, WHITE);
     for (let n = TITLE_BASE_LAST; n >= 0; n--)
       setMenuColour(mem, n, paletteColour(mem, TITLE_BASE_COLOURS + n * 2));
-    unpack(mem, LARGE_FRAMES_PACKED, WRAM_HIGH_BANK, LARGE_FRAME_GRAPHICS);
-    unpack(mem, SMALL_FRAMES_PACKED, WRAM_HIGH_BANK, SMALL_FRAME_GRAPHICS);
+    loadTitleAnimationGraphics(mem, LARGE_FRAMES_PACKED, SMALL_FRAMES_PACKED);
   };
   yield* cue(MENU_CUE_SITE, MENU_START_CUE);
   yield* fadeIn(m.video, wait);
