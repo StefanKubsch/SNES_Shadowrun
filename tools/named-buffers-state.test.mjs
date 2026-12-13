@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { namedBuffers } from '../src/state/named-buffers.mjs';
-import { cutsceneBufferAddress } from '../src/state/cutscene.mjs';
+import { cutsceneBufferAddress } from '../src/platform/cutscene-buffers.mjs';
 import { titleBufferAddress } from '../src/state/title.mjs';
 
 test('a named buffer reads and writes words and bytes at its long address', () => {

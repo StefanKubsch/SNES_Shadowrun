@@ -5338,3 +5338,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   of widths, glyphs or rows. Transfer and display semantics are unchanged. Tests pin
   the glyph/text-row alias, partial/full gauges, queued order and a failed second
   row retaining the first request. Golden traces are not re-recorded.
+
+- 2026-12-13, phase 5 step 551 (cutscene presentation views): cutscene-buffers.mjs
+  owns the picture, line-scroll, text map, layer-program and character-map views.
+  They still reach the existing camera/object owners through the bus; no independent
+  storage or projection is introduced. Credits content remains in state/cutscene.mjs.
+  The platform copies a credit glyph's low map byte with its original byte-wrapped
+  character lookup; the destination high byte stays intact, including odd offsets.
+  Tests connect the picture/scroll alias, layer-program geometry, overflow into the
+  next layer, snapshot restoration and credits reads across a bank boundary.
+  Existing hardware contracts in cutscene-programs.mjs and cutscene-layers.mjs
+  remain unchanged; tile-word fields follow Book I PDF 205 (step 550). Credits
+  layout, scrolling, animation and timers stay game code. Golden traces unchanged.

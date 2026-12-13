@@ -1,13 +1,13 @@
 // The cutscene layers on the SNES picture (src/cutscene/): the near layer is BG1, the far
 // layer BG2 and the text layer BG3. The far layer's map (the scene picture) is at VRAM
 // word 0000, the text layer's map at word 0800.
-import { cutsceneBuffer, cutsceneBufferAddress, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
+import { cutsceneBuffer, cutsceneBufferAddress, CUTSCENE_MAP_BYTES } from './cutscene-buffers.mjs';
 import { BG_1, BG_2, TILE_H_FLIP, TILE_PRIORITY } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
 const PICTURE_MAP_VRAM = 0,
   TEXT_MAP_VRAM = 0x800,
-  MAP_BYTES = CUTSCENE_RESOURCES.mapBytes;
+  MAP_BYTES = CUTSCENE_MAP_BYTES;
 // The mirrored picture 81:CF79: the 30 rows of 32 words swap their halves with the H
 // flip; 780 bytes go to VRAM.
 const PICTURE_ROWS = 0x1e,
@@ -59,4 +59,12 @@ export function sendCutsceneText(video) {
     },
     ['address', 'modeAndTarget', 'source', 'bytes', 'increment', 'bank', 'start'],
   );
+}
+
+// Only the character's low map byte replaces the destination tile word. The
+// character lookup wraps to one byte, preserving the original indexed alias.
+const FIRST_CHARACTER = 0x20;
+export function writeCutsceneTextCharacter(mem, offset, character) {
+  const index = ((character - FIRST_CHARACTER) << 1) & BYTE_MASK;
+  cutsceneBuffer(mem, 'textMap').setByte(offset, cutsceneBuffer(mem, 'characterMap').byte(index));
 }

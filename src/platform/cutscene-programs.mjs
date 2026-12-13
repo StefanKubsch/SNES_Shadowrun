@@ -10,7 +10,7 @@
 // - the far layer scroll program on channel 6 sets BG2HOFS (written twice, low byte
 //   first; PDF 120, 2-27-6) from the picture map buffer, three bytes an entry.
 // Channel 7 runs the window edges (src/platform/scene-window.mjs).
-import { cutsceneBuffer, cutsceneBufferAddress } from '../state/cutscene.mjs';
+import { cutsceneBuffer, cutsceneBufferAddress } from './cutscene-buffers.mjs';
 import { LAYER_BG1, LAYER_BG2, LAYER_BG3, LAYER_OBJ } from '../constants/ppu.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 

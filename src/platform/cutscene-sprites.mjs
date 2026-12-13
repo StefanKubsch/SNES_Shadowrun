@@ -2,7 +2,7 @@
 // (src/state/cutscene.mjs, writeSprite and writeSizes) into the OAM, the scene's two
 // large sprites and the portrait sprite as OAM entries (Book I PDF 198, A-3).
 import { sendFrontendSprites } from './sprite-buffer.mjs';
-import { CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
+import { FRONTEND_SPRITE_SOURCE } from '../state/objects.mjs';
 import { OAM_ENTRY_BYTES, OAM_HIGH_ALL_LARGE, OAM_NAME_BYTE } from '../constants/ppu.mjs';
 import { NIBBLE_MASK } from '../constants/bits.mjs';
 
@@ -12,7 +12,7 @@ const PORTRAIT_ENTRY = 7 * OAM_ENTRY_BYTES,
 
 // The cutscene sprite buffer into the OAM.
 export function sendCutsceneSprites(video, wram) {
-  sendFrontendSprites(video, wram, CUTSCENE_RESOURCES.spriteSource);
+  sendFrontendSprites(video, wram, FRONTEND_SPRITE_SOURCE);
 }
 // Scene sprite part: its position word (X in the low byte, Y in the high byte) and its
 // picture word (name and attributes).

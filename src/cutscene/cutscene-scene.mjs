@@ -1,3 +1,4 @@
+import { CHARACTER_MAP } from '../platform/cutscene-buffers.mjs';
 import { tableAt } from '../content/table-value.mjs';
 // Cutscene setup, playback, end transitions and frame integration.
 import { sceneFrames } from '../system/scene-frames.mjs';
@@ -18,7 +19,6 @@ import { readJoypad } from '../system/joypad.mjs';
 import { loadSampleSet, setMusicMode, startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import {
-  CHARACTER_MAP,
   CREDITS_BUFFER,
   animateCutscene,
   cutsceneTables,

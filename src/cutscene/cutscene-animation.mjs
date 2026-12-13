@@ -7,6 +7,7 @@ import {
   setCutsceneSpritesLarge,
 } from '../platform/cutscene-sprites.mjs';
 import {
+  writeCutsceneTextCharacter,
   clearCutsceneText,
   sendCutsceneText,
   setCutsceneFarLine,
@@ -20,7 +21,7 @@ import {
   setTextLine,
   startLayerProgram,
 } from '../platform/cutscene-programs.mjs';
-import { cutsceneBuffer, cutsceneState, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
+import { cutsceneCredits, cutsceneState, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
 import { TILE_H_FLIP } from '../constants/ppu.mjs';
 import {
   APU_COMMAND_SOUND_VOICES,
@@ -37,12 +38,7 @@ import {
 } from '../constants/bits.mjs';
 
 const ANIMATION_BANK = 0x810000;
-// Scene buffers (cutsceneBuffer in state/cutscene.mjs): the picture map (also the far
-// layer scroll program), the 32 by 32 text map after it, the credits text and its
-// character map; the layer program of 81:D37D (src/platform/cutscene-programs.mjs).
-export const MAP_BYTES = CUTSCENE_RESOURCES.mapBytes,
-  CREDITS_BUFFER = CUTSCENE_RESOURCES.creditsOffset,
-  CHARACTER_MAP = CUTSCENE_RESOURCES.characterMapOffset;
+export const CREDITS_BUFFER = CUTSCENE_RESOURCES.creditsOffset;
 // The credits fade's single lines of the layer program (src/platform/cutscene-programs.mjs).
 const TM_LINES = LAYER_PROGRAM_LINES,
   TM_LINE_MASK = TM_LINES - 1,
@@ -94,7 +90,6 @@ const CREDITS_PAGE_FRAMES = 0x1f4,
   CREDITS_TEXT_LINES = 0x28,
   TINT_SECOND_LINE = 0x23,
   TEXT_COLUMNS = 0x20,
-  FIRST_CHARACTER = 0x20,
   WORD_OFFSET_MASK = 0xfe,
   TEXT_LINE_BYTES = 0x80,
   MAP_ROW_MASK = 0xffc0,
@@ -265,7 +260,7 @@ function tint(mem, count, shown) {
 // (81:D336 and 81:D351).
 function drawCreditsLine(mem, text, start) {
   // Absolute indexed reads: the offset may run on into bank 7F.
-  const textByte = (offset) => cutsceneBuffer(mem, 'credits').byte(offset);
+  const textByte = (offset) => cutsceneCredits(mem).byte(offset);
   let columns = TEXT_COLUMNS,
     end = text;
   while (textByte(end) !== 0) {
@@ -275,9 +270,7 @@ function drawCreditsLine(mem, text, start) {
   let at = ((columns & WORD_OFFSET_MASK) + start) & WORD_MASK,
     offset = text;
   for (let c = textByte(offset); c !== 0; c = textByte(offset)) {
-    // The character's map byte replaces the low byte of the tile word only.
-    const index = ((c - FIRST_CHARACTER) << 1) & BYTE_MASK;
-    cutsceneBuffer(mem, 'textMap').setByte(at, cutsceneBuffer(mem, 'characterMap').byte(index));
+    writeCutsceneTextCharacter(mem, at, c);
     at = (at + 2) & WORD_MASK;
     offset = (offset + 1) & WORD_MASK;
   }
@@ -305,7 +298,7 @@ function animateCredits(m) {
     state.counter = CREDITS_PAGE_FRAMES;
     fillTextMap(m);
     let text = state.animationStep;
-    const header = cutsceneBuffer(mem, 'credits').word(text);
+    const header = cutsceneCredits(mem).word(text);
     if ((header & BYTE_MASK) === 0) return;
     let lines = header & BYTE_MASK,
       start = (CREDITS_CENTRE - (lines << LINES_SHIFT)) & WORD_MASK;

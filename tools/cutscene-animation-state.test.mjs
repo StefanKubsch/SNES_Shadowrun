@@ -1,3 +1,4 @@
+import { cutsceneBufferAddress } from '../src/platform/cutscene-buffers.mjs';
 import test from 'node:test';
 import { frontendSpriteWord } from '../src/platform/sprite-buffer.mjs';
 import assert from 'node:assert/strict';
@@ -46,10 +47,11 @@ test(`credits empty page retains send-before-clear and page timer`, () => {
   state.counter = 0;
   state.animationStep = 0;
   m.mem.write16(R.sourceBase + R.creditsOffset, 0);
-  m.mem.write16(R.textMap, 0x5555);
+  m.mem.write16(cutsceneBufferAddress('textMap'), 0x5555);
   m.video = {
     transfer: (_channel, record) => {
-      if (record.source === R.textMap) sent.push(m.mem.read16(R.textMap));
+      if (record.source === cutsceneBufferAddress('textMap'))
+        sent.push(m.mem.read16(cutsceneBufferAddress('textMap')));
     },
     setVerticalScroll: () => {},
     enableHdma: () => {},
@@ -59,5 +61,5 @@ test(`credits empty page retains send-before-clear and page timer`, () => {
   assert.equal(state.held, 0);
   assert.equal(state.counter, 500);
   assert.equal(state.animationStep, 0);
-  assert.equal(m.mem.read16(R.textMap), 0x2000);
+  assert.equal(m.mem.read16(cutsceneBufferAddress('textMap')), 0x2000);
 });
