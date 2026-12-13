@@ -5391,3 +5391,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Existing title-state and named-buffer tests follow the new presentation entry.
   Golden traces are unchanged. Ceilings: lines 73,084, WRAM imports 45,
   direct-page names 19.
+
+- 2026-12-13, phase 5 step 554 (start-menu text encoding): the platform owns
+  font lookup, tile priority/palette encoding, disabled masks, row highlighting
+  and descending map clearing. Text choice, translations, layout and row state
+  stay in the frontend. The resume digit still reads its glyph before translation
+  lookup, even when no destination is drawn. Tests cover odd destinations, retained
+  flip bits, exact clearing order and bounds, wrapped glyph indices and failure
+  before destination writes. Tile fields follow the existing Book I PDF 205
+  contract (step 550); no hardware semantics change. Golden traces unchanged.
+  Line ceiling: 73,077.

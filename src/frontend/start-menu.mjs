@@ -1,4 +1,12 @@
 import { menuBuffer, START_MENU_RESOURCES } from '../platform/start-menu-buffers.mjs';
+import {
+  clearMenuMap,
+  menuCharacterTile,
+  setMenuTile,
+  writeMenuCharacter,
+  toggleMenuRowPalette,
+  MENU_DISABLED_XOR,
+} from '../platform/start-menu-text.mjs';
 import { tableAt } from '../content/table-value.mjs';
 import { paletteColour } from '../content/palette-records.mjs';
 // Start-menu playback, options and title animation.
@@ -35,7 +43,7 @@ import {
   showMenuTitleLayers,
 } from '../platform/start-menu-video.mjs';
 import { APUIO2 } from '../constants/hardware-registers.mjs';
-import { COLOUR_MASK, TILE_PALETTE_STEP, TILE_PRIORITY } from '../constants/ppu.mjs';
+import { COLOUR_MASK } from '../constants/ppu.mjs';
 import {
   APU_COMMAND_SOUND_VOICES,
   APU_COMMAND_SOUND_VOLUME,
@@ -54,14 +62,8 @@ import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../const
 import { MENU_TEXTS, menuTextByte, menuTextTranslation } from '../content/frontend.mjs';
 
 const FRONTEND_BANK = 0x81;
-// Characters: the font word of c is at START_MENU_RESOURCES.font + 2 (c - 20), shown with priority
-// and palette 1 and XORed with the text palette mask (a disabled row XORs palette 1 back to
-// 0); the highlight swaps palettes 1 and 2. The font draws the arrow for '#'.
-const FONT_FIRST_CODE = 0x20,
-  MENU_TEXT_ATTRIBUTES = TILE_PRIORITY | TILE_PALETTE_STEP,
-  MENU_DISABLED_XOR = TILE_PALETTE_STEP,
-  MENU_HIGHLIGHT_TOGGLE = TILE_PALETTE_STEP * 3,
-  MENU_BLANK_CHAR = FONT_FIRST_CODE,
+// The font draws the arrow for '#'; blank characters erase its previous position.
+const MENU_BLANK_CHAR = 0x20,
   MENU_ARROW_CHAR = 0x23,
   MENU_BLINKS = 8,
   BLINK_HALF_FRAMES = 2;
@@ -166,11 +168,7 @@ export function drawMenuText(mem, x, text) {
   for (let i = 0; ; i++) {
     const c = translated ? (translated.codes[i] ?? 0) & BYTE_MASK : menuTextByte(mem, text, i);
     if (c === 0) return;
-    const glyph = (((c - FONT_FIRST_CODE) & WORD_MASK) << 1) & WORD_MASK;
-    menuBuffer(mem, 'map').setWord(
-      x,
-      (menuBuffer(mem, 'font').word(glyph) | MENU_TEXT_ATTRIBUTES) ^ xor,
-    );
+    writeMenuCharacter(mem, x, c, xor);
     x = (x + 2) & WORD_MASK;
   }
 }
@@ -178,8 +176,7 @@ export function drawMenuText(mem, x, text) {
 export function clearMenuTilemap(mem) {
   const state = startMenuState(mem);
   beginFrontendMenu(mem);
-  for (let at = START_MENU_RESOURCES.mapBytes - 2; at >= 0; at -= 2)
-    menuBuffer(mem, 'map').setWord(at, MENU_TEXT_ATTRIBUTES);
+  clearMenuMap(mem);
   state.textXor = 0;
   drawMenuText(mem, COPYRIGHT_POSITION, MENU_TEXTS.copyright);
   state.enableRows();
@@ -210,8 +207,7 @@ export function moveArrow(m, row, bank) {
 export function toggleMenuHighlight(mem) {
   const state = startMenuState(mem);
   let x = rowOffset(state.cursor, MENU_FIRST_ROW);
-  for (let n = 0; n < MENU_ROW_TILES; n++, x = (x + 2) & WORD_MASK)
-    menuBuffer(mem, 'map').setWord(x, menuBuffer(mem, 'map').word(x) ^ MENU_HIGHLIGHT_TOGGLE);
+  for (let n = 0; n < MENU_ROW_TILES; n++, x = (x + 2) & WORD_MASK) toggleMenuRowPalette(mem, x);
 }
 
 // The start menu texts , with the port's Credits row.
@@ -225,8 +221,7 @@ export function drawStartMenu(m) {
     const label = mem.languageData ? 'MITWIRKENDE' : 'CREDITS',
       at = menuRow(MENU_CREDITS) + languageMenuArrowShift(mem);
     for (let i = 0; i < label.length; i++) {
-      const tile = menuBuffer(mem, 'font').word((label.charCodeAt(i) - FONT_FIRST_CODE) * 2);
-      menuBuffer(mem, 'map').setWord(at + i * 2, tile | MENU_TEXT_ATTRIBUTES);
+      writeMenuCharacter(mem, at + i * 2, label.charCodeAt(i), 0);
     }
   }
 }
@@ -245,13 +240,11 @@ export function drawResumeMenu(m, slots, valid) {
     drawMenuText(mem, x, slot === 1 ? MENU_TEXTS.resumeGame2 : MENU_TEXTS.resumeGame1);
     if (slot < 2) continue;
     const digit = SLOT_DIGIT + slot,
-      tile =
-        (menuBuffer(mem, 'font').word((digit - FONT_FIRST_CODE) * 2) | MENU_TEXT_ATTRIBUTES) ^
-        state.textXor,
+      tile = menuCharacterTile(mem, digit, state.textXor),
       translated = menuTextTranslation(mem, MENU_TEXTS.resumeGame1),
       index = translated?.slotIndex ?? translated?.codes.indexOf(SLOT_DIGIT),
       at = translated ? x + translated.shift + 2 * index : x + SLOT_DIGIT_OFFSET;
-    if (!translated || index >= 0) menuBuffer(mem, 'map').setWord(at, tile);
+    if (!translated || index >= 0) setMenuTile(mem, at, tile);
   }
   state.textXor = 0;
   drawMenuText(mem, menuRow(slots), MENU_TEXTS.exit);
