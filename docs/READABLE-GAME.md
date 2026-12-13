@@ -5410,3 +5410,36 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Tests pin both sheet halves, ten exact sources, source-word wrapping and
   partial publication when a later frame read fails. Golden traces unchanged.
   Ceilings: lines 73,038, address comments 1,385.
+
+- 2026-12-13, phase 5 step 556 (prologue font and map encoding): the platform
+  reads glyph words, retains flip bits and low character bits, writes blank tiles
+  without reading the font and resolves the title/prologue unpack destinations.
+  Text reading, centring, row progression, end delay and scrolling remain game
+  decisions. Tests cover a full row without clearing its successor, glyph masks,
+  odd map offsets, wrapped glyph lookup and partial writes across a bank end.
+  Tile fields follow the existing Book I PDF 205 contract (step 550). Storage
+  remains shared, and golden traces are not re-recorded. Line ceiling: 73,033.
+
+  Focused checks for 553 to 556 passed: 76, 59, 58 and 61 tests respectively,
+  no failures or skips; durations 40, 40, 39 and 36 seconds. Edited-file ESLint
+  passed. Passing block logs were removed automatically.
+
+  Local before/after workloads against 108dbbf (Node, 2026-12-13): seven
+  alternating samples in one process after 10,000 warm-up calls per version;
+  medians in milliseconds. 200,000 title palette word write/read pairs:
+  22.56 before, 24.40 after; 20,000 menu copyright draws: 113.59 / 120.16;
+  100,000 ten-stripe publications: 143.09 / 144.67; 20,000 centred 16-character
+  prologue rows: 155.03 / 158.46. Both versions use the current shared storage
+  owners; the old frontend and state-view source was loaded from 108dbbf.
+  These isolated workloads show modest additional CPU cost, not a speed gain
+  or a browser FPS result. The moved views retain their existing weak caches;
+  there are no added per-frame arrays, copied buffers or mirrors. The stripe
+  loop also avoids the old pair-table iteration. Retained heap, loading and
+  worker cloning were not measured, so no whole-game memory claim is made.
+
+  Batch 553 to 556 shared incremental release passed: 435/435 tests in 111
+  files, 268 files unchanged, no failures or skips; test phase 577 seconds.
+  All 33 generators were unchanged; both passes confirmed the same 98
+  artifacts. Both AC sources stayed unchanged; syntax parsed 1,320 modules.
+  Format, diff and LFS checks passed. Summary:
+  .cache/release/last-summary.json; passing logs were removed automatically.

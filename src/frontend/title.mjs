@@ -19,7 +19,6 @@ import { taskStop } from '../system/task-stop.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
-import { unpackStream } from '../system/unpack.mjs';
 import { readJoypad } from '../system/joypad.mjs';
 import { startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
@@ -28,7 +27,7 @@ import { setTitleScrollColour, stopTitlePrograms } from '../platform/title-video
 import { setUpIntroScene, setUpIntroWindow, setUpTitleAudio } from '../intro/intro-scene.mjs';
 import { clearIntroObjects, drawPanObjects } from '../intro/intro-objects.mjs';
 import { titleState } from '../state/title.mjs';
-import { titleBuffer, TITLE_RESOURCES } from '../platform/title-buffers.mjs';
+import * as prologueText from '../platform/prologue-text.mjs';
 import {
   endTitleBlend,
   scrollTitleAcross,
@@ -43,13 +42,12 @@ import {
   startTitleBlend,
 } from '../platform/title-video.mjs';
 import { APUIO2 } from '../constants/hardware-registers.mjs';
-import { TILE_FLIP_BITS } from '../constants/ppu.mjs';
 import {
   APU_COMMAND_VOLUME,
   APU_COMMAND_VOLUME_TARGET,
   APU_FULL_VOLUME,
 } from '../constants/sound-commands.mjs';
-import { BYTE_MASK, BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import {
   MENU_FONT_STREAM,
@@ -74,8 +72,6 @@ const PROLOGUE_FRAMES = 980,
   PROLOGUE_NEW_ROW = 0x780,
   PROLOGUE_ROW_COLUMNS = 0x20,
   PROLOGUE_ROW_END_MASK = 0x3e,
-  PROLOGUE_TILE_MASK = TILE_FLIP_BITS | BYTE_MASK,
-  FONT_FIRST_CODE = 0x20,
   SONG_TITLE = 1;
 // The title progresses by its position: 52 frames of waiting, the pan to
 // TITLE_PAN_END; then the vertical scroll at TITLE_SCROLL_SPEED narrows the window a
@@ -138,13 +134,13 @@ const PAN_ACCELERATION = 0x7d0,
 // after the last line set the end delay and clear the row.
 export function drawPrologueLine(mem) {
   const state = titleState(mem.wram);
-  const text = (at) => titleBuffer(mem, 'prologueText').byte(at);
+  const text = (at) => prologueText.prologueTextByte(mem, at);
   let x =
     ((((state.prologueScroll & PROLOGUE_ROW_MASK) << PROLOGUE_ROW_SHIFT) & WORD_MASK) +
       PROLOGUE_NEW_ROW) &
-    (TITLE_RESOURCES.prologueMapBytes - 1);
-  const put = (value) => {
-    titleBuffer(mem, 'prologueMap').setWord(x, value);
+    (prologueText.PROLOGUE_MAP_BYTES - 1);
+  const put = (character = null) => {
+    prologueText.writePrologueCharacter(mem, x, character);
     x = (x + 2) & WORD_MASK;
   };
   const read = state.prologueRead;
@@ -153,18 +149,17 @@ export function drawPrologueLine(mem) {
     let padding = PROLOGUE_ROW_COLUMNS,
       at = read;
     for (; text(at) !== 0; at = (at + 1) & WORD_MASK) padding = (padding - 1) & WORD_MASK;
-    for (padding >>>= 1; ; put(0)) {
+    for (padding >>>= 1; ; put()) {
       padding = (padding - 1) & WORD_MASK;
       if (padding & WORD_SIGN) break;
     }
     for (at = read; text(at) !== 0; at = (at + 1) & WORD_MASK) {
-      const glyph = (((text(at) - FONT_FIRST_CODE) & WORD_MASK) << 1) & WORD_MASK;
-      put(titleBuffer(mem, 'prologueFont').word(glyph) & PROLOGUE_TILE_MASK);
+      put(text(at));
     }
     state.prologueRead = at + 1;
     if ((x & PROLOGUE_ROW_END_MASK) === 0) return;
   }
-  do put(0);
+  do put();
   while ((x & PROLOGUE_ROW_END_MASK) !== 0);
 }
 // Narrow the title window by a line : the first H-DMA entry loses a line
@@ -351,7 +346,7 @@ export function* playTitle(h, events) {
   while (position() !== TITLE_PAN_END) if (yield* frames(() => true)) return yield* finish(true);
   yield () => {
     const { mem, wram, video, port } = m;
-    unpackStream(mem, MENU_FONT_STREAM, TITLE_RESOURCES.menuFont & WORD_MASK);
+    prologueText.loadMenuFont(mem, MENU_FONT_STREAM);
     disableNmi(wram, port);
     runSceneList(mem, video, port, TITLE_SCROLL_LIST);
     state.speedTarget = TITLE_SCROLL_SPEED;
@@ -409,8 +404,8 @@ export function* playTitle(h, events) {
       try {
         startSceneScreen(wram, video, port);
         setSceneScreen(video);
-        unpackStream(mem, PROLOGUE_FONT_STREAM, TITLE_RESOURCES.prologueFont & WORD_MASK);
-        unpackStream(mem, PROLOGUE_TEXT_STREAM, TITLE_RESOURCES.prologueText);
+        prologueText.loadPrologueFont(mem, PROLOGUE_FONT_STREAM);
+        prologueText.loadPrologueText(mem, PROLOGUE_TEXT_STREAM);
         runSceneList(mem, video, port, PROLOGUE_SCENE_LIST);
       } finally {
         endPackedTextEdit(h.a.mem, snapshot);

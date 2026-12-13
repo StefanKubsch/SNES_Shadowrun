@@ -54,3 +54,18 @@ test(`title window retains byte wrap and one-line early exit`, () => {
   moveTitleWindow(mem.wram);
   assert.deepEqual([mem.read8(first), mem.read8(second), mem.read8(third)], [1, 7, 8]);
 });
+
+test('a full prologue row advances the text without clearing the following row', () => {
+  const mem = fixture(),
+    state = titleState(mem.wram),
+    text = R.sourceBase + R.prologueText;
+  for (let n = 0; n < 32; n++) mem.write8(text + n, 65);
+  mem.write8(text + 32, 0);
+  mem.write16(R.prologueFont + 66, 0xffff);
+  mem.write16(R.prologueMap + 0x7c0, 0x1234);
+  drawPrologueLine(mem);
+  assert.equal(state.prologueRead, 33);
+  assert.equal(mem.read16(R.prologueMap + 0x780), 0xc0ff);
+  assert.equal(mem.read16(R.prologueMap + 0x7be), 0xc0ff);
+  assert.equal(mem.read16(R.prologueMap + 0x7c0), 0x1234);
+});
