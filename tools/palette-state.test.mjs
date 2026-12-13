@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { paletteState } from '../src/state/palettes.mjs';
-import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { storageContract } from './state-storage-contract.mjs';
+import { PALETTE_BUFFER_FIELDS, detachPaletteBuffers } from '../src/platform/palette-buffers.mjs';
+import { SCENE_ROOM_FIELDS, detachSceneRoom } from '../src/state/scene-room.mjs';
 import { clearPaletteSlots, resetScenePalettes } from '../src/game/game-screen.mjs';
 import { advancePaletteCycles } from '../src/game/palette-cycles.mjs';
 import { paletteSlotInPlace } from '../src/game/palette-slots.mjs';
@@ -87,4 +89,8 @@ test(`palette lifecycle preserves guards, cycle order and effect priority`, () =
   state.colourPhase = 0x140;
   assert.equal(applyColourEffect(runtime), 0x180);
   assert.equal(state.colourRequest, 0);
+});
+
+test('palette upload lists import and project through the platform without overlapping game state', () => {
+  storageContract(PALETTE_BUFFER_FIELDS, detachPaletteBuffers, [SCENE_ROOM_FIELDS]);
 });

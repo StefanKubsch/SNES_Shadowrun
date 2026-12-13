@@ -1,8 +1,7 @@
-// Scene geometry, room transitions, palettes and the shared saved byte store.
-// Wall, grid and record spans stop at their adjacent original owners. Overflows
-// retain aliases through the shared byte boundary, without new capacity guards.
+// Scene geometry, transitions, palette allocation and the saved byte store.
+// Wall, grid and record overflows retain aliases through the shared byte boundary.
 // Actor records, leader attributes, topics and script variables keep their fixed
-// save format; their live storage is independent of the raw compatibility bytes.
+// save format independently of the raw compatibility bytes.
 import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
@@ -39,7 +38,6 @@ export const SCENE_ROOM_FIELDS = Object.freeze({
   wallHeights: field((W.WALL_TILES - W.WALL_HEIGHTS) / 2),
   wallTiles: field((W.TILE_STACK_HEADS - W.WALL_TILES) / 2),
   paletteSlots: field((W.SCENE_PALETTE_LAST + 2) / 2),
-  paletteList: field((W.SCENE_PALETTE_UPLOAD - W.SCENE_PALETTE_LIST) / 2),
   tileCompose: field(W.SCENE_PALETTE_LIST - W.TILE_COMPOSE, 1),
   occlusionMasks: field((W.OCCLUSION_TILES - W.OCCLUSION_MASKS) / 2),
   occlusionTiles: field((W.ENTERED_OBJECT - W.OCCLUSION_TILES) / 2),
@@ -50,7 +48,6 @@ export const SCENE_ROOM_FIELDS = Object.freeze({
   paletteTable: field(2),
   cycleCount: field(2),
   paletteIndex: field(2),
-  objectPaletteList: field((W.PALETTE_SLOTS - W.PALETTE_UPLOAD_LIST) / 2),
   objectPaletteSlots: field(W.OBJECT_PALETTE_COUNT),
   actorRecords: field(
     W.SCRIPT_VARIABLES - (W.GROUP_POSITIONS + (W.GROUP_NUMBERS - W.GROUP_OBJECTS)),

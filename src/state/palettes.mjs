@@ -3,6 +3,7 @@
 // offsets outside their tables stop the task, except the object palette upload list:
 // the original assigns upload entries without a capacity check, so entries past its
 // eight words continue on the object palette slots laid out after it.
+import { PALETTE_BUFFER_FIELDS, paletteBuffers } from '../platform/palette-buffers.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
 import { indexedField, ownedField } from './named-fields.mjs';
 import { continuedWord } from './continued-fields.mjs';
@@ -18,7 +19,7 @@ export const PALETTE_CAPACITY = Object.freeze({
 const PALETTE_WORDS = { cycleRecord: 'blastCentre' },
   paletteWords = serviceWords({ paletteOffset: 0x6b });
 const UPLOAD_SEGMENTS = [
-  [sceneRoomState, SCENE_ROOM_FIELDS, 'objectPaletteList'],
+  [paletteBuffers, PALETTE_BUFFER_FIELDS, 'objectPaletteList'],
   [sceneRoomState, SCENE_ROOM_FIELDS, 'objectPaletteSlots'],
 ];
 const CYCLE_FIELDS = {
@@ -44,7 +45,9 @@ export function paletteState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const field = (name, index = 0) =>
-      indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
+      name in PALETTE_BUFFER_FIELDS
+        ? indexedField(wram, PALETTE_BUFFER_FIELDS, paletteBuffers, name, index)
+        : indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
     cycles = new Map(),
     accesses = new Map(),
     end = ownedField(wram, sceneRoomState, 'paletteEnd');

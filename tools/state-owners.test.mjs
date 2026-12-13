@@ -10,6 +10,7 @@ import { detachSpriteBuffer } from '../src/platform/sprite-buffer.mjs';
 import { detachWindowBuffers } from '../src/platform/window-buffers.mjs';
 import { detachMapEdges } from '../src/platform/map-edge-buffers.mjs';
 import { detachScreenShadows } from '../src/platform/screen-shadows.mjs';
+import { detachPaletteBuffers } from '../src/platform/palette-buffers.mjs';
 import { detachWindowEdges } from '../src/platform/window-edges.mjs';
 
 const STATE = new URL('../src/state/', import.meta.url),
@@ -68,6 +69,7 @@ test('presentation buffers are registered by their platform owners', () => {
     ['mapEdges', detachMapEdges],
     ['screenShadows', detachScreenShadows],
     ['windowEdges', detachWindowEdges],
+    ['paletteBuffers', detachPaletteBuffers],
   ])
     assert.equal(byName.get(name)?.detach, detach, name);
 });

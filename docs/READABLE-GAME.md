@@ -5256,3 +5256,9 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   The format validates names against the catalog, so both sides change together;
   addresses, sizes, order and values stay identical. Existing editable assets need
   the same name migration. Raw-byte round trips remain covered by vm-cartridge tests.
+- 2026-12-13, phase 5 step 542 (presentation-retirement, palette upload buffers):
+  the scene and object upload lists become paletteBuffers in src/platform/. The
+  sceneRoom owner drops both lists; allocation slots and cycles stay game state.
+  The continued object upload word crosses from the platform list into the game
+  allocation slots without adding a capacity guard. The owner registry supplies
+  byte routing and golden projection from the same arrays.
