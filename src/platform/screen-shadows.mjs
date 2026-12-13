@@ -4,16 +4,19 @@
 // registers 212C to 212E and 420C). The platform owns their storage: this owner is
 // registered in the state owner registry (src/state/state-owners.mjs), so the byte
 // boundary and the diagnostic projection (tools/to-wram.mjs) find their bytes at the
-// original addresses. The brightness and its fade stay game state (frontend.mjs).
+// original addresses. The display word joins them here (INIDISP low byte; Book I
+// PDF 115, 2-27-1); fade progression stays game state (frontend.mjs).
 import { workOwner } from '../state/work-owner.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 
+export const DISPLAY_SHADOW = 0x1bc;
 const MAIN_LAYERS_SHADOW = 0x1be,
   SUB_LAYERS_SHADOW = 0x1c0;
 export const WINDOW_LAYERS_SHADOW = 0x1c2;
 export const PROGRAMS_SHADOW = 0x1c4;
 const WORD = Object.freeze({ count: 1, bytes: 2 });
 export const SCREEN_SHADOW_FIELDS = Object.freeze({
+  brightness: WORD,
   mainLayers: WORD,
   subLayers: WORD,
   windowLayers: WORD,
@@ -22,13 +25,15 @@ export const SCREEN_SHADOW_FIELDS = Object.freeze({
 const owner = workOwner(
   SCREEN_SHADOW_FIELDS,
   Object.freeze({
+    brightness: DISPLAY_SHADOW,
     mainLayers: MAIN_LAYERS_SHADOW,
     subLayers: SUB_LAYERS_SHADOW,
     windowLayers: WINDOW_LAYERS_SHADOW,
     programs: PROGRAMS_SHADOW,
   }),
 );
-export const detachScreenShadows = owner.detach;
+export const detachScreenShadows = owner.detach,
+  screenShadows = owner.table;
 // The registry entry (src/state/state-owners.mjs).
 export const SCREEN_SHADOW_OWNER = Object.freeze({ name: 'screenShadows', ...owner });
 
@@ -39,7 +44,9 @@ export function setScreenShadow(wram, name, value) {
 }
 export const screenShadowByte = (wram, name) => screenShadow(wram, name) & BYTE_MASK;
 
+const CLEARED_SHADOWS = Object.freeze(['mainLayers', 'subLayers', 'windowLayers', 'programs']);
+
 // No layers on either screen, no window masking and no H-DMA channel (81:B064).
 export function clearScreenShadows(wram) {
-  for (const name of Object.keys(SCREEN_SHADOW_FIELDS)) setScreenShadow(wram, name, 0);
+  for (const name of CLEARED_SHADOWS) setScreenShadow(wram, name, 0);
 }

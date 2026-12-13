@@ -1,3 +1,9 @@
+import {
+  DISPLAY_SHADOW,
+  SCREEN_SHADOW_FIELDS,
+  detachScreenShadows,
+  screenShadow,
+} from '../src/platform/screen-shadows.mjs';
 import { withBases } from './state-layout-fields.mjs';
 import { STATE_LAYOUT } from '../src/state/state-layout.mjs';
 import test from 'node:test';
@@ -19,6 +25,10 @@ import { LiveGame } from '../src/video/live-game.mjs';
 import * as W from '../src/data/wram.mjs';
 
 import { cartridgeImage } from './cartridge-image.mjs';
+test('screen shadows import, project and restore independently of frontend state', () => {
+  storageContract(SCREEN_SHADOW_FIELDS, detachScreenShadows, [FRONTEND_FIELDS]);
+});
+
 test('frontend and shared script fields own independent disjoint bytes and restore every entry', () => {
   storageContract(FRONTEND_FIELDS, detachFrontend, [
     COMBAT_FIELDS,
@@ -88,7 +98,7 @@ for (const [fade, brightness] of [
       for (const [at, value] of [
         [W.BRIGHTNESS_FADE, fade],
         [W.BRIGHTNESS_FADE_FRAMES, 1],
-        [W.DISPLAY_SHADOW, 0xab00 | brightness],
+        [DISPLAY_SHADOW, 0xab00 | brightness],
       ])
         live.write16(at, value);
       const before = live.wram.slice();
@@ -100,7 +110,7 @@ for (const [fade, brightness] of [
         limit = out ? brightness === 0 : brightness === 15,
         state = frontendState(live.wram);
       assert.equal(
-        state.brightness[0],
+        screenShadow(live.wram, 'brightness'),
         0xab00 | (limit ? brightness : brightness + (out ? -1 : 1)),
       );
       assert.equal(state.fade[0], limit ? 0 : fade);

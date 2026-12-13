@@ -5298,3 +5298,20 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   stay in game state; the first cycle length still serves the upload as before.
   The existing storage contract covers import, byte routing, projection and restore.
   Golden traces unchanged.
+
+- 2026-12-13, phase 5 step 548 (display shadow ownership): the encoded display
+  word joins platform screenShadows. The frontend owner loses brightness and the
+  game frame view loses its encoded displayByte property; it still offers the live
+  brightness word for game decisions. Low-byte and forced-blank operations stay in
+  platform/display.mjs (Book I PDF 115, 2-27-1), preserving the upper byte on fades.
+  Layer/program clearing explicitly excludes brightness. Fade progression stays
+  in game state. DISPLAY_SHADOW leaves data/wram.mjs. Golden traces unchanged.
+  Local warmed workload for steps 545 to 548 (Node, 2026-12-13), 200,000
+  iterations per case: queue and consume one Matrix copy 55.25 ms; publish/read/clear
+  frame jobs 2.08 ms; publish/read/clear palette requests 3.61 ms; update/read the
+  display shadow 4.22 ms. Host microbenchmarks, not browser frame-rate evidence.
+  The changes add no per-frame array copies; the Matrix transfer object and
+  callback allocation already existed. Line ceiling 73,319; WRAM imports 47.
+  Final batch review also pins the layer field to one byte at odd and outside
+  indices: its fallback neither reads nor rewrites the adjacent padding byte.
+  A store-observing regression covers the odd word shared with the source byte.

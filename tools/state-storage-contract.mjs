@@ -33,7 +33,7 @@ export function storageContract(fields, detach, prior = []) {
     for (const { base, count, bytes = 2, stride = bytes } of Object.values(withBases(schema)))
       for (let i = 0; i < count; i++)
         for (let n = 0; n < bytes; n++) occupied.add(base + i * stride + n);
-  for (const [name, { base, count, bytes, stride }] of Object.entries(withBases(fields))) {
+  for (const [name, { base, count, bytes, stride = bytes }] of Object.entries(withBases(fields))) {
     assert.notEqual(table[name].buffer, mem.wram.buffer);
     for (let i = 0; i < count; i++) {
       const at = base + i * stride;

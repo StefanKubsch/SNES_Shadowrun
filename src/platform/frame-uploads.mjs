@@ -4,7 +4,6 @@ import { frameJobsState } from '../state/frame-jobs.mjs';
 import * as W from '../data/wram.mjs';
 import { spriteTable } from '../state/sprites.mjs';
 import { videoOf } from '../video/picture-video.mjs';
-import { gameFrameState } from '../state/game-frame.mjs';
 import {
   GLOVE_KIND_CROSSHAIR,
   GLOVE_KIND_SPELL,
@@ -279,6 +278,6 @@ const SCREEN_SHADOWS = Object.freeze([
   ['programs', 'enableHdma'],
 ]);
 export function sendScreenShadows(wram, video) {
-  video.setDisplay(gameFrameState(wram).displayByte);
+  video.setDisplay(screenShadowByte(wram, 'brightness'));
   for (const [shadow, method] of SCREEN_SHADOWS) video[method](screenShadowByte(wram, shadow));
 }

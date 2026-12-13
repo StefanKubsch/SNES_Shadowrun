@@ -62,6 +62,17 @@ const readRecordWord = (wram, at) => {
     ? objectTable(wram)[field.name][field.index]
     : readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
 };
+const readRecordByte = (wram, at) => {
+  const field = objectWords[at];
+  return field ? objectTable(wram)[field.name][field.index] & BYTE_MASK : readStateByte(wram, at);
+};
+const writeRecordByte = (wram, at, value) => {
+  const field = objectWords[at];
+  if (field) {
+    const words = objectTable(wram)[field.name];
+    words[field.index] = (words[field.index] & ~BYTE_MASK) | value;
+  } else writeStateByte(wram, at, value);
+};
 const writeRecordWord = (wram, at, value) => {
   const field = objectWords[at];
   if (field) {
@@ -78,11 +89,7 @@ export function queueLayerCopy(wram, bytes, source, layer, position) {
   const control = queueControl(wram),
     at = control.end;
   writeRecordWord(wram, MATRIX_COPY_BYTE_COUNT + at, bytes);
-  writeRecordWord(
-    wram,
-    RECORD_LAYER + at,
-    (readRecordWord(wram, RECORD_LAYER + at) & ~BYTE_MASK) | LAYER_CODES[layer],
-  );
+  writeRecordByte(wram, RECORD_LAYER + at, LAYER_CODES[layer]);
   writeRecordWord(wram, MATRIX_COPY_SOURCE + at, source);
   writeRecordWord(wram, RECORD_POSITION + at, position);
   writeRecordWord(wram, MATRIX_COPY_BYTE_COUNT + MATRIX_COPY_RECORD_BYTES + at, 0);
@@ -106,7 +113,7 @@ export function sendLayerCopies(wram, video) {
       if (transfer.bytes === 0) return null;
       transfer.source = matrixBankAddress(readRecordWord(wram, MATRIX_COPY_SOURCE + at));
       transfer.address = matrixLayerWord(
-        LAYER_NAMES[readRecordWord(wram, RECORD_LAYER + at) & BYTE_MASK],
+        LAYER_NAMES[readRecordByte(wram, RECORD_LAYER + at)],
         readRecordWord(wram, RECORD_POSITION + at),
       );
       at += MATRIX_COPY_RECORD_BYTES;

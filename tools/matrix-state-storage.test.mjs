@@ -130,6 +130,24 @@ test('Matrix copy records preserve shared object words, layer padding and odd qu
   }
 });
 
+test('an odd copy layer store does not rewrite the adjacent padding byte', () => {
+  const mem = blankMemory(),
+    objects = objectTable(mem.wram),
+    writes = [];
+  // Observe stores to the word containing layer padding and the source low byte.
+  // Only the source byte belongs to this queue operation; padding is untouched.
+  objects.pictureChange = new Proxy(objects.pictureChange, {
+    get: (target, key) => Reflect.get(target, key, target),
+    set(target, key, value) {
+      if (key === '1') writes.push(value);
+      return Reflect.set(target, key, value);
+    },
+  });
+  frameRequests(mem.wram).copyEnd[0] = 1;
+  queueLayerCopy(mem.wram, 0x1234, 0x5678, 'text', 0x9abc);
+  assert.deepEqual(writes, [0x7800]);
+});
+
 test('matrix text ring preserves bank words and wraps through the independent queue', () => {
   const reference = blankMemory(),
     live = blankMemory();

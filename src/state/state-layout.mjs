@@ -214,7 +214,6 @@ export const STATE_LAYOUT = Object.freeze({
     padHeld: W.PAD_HELD,
     padPrevious: W.PAD_PREVIOUS,
     padPressed: W.PAD_PRESSED,
-    brightness: W.DISPLAY_SHADOW,
     interruptMask: W.NMITIMEN_SHADOW,
     fade: W.BRIGHTNESS_FADE,
     fadeFrames: W.BRIGHTNESS_FADE_FRAMES,

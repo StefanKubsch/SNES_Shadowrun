@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { gameFrameState } from '../src/state/game-frame.mjs';
 import { startBrightnessFade, stepBrightnessFade } from '../src/game/game-nmi.mjs';
+import {
+  clearScreenShadows,
+  screenShadow,
+  setScreenShadow,
+} from '../src/platform/screen-shadows.mjs';
+
+test('clearing layer shadows preserves the independently controlled display word', () => {
+  const wram = new Uint8Array(0x20000);
+  const state = gameFrameState(wram);
+  state.brightness = 0xab87;
+  for (const name of ['mainLayers', 'subLayers', 'windowLayers', 'programs'])
+    setScreenShadow(wram, name, 0x1234);
+  clearScreenShadows(wram);
+  assert.equal(screenShadow(wram, 'brightness'), 0xab87);
+  assert.equal(state.brightness, 0xab87);
+  for (const name of ['mainLayers', 'subLayers', 'windowLayers', 'programs'])
+    assert.equal(screenShadow(wram, name), 0);
+});
 test('game fade preserves display high bytes, terminal frames and word wrapping', () => {
   const wram = new Uint8Array(0x20000);
   detachFrontend(wram);

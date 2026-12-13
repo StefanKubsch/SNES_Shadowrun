@@ -1,3 +1,4 @@
+import { screenShadows } from '../platform/screen-shadows.mjs';
 import { frameRequests } from '../platform/frame-requests.mjs';
 // Room/scene transitions over the existing saved, camera and display owners.
 // The room list cursors are service pointers (service-pointers.mjs). The start words
@@ -50,10 +51,11 @@ export function roomTransitionState(wram) {
   ])
     descriptors[name] = field(SCENE_ROOM_FIELDS, sceneRoomState, name);
   descriptors.paletteUpload = ownedField(wram, frameRequests, 'paletteUpload');
-  for (const name of ['fade', 'fadeFrames', 'brightness'])
+  for (const name of ['fade', 'fadeFrames'])
     descriptors[name] = field(FRONTEND_FIELDS, frontendState, name);
   for (const name of ['fightIndex', 'firstRemoval', 'fightUnread', 'harmlessHits', 'fightMusic'])
     descriptors[name] = field(COMBAT_FIELDS, combatState, name);
+  descriptors.brightness = ownedField(wram, screenShadows, 'brightness');
   descriptors.dialogWindow = field(WINDOW_TEXT_FIELDS, windowsText, 'dialogWindow');
   descriptors.deckerRecord = field(MATRIX_FIELDS, matrixState, 'deckerRecord');
   descriptors.deckerHealth = field(MATRIX_FIELDS, matrixState, 'deckerHealth');

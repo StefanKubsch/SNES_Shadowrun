@@ -53,10 +53,11 @@ export function setGameScreenOff(state) {
 // ends the forced blank (81:B0D1). Returns false, leaving the shadow, when it is already
 // at level 0 (out) or 15.
 export function stepGameBrightness(state, out) {
-  const shadow = state.displayByte,
+  const shadow = state.brightness & BYTE_MASK,
     level = shadow & INIDISP_BRIGHTNESS_MASK;
   if (out ? level === 0 : level === MAX_BRIGHTNESS) return false;
-  state.displayByte = out ? shadow - 1 : (shadow + 1) & BYTE_MASK & ~INIDISP_FORCED_BLANK;
+  const value = out ? shadow - 1 : (shadow + 1) & BYTE_MASK & ~INIDISP_FORCED_BLANK;
+  state.brightness = (state.brightness & ~BYTE_MASK) | (value & BYTE_MASK);
   return true;
 }
 

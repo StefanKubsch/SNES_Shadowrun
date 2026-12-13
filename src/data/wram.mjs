@@ -603,7 +603,6 @@ export const SAVE_STATE_START = 0x2de0;
 // The game NMI's display shadow, copied to INIDISP by 80:C188; its layer and program
 // shadows follow (src/platform/screen-shadows.mjs). A nonzero BRIGHTNESS_FADE steps the
 // brightness up (positive) or down (negative) every few frames (81:B0D1).
-export const DISPLAY_SHADOW = 0x1bc;
 export const BRIGHTNESS_FADE = 0x1c6;
 export const BRIGHTNESS_FADE_FRAMES = 0x1c8; // frames to the next step
 // CGRAM start of the next portrait palette upload by 80:8FBA (set before 8FF5).

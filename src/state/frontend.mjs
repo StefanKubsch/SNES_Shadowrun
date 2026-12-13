@@ -11,7 +11,6 @@ export const FRONTEND_FIELDS = Object.freeze({
   padHeld: field(),
   padPrevious: field(),
   padPressed: field(),
-  brightness: field(),
   // The NMITIMEN shadow that the frame wait reads (step 281). It is the high byte of
   // the scratch slot word at direct page 2F (scratch-slots.mjs, lowPageWord).
   interruptMask: field(1, 1),
