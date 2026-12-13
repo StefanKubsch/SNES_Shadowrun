@@ -5482,7 +5482,34 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   overlay loop were measured against the new platform entry over identical
   arrays. These host microbenchmarks establish only the cost of these calls;
   no browser FPS, whole-game CPU or retained-memory gain is claimed. Intro and
-  cutscene state drop seven retained writer/reader closures per state; overlays
+  cutscene states together drop seven retained writer/reader closures; overlays
   avoid four temporary row arrays without H flip, eight with H flip. Loading,
   worker cloning and retained heap were not measured. Samples:
   .cache/batch-557-560-resources.json. Temporary measurement script removed at delivery.
+
+- 2026-12-13, phase 5 step 560 (retired presentation constants): six constants with
+  no remaining product consumers leave data/wram.mjs. Five original layout values
+  needed by tests and audit tools move to tools/original-wram.mjs; the unused text
+  scratch constant is deleted. Five tests follow the tools-only exports. Static
+  token and whole-source searches established the absence of product consumers;
+  the camera pointer and runner count constants belong to other groups and remain.
+  Constant retirement changes no storage, runtime logic or hardware behaviour.
+  Golden traces unchanged.
+  Final review also restores the initial captured cutscene sprite flip while part
+  offset reads remain live; a table getter changing the scene pins this chronology.
+  Ceilings: lines 72,958, direct-page names 18, address comments 1,381.
+
+  Block checks: 557 selected 72 tests (71 initially passed, corrected test file
+  then 4/4); 558 final 62/62 in 40 seconds; 559 29/29 in 51 seconds; 560 final
+  839/839 in 99 seconds, with all golden traces and no failures or skips. The
+  final correction tests also passed 27/27. Edited-file ESLint passed. Failed
+  initial checks found a table-record fixture mistake, two missed intro writer
+  substitutions and two tests importing retired constants; each was corrected.
+  Passing block logs were removed automatically.
+
+  Batch 557 to 560 shared incremental release passed: 1,356/1,356 tests in
+  331 files, 49 files unchanged, no failures or skips; test phase 667 seconds.
+  Both generator passes ran 30 generators, left 3 unchanged and confirmed the
+  same 98 artifacts. AC sources stayed unchanged; syntax parsed 1,322 modules.
+  Format, diff, staged diff and LFS checks passed. Summary:
+  .cache/release/last-summary.json; passing release logs were removed automatically.

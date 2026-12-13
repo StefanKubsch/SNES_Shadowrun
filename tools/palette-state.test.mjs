@@ -10,7 +10,7 @@ import { clearPaletteSlots, resetScenePalettes } from '../src/game/game-screen.m
 import { advancePaletteCycles } from '../src/game/palette-cycles.mjs';
 import { paletteSlotInPlace } from '../src/game/palette-slots.mjs';
 import { resetFixedColour, applyColourEffect } from '../src/game/fixed-colour.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 test(`palette lifecycle preserves guards, cycle order and effect priority`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);

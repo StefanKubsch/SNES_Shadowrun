@@ -13,7 +13,7 @@ import {
 import { detachMatrix } from '../src/state/matrix.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { stepAnimationInPlace } from '../src/game/object-animation.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 test(`animation end and upload guard preserve live aliases and partial writes`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);

@@ -22,7 +22,7 @@ import { takePadPresses } from '../src/system/joypad.mjs';
 import { stepBrightnessFade } from '../src/game/game-nmi.mjs';
 import { scriptStateAddresses } from './script-state-addresses.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 import { cartridgeImage } from './cartridge-image.mjs';
 test('screen shadows import, project and restore independently of frontend state', () => {

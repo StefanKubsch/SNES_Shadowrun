@@ -43,9 +43,6 @@ export const TEXT_TILE_UPLOAD = 0x01f6;
 export const TEXT_MAP_UPLOAD = 0x01f8;
 export const TEXT_BUFFER_UPLOAD = 0x01fa;
 export const TEXT_BUFFER_READBACK = 0x01fc;
-// Scene fade byte written to INIDISP by 81:D479 (main-scene-wait.mjs); it steps by one per
-// frame toward SCENE_BRIGHTNESS_TARGET.
-export const SCENE_BRIGHTNESS_TARGET = 0x11a2;
 // The cutscene, title and prologue direct page words are named in
 // src/state/frontend-phase.mjs.
 // Cutscenes of 81:CDF8 (src/cutscene/cutscene-animation.mjs): its X argument and that argument plus or
@@ -118,13 +115,12 @@ export const SCENE_PALETTE_LIST = 0x0cfe;
 export const SCENE_BACKDROP = 0x0d12;
 
 // Scene build of 81:A117 (src/data/scenes.mjs, src/data/tilesets.mjs). The unpacked
-// scene record; the shape grid of block numbers (0x80 bytes per row, the first
-// SHAPE_GRID_HIDDEN_ROWS rows are not drawn); the two tile layers of 64 x 96 tile words
+// scene record; the shape grid of block numbers (0x80 bytes per row, with eight
+// hidden rows); the two tile layers of 64 x 96 tile words
 // (0x80 bytes per tile row), the first without, the second with TILE_PRIORITY.
 export const SCENE_RECORD = 0x7fda14;
 export const SHAPE_GRID = 0x7fca14;
 export const SHAPE_GRID_BYTES = 0x1000;
-export const SHAPE_GRID_HIDDEN_ROWS = 8;
 export const SCENE_LAYER_LOW = 0x76a8;
 export const SCENE_LAYER_HIGH = 0x46a8;
 export const SCENE_LAYER_BYTES = 0x3000;
@@ -268,15 +264,13 @@ export const MOTION_START = 1;
 // Scene draw list (80:B8DE).
 export const DRAW_LIST_INDEX = 0x14b0; // last word index
 export const DRAW_LIST = 0x14b2;
-// Last word index of the NMI VRAM upload records 1654/16D4 (81:A958), negative: none.
-export const DP_PICTURE_UPLOAD_INDEX = 0x82;
 // The upload records themselves, one word per record: source bank, source address and
 // VRAM word address, 0x40 bytes each (81:A958). The matrix reuses some of these
 // words, for example MATRIX_HEALTH = PICTURE_UPLOAD_SLOTS.
 export const PICTURE_UPLOAD_BANKS = 0x1654;
 export const PICTURE_UPLOAD_SOURCES = 0x16d4;
 export const PICTURE_UPLOAD_SLOTS = 0x1754;
-// Last word index of an empty list (DRAW_LIST_INDEX, DP_PICTURE_UPLOAD_INDEX, WINDOW_LAST_INDEX).
+// Last word index of an empty draw, picture-upload or window list.
 export const EMPTY_LIST = 0xfffe;
 // Collision grid of bank 7E (81:80F7 clears it, 81:846E links the boxes): the first node of
 // each of the 256 map cells (negative: empty), per node its box offset and the next node,
@@ -573,10 +567,6 @@ export const MENU_NAVIGATION_INPUT = 0x1da3;
 export const MENU_SHOW_NUMBERS = 0x1da5;
 export const MENU_HOTKEYS = 0x1da7;
 
-// Shared direct-page workspace of FE69/FB39, AF04 and AEC8.
-// TEXT_WORK_WORD holds a measured width or a mask at distinct phases.
-export const TEXT_WORK_WORD = 0xba;
-
 // First window included by the AD92 redraw scan.
 export const WINDOW_FIRST_INDEX = 0x200;
 
@@ -610,7 +600,6 @@ export const PORTRAIT_PALETTE_START = 0x142;
 // Object palettes in CGRAM (80:AB0A, 81:A919): the slot of each palette (word per palette,
 // negative: none), the palettes 81:A919 uploads to the slots and the list's byte length.
 export const PALETTE_SLOTS = 0x17e6;
-export const PALETTE_UPLOAD_LIST = 0x17d6;
 export const PALETTE_UPLOAD_LIST_BYTES = 0x17d4;
 export const OBJECT_PALETTE_COUNT = 0x46;
 
@@ -666,7 +655,7 @@ export const MENU_TILEMAP_BYTES = 0x800;
 export const MENU_ROW_DISABLED = 0x11a4;
 export const MENU_ROW_DISABLED_BYTES = 0x20;
 // Frame counter of the title NMI 81:E6AE (raised from 81:E57E on); same word as
-// SCENE_BRIGHTNESS_TARGET outside the front end. Also mixed into FRONTEND_RANDOM.
+// the cutscene brightness target outside the front end. Also mixed into the random state.
 export const FRONTEND_FRAME_COUNTER = 0x11a2;
 // Frames 0 to 0x17 of the four title animations (81:E57E clears them, 81:E6AE advances
 // them every eight frames, 81:E623 turns them into the stripe sources below).
@@ -674,9 +663,7 @@ export const TITLE_ANIMATION_FRAMES = 0x113e;
 // Title palette sent to CGRAM colour 0 by 81:E6AE (64 colours).
 export const TITLE_PALETTE = 0x7e7ea8;
 export const TITLE_PALETTE_BYTES = 0x80;
-// Random words of 81:E788 in bank 7F (the scene wall map outside the front end), and the
-// ten DMA source words of the title animation stripes that 81:E623 writes behind them.
-export const FRONTEND_RANDOM = 0x7f0000;
+// Ten DMA source words of the title animation stripes (81:E623), after the random words.
 export const TITLE_STRIPE_SOURCES = 0x7f0004;
 // Direct page of the title menu: the chosen row (81:E343), a one-character text (the
 // arrow of 81:E32F, read back by 81:D531 at the same address) and the word 81:D531

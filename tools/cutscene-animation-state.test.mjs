@@ -48,6 +48,26 @@ test('cutscene mirror keeps low-byte position arithmetic and descending part pub
     assert.equal(frontendSpriteWord(m.wram, 'entries', part * 4 + 2), parts[part * 2 + 1] ^ 0x4000);
   }
 });
+test('cutscene sprite flip is captured before live part reads change the scene', () => {
+  const m = fixture(),
+    state = cutsceneState(m.wram),
+    reads = [];
+  state.scene = 0x8000;
+  const values = new Proxy([0x10, 0x2001, 0x20, 0x2002], {
+    get(target, key) {
+      reads.push(key);
+      if (key === '2') state.scene = 0;
+      return target[key];
+    },
+  });
+  m.mem = { gameContent: { cinematicTables: { cutscene: { spriteParts: { values } } } } };
+  drawSprites(m, 0x12ff);
+  assert.deepEqual(reads, ['2', '3', '0', '1']);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 4), 0x12e1);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 0), 0x12d1);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 6), 0x6002);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 2), 0x6001);
+});
 test(`portrait retains mixed-width arguments at the 128-frame boundary`, () => {
   const m = fixture(),
     state = cutsceneState(m.wram),

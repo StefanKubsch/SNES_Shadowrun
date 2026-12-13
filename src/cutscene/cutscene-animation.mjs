@@ -118,16 +118,14 @@ export function fillTextMap(m) {
 // The two sprites of the scene at base (X in the low byte, Y in the high byte).
 export function drawSprites(m, base) {
   const { mem, wram } = m,
-    t = cutsceneTables(mem);
-  let x = base;
-  if (mirrored(wram)) {
-    // Only the low byte is mirrored.
-    x = (x & ~BYTE_MASK) | ((SCENE_MIRROR_X - x) & BYTE_MASK);
-  }
+    t = cutsceneTables(mem),
+    spriteMirrored = mirrored(wram);
+  // Only the low byte is mirrored, with the flip captured before reading the parts.
+  const x = spriteMirrored ? (base & ~BYTE_MASK) | ((SCENE_MIRROR_X - base) & BYTE_MASK) : base;
   for (let part = SPRITE_PARTS - 1; part >= 0; part--) {
     let offset = tableAt(t.spriteParts, part * 2);
     if (mirrored(wram)) offset = ((offset ^ BYTE_MASK) + 1) & WORD_MASK;
-    setCutsceneSprite(wram, part, offset + x, tableAt(t.spriteParts, part * 2 + 1), mirrored(wram));
+    setCutsceneSprite(wram, part, offset + x, tableAt(t.spriteParts, part * 2 + 1), spriteMirrored);
   }
   setCutsceneSpritesLarge(wram);
 }

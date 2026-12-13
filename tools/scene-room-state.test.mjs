@@ -18,7 +18,7 @@ import { warpToDebugRoom, DEBUG_ROOM_ENTRY } from '../src/browser/debug-room.mjs
 import { saveGame } from '../src/game/save-slots.mjs';
 import { loadSavedGame, setUpNewGameState } from '../src/game/game-start.mjs';
 import { cartridge, cartridgeMemory } from './cartridge-harness.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 test('scene, room and saved fields own disjoint independent bytes and restore every entry', () => {
   storageContract(SCENE_ROOM_FIELDS, detachSceneRoom, [COMBAT_FIELDS]);

@@ -4,7 +4,7 @@ import { transferBuffers } from '../src/platform/transfer-buffers.mjs';
 import { animationState } from '../src/state/animation.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
 import { objectLifecycleState } from '../src/state/object-lifecycle.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { readStateByte } from '../src/state/objects.mjs';
 import { cartridge } from './cartridge-harness.mjs';

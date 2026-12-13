@@ -39,3 +39,10 @@ export const JAKE_SKILLSOFT = 0x3c05;
 export const SETTINGS_CONTROL = 0x701ffd;
 export const NOTICE_WINDOW_LAST = 6;
 export const ACTION_MENU_OVERRIDE = 0x1fa6;
+
+// Presentation layout constants retired from product code (phase 5).
+export const SCENE_BRIGHTNESS_TARGET = 0x11a2;
+export const SHAPE_GRID_HIDDEN_ROWS = 8;
+export const DP_PICTURE_UPLOAD_INDEX = 0x82;
+export const PALETTE_UPLOAD_LIST = 0x17d6;
+export const FRONTEND_RANDOM = 0x7f0000;
