@@ -5315,3 +5315,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Final batch review also pins the layer field to one byte at odd and outside
   indices: its fallback neither reads nor rewrites the adjacent padding byte.
   A store-observing regression covers the odd word shared with the source byte.
+
+- 2026-12-13, phase 5 step 549 (shared Matrix record projection): the frameCount
+  and pictureChange arrays retain their game storage in shared-object-storage.mjs;
+  the platform sharedObjectRecords registry entry routes and projects their original
+  bytes. The object table exposes the very same arrays. The final frameCount word,
+  layer padding, odd indices and spill into neighbouring fields retain their aliases.
+  Animation decisions stay in game code. No second buffer or per-frame copy is added.
+  Tests cover either initialization order, stale raw storage and the existing queue
+  boundaries; golden traces are not re-recorded.

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { STATE_OWNERS, detachStateOwners } from '../src/state/state-owners.mjs';
-import { OBJECT_FIELDS, OBJECT_SLOTS } from '../src/state/objects.mjs';
+import { OBJECT_PROJECTION_SCHEMA as OBJECT_SCHEMA } from '../src/state/objects.mjs';
 import { blankMemory } from './state-storage-contract.mjs';
 
 import { detachSpriteBuffer } from '../src/platform/sprite-buffer.mjs';
@@ -20,8 +20,8 @@ const STATE = new URL('../src/state/', import.meta.url),
 
 test('registered owners are disjoint from each other and from the object table', () => {
   const owner = new Map();
-  for (const [name, base] of Object.entries(OBJECT_FIELDS))
-    for (let n = 0; n < OBJECT_SLOTS * 2; n++) owner.set(base + n, `objects.${name}`);
+  for (const [name, { base, count, bytes }] of Object.entries(withBases(OBJECT_SCHEMA)))
+    for (let n = 0; n < count * bytes; n++) owner.set(base + n, `objects.${name}`);
   for (const { name, schema } of STATE_OWNERS)
     for (const [field, { base, count, bytes = 2, stride = bytes }] of Object.entries(
       withBases(schema),

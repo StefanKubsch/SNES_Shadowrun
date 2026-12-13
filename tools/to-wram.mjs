@@ -4,7 +4,7 @@ import { STATE_OWNERS } from '../src/state/state-owners.mjs';
 // retains its bytes; the live object fields supply their original little-endian
 // positions, including matrix, intro and OAM aliases. Projection does not mutate
 // either the game state or the raw compatibility store.
-import { OBJECT_SCHEMA, objectTable } from '../src/state/objects.mjs';
+import { OBJECT_PROJECTION_SCHEMA as OBJECT_SCHEMA, objectTable } from '../src/state/objects.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../src/constants/bits.mjs';
 
 // The object table is one more resident owner here.

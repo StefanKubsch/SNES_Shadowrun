@@ -1,24 +1,13 @@
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { STATE_OWNERS } from './state-owners.mjs';
-import { workOwner } from './work-owner.mjs';
+import { OBJECT_STORAGE, GAME_OBJECT_SCHEMA } from './shared-object-storage.mjs';
 import { dataBankOf } from '../system/data-bank.mjs';
-// The object table: one entry per object slot, each field a named array
-// (docs/STATE-MODEL-REBUILD.md, phase 2). Game code reads and writes objects through
-// these fields instead of WRAM addresses.
-//
-// A slot value is what scripts and natives pass around: the slot's byte offset in the
-// original word arrays (0, 2, ..., 0x56). index(slot) turns it into the entry number.
-//
-// The table owns independent typed arrays in every store. The original byte addresses
-// remain an explicit compatibility boundary (readStateByte, writeStateByte) for
-// overlapping intro, OAM and matrix data and indirect native arguments;
-// tools/to-wram.mjs projects the fields for comparisons.
-//
-// Scripts also pass values that are no slot, above all FFFF for "none". The original
-// then reads or writes the word at field + value: through its data bank 80 (the low
-// WRAM mirror, so FFFF reaches the word just below the field) or, where it uses a long
-// index, in bank 7E (FFFF reaches bank 7F). objectWord and longObjectWord keep that for
-// such values; slots go through the arrays.
+// Named object arrays (docs/STATE-MODEL-REBUILD.md, phase 2). Slots are byte offsets
+// 0, 2, ..., 0x56. Shared Matrix copy bytes are projected by the platform; the byte
+// boundary also preserves intro aliases and indirect native arguments.
+// Non-slots, especially FFFF, use field + value through data bank 80 (low WRAM
+// mirror; FFFF joins the preceding word), or the long bank-7E index (FFFF reaches
+// bank 7F). The accessors below preserve those separate contracts.
 import { taskStop } from '../system/task-stop.mjs';
 import { dataBankWord, setDataBankWord } from '../system/data-bank.mjs';
 import {
@@ -67,24 +56,16 @@ const SLOT_BYTES = Uint16Array.BYTES_PER_ELEMENT,
   LOW_WRAM_END = 0x2000;
 export const OBJECT_SLOTS = OBJECT_LAST_SLOT / SLOT_BYTES + 1;
 
-// Field name: WRAM array of the original. All fields are 16-bit words.
 const FIELDS = STATE_LAYOUT.objects;
 export const OBJECT_FIELDS = FIELDS;
 
-// The object table is resident like every work owner (work-owner.mjs): it holds its
-// fields for a store from the first access on, importing the store's bytes once at
-// that moment. The live game calls detachObjectStorage at construction to name that
-// moment; objectTable is the same function.
-const owner = workOwner(
-  Object.fromEntries(
-    Object.keys(FIELDS).map((name) => [name, { count: OBJECT_SLOTS, bytes: 2, stride: 2 }]),
-  ),
-  FIELDS,
-);
-export const OBJECT_SCHEMA = owner.schema;
+// Resident arrays import raw bytes once. Shared animation fields are routed and
+// projected by the platform; the remaining fields use this owner.
+const owner = { ...OBJECT_STORAGE, schema: GAME_OBJECT_SCHEMA };
+export const OBJECT_SCHEMA = OBJECT_STORAGE.schema,
+  OBJECT_PROJECTION_SCHEMA = owner.schema;
 export const objectTable = owner.table;
 export const detachObjectStorage = owner.detach;
-
 // Whether a value is a slot of the table.
 export const isObjectSlot = (slot) =>
   Number.isInteger(slot) && slot >= 0 && slot <= OBJECT_LAST_SLOT && slot % SLOT_BYTES === 0;

@@ -1,3 +1,4 @@
+import { sharedObjectRecords } from '../src/platform/shared-object-records.mjs';
 import { uploadRecordWord, setUploadRecordWord } from '../src/platform/transfer-buffers.mjs';
 import {
   FRAME_REQUEST_FIELDS,
@@ -230,4 +231,23 @@ test('open frame jobs remain a live word of the Matrix persona coordinate list',
   assert.equal(state.jobs[0], 0x78cd);
   assert.equal(matrixState(mem.wram).personaXTail[0] & 0xff, 0x56);
   assert.equal(toWram(mem)[W.NMI_JOB_LISTS], 0xcd);
+});
+
+test('Matrix record projection shares animation arrays through either initialization order', () => {
+  for (const platformFirst of [false, true]) {
+    const mem = blankMemory();
+    mem.wram[W.OBJECT_FRAME_COUNT] = 0x34;
+    const first = platformFirst ? sharedObjectRecords(mem.wram) : objectTable(mem.wram);
+    const objects = objectTable(mem.wram),
+      records = sharedObjectRecords(mem.wram);
+    assert.equal(first.frameCount, objects.frameCount);
+    assert.equal(records.frameCount, objects.frameCount);
+    assert.equal(records.pictureChange, objects.pictureChange);
+    assert.equal(objects.frameCount[0], 0x34);
+    mem.wram[W.OBJECT_FRAME_COUNT] = 0xff;
+    records.frameCount[0] = 0x1234;
+    assert.equal(mem.read16(W.OBJECT_FRAME_COUNT), 0x1234);
+    assert.equal(toWram(mem)[W.OBJECT_FRAME_COUNT + 1], 0x12);
+    assert.equal(mem.wram[W.OBJECT_FRAME_COUNT], 0xff);
+  }
 });
