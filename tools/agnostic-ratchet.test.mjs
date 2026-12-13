@@ -12,7 +12,7 @@ const CEILINGS = Object.freeze({
   wramImports: 45,
   hardwareImports: 20,
   directPageNames: 19,
-  addressComments: 1385,
+  addressComments: 1384,
 });
 
 // Code lines of src/ outside src/browser/, src/crt/ and src/platform/ (user decision
@@ -41,7 +41,7 @@ const CEILINGS = Object.freeze({
 // From 2026-12-11 (user decision) src/platform/ is outside the count, like src/browser/ and
 // src/crt/: phase 5 moves the SNES encoding there. The ceiling fell from 75,253 to 74,253
 // with that exemption (step 490).
-const LINE_CEILING = 73013;
+const LINE_CEILING = 72973;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

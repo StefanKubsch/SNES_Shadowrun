@@ -5459,3 +5459,30 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   attribute carry, negative X, the entry-64 high-bit alias, hiding and exhaustion.
   The existing Book I PDF 198 (A-3) contract and golden traces stay unchanged.
   Line ceiling: 73,013.
+
+- 2026-12-13, phase 5 step 559 (scene tile composition): the platform copies and
+  overlays the cached tiles' planar bytes, including both flips and live reversal
+  table reads. Cache lookup, eviction, unpacking and stack selection remain game
+  orchestration. The old game-side encoder is deleted. Overlay mask calculation
+  no longer creates a four-element array and two callbacks for every row group;
+  the existing staged source units retain read-before-write failure behaviour.
+  Tests cover all four flip combinations, byte/word accesses, transparency,
+  clear-before-OR publication, source failure before any destination write and
+  edited reversal values. Existing Book I PDF 197 (A-2) and 207 (A-12) layout
+  contract unchanged; golden traces not re-recorded. Ceilings: lines 72,973,
+  address comments 1,384.
+
+  Isolated before/after workloads against 920bb29 (Node, 2026-12-13): seven
+  alternating samples after 10,000 warm-up calls per version; medians in ms.
+  200,000 cutscene sprite writes including mirror: 10.38 / 10.05; 200,000 intro
+  sprite writes with high X: 23.83 / 22.09; 100,000 unflipped planar copies:
+  15.35 / 14.62; 100,000 unflipped planar overlays: 195.30 / 13.26. The baseline
+  platform modules were loaded from Git and used equivalent former state writer
+  closures over the same current sprite storage. The former planar helper and
+  overlay loop were measured against the new platform entry over identical
+  arrays. These host microbenchmarks establish only the cost of these calls;
+  no browser FPS, whole-game CPU or retained-memory gain is claimed. Intro and
+  cutscene state drop seven retained writer/reader closures per state; overlays
+  avoid four temporary row arrays without H flip, eight with H flip. Loading,
+  worker cloning and retained heap were not measured. Samples:
+  .cache/batch-557-560-resources.json. Temporary measurement script removed at delivery.

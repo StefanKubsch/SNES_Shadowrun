@@ -8,8 +8,7 @@ import { taskStop } from '../system/task-stop.mjs';
 import { UNPACK_FIXED_7E, unpackLong } from '../system/unpack.mjs';
 import { TILE_BANK } from '../data/tiles.mjs';
 import { sceneTileSource } from '../content/scenes.mjs';
-import { reversedBits } from '../platform/bit-reverse.mjs';
-import { TILE_H_FLIP } from '../constants/ppu.mjs';
+import { copySceneTile, overlaySceneTile } from '../platform/scene-tile-composition.mjs';
 import {
   sendEmptySceneTile,
   sendSceneTile,
@@ -27,11 +26,6 @@ const STREAM_KEY_MASK = 0x3ffc,
   QUARTER_MASK = 3,
   QUARTER_SHIFT = 5,
   STREAM_BANK_SHIFT = 10;
-// A 4-bit tile of 32 bytes, plane by plane, eight bytes (rows) per plane.
-const PLANE_BYTES = 8,
-  TILE_PLANES = 4,
-  TILE_BYTES = 32,
-  ROW_MASK = PLANE_BYTES - 1;
 const STACK_END = TILE_STACK_LAYOUT.lastOffset + 2;
 
 // Empty the cache and link its entries in order (81:A1BC). The word before the keys,
@@ -90,44 +84,11 @@ function findCachedTile(wram, mem, id) {
   unpackLong(mem, source, bank, output, UNPACK_FIXED_7E);
   return (cache.quarter + cache.dataOffset) & WORD_MASK;
 }
-// The tile's rows as stored: a horizontally flipped tile reverses each byte, a
-// vertically flipped one takes the rows bottom up (in pairs, swapped, without the
-// horizontal flip).
-function tileUnits(mem, cache, at, id) {
-  const horizontal = (id & TILE_H_FLIP) !== 0,
-    vertical = (id & WORD_SIGN) !== 0,
-    size = horizontal ? 1 : 2,
-    units = [];
-  for (let offset = 0; offset < TILE_BYTES; offset += size) {
-    let value = cache.readData(at + offset, size);
-    if (horizontal) value = reversedBits(mem, value);
-    else if (vertical) value = ((value & BYTE_MASK) << BYTE_BITS) | (value >>> BYTE_BITS);
-    const row = offset & ROW_MASK,
-      to = (offset & ~ROW_MASK) + (vertical ? PLANE_BYTES - size - row : row);
-    units.push([to, value, size]);
-  }
-  return units;
-}
-// Overlay tile id on the composed tile: its pixels replace the planes below (81:9490).
+// Resolve the cache before handing the tile's encoded planes to the platform.
 function overlayStackTile(wram, mem, id) {
   const cache = sceneTileCacheState(wram);
-  const offset = findCachedTile(wram, mem, id),
-    units = tileUnits(mem, cache, offset, id),
-    size = units[0][2],
-    perPlane = PLANE_BYTES / size;
-  for (let row = 0; row < perPlane; row++) {
-    const layers = Array.from({ length: TILE_PLANES }, (_, p) => units[p * perPlane + row]),
-      to = layers[0][0],
-      mask = layers.reduce((bits, [, value]) => bits | value, 0);
-    for (let p = 0; p < TILE_PLANES; p++) {
-      const at = to + p * PLANE_BYTES;
-      cache.writeComposed(at, cache.readComposed(at, size) & ~mask, size);
-    }
-    for (let p = 0; p < TILE_PLANES; p++) {
-      const at = to + p * PLANE_BYTES;
-      cache.writeComposed(at, cache.readComposed(at, size) | layers[p][1], size);
-    }
-  }
+  const offset = findCachedTile(wram, mem, id);
+  overlaySceneTile(mem, cache, offset, id);
 }
 
 // Show the composed scene tiles (81:9AE6), a sequence, one step
@@ -151,8 +112,7 @@ export function* uploadSceneTilesSequence(h) {
     yield () => {
       const first = stacks.entry(x).first,
         offset = findCachedTile(wram, mem, first);
-      for (const [to, value, size] of tileUnits(mem, cache, offset, first))
-        cache.writeComposed(to, value, size);
+      copySceneTile(mem, cache, offset, first);
       const second = stacks.entry(cache.stackOffset).second;
       if (second) {
         overlayStackTile(wram, mem, second);
