@@ -1,3 +1,4 @@
+import { MATRIX_PRESENTATION_BUFFERS } from './matrix-buffers.mjs';
 // Matrix layer copies queued for the NMI: map edits on the near layer, typed text rows and
 // gauges on the text layer. A record names its source buffer in the Matrix bank, the layer
 // and the word position in the layer's map; sendLayerCopies resolves them to the long
@@ -15,7 +16,7 @@ import {
   readStateByte,
   writeStateByte,
 } from '../state/objects.mjs';
-import { MATRIX_BUFFERS, matrixBankAddress, setMatrixBankWord } from '../state/matrix-bank.mjs';
+import { matrixBankAddress, setMatrixBankWord } from '../state/matrix-bank.mjs';
 import { matrixLayerWord, matrixTileEntry } from './matrix-video.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { VMAINC_INCREMENT_AFTER_HIGH } from '../constants/ppu.mjs';
@@ -98,7 +99,7 @@ export function queueLayerCopy(wram, bytes, source, layer, position) {
 // Queue a changed map word (tile and attributes) for the near layer at word position: its
 // tile map word goes to the edit ring at the byte offset edit, which the copy reads.
 export function queueMapEdit(mem, wram, edit, position, value) {
-  const source = MATRIX_BUFFERS.mapEdits + edit;
+  const source = MATRIX_PRESENTATION_BUFFERS.mapEdits + edit;
   setMatrixBankWord(mem, source, matrixTileEntry(value));
   queueLayerCopy(wram, MAP_EDIT_BYTES, source, 'near', position);
 }

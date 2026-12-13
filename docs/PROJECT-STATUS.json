@@ -200,7 +200,8 @@
           "546: platform frameRequests owns the open frame job count. The Matrix persona x list joins this word between the object-number prefix and its remaining tail, preserving odd word aliases. Animation, sprite and portrait producers and NMI acknowledgement use this same storage.",
           "547: palette upload request, scene count, cycle source/slot and object list size move from sceneRoom to platform frameRequests. Palette allocation and cycle progression stay game state. Producers and NMI consumers share the platform words; cycle lengths retain their existing shared arrays.",
           "548: the encoded display word joins platform screenShadows; its low-byte masking and forced-blank operations stay in the platform. Fade progression stays game state. Clearing layer/program shadows preserves the display word, and byte fades preserve its high byte. DISPLAY_SHADOW leaves data/wram.mjs.",
-          "549: platform sharedObjectRecords routes and projects the live frameCount and pictureChange arrays shared with Matrix copies. Animation retains its state, full object schemas remain available to continued fields, and the diagnostic object schema excludes the shared fields. No second storage or per-frame copy."
+          "549: platform sharedObjectRecords routes and projects the live frameCount and pictureChange arrays shared with Matrix copies. Animation retains its state, full object schemas remain available to continued fields, and the diagnostic object schema excludes the shared fields. No second storage or per-frame copy.",
+          "550: Matrix character tiles, scroll table, text row, edit ring and gauges become platform presentation views over the same room geometry. Glyph and gauge encoding move to matrix-text-video; text commands and shown values stay game state. Shared aliases and partial publication remain intact. Line ceiling 73,243."
         ]
       }
     ]

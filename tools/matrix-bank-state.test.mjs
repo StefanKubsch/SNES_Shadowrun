@@ -1,3 +1,4 @@
+import { MATRIX_PRESENTATION_BUFFERS } from '../src/platform/matrix-buffers.mjs';
 // The Matrix bank's named buffers keep the original long addresses (step 275).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ import {
 import * as W from '../src/data/wram.mjs';
 
 test('Matrix buffers lie at their original long addresses', () => {
-  const at = (name) => matrixBankAddress(MATRIX_BUFFERS[name]);
+  const at = (name) => matrixBankAddress(MATRIX_BUFFERS[name] ?? MATRIX_PRESENTATION_BUFFERS[name]);
   assert.equal(at('countText'), W.MATRIX_IC_TEXT_BUFFER);
   assert.equal(at('scrollTable'), 0x7f0150);
   assert.equal(at('textRow'), 0x7f015a);
@@ -27,9 +28,9 @@ test('Matrix buffers lie at their original long addresses', () => {
 test('Matrix bank words reach the bus and continue past the bank end', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);
   detachSceneRoom(mem.wram);
-  setMatrixBankWord(mem, MATRIX_BUFFERS.textRow, 0x1234);
+  setMatrixBankWord(mem, MATRIX_PRESENTATION_BUFFERS.textRow, 0x1234);
   assert.equal(mem.read16(0x7f015a), 0x1234);
-  setMatrixBankByte(mem, MATRIX_BUFFERS.scrollTable + 4, 0x1ff);
+  setMatrixBankByte(mem, MATRIX_PRESENTATION_BUFFERS.scrollTable + 4, 0x1ff);
   assert.equal(mem.read8(0x7f0154), 0xff);
   assert.equal(matrixBankWord(mem, 0xffff), mem.read8(0x7fffff) | (mem.read8(0x800000) << 8));
 });

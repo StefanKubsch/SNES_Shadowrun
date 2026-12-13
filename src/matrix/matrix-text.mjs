@@ -6,7 +6,6 @@ import { taskStop } from '../system/task-stop.mjs';
 import { VmFault } from '../vm/memory.mjs';
 import { MATRIX_COUNT_TEXT } from '../data/matrix-text-edits.mjs';
 import { MATRIX_POSITION_BITS, MATRIX_TEXTS } from '../data/matrix-texts.mjs';
-import { MATRIX_BUFFERS, matrixBankWord, setMatrixBankWord } from '../state/matrix-bank.mjs';
 import {
   matrixCursorWord,
   matrixMessages,
@@ -14,10 +13,14 @@ import {
   matrixTextAddress,
   matrixTextCursor,
 } from '../content/matrix.mjs';
-import { queueLayerCopy } from '../platform/matrix-transfers.mjs';
+import {
+  selectMatrixTextPalette,
+  writeMatrixTextCharacter,
+  queueMatrixTextRow,
+  drawMatrixGauge,
+} from '../platform/matrix-text-video.mjs';
 import { matrixTextWindowState, MATRIX_TEXT_CONTENT } from '../state/matrix-text.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-import { TILE_H_FLIP, TILE_PALETTE_STEP, TILE_PRIORITY, TILE_SIZE } from '../constants/ppu.mjs';
 
 // Text ring: eight entries of four bytes (text cursor word, bank word). The current
 // text pointer stays in shared state between frames.
@@ -34,6 +37,7 @@ export const TEXT_HOME = 2,
   GAME_TEXT_LINES = 9;
 const INTRO_TEXT_COLUMNS = 0x10,
   INTRO_TEXT_LINES = 0x18,
+  TEXT_LINE_HEIGHT = 8,
   NEW_LINE_DELAY = 3,
   FIRST_CHARACTER = 0x20;
 // Text commands below character 20 (from the command table): 1-3 select palette 0-2, 4 starts a
@@ -42,23 +46,6 @@ const COMMAND_PALETTE_LAST = 3,
   COMMAND_NEW_LINE = 4,
   COMMAND_PAUSE = 5,
   COMMAND_BACK = 6;
-// Gauges: a row of tiles in the Matrix bank (cap, full tiles, one partial tile, empty tiles,
-// mirrored cap) for a width in pixels; health is 100 pixels wide, memory 64.
-const {
-    gaugeWidth: GAUGE_WIDTH,
-    gaugeFull: GAUGE_FULL,
-    gaugePartial: GAUGE_PARTIAL,
-    gaugeEmpty: GAUGE_EMPTY,
-    gaugeCap: GAUGE_CAP,
-  } = MATRIX_BUFFERS,
-  HEALTH_GAUGE_WIDTH = 100,
-  HEALTH_GAUGE_ROW = MATRIX_BUFFERS.healthGauge,
-  HEALTH_GAUGE_POSITION = 0x6c1,
-  MEMORY_GAUGE_WIDTH = 0x40,
-  MEMORY_GAUGE_ROW = MATRIX_BUFFERS.memoryGauge,
-  MEMORY_GAUGE_POSITION = 0x701,
-  TILE_SHIFT = 3,
-  PIXEL_MASK = TILE_SIZE - 1;
 // Language edits: digits of the IC count text.
 const FIRST_COUNT = 0x31,
   LAST_COUNT = 0x38;
@@ -205,7 +192,7 @@ function runTextCommand(m, command) {
   const textState = matrixTextWindowState(m.mem);
   const { mem } = m;
   if (command >= 1 && command <= COMMAND_PALETTE_LAST) {
-    textState.textPalette = (command - 1) * TILE_PALETTE_STEP;
+    selectMatrixTextPalette(mem, command - 1);
     return false;
   }
   if (command === COMMAND_NEW_LINE) {
@@ -216,7 +203,7 @@ function runTextCommand(m, command) {
     const lines = textState.textLines;
     if (textState.textLine >= lines) {
       textState.textLine = lines;
-      textState.textScroll = textState.textScroll + TILE_SIZE;
+      textState.textScroll = textState.textScroll + TEXT_LINE_HEIGHT;
     }
     textState.textDelay = NEW_LINE_DELAY;
   } else if (command === COMMAND_PAUSE) {
@@ -258,12 +245,8 @@ export function typeText(m) {
       if (runTextCommand(m, character)) break;
       continue;
     }
-    const tile =
-      matrixBankWord(mem, MATRIX_BUFFERS.characterTiles + (character - FIRST_CHARACTER) * 2) |
-      TILE_PRIORITY |
-      textState.textPalette;
     const fill = textState.textFill;
-    setMatrixBankWord(mem, MATRIX_BUFFERS.textRow + fill, tile);
+    writeMatrixTextCharacter(mem, character, fill);
     textState.textFill = fill + 2;
     advanceText(mem);
     textState.textCount = textState.textCount + 2;
@@ -273,53 +256,12 @@ export function typeText(m) {
   }
   const bytes = textState.textCount;
   if (bytes !== 0) {
-    queueLayerCopy(wram, bytes, MATRIX_BUFFERS.textRow, 'text', start);
+    queueMatrixTextRow(wram, bytes, start);
     textState.copiesPending++;
   }
   return true;
 }
 
-// Draw a gauge row for value pixels at the row offset in the Matrix bank and queue it for
-// the text layer at word position. The row width comes from GAUGE_WIDTH.
-function drawGauge(m, value, row, position) {
-  const textState = matrixTextWindowState(m.mem);
-  const { mem } = m,
-    put = (offset, tile) => setMatrixBankWord(mem, row + offset, tile);
-  let tiles = matrixBankWord(mem, GAUGE_WIDTH) >>> TILE_SHIFT,
-    full = value >>> TILE_SHIFT,
-    offset = 2;
-  const partial = matrixBankWord(mem, GAUGE_PARTIAL + ((value & PIXEL_MASK) ^ PIXEL_MASK) * 2),
-    cap = matrixBankWord(mem, GAUGE_CAP);
-  put(0, cap);
-  put(((tiles + 1) * 2) & WORD_MASK, cap | TILE_H_FLIP);
-  let filled = false;
-  if (full !== 0) {
-    const tile = matrixBankWord(mem, GAUGE_FULL);
-    do {
-      put(offset, tile);
-      offset = (offset + 2) & WORD_MASK;
-      tiles = (tiles - 1) & WORD_MASK;
-      full = (full - 1) & WORD_MASK;
-    } while (full !== 0);
-    filled = tiles === 0;
-  }
-  if (!filled) {
-    put(offset, partial);
-    offset = (offset + 2) & WORD_MASK;
-    tiles = (tiles - 1) & WORD_MASK;
-    if (tiles !== 0) {
-      const tile = matrixBankWord(mem, GAUGE_EMPTY);
-      do {
-        put(offset, tile);
-        offset = (offset + 2) & WORD_MASK;
-        tiles = (tiles - 1) & WORD_MASK;
-      } while (tiles !== 0);
-    }
-  }
-  const bytes = (((matrixBankWord(mem, GAUGE_WIDTH) >>> TILE_SHIFT) + 2) * 2) & WORD_MASK;
-  queueLayerCopy(m.wram, bytes, row, 'text', position);
-  textState.copiesPending++;
-}
 // One step of a shown value towards its value.
 function stepShown(textState, shown, value) {
   const target = textState[value],
@@ -333,8 +275,8 @@ export function updateGauges(m) {
   const { mem } = m;
   stepShown(textState, 'memoryShown', 'memory');
   stepShown(textState, 'deathCounter', 'health');
-  setMatrixBankWord(mem, GAUGE_WIDTH, HEALTH_GAUGE_WIDTH);
-  drawGauge(m, textState.deathCounter >>> 1, HEALTH_GAUGE_ROW, HEALTH_GAUGE_POSITION);
-  setMatrixBankWord(mem, GAUGE_WIDTH, MEMORY_GAUGE_WIDTH);
-  drawGauge(m, textState.memoryShown, MEMORY_GAUGE_ROW, MEMORY_GAUGE_POSITION);
+  drawMatrixGauge(mem, m.wram, 'health', textState.deathCounter >>> 1);
+  textState.copiesPending++;
+  drawMatrixGauge(mem, m.wram, 'memory', textState.memoryShown);
+  textState.copiesPending++;
 }

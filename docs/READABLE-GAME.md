@@ -5324,3 +5324,17 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Animation decisions stay in game code. No second buffer or per-frame copy is added.
   Tests cover either initialization order, stale raw storage and the existing queue
   boundaries; golden traces are not re-recorded.
+
+- 2026-12-13, phase 5 step 550 (Matrix bank presentation views): the platform names
+  the character tiles, scroll table, text row, edit ring, width mailbox and gauge
+  rows in matrix-buffers.mjs. They still use the bus over the room geometry owner's
+  live arrays; map geometry and count text stay in state/matrix-bank.mjs. Text glyph
+  encoding, palette bits, gauge tile assembly and row copy setup move to
+  matrix-text-video.mjs. Text commands and shown-value progression stay in the game.
+  The existing per-gauge write closure is retained; no row buffer or copy is added.
+  Hardware source: Ressources/book1_text.pdf, Appendix, BG SC Data (Mode 0 to 6),
+  PDF 205: character bits 0 to 9, palette bits 10 to 12, priority bit 13, H flip bit
+  14 and V flip bit 15. This establishes tile-word encoding, not the game's choice
+  of widths, glyphs or rows. Transfer and display semantics are unchanged. Tests pin
+  the glyph/text-row alias, partial/full gauges, queued order and a failed second
+  row retaining the first request. Golden traces are not re-recorded.

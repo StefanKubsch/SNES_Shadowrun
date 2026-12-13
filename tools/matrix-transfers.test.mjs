@@ -1,3 +1,4 @@
+import { MATRIX_PRESENTATION_BUFFERS } from '../src/platform/matrix-buffers.mjs';
 import { MATRIX_COPY_END } from '../src/platform/frame-requests.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import {
   sendLayerCopies,
 } from '../src/platform/matrix-transfers.mjs';
 import { matrixLayerWord, matrixTileEntry } from '../src/platform/matrix-video.mjs';
-import { MATRIX_BUFFERS, matrixBankWord } from '../src/state/matrix-bank.mjs';
+import { matrixBankWord } from '../src/state/matrix-bank.mjs';
 import { blankMemory } from './state-storage-contract.mjs';
 import { detachObjectStorage } from '../src/state/objects.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
@@ -74,7 +75,7 @@ test(`Matrix map edits carry the BG map word of their tile to the near layer`, (
     state = matrixSceneState(mem);
   // Tile 0x4b (sheet row 9, column 3) with H flip and palette 2.
   queueMapEdit(mem, mem.wram, 6, 0x3ff, 0x4800 | 0x4b);
-  assert.equal(matrixBankWord(mem, MATRIX_BUFFERS.mapEdits + 6), 0x4800 | 0x126);
+  assert.equal(matrixBankWord(mem, MATRIX_PRESENTATION_BUFFERS.mapEdits + 6), 0x4800 | 0x126);
   assert.equal(matrixTileEntry(0x4b), 0x126);
   state.copiesPending = 1;
   const copies = [];
@@ -84,7 +85,12 @@ test(`Matrix map edits carry the BG map word of their tile to the near layer`, (
     },
   });
   assert.deepEqual(copies, [
-    { bytes: 2, increment: 0x80, source: 0x7f0000 + MATRIX_BUFFERS.mapEdits + 6, address: 0x23ff },
+    {
+      bytes: 2,
+      increment: 0x80,
+      source: 0x7f0000 + MATRIX_PRESENTATION_BUFFERS.mapEdits + 6,
+      address: 0x23ff,
+    },
   ]);
   // A step before the map's first word runs on below it, as the original's sum did.
   assert.equal(matrixLayerWord('near', 0xffff), 0x1fff);

@@ -1,3 +1,4 @@
+import { MATRIX_PRESENTATION_BUFFERS } from './matrix-buffers.mjs';
 // The Matrix scene's video memory writes on the SNES picture: the sprite buffer into the
 // OAM, the text layer (BG3 map at VRAM word 0800) cleared whole or by the row below the
 // screen, and single map words (map tiles and the text cursor). Map positions are words
@@ -31,7 +32,7 @@ import {
 } from '../constants/ppu.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { BG3SC, BG3VOFS } from '../constants/hardware-registers.mjs';
-import { MATRIX_BUFFERS, matrixBankAddress, setMatrixBankByte } from '../state/matrix-bank.mjs';
+import { matrixBankAddress, setMatrixBankByte } from '../state/matrix-bank.mjs';
 
 // The BG3 map is cleared by DMA from the fixed word at 81:B258. The row cleared each
 // frame lies 232 lines (29 rows) below the text scroll, wrapping in the map; a map row
@@ -64,7 +65,7 @@ const BG3_MAP_TABLE = 0x81c101,
   SPLIT_WINDOW_LINES = 0x44,
   SPLIT_TABLE = [SPLIT_TOP_LINES, 0, 0, SPLIT_WINDOW_LINES, 0, 0, HDMA_LINE_COUNT_MASK, 0, 0, 0],
   // The window entry's value (after its line count byte).
-  SPLIT_WINDOW_SCROLL = MATRIX_BUFFERS.scrollTable + 3 + 1;
+  SPLIT_WINDOW_SCROLL = MATRIX_PRESENTATION_BUFFERS.scrollTable + 3 + 1;
 
 // Start the message window split.
 export function startMatrixWindowSplit(mem, video) {
@@ -73,10 +74,10 @@ export function startMatrixWindowSplit(mem, video) {
     SPLIT_SCROLL_CHANNEL,
     DMAP_WRITE_TWICE,
     BG3VOFS,
-    matrixBankAddress(MATRIX_BUFFERS.scrollTable),
+    matrixBankAddress(MATRIX_PRESENTATION_BUFFERS.scrollTable),
   );
   for (let n = 0; n < SPLIT_TABLE.length; n++)
-    setMatrixBankByte(mem, MATRIX_BUFFERS.scrollTable + n, SPLIT_TABLE[n]);
+    setMatrixBankByte(mem, MATRIX_PRESENTATION_BUFFERS.scrollTable + n, SPLIT_TABLE[n]);
   video.enableHdma((1 << SPLIT_SCROLL_CHANNEL) | (1 << SPLIT_MAP_CHANNEL));
 }
 // The text line the message window shows from.
