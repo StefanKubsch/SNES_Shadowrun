@@ -22,7 +22,6 @@ import {
   startLayerProgram,
 } from '../platform/cutscene-programs.mjs';
 import { cutsceneCredits, cutsceneState, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
-import { TILE_H_FLIP } from '../constants/ppu.mjs';
 import {
   APU_COMMAND_SOUND_VOICES,
   APU_COMMAND_SOUND_VOLUME,
@@ -118,22 +117,19 @@ export function fillTextMap(m) {
 
 // The two sprites of the scene at base (X in the low byte, Y in the high byte).
 export function drawSprites(m, base) {
-  const state = cutsceneState(m.wram);
   const { mem, wram } = m,
     t = cutsceneTables(mem);
-  let x = base,
-    flip = 0;
+  let x = base;
   if (mirrored(wram)) {
-    flip = TILE_H_FLIP;
     // Only the low byte is mirrored.
     x = (x & ~BYTE_MASK) | ((SCENE_MIRROR_X - x) & BYTE_MASK);
   }
   for (let part = SPRITE_PARTS - 1; part >= 0; part--) {
     let offset = tableAt(t.spriteParts, part * 2);
     if (mirrored(wram)) offset = ((offset ^ BYTE_MASK) + 1) & WORD_MASK;
-    setCutsceneSprite(state, part, offset + x, tableAt(t.spriteParts, part * 2 + 1) ^ flip);
+    setCutsceneSprite(wram, part, offset + x, tableAt(t.spriteParts, part * 2 + 1), mirrored(wram));
   }
-  setCutsceneSpritesLarge(state);
+  setCutsceneSpritesLarge(wram);
 }
 
 // The sprites shaken by the displacement step of a table; the displacement also
@@ -238,7 +234,7 @@ function drawPortrait(m) {
   }
   // Three times the offset (the shift's carry included), in 1/256.
   const triple = ((offset << 1) & WORD_MASK) + offset + ((offset >>> (WORD_BITS - 1)) & 1);
-  setCutscenePortraitSprite(state, (PORTRAIT_POSITION - swap(triple & WORD_MASK)) & WORD_MASK);
+  setCutscenePortraitSprite(m.wram, (PORTRAIT_POSITION - swap(triple & WORD_MASK)) & WORD_MASK);
 }
 // 81:D146 and 81:D153: the portrait moves forward or back by one.
 function movePortrait(m, delta) {

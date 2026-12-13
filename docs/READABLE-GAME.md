@@ -5443,3 +5443,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   artifacts. Both AC sources stayed unchanged; syntax parsed 1,320 modules.
   Format, diff and LFS checks passed. Summary:
   .cache/release/last-summary.json; passing logs were removed automatically.
+
+- 2026-12-13, phase 5 step 557 (cutscene sprite encoding): the platform toggles
+  horizontal sprite flips and writes the shared sprite entries and size word directly.
+  The state owner loses its encoded sprite writer closures. Mirrored movement,
+  descending part order and live scene reads remain in game code. Existing Book I
+  PDF 198 (A-3) sprite fields are unchanged; tests cover pre-existing flips, position
+  wrapping and the two large-sprite bits. Golden traces unchanged. Line ceiling: 73,025.

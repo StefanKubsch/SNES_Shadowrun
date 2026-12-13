@@ -2,7 +2,6 @@
 // Encoded picture and program buffers are platform views over shared geometry.
 import * as W from '../data/wram.mjs';
 import { frontendWorkByte, frontendWorkWord } from './objects.mjs';
-import { setFrontendSpriteWord } from '../platform/sprite-buffer.mjs';
 import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { audioWork } from './audio-work.mjs';
@@ -36,10 +35,7 @@ export function cutsceneState(wram) {
   let state = states.get(wram);
   if (state) return state;
   state = Object.defineProperties(
-    {
-      writeSprite: (offset, value) => setFrontendSpriteWord(wram, 'entries', offset, value),
-      writeSizes: (value) => setFrontendSpriteWord(wram, 'sizes', 0, value),
-    },
+    {},
     {
       tileSlots: ownedField(wram, objectWork, 'freeCount'),
       ...frontendPhaseWords(wram, 'cutscene'),

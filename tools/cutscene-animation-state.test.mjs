@@ -8,7 +8,8 @@ import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachSpriteBuffer } from '../src/platform/sprite-buffer.mjs';
 import { cutsceneState, CUTSCENE_RESOURCES as R } from '../src/state/cutscene.mjs';
-import { CUTSCENE_ANIMATIONS } from '../src/cutscene/cutscene-animation.mjs';
+import { CUTSCENE_ANIMATIONS, drawSprites } from '../src/cutscene/cutscene-animation.mjs';
+import { setCutsceneSprite, setCutsceneSpritesLarge } from '../src/platform/cutscene-sprites.mjs';
 import { BG_2 } from '../src/constants/ppu.mjs';
 const fixture = () => {
   const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map()),
@@ -19,6 +20,34 @@ const fixture = () => {
   detachSpriteBuffer(mem.wram);
   return { mem, wram: mem.wram };
 };
+test('cutscene sprite encoding toggles existing flips and preserves size neighbours', () => {
+  const m = fixture();
+  for (const [mirror, picture, expected] of [
+    [false, 0xc123, 0xc123],
+    [true, 0xc123, 0x8123],
+    [true, 0x2123, 0x6123],
+  ]) {
+    setCutsceneSprite(m.wram, 1, 0x12345, picture, mirror);
+    assert.equal(frontendSpriteWord(m.wram, 'entries', 4), 0x2345);
+    assert.equal(frontendSpriteWord(m.wram, 'entries', 6), expected);
+  }
+  setCutsceneSprite(m.wram, 0, 0x5678, 0xabcd, false);
+  setCutsceneSpritesLarge(m.wram);
+  assert.equal(frontendSpriteWord(m.wram, 'sizes', 0), 0x000a);
+  assert.equal(frontendSpriteWord(m.wram, 'entries', 0), 0x5678);
+});
+test('cutscene mirror keeps low-byte position arithmetic and descending part publication', () => {
+  const m = fixture(),
+    state = cutsceneState(m.wram);
+  state.scene = 0x8000;
+  const parts = m.mem.gameContent.cinematicTables.cutscene.spriteParts.values;
+  drawSprites(m, 0x12ff);
+  for (let part = 0; part < 2; part++) {
+    const offset = ((parts[part * 2] ^ 0xff) + 1) & 0xffff;
+    assert.equal(frontendSpriteWord(m.wram, 'entries', part * 4), (offset + 0x12c1) & 0xffff);
+    assert.equal(frontendSpriteWord(m.wram, 'entries', part * 4 + 2), parts[part * 2 + 1] ^ 0x4000);
+  }
+});
 test(`portrait retains mixed-width arguments at the 128-frame boundary`, () => {
   const m = fixture(),
     state = cutsceneState(m.wram),
