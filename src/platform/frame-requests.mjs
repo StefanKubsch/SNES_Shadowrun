@@ -9,6 +9,11 @@ export const MATRIX_COPY_END = 0x1748,
   MATRIX_COPIES_PENDING = 0x174a;
 const word = Object.freeze({ count: 1, bytes: 2, stride: 2 });
 export const FRAME_REQUEST_FIELDS = Object.freeze({
+  paletteUpload: word,
+  paletteCount: word,
+  paletteRequestPointer: word,
+  paletteRequestSlot: word,
+  objectPaletteBytes: word,
   jobs: word,
   tileUpload: word,
   mapUpload: word,
@@ -26,6 +31,11 @@ export const FRAME_REQUEST_FIELDS = Object.freeze({
 const owner = workOwner(
   FRAME_REQUEST_FIELDS,
   Object.freeze({
+    paletteUpload: W.SCENE_PALETTE_UPLOAD,
+    paletteCount: W.SCENE_PALETTE_COUNT,
+    paletteRequestPointer: W.PALETTE_REQUEST_POINTER,
+    paletteRequestSlot: W.PALETTE_REQUEST_SLOT,
+    objectPaletteBytes: W.PALETTE_UPLOAD_LIST_BYTES,
     jobs: W.NMI_JOB_LISTS,
     tileUpload: W.TEXT_TILE_UPLOAD,
     mapUpload: W.TEXT_MAP_UPLOAD,

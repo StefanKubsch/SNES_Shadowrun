@@ -1,3 +1,4 @@
+import { FRAME_REQUEST_FIELDS, frameRequests } from '../platform/frame-requests.mjs';
 // Scene/object palette allocation, animation cycles and colour-effect state.
 // Encoded colour-table pointers and upload offsets remain presentation bridges. Slot
 // offsets outside their tables stop the task, except the object palette upload list:
@@ -47,7 +48,9 @@ export function paletteState(wram) {
   const field = (name, index = 0) =>
       name in PALETTE_BUFFER_FIELDS
         ? indexedField(wram, PALETTE_BUFFER_FIELDS, paletteBuffers, name, index)
-        : indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
+        : name in FRAME_REQUEST_FIELDS
+          ? indexedField(wram, FRAME_REQUEST_FIELDS, frameRequests, name, index)
+          : indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
     cycles = new Map(),
     accesses = new Map(),
     end = ownedField(wram, sceneRoomState, 'paletteEnd');

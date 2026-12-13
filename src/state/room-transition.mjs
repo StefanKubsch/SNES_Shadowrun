@@ -1,3 +1,4 @@
+import { frameRequests } from '../platform/frame-requests.mjs';
 // Room/scene transitions over the existing saved, camera and display owners.
 // The room list cursors are service pointers (service-pointers.mjs). The start words
 // share the direct page words the camera and the zone search use in turn, as in the
@@ -46,9 +47,9 @@ export function roomTransitionState(wram) {
     'reload',
     'exit',
     'playerObject',
-    'paletteUpload',
   ])
     descriptors[name] = field(SCENE_ROOM_FIELDS, sceneRoomState, name);
+  descriptors.paletteUpload = ownedField(wram, frameRequests, 'paletteUpload');
   for (const name of ['fade', 'fadeFrames', 'brightness'])
     descriptors[name] = field(FRONTEND_FIELDS, frontendState, name);
   for (const name of ['fightIndex', 'firstRemoval', 'fightUnread', 'harmlessHits', 'fightMusic'])

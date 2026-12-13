@@ -197,7 +197,8 @@
           "543: picture upload list fragments and their guarded word interface move from the Matrix owner into platform transferBuffers. Named Matrix fields still own shared game bytes; normal record reads join both owners without copying, and odd or outside indices retain their stop.",
           "544: window, text and portrait transfer mailboxes and Matrix copy queue controls become platform frameRequests. Producers and NMI acknowledgements share its arrays; the picture source list still aliases the Matrix controls. The copy records themselves retain their shared object fields and remain open.",
           "545: Matrix copy records resolve aligned words directly to their shared object arrays. Odd and outside indices keep the original byte boundary; layer padding, record order and the terminator remain unchanged. No duplicate record storage.",
-          "546: platform frameRequests owns the open frame job count. The Matrix persona x list joins this word between the object-number prefix and its remaining tail, preserving odd word aliases. Animation, sprite and portrait producers and NMI acknowledgement use this same storage."
+          "546: platform frameRequests owns the open frame job count. The Matrix persona x list joins this word between the object-number prefix and its remaining tail, preserving odd word aliases. Animation, sprite and portrait producers and NMI acknowledgement use this same storage.",
+          "547: palette upload request, scene count, cycle source/slot and object list size move from sceneRoom to platform frameRequests. Palette allocation and cycle progression stay game state. Producers and NMI consumers share the platform words; cycle lengths retain their existing shared arrays."
         ]
       }
     ]

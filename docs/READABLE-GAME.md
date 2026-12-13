@@ -5291,3 +5291,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   and clears the same word. Matrix persona x coordinates continue through it,
   including odd words across both neighbours. The old Matrix tail loses that word;
   byte routing and golden projection use its platform owner. Golden traces unchanged.
+
+- 2026-12-13, phase 5 step 547 (palette transfer mailboxes): frameRequests owns
+  the scene upload request and count, cycle source and slot, and object upload size.
+  The scene owner loses these fields. Palette allocation and cycle progression
+  stay in game state; the first cycle length still serves the upload as before.
+  The existing storage contract covers import, byte routing, projection and restore.
+  Golden traces unchanged.
