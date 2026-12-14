@@ -13,6 +13,7 @@ import {
 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { STAT77, STAT78_PAL } from '../constants/hardware-registers.mjs';
+import { setScreenShadow } from './screen-shadows.mjs';
 
 /** The brightest level; levels run from 0 (black) to 15. */
 export const FULL_BRIGHTNESS = MAX_BRIGHTNESS;
@@ -45,9 +46,9 @@ export function* fadeOut(video, wait) {
   yield () => turnScreenOff(video);
 }
 
-// The game screen's shadow: turned off, at the level it had.
-export function setGameScreenOff(state) {
-  state.brightness = INIDISP_FORCED_BLANK;
+// Replace the whole display shadow with forced blank.
+export function setGameScreenOff(wram) {
+  setScreenShadow(wram, 'brightness', INIDISP_FORCED_BLANK);
 }
 // One brightness step of the game screen's shadow: darker (out) or brighter, which also
 // ends the forced blank (81:B0D1). Returns false, leaving the shadow, when it is already

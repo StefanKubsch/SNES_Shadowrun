@@ -67,7 +67,7 @@ function startBrightnessFade(wram, speed) {
 export function forceBlank(wram) {
   const state = roomTransitionState(wram);
   state.fade = 0;
-  setGameScreenOff(state);
+  setGameScreenOff(wram);
 }
 // No fighters, no removal, nothing unread, no harmless hits (80:8511).
 function resetFightList(wram) {

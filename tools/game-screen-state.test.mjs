@@ -203,10 +203,23 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
     slot.active = 7;
   });
   notices.effectFrames = 9;
-  let reset = false,
+  let disabled = false,
+    layerWrites = 0,
+    reset = false,
     enabled = false;
+  const setCharacterBases = runtime.video.setCharacterBases.bind(runtime.video);
+  runtime.video.setCharacterBases = (layer, value) => {
+    assert.equal(disabled, true);
+    assert.deepEqual(
+      [display.brightness, display.fade, screenShadow(wram, 'mainLayers')],
+      [0xab0f, 2, 0xffff],
+    );
+    layerWrites++;
+    setCharacterBases(layer, value);
+  };
   const originalWrite = runtime.port.write;
   runtime.port.write = (address, value, width, site) => {
+    if (site === 0x809630) disabled = true;
     if (site === 0x809671) {
       enabled = true;
       assert.equal(reset, true);
@@ -256,6 +269,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
     },
   });
   assert.equal(enabled, true);
+  assert.equal(layerWrites, 2);
   assert.deepEqual(
     [
       display.brightness,

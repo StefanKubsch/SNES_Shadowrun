@@ -24,12 +24,10 @@ import {
   NMITIMEN_NMI_ENABLE,
   MEMSEL,
 } from '../constants/hardware-registers.mjs';
-import { setGameScreenOff } from '../platform/display.mjs';
-import { clearScreenShadows } from '../platform/screen-shadows.mjs';
 import {
   fillSpriteTable,
+  prepareGameScreenLayers,
   resetTextLayerScroll,
-  setUpGameLayers,
   setUpMapChannel,
   showGameLayers,
 } from '../platform/game-screen-video.mjs';
@@ -47,15 +45,6 @@ const MEMSEL_SITE = 0x80962d,
 const FAST_ROM = 1;
 // The glove starts at screen pixel 128 (the high byte of its position words).
 const GLOVE_START = 0x8000;
-// Mode 1, the BG map and character bases, and the screen off through the shadows
-// (81:B064).
-function setUpGameVideo(wram, video) {
-  setUpGameLayers(video);
-  const state = gameFrameState(wram);
-  clearScreenShadows(wram);
-  setGameScreenOff(state);
-  state.fade = 0;
-}
 // The glove stops at its start position without kind or target.
 function resetGlove(wram) {
   const glove = gloveState(wram);
@@ -109,7 +98,8 @@ export function setUpGameScreen(m, tasks) {
   const { wram, video, port } = m;
   port.write(MEMSEL, FAST_ROM, 1, MEMSEL_SITE);
   port.write(NMITIMEN, 0, 1, NMI_OFF_SITE);
-  setUpGameVideo(wram, video);
+  prepareGameScreenLayers(wram, video);
+  gameFrameState(wram).fade = 0;
   frameJobsState(wram).portraitRequest = NONE;
   resetGlove(wram);
   resetCamera(wram, video);

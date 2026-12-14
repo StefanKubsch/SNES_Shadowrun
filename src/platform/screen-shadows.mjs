@@ -48,5 +48,6 @@ const CLEARED_SHADOWS = Object.freeze(['mainLayers', 'subLayers', 'windowLayers'
 
 // No layers on either screen, no window masking and no H-DMA channel (81:B064).
 export function clearScreenShadows(wram) {
-  for (const name of CLEARED_SHADOWS) setScreenShadow(wram, name, 0);
+  const shadows = screenShadows(wram);
+  for (const name of CLEARED_SHADOWS) shadows[name][0] = 0;
 }

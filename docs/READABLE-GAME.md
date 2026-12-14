@@ -6154,3 +6154,22 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the fill colour during sprite output.
   Golden traces are unchanged. Line ceiling 71,473.
   Focused check passed 106/106 in 43 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 608 (game screen layer setup): the platform
+  configures the hardware layers before clearing their shadows through one
+  view and replacing the display shadow with forced blank. Game setup resets
+  the fade afterwards. Room entry uses the same display shadow operation.
+  Coverage checks the interrupt and hardware-write order against the original
+  shadow and fade values.
+  Golden traces are unchanged. Line ceiling 71,463. Address comments 1,343.
+  Focused check passed 436/436 in 69 seconds. Edited-file ESLint passed.
+  Resource summary: .cache/batch-605-608-resources.json. Five fresh processes
+  per version reproduced the same checksums against 0824bdf. Median elapsed
+  and host CPU in milliseconds changed from 26/31 to 25/32 for 100,000
+  packed picture uploads, 277/281 to 244/234 for 40,000 palette copies,
+  386/375 to 79/109 for 100,000 scene video resets, and 35/47 to 33/47 for
+  200,000 game layer setups. These tests use a stub picture interface.
+  Three alternating 6,000-NMI live runs per version reached gameplay. Their
+  median elapsed time was 6.64 and 6.58 seconds, host CPU 8.94 and 8.69 seconds,
+  retained managed heap 50,587,824 and 50,481,952 bytes. ArrayBuffer and
+  external memory medians matched. These samples cover the Node live workload.

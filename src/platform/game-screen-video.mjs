@@ -7,7 +7,8 @@ import { WRAM_BANK } from '../constants/memory-map.mjs';
 import { BYTE_BITS, BYTE_MASK, NIBBLE_BITS, WORD_BITS } from '../constants/bits.mjs';
 import { writeStateByte } from '../state/objects.mjs';
 import { videoOf } from '../video/picture-video.mjs';
-import { screenShadow, setScreenShadow } from './screen-shadows.mjs';
+import { clearScreenShadows, screenShadow, setScreenShadow } from './screen-shadows.mjs';
+import { setGameScreenOff } from './display.mjs';
 
 // VRAM word addresses of the game screen (Book I PDF 119, 2-27-5): the BG1, BG2 and
 // BG3 maps and the character segments of BG1/BG2 and BG3.
@@ -47,9 +48,8 @@ const FONT_SOURCE = 0x95f160,
 const WINDOW_TILES_VRAM = BG3_CHARACTER_VRAM + FONT_BYTES / PPU.VRAM_WORD_BYTES,
   WINDOW_COLOURS_FIRST = 0x0d;
 
-// No H-DMA; mode 1 with BG3 in front, the object select cleared, the BG map and
-// character bases.
-export function setUpGameLayers(video) {
+// Set up the hardware layers before clearing the screen shadows and forcing blank.
+export function prepareGameScreenLayers(wram, video) {
   video.enableHdma(0);
   video.setBgMode(PPU.BGMODE_MODE_1 | PPU.BGMODE_BG3_PRIORITY);
   video.setObjectSelectByte(0);
@@ -59,6 +59,8 @@ export function setUpGameLayers(video) {
   const bg12 = characterSegment(BG12_CHARACTER_VRAM);
   video.setCharacterBases(PPU.BG_1, bg12 | (bg12 << NIBBLE_BITS));
   video.setCharacterBases(PPU.BG_3, characterSegment(BG3_CHARACTER_VRAM));
+  clearScreenShadows(wram);
+  setGameScreenOff(wram);
 }
 
 // The map edge channel: WRAM to VRAM.

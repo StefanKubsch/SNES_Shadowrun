@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: group game screen layer setup and display shadow initialization in the platform, preserving the fade reset and interrupt order. See HANDOFF.md.",
+  "next_step": "presentation-retirement: publish the game NMI's final screen settings through one live shadow view, preserving the order and per-write sampling. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -233,7 +233,8 @@
           "604: The platform owns the two title animation streams and writes their stripe sources through one live view. Frames are sampled between stripe groups. Golden references unchanged. Line ceiling 71,497.",
           "605: The platform reads the packed scene picture arguments and stages the upload through the high scene layer. A failed argument read leaves staging untouched. Golden references unchanged. Line ceiling 71,484.",
           "606: The platform reads scene palette arguments and copies the live bytes through one loop. Each byte updates the shadow before the next read, including overlapping sources. Golden references unchanged. Line ceiling 71,475.",
-          "607: The platform hides scene sprites through their position and size arrays and resets video. The clear colour is read after sprite output and cleared after palette output. Golden references unchanged. Line ceiling 71,473."
+          "607: The platform hides scene sprites through their position and size arrays and resets video. The clear colour is read after sprite output and cleared after palette output. Golden references unchanged. Line ceiling 71,473.",
+          "608: The platform prepares the game layers, clears their shadows through one view, and forces blank in the shared display word. Playback clears the fade and retains interrupt order. Golden references unchanged. Line ceiling 71,463."
         ]
       }
     ]
