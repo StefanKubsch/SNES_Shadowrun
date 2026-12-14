@@ -16,7 +16,7 @@ import { resetFixedColour } from './fixed-colour.mjs';
 import { createGroupSequence, placeRoomActorsSequence } from './room-actors.mjs';
 import { clampToCameraBox } from './camera-box.mjs';
 import { buildCollisionGrid } from './collision-grid.mjs';
-import { uploadSceneTilesSequence } from './scene-tiles.mjs';
+import { uploadSceneTilesSequence } from '../platform/scene-tiles.mjs';
 import { updateTileBuffers, uploadMapEdges } from './camera-scroll.mjs';
 import { loadSceneSequence } from './scene-load.mjs';
 import { drawWindowListSequence } from './window-list.mjs';
@@ -216,7 +216,7 @@ export function* enterRoomSequence(h, events, room) {
   yield* createGroupSequence(h);
   yield* placeRoomActorsSequence(h);
   yield () => placeCameraAtStart(mem, wram);
-  yield* uploadSceneTilesSequence(h);
+  yield* uploadSceneTilesSequence(mem, video);
   yield () => (state.paletteUpload = state.paletteUpload + 1);
   yield* jumpCameraSequence(h, events);
   // Without the option the music mode 0 starts; with it the room's music, only when

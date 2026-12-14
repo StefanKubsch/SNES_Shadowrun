@@ -8,9 +8,54 @@ import { sceneTileCacheState, TILE_CACHE_LAYOUT } from '../src/state/scene-tile-
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachCollisionStorage } from '../src/state/collision.mjs';
-import { uploadSceneTilesSequence } from '../src/game/scene-tiles.mjs';
+import { uploadSceneTilesSequence } from '../src/platform/scene-tiles.mjs';
 import * as W from '../src/data/wram.mjs';
 import { clearSceneTileCache, findSceneTile } from '../src/platform/scene-tile-cache.mjs';
+import { tileStacksState, TILE_STACK_LAYOUT } from '../src/platform/tile-stack-state.mjs';
+
+test('scene uploads read later stack members and their shared cursor after composition', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null),
+    cache = sceneTileCacheState(mem.wram),
+    stacks = tileStacksState(mem.wram),
+    reads = [],
+    writes = [],
+    video = {
+      setVramIncrement() {},
+      setVramAddress() {},
+      writeVramWords() {
+        throw Error('occupied stack must be composed');
+      },
+      writeVramBytes(...bytes) {
+        writes.push(bytes);
+        cache.stackOffset = TILE_STACK_LAYOUT.lastOffset;
+      },
+    },
+    sequence = uploadSceneTilesSequence(mem, video);
+  sequence.next().value();
+  stacks.entry(0).uses = 0;
+  stacks.entry(0).first = 0;
+  stacks.entry(0).second = 0;
+  stacks.entry(2).second = 1;
+  stacks.entry(2).third = 0;
+  stacks.entry(4).third = 2;
+  cache.entry(0).key = 0;
+  cache.readData = (at, size) => {
+    reads.push([at, size]);
+    if (at === 0) cache.stackOffset = 2;
+    if (at === 32) cache.stackOffset = 4;
+    return 0;
+  };
+  const upload = sequence.next().value;
+  assert.equal(writes.length, 0, 'preparing a step never writes video');
+  upload();
+  assert.deepEqual(
+    reads,
+    Array.from({ length: 48 }, (_, index) => [index * 2, 2]),
+  );
+  assert.equal(writes.length, 16);
+  assert.ok(writes.every(([low, high]) => low === 0 && high === 0));
+  assert.equal(sequence.next().done, true, 'the next step uses the live cursor after upload');
+});
 
 test('tile cache hits keep flip quarters and failed loads retain the published eviction', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null),
@@ -54,7 +99,7 @@ test(`scene tile cache keeps the adjacent terminator over the collision owner an
       writeVramWords: (value) => writes.push(value),
       writeVramBytes: (...value) => writes.push(value),
     },
-    sequence = uploadSceneTilesSequence({ a: { mem, video } });
+    sequence = uploadSceneTilesSequence(mem, video);
   sequence.next().value();
   assert.equal(cache.entry(TILE_CACHE_LAYOUT.lastOffset).next, 0xffff);
   cache.entry(-2).key = 0x1234;

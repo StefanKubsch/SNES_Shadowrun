@@ -1,21 +1,16 @@
-import { clearSceneTileCache, findSceneTile } from '../platform/scene-tile-cache.mjs';
-import { tileStacksState, TILE_STACK_LAYOUT } from '../platform/tile-stack-state.mjs';
+import { clearSceneTileCache, findSceneTile } from './scene-tile-cache.mjs';
+import { tileStacksState, TILE_STACK_LAYOUT } from './tile-stack-state.mjs';
 import { sceneTileCacheState } from '../state/scene-tile-cache.mjs';
 // Compose scene tile stacks through a 64-entry least-recently-used cache.
 // A missing four-tile stream loads its fixed 128-byte record. Compatibility
 // cache/unpacking publications remain exact until presentation transport retires.
-import { sceneRuntime } from '../system/scene-runtime.mjs';
-import { copySceneTile, overlaySceneTile } from '../platform/scene-tile-composition.mjs';
-import {
-  sendEmptySceneTile,
-  sendSceneTile,
-  startSceneTiles,
-} from '../platform/scene-screen-video.mjs';
+import { copySceneTile, overlaySceneTile } from './scene-tile-composition.mjs';
+import { sendEmptySceneTile, sendSceneTile, startSceneTiles } from './scene-screen-video.mjs';
 import { WORD_SIGN } from '../constants/bits.mjs';
 
 const STACK_END = TILE_STACK_LAYOUT.lastOffset + 2;
 
-// Resolve the cache before handing the tile's encoded planes to the platform.
+// Resolve the cache before overlaying the encoded planes.
 function overlayStackTile(wram, mem, id) {
   const cache = sceneTileCacheState(wram);
   const offset = findSceneTile(wram, mem, id);
@@ -24,8 +19,8 @@ function overlayStackTile(wram, mem, id) {
 
 // Show the composed scene tiles (81:9AE6), a sequence, one step
 // per stack entry.
-export function* uploadSceneTilesSequence(h) {
-  const { mem, wram, video } = sceneRuntime(h),
+export function* uploadSceneTilesSequence(mem, video) {
+  const { wram } = mem,
     cache = sceneTileCacheState(wram),
     stacks = tileStacksState(wram);
   yield () => {

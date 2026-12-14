@@ -5664,3 +5664,19 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   retained fixture heap, loading and worker-clone payload are unchanged in structure.
   Golden traces are not re-recorded. Line ceiling 72,652; address comments 1,377.
   Final focused check passed 25/25 in 36 seconds; ESLint and hook scan passed.
+- 2026-12-14, phase 5 step 571 (scene stack upload encoding): scene-tiles.mjs moves
+  from game to platform; room entry requests the upload with memory and video rather
+  than a lifted runtime accessor. Only presentation work moves: cache resolution,
+  planar composition, empty tile emission and the per-stack upload sequence. Room
+  transition decisions remain game code. The old module is deleted and its callers
+  and incoming link are updated. The sequence keeps its initial step and one step
+  per stack; later members and the shared cursor are read after each composition.
+  A callback-mutation regression pins these live reads and confirms no video writes
+  occur while a step is prepared. Existing planar layout evidence in
+  platform/scene-screen-video.mjs (Book I PDF 197/A-2 and 207/A-12) is unchanged;
+  no transfer semantics change. Five samples of twelve builds/uploads give median
+  elapsed 198.925 to 200.135 ms, CPU 265 to 250 ms; no whole-game gain is established.
+  Removing sceneRuntime avoids one temporary runtime object and its sound/random
+  closures per upload sequence; no retained buffer or worker-clone payload is added.
+  Golden traces are not re-recorded. Line ceiling 72,596; address comments 1,376.
+  Focused check passed 69/69 in 38 seconds; ESLint and hook scan passed.
