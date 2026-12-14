@@ -1,18 +1,16 @@
-import { START_MENU_RESOURCES } from '../platform/start-menu-buffers.mjs';
 import {
   setTitleAnimationStripes,
   loadTitleAnimationGraphics,
 } from '../platform/title-animation.mjs';
 import {
-  clearMenuMap,
+  clearMenuTilemap,
+  drawMenuArrow,
   drawMenuText,
   menuCharacterTile,
   setMenuTile,
   writeMenuCharacter,
-  toggleMenuRowHighlight,
+  toggleMenuHighlight,
   menuRow,
-  menuArrowOffset,
-  MENU_COPYRIGHT_OFFSET,
   MENU_DISABLED_XOR,
 } from '../platform/start-menu-text.mjs';
 import { tableAt } from '../content/table-value.mjs';
@@ -25,7 +23,7 @@ import { tableAt } from '../content/table-value.mjs';
 import { readSaveSettings, writeSaveSettings } from '../storage/srm.mjs';
 import { sceneFrames } from '../system/scene-frames.mjs';
 import { waitStatus } from '../system/wait-status.mjs';
-import { languageMenuArrowShift, beginFrontendMenu } from '../data/language.mjs';
+import { languageMenuArrowShift } from '../data/language.mjs';
 import { FOUR_SAVE_SLOTS, saveSlotCount, saveSlotValid } from '../game/save-slots.mjs';
 import { sendOutputMode, storeSettingsChecksum } from './settings.mjs';
 import { creditsRequested, markStartMenu, requestCredits } from '../game/credits.mjs';
@@ -59,13 +57,10 @@ import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../consta
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { MENU_TEXTS, menuTextTranslation } from '../content/frontend.mjs';
 
-export { drawMenuText };
+export { clearMenuTilemap, drawMenuText, toggleMenuHighlight };
 
 const FRONTEND_BANK = 0x81;
-// The font draws the arrow for '#'; blank characters erase its previous position.
-const MENU_BLANK_CHAR = 0x20,
-  MENU_ARROW_CHAR = 0x23,
-  MENU_BLINKS = 8,
+const MENU_BLINKS = 8,
   BLINK_HALF_FRAMES = 2;
 // The slot digit is the twelfth character of "RESUME GAME 1".
 const SLOT_DIGIT = 0x31,
@@ -117,35 +112,11 @@ const ANIMATIONS = 4,
   RESTART_VOICES = 0x0e,
   RANDOM_INCREMENT = 0xadb;
 
-// Clear the menu tilemap, draw the copyright and enable every row.
-export function clearMenuTilemap(mem) {
-  const state = startMenuState(mem);
-  beginFrontendMenu(mem);
-  clearMenuMap(mem);
-  state.textXor = 0;
-  drawMenuText(mem, MENU_COPYRIGHT_OFFSET, MENU_TEXTS.copyright);
-  state.enableRows();
-}
-// Draw the character c at the arrow column of the cursor's row ; the
-// original passes it through the character argument as a one-character text in the data bank.
-function drawArrow(m, c, bank) {
-  const state = startMenuState(m.mem);
-  const { mem } = m;
-  state.text = c;
-  const x = (menuArrowOffset(state.cursor) + languageMenuArrowShift(mem)) & WORD_MASK;
-  drawMenuText(mem, x, (bank << WORD_BITS) | START_MENU_RESOURCES.textArgument);
-}
-// Move the arrow to row.
 export function moveArrow(m, row, bank) {
-  const state = startMenuState(m.mem);
-  drawArrow(m, MENU_BLANK_CHAR, bank);
-  state.cursor = row;
-  drawArrow(m, MENU_ARROW_CHAR, bank);
-}
-// Swap palettes 1 and 2 in the cursor's row.
-export function toggleMenuHighlight(mem) {
-  const state = startMenuState(mem);
-  toggleMenuRowHighlight(mem, state.cursor);
+  const { mem } = m;
+  drawMenuArrow(mem, bank, false);
+  startMenuState(mem).cursor = row;
+  drawMenuArrow(mem, bank, true);
 }
 
 // The start menu texts , with the port's Credits row.
@@ -329,7 +300,7 @@ export function* chooseStartGame(h, events, afterTitle) {
   // Choose a row of rows : the cursor, or FFFF after the timeout.
   const choose = function* (rows) {
     yield () => {
-      drawArrow(m, MENU_ARROW_CHAR, menuBank());
+      drawMenuArrow(m.mem, menuBank(), true);
       while (disabled()) next(rows);
     };
     for (;;) {
@@ -361,7 +332,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     }
     yield () => {
       markStartMenu(h.a.vm, false);
-      drawArrow(m, MENU_BLANK_CHAR, menuBank());
+      drawMenuArrow(m.mem, menuBank(), false);
       m.sound(APU_COMMAND_SOUND_VOLUME, MENU_CHOOSE_SOUND);
     };
   };

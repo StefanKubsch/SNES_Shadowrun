@@ -6096,3 +6096,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the live text attribute. The current label keeps its original attribute word.
   Golden traces are unchanged. Line ceiling 71,547.
   Focused check passed 63/63 in 55 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 602 (start-menu map and cursor): the platform
+  rebuilds the menu map, draws or erases the arrow through the shared text
+  argument and highlights the live cursor's row. The language shift stays
+  pinned until the next rebuild. Playback still publishes the new cursor
+  between erasing the old arrow and drawing the new one.
+  Golden traces are unchanged. Line ceiling 71,518.
+  Focused check passed 63/63 in 50 seconds. Edited-file ESLint passed.

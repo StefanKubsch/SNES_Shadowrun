@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: move arrow drawing and the initial menu map into the platform, preserving live cursor and text aliases. See HANDOFF.md.",
+  "next_step": "presentation-retirement: move supplemental menu labels and save slot digit placement into the platform, preserving translated and odd offsets. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -227,7 +227,8 @@
           "598: The platform schedules horizontal and vertical title map uploads. Signed terminator, strict vertical threshold, odd cursor guard and cursor publication remain intact. Golden references unchanged. Line ceiling 71,590.",
           "599: The platform owns start-menu row offsets and highlight traversal. Clearing and highlighting reuse one live map view and preserve byte order and cursor carry. Golden references unchanged. Line ceiling 71,571.",
           "600: The platform publishes start-menu sprites, map, palette and optional title stripes. The live stripe gate and descending reads precede playback progression. Golden references unchanged. Line ceiling 71,558.",
-          "601: The platform traverses start-menu labels through live font and map views. The text source remains live across tile writes and translations keep their wrapped shifts. Golden references unchanged. Line ceiling 71,547."
+          "601: The platform traverses start-menu labels through live font and map views. The text source remains live across tile writes and translations keep their wrapped shifts. Golden references unchanged. Line ceiling 71,547.",
+          "602: Platform operations rebuild the menu map, draw and erase its arrow through the shared text argument, and highlight its active row. Cursor progression stays in menu playback. Golden references unchanged. Line ceiling 71,518."
         ]
       }
     ]
