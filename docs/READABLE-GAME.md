@@ -6112,3 +6112,22 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   later slot lookup and the odd tile offsets.
   Golden traces are unchanged. Line ceiling 71,499.
   Focused check passed 64/64 in 55 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 604 (title animation graphics preparation): the
+  platform owns the packed graphics sources and reuses a single stripe view.
+  The large stream still unpacks before the small stream. Each frame is read
+  after the preceding stripe group has been written, keeping earlier writes
+  visible if the next frame read fails.
+  Golden traces are unchanged. Line ceiling 71,497. ROM literals 889.
+  Focused check passed 59/59 in 52 seconds. Edited-file ESLint passed.
+  Resource summary: .cache/batch-601-604-resources.json. Compared with addaa91,
+  isolated samples produced the same output checksums and selected state.
+  Median elapsed and host CPU in milliseconds changed from 311/312 to 182/187
+  for 240,000 synthetic labels, 296/296 to 293/297 for 6,000 pairs of main and
+  resume menus, and 220/235 to 193/188 for 200,000 stripe rebuilds. The arrow
+  samples in a shared process were noisy. Five fresh-process samples per
+  version for one million arrow moves had medians of 213/219 and 213/234.
+  Three alternating 6,000-NMI live runs per version reached gameplay. Their
+  median elapsed time was 6.29 and 6.20 seconds, host CPU 8.53 and 8.69 seconds,
+  retained managed heap 50,546,000 and 50,471,384 bytes. ArrayBuffer and
+  external memory medians matched. These samples cover the Node live workload.

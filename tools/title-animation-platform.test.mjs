@@ -14,9 +14,14 @@ const fixture = () => {
     },
   };
 };
-test('title stripes retain both sheet halves and all ten ordered sources', () => {
+test('title stripes retain both sheet halves and publish each group before reading the next frame', () => {
   const mem = fixture(),
-    state = { frame: () => ({ value: 0 }) };
+    state = {
+      frame(offset) {
+        assert.equal(mem.writes.length, [0, 2, 4, 12][offset / 2]);
+        return { value: 0 };
+      },
+    };
   setTitleAnimationStripes(mem, state);
   assert.deepEqual(
     Array.from({ length: 10 }, (_, n) => menuBuffer(mem, 'stripes').word(n * 2)),

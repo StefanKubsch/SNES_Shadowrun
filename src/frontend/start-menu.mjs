@@ -67,8 +67,6 @@ const MUSIC_SETTING_CYCLE = START_MENU_RULES.musicFull * 2 + 1;
 // timeout (sooner right after the title) acts as cancel.
 const SONG_START_MENU = 2,
   START_MENU_LIST = 0x81f7b5,
-  LARGE_FRAMES_PACKED = 0x87d71a,
-  SMALL_FRAMES_PACKED = 0x84f9e8,
   MENU_START_CUE = 2,
   MENU_CUE_SITE = 0x81e1b6,
   MENU_CONFIRM = START_MENU_RULES.buttonB | START_MENU_RULES.start,
@@ -349,7 +347,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     enableNmiAndJoypad(wram, port);
     clearMenuTilemap(mem);
     prepareMenuTitleColours(mem);
-    loadTitleAnimationGraphics(mem, LARGE_FRAMES_PACKED, SMALL_FRAMES_PACKED);
+    loadTitleAnimationGraphics(mem);
   };
   yield* cue(MENU_CUE_SITE, MENU_START_CUE);
   yield* fadeIn(m.video, wait);
