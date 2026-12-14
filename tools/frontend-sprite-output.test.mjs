@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { frontendSprites } from '../src/state/sprites.mjs';
 import { sendIntroSprites } from '../src/platform/intro-sprites.mjs';
-import { sendCutsceneSprites } from '../src/platform/cutscene-sprites.mjs';
+import { showCutsceneFrame } from '../src/platform/cutscene-layers.mjs';
+import { cutsceneState } from '../src/state/cutscene.mjs';
 import { sendTitleSprites } from '../src/platform/title-video.mjs';
 import { sendMenuSprites } from '../src/platform/start-menu-video.mjs';
 import { sendMatrixSprites } from '../src/platform/matrix-video.mjs';
@@ -16,6 +17,7 @@ test('all scene and frontend sprite outputs share one live list and transfer sou
     resetRegisters() {},
     clearVram() {},
     setColours() {},
+    setScrollBytes() {},
     copySpritesToOam(source, shown) {
       assert.equal(source, 0x7e0f1e);
       assert.equal(shown, list);
@@ -26,7 +28,7 @@ test('all scene and frontend sprite outputs share one live list and transfer sou
   list.picture[0] = 0x123;
   for (const send of [
     sendIntroSprites,
-    sendCutsceneSprites,
+    (video, wram) => showCutsceneFrame(video, wram, cutsceneState(wram)),
     sendTitleSprites,
     sendMenuSprites,
     sendMatrixSprites,

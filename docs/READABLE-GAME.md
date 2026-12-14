@@ -6035,3 +6035,19 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the writes. The regression checks both fade windows and ordered line writes.
   Golden traces are unchanged. Line ceiling 71,629; address comments 1,344.
   Focused check passed 71/71 in 36 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 596 (cutscene frame presentation): the platform sends
+  sprites and publishes the near and far scroll positions. The frame job owns
+  motion, fade and input. Regression coverage mutates scroll during the sprite
+  upload and during the first scroll write, pinning the two sampling boundaries.
+  Golden traces are unchanged. Line ceiling 71,623; address comments 1,344.
+  Focused check passed 72/72 in 37 seconds; edited-file ESLint passed.
+  Resource summary: .cache/batch-593-596-resources.json. Five alternating samples
+  compared with b9da3e1, with matching output checksums and selected state.
+  Median elapsed/CPU milliseconds for 600,000 operations: sprites including
+  portrait 356.564/360 to 362.269/359, credits fade 209.238/218 to 209.786/203,
+  frame presentation 128.763/125 to 108.020/109. For 40,000 new credits pages:
+  425.767/437 to 188.298/203. Post-GC heap deltas describe these fixtures.
+  The batch adds no presentation buffers and changes no worker payload fields.
+  The samples use a stub video interface and do not measure loading, worker
+  cloning, rendering, or overall gameplay CPU and retained heap.

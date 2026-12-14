@@ -19,11 +19,14 @@ test(`cutscene frame retains live motion reads and captured fade values`, () => 
     detachFrontend(mem.wram);
     const state = cutsceneState(mem.wram),
       scrolls = [];
-    state.position = 0x80;
-    state.scene = 0x8000;
-    state.scrollY = 0xabcd;
     state.brightness = 15;
     state.brightnessTarget = 14;
+    side.a.video.copySpritesToOam = () => {
+      scrolls.push('sprites');
+      state.position = 0x80;
+      state.scene = 0x8000;
+      state.scrollY = 0xabcd;
+    };
     side.a.video.setScrollBytes = (...args) => {
       scrolls.push(args);
       if (args[0] === BG_2) {
@@ -31,6 +34,7 @@ test(`cutscene frame retains live motion reads and captured fade values`, () => 
         state.speedTarget = target;
         state.speedStep = step;
         state.position = 0xfffe;
+        state.scrollY = 0xfedc;
       }
     };
     side.a.video.setDisplay = (value) => {
@@ -38,10 +42,7 @@ test(`cutscene frame retains live motion reads and captured fade values`, () => 
       state.brightness = 3;
     };
     updateCutsceneFrame({ a: side.a });
-    assert.deepEqual(scrolls, [
-      [BG_2, false, 0xfe, 1],
-      [BG_1, true, 0xcd, 0xab],
-    ]);
+    assert.deepEqual(scrolls, ['sprites', [BG_2, false, 0xfe, 1], [BG_1, true, 0xcd, 0xab]]);
     assert.equal(state.speed, expected);
     assert.equal(state.position, (0xfffe + expected) & 0xffff);
     assert.equal(state.brightness, 14);

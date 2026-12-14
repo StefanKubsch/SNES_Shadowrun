@@ -2,7 +2,7 @@ import { CHARACTER_MAP } from '../platform/cutscene-buffers.mjs';
 import { tableAt } from '../content/table-value.mjs';
 // Cutscene setup, playback, end transitions and frame integration.
 import { sceneFrames } from '../system/scene-frames.mjs';
-import { drawCutsceneSprites, sendCutsceneSprites } from '../platform/cutscene-sprites.mjs';
+import { drawCutsceneSprites } from '../platform/cutscene-sprites.mjs';
 import { waitStatus } from '../system/wait-status.mjs';
 import { playIntro } from '../intro/intro-scene.mjs';
 import { heldPad, menuCreditsRunning, CREDITS_SEQUENCE } from '../game/credits.mjs';
@@ -24,7 +24,7 @@ import {
   cutsceneTables,
   sceneIndex,
 } from './cutscene-animation.mjs';
-import { scrollCutsceneLayers, showMirroredCutscenePicture } from '../platform/cutscene-layers.mjs';
+import { showCutsceneFrame, showMirroredCutscenePicture } from '../platform/cutscene-layers.mjs';
 import { cutsceneState, CUTSCENE_SKIP_BUTTONS } from '../state/cutscene.mjs';
 import { FULL_BRIGHTNESS, showBrightness } from '../platform/display.mjs';
 import { showCutsceneWindow } from '../platform/scene-window.mjs';
@@ -50,10 +50,7 @@ const INTRO_SCENE = 0x14,
   SCENE_END_SOUND = 0x2e,
   NO_MUSIC = WORD_MASK,
   // The branch of the fade poll 81:CF4C (LDA 11A3 / BNE CF4C), where the NMI arrives.
-  FADE_BRANCH = 0x81cf4f,
-  // The BG2 position is the scroll times 128; a mirrored scene scrolls the other way.
-  POSITION_SCROLL_SHIFT = 7,
-  SCROLL_MIRROR = 0x1ff;
+  FADE_BRANCH = 0x81cf4f;
 
 // 81:CDF8: play the cutscene scene with its argument (A and X in the original; user
 // decision 2026-11-17: callers pass them as values). h gives the game services of the
@@ -174,10 +171,7 @@ export function updateCutsceneFrame(h) {
   const m = sceneRuntime(h),
     state = cutsceneState(m.wram),
     { video } = m;
-  sendCutsceneSprites(video, m.wram);
-  let scroll = state.position >>> POSITION_SCROLL_SHIFT;
-  if (state.scene & WORD_SIGN) scroll ^= SCROLL_MIRROR;
-  scrollCutsceneLayers(video, scroll, state.scrollLow, state.scrollHigh);
+  showCutsceneFrame(video, m.wram, state);
   const target = state.speedTarget,
     step = state.speedStep;
   let speed = state.speed;

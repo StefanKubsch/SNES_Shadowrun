@@ -3,7 +3,7 @@
 // large sprites and the portrait sprite as OAM entries (Book I PDF 198, A-3).
 import { tableAt } from '../content/table-value.mjs';
 import { cutsceneState } from '../state/cutscene.mjs';
-import { sendFrontendSprites, setFrontendSpriteWord } from './sprite-buffer.mjs';
+import { setFrontendSpriteWord } from './sprite-buffer.mjs';
 import {
   OAM_ENTRY_BYTES,
   OAM_HIGH_ALL_LARGE,
@@ -47,10 +47,6 @@ export function drawCutsceneSprites(m, base) {
   setCutsceneSpritesLarge(wram);
 }
 
-// The cutscene sprite buffer into the OAM.
-export function sendCutsceneSprites(video, wram) {
-  sendFrontendSprites(video, wram);
-}
 // Scene sprite part: its position word (X in the low byte, Y in the high byte) and its
 // picture word (name and attributes).
 export function setCutsceneSprite(wram, part, position, picture, mirrored) {

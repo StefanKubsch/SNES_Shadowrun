@@ -3,11 +3,14 @@
 // word 0000, the text layer's map at word 0800.
 import { cutsceneBuffer, cutsceneBufferAddress, CUTSCENE_MAP_BYTES } from './cutscene-buffers.mjs';
 import { BG_1, BG_2, TILE_H_FLIP, TILE_PRIORITY } from '../constants/ppu.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
+import { sendFrontendSprites } from './sprite-buffer.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const PICTURE_MAP_VRAM = 0,
   TEXT_MAP_VRAM = 0x800,
-  MAP_BYTES = CUTSCENE_MAP_BYTES;
+  MAP_BYTES = CUTSCENE_MAP_BYTES,
+  POSITION_SCROLL_SHIFT = 7,
+  SCROLL_MIRROR = 0x1ff;
 // The mirrored picture 81:CF79: the 30 rows of 32 words swap their halves with the H
 // flip; 780 bytes go to VRAM.
 const PICTURE_ROWS = 0x1e,
@@ -16,9 +19,13 @@ const PICTURE_ROWS = 0x1e,
   ROW_MIRROR = 0x3e,
   PICTURE_BYTES = 0x780;
 
-// Scroll the far layer across to its column and the near layer down to its line, each
-// as two scroll bytes (the near line's bytes as the scene keeps them).
-export function scrollCutsceneLayers(video, farColumn, nearLow, nearHigh) {
+// Upload sprites before sampling scroll; capture both layers before the first write.
+export function showCutsceneFrame(video, wram, state) {
+  sendFrontendSprites(video, wram);
+  let farColumn = state.position >>> POSITION_SCROLL_SHIFT;
+  if (state.scene & WORD_SIGN) farColumn ^= SCROLL_MIRROR;
+  const nearLow = state.scrollLow,
+    nearHigh = state.scrollHigh;
   video.setScrollBytes(BG_2, false, farColumn & BYTE_MASK, farColumn >>> BYTE_BITS);
   video.setScrollBytes(BG_1, true, nearLow, nearHigh);
 }
