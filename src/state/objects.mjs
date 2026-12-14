@@ -13,7 +13,6 @@ import { dataBankWord, setDataBankWord } from '../system/data-bank.mjs';
 import {
   OBJECT_DIRECTION,
   OBJECT_LAST_SLOT,
-  FRONTEND_SPRITE_BUFFER,
   MENU_ROW_DISABLED,
   MENU_ROW_DISABLED_BYTES,
   INTRO_NEAR_ANIMATIONS,
@@ -81,10 +80,6 @@ export function noObjectWord(wram, name) {
   return (table[before][LAST_ENTRY] >>> BYTE_BITS) | ((table[name][0] & BYTE_MASK) << BYTE_BITS);
 }
 
-// The front end's sprite list (src/state/sprites.mjs, frontendSprites) is sent from its
-// original buffer address in the object table's storage; FRONTEND_SPRITE_SOURCE is that
-// bus address for the transfer's channel registers.
-export const FRONTEND_SPRITE_SOURCE = WRAM + FRONTEND_SPRITE_BUFFER;
 // The start menu's disabled-row words (16, by byte offset), likewise in the object
 // table's storage (direction entries 6 to 21). An odd offset or one past the 16 words
 // stops the task.

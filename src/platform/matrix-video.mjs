@@ -13,7 +13,6 @@ import {
   setFrontendSpriteWord,
 } from './sprite-buffer.mjs';
 import { tableAt } from '../content/table-value.mjs';
-import { MATRIX_SCENE } from '../state/matrix-scene.mjs';
 import {
   OAM_ENTRY_BYTES,
   OAM_HIGH_TABLE_BYTES,
@@ -146,7 +145,7 @@ export function setMatrixLayerTile(video, layer, column, row, value) {
 }
 // The Matrix sprite buffer into the OAM.
 export function sendMatrixSprites(video, wram) {
-  sendFrontendSprites(video, wram, MATRIX_SCENE.spriteSource);
+  sendFrontendSprites(video, wram);
 }
 // The whole text layer cleared.
 export function clearMatrixTextMap(video) {

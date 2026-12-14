@@ -21,7 +21,7 @@ import {
 import { toWram, restoreWram } from './to-wram.mjs';
 import { queueLayerCopy } from '../src/platform/matrix-transfers.mjs';
 import { hideSceneSprites } from '../src/platform/scene-screen-video.mjs';
-import { FRONTEND_SPRITE_BUFFER } from '../src/data/wram.mjs';
+import { FRONTEND_SPRITE_BUFFER } from '../src/platform/sprite-buffer.mjs';
 import { recordingStateHash, maskStateScratch } from '../src/storage/recording-image.mjs';
 import { fnv1a } from '../src/data/fnv.mjs';
 

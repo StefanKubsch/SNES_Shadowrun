@@ -608,8 +608,6 @@ export const PORTRAIT_UPLOAD_REQUEST = 0x140;
 // (src/data/tables.mjs, native-scene-sprites.mjs).
 export const SPRITE_BUFFER = 0x3d08;
 export const SPRITE_SIZE_TABLE = 0x3f08;
-// OAM copy of the matrix, intro and front end: 81:ED8B sends 220 bytes from 7E:0F1E by DMA.
-export const FRONTEND_SPRITE_BUFFER = 0x0f1e;
 // Title menu of the front end (main-frontend-text.mjs, main-frontend-menu.mjs). The font
 // table 80:F2A0 unpacks to 7E:46A8 (tile word per character from code 20) and the BG
 // tilemap 81:D531 draws into (32 x 32 tile words, sent to VRAM by 81:D59E). The same

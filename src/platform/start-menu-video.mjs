@@ -46,7 +46,7 @@ export function showMenuTitleLayers(video, sprites) {
 }
 // The menu sprite buffer into the OAM.
 export function sendMenuSprites(video, wram) {
-  sendFrontendSprites(video, wram, START_MENU_RESOURCES.spriteSource);
+  sendFrontendSprites(video, wram);
 }
 // The menu map.
 export function sendMenuMap(video) {

@@ -1,6 +1,5 @@
 // Presentation views share live bus storage with uploads and snapshots.
 import * as W from '../data/wram.mjs';
-import { FRONTEND_SPRITE_SOURCE } from '../state/objects.mjs';
 import { namedBuffers } from '../state/named-buffers.mjs';
 export const START_MENU_RESOURCES = Object.freeze({
   font: W.MENU_FONT_TILES,
@@ -9,7 +8,6 @@ export const START_MENU_RESOURCES = Object.freeze({
   palette: W.TITLE_PALETTE,
   paletteBytes: W.TITLE_PALETTE_BYTES,
   stripes: W.TITLE_STRIPE_SOURCES,
-  spriteSource: FRONTEND_SPRITE_SOURCE,
   textArgument: W.DP_MENU_TEXT,
 });
 // The menu's buffers by name (state/named-buffers.mjs): the unpacked menu font, the

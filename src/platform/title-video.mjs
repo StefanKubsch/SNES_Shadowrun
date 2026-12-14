@@ -83,7 +83,7 @@ export function sendPrologueMap(video, scroll) {
 }
 // The title sprite buffer into the OAM.
 export function sendTitleSprites(video, wram) {
-  sendFrontendSprites(video, wram, TITLE_RESOURCES.spriteSource);
+  sendFrontendSprites(video, wram);
 }
 // A title map: 800 bytes from source (an address word in bank 7E) to the VRAM word vram.
 function sendTitleMap(video, source, vram) {

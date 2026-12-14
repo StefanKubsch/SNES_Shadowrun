@@ -187,6 +187,9 @@ export function clearFrontendSpriteSizes(wram) {
   for (let offset = 0; offset < OAM_HIGH_TABLE_BYTES; offset++)
     setFrontendSpriteByte(wram, 'sizes', offset, 0);
 }
-// The front end's sprite list into the OAM, as the DMA from its buffer address source.
-export const sendFrontendSprites = (video, wram, source) =>
-  video.copySpritesToOam(source, frontendSprites(wram));
+// 81:ED8B sends 220 bytes from 7E:0F1E for the Matrix, intro and frontend.
+// The legacy DMA source address stays diagnostic; the live list is the sole payload.
+export const FRONTEND_SPRITE_BUFFER = 0x0f1e;
+const FRONTEND_SPRITE_SOURCE = 0x7e0000 + FRONTEND_SPRITE_BUFFER;
+export const sendFrontendSprites = (video, wram) =>
+  video.copySpritesToOam(FRONTEND_SPRITE_SOURCE, frontendSprites(wram));

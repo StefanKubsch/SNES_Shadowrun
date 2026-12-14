@@ -5936,3 +5936,37 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   The extracted sequence adds one generator per title entry, with the existing
   step closures retained. Focused check passed 60/60 in 39 seconds; edited-file
   ESLint and hook scans passed.
+
+- 2026-12-14, phase 5 step 588 (shared frontend sprite output): every scene,
+  Matrix, intro, menu and title sprite send uses the platform's single transfer
+  source and the same live frontendSprites list. The legacy source constant leaves
+  objects/frameControl/Matrix state and the menu/title resource records; the unused
+  state sprite-write closure is deleted. Scene hiding writes the platform buffer
+  directly with the same overlapping word order. Tests cover every send context,
+  source identity and live callback edits; existing scene tests keep hidden entries,
+  untouched object storage and the late clear-colour read. No list, copy or per-send
+  allocation is added. Hardware helpers and their manual contracts are unchanged.
+  Golden references are unchanged. Line ceiling 71,882.
+  Focused check passed 1,156/1,156 in 151 seconds; edited-file ESLint and hook
+  scans passed. The final source-note cleanup moves the retired sprite-source
+  comment to the platform; the address-comment ceiling falls to 1,350.
+  Final ratchet check passed 2/2; the current-work summary was shortened to its
+  existing output budget before that check. Resource summary:
+  .cache/batch-585-588-resources.json. Five-sample median elapsed/host CPU:
+  100,000 Matrix callbacks before/after step 585: 43.734/63 to 44.928/62 ms;
+  one million four-field access rounds before/after step 586: 155.249/156 to
+  21.017/16 ms; 10,000 complete title fade steps before/after step 587:
+  27.738/31 to 28.518/31 ms; 10,000 sprite-hide passes before/after step 588:
+  30.808/31 to 29.818/31 ms. Field samples use the original unionWord getter
+  bodies over the same object storage; other baselines load the preceding source.
+  These workloads establish no overall game CPU or retained-memory gain. Retained
+  fixture heap is noisy; loading, cloning and browser rendering were not measured
+  separately. Content and worker-clone payloads are unchanged in structure.
+  Temporary measurement scripts and baseline modules were removed.
+  Batch 585 to 588 shared incremental release passed: 1,393/1,393 tests in 342
+  files, 52 unchanged files, no failures or skips. Total duration: 706 seconds;
+  test phase: 688 seconds. Both artifact passes ran 30 generators, left 3 unchanged
+  and confirmed the same 98 artifacts. AC sources stayed unchanged; syntax parsed
+  1,354 modules. Format, diff, staged diff and LFS passed. Passing logs removed;
+  summary: .cache/release/last-summary.json. The corrected glyph assertion passed
+  in this final batch state.

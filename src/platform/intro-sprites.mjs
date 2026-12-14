@@ -10,7 +10,6 @@ import {
 } from './sprite-buffer.mjs';
 import { tableAt } from '../content/table-value.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import { FRONTEND_SPRITE_SOURCE } from '../state/objects.mjs';
 import { OAM_ENTRY_BYTES, OAM_LOW_TABLE_BYTES, OAM_NAME_BYTE } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 
@@ -22,7 +21,7 @@ const HIGH_TABLE_SLOTS = 4,
 
 // The intro sprite buffer into the OAM.
 export function sendIntroSprites(video, wram) {
-  sendFrontendSprites(video, wram, FRONTEND_SPRITE_SOURCE);
+  sendFrontendSprites(video, wram);
 }
 // The grid sprite at the OAM byte offset at: the character name word (the character
 // added to the palette and priority bits of look, as the original adds to its

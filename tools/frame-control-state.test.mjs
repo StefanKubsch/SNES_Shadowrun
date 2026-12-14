@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { frameCallback } from '../src/content/frame-callbacks.mjs';
 import assert from 'node:assert/strict';
-import { frameControlState, SCENE_SPRITE_BUFFER } from '../src/state/frame-control.mjs';
+import { frameControlState } from '../src/state/frame-control.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
@@ -59,7 +59,7 @@ test('scene screen keeps sprite fields and reads clear colour after output', () 
     clearVram() {},
     memory: { wram },
     copySpritesToOam(source, list) {
-      assert.equal(source, SCENE_SPRITE_BUFFER);
+      assert.equal(source, 0x7e0f1e);
       assert.equal(list, frontendSprites(wram));
       for (let at = 0; at < 512; at += 4) {
         assert.equal(frontendSpriteWord(wram, 'entries', at), 0xf0ff);
@@ -67,8 +67,7 @@ test('scene screen keeps sprite fields and reads clear colour after output', () 
       }
       for (let at = 0; at < 32; at += 2) assert.equal(frontendSpriteWord(wram, 'sizes', at), 0);
       // The object table's storage under the old buffer keeps its bytes.
-      for (const at of [-2, 0, 2, 544])
-        assert.equal(raw.read16Bank0(W.FRONTEND_SPRITE_BUFFER + at), 0x5a5a);
+      for (const at of [-2, 0, 2, 544]) assert.equal(raw.read16Bank0(0x0f1e + at), 0x5a5a);
       state.clearColour = 0x1234;
     },
     setColours(first, ...colours) {

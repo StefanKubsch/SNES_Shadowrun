@@ -2,7 +2,7 @@ import { frameRequests } from '../platform/frame-requests.mjs';
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
 import { matrixWorkWord, readStateByte, writeStateByte } from './objects.mjs';
-// Matrix text ring, typing cursor, gauges and shared colour-cycle state.
+// Matrix text ring, typing cursor and gauge progress.
 // Existing object/Matrix owners remain authoritative; encoded content stays separate.
 import * as W from '../data/wram.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';

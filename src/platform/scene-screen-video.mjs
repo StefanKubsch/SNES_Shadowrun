@@ -1,12 +1,8 @@
 // The scene screen on the SNES picture: the video reset of the scene start (81:EB97),
 // the packed pictures of the scene command lists (81:EC2F) and the composed scene tiles
 // of the room load (81:9AE6).
-import { sendFrontendSprites } from './sprite-buffer.mjs';
-import {
-  frameControlState,
-  SCENE_LIST_BUFFER,
-  SCENE_SPRITE_BUFFER,
-} from '../state/frame-control.mjs';
+import { sendFrontendSprites, setFrontendSpriteWord } from './sprite-buffer.mjs';
+import { frameControlState, SCENE_LIST_BUFFER } from '../state/frame-control.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import {
   CGRAM_COLOURS,
@@ -33,17 +29,17 @@ const SCENE_TILES_VRAM = 0x1000,
 // Hide every sprite of the scene sprite buffer (X FF, Y F0) and clear its high table
 // (81:EDB6).
 export function hideSceneSprites(wram) {
-  const state = frameControlState(wram);
   for (let at = 0; at < OAM_LOW_TABLE_BYTES; at += OAM_ENTRY_BYTES)
-    state.writeSceneSpriteWord(at, OAM_OFF_SCREEN);
-  for (let at = OAM_LOW_TABLE_BYTES; at < OAM_BYTES; at += 2) state.writeSceneSpriteWord(at, 0);
+    setFrontendSpriteWord(wram, 'entries', at, OAM_OFF_SCREEN);
+  for (let at = OAM_LOW_TABLE_BYTES; at < OAM_BYTES; at += 2)
+    setFrontendSpriteWord(wram, 'entries', at, 0);
 }
 // Default registers, empty VRAM, the (hidden) scene sprites in the OAM and the colours
 // from 16 on in the clear colour, read after the OAM copy.
 export function resetSceneVideo(video, wram) {
   video.resetRegisters();
   video.clearVram(VRAM_ZERO_BYTE);
-  sendFrontendSprites(video, wram, SCENE_SPRITE_BUFFER);
+  sendFrontendSprites(video, wram);
   video.setColours(
     FIRST_CLEARED_COLOUR,
     ...Array(CGRAM_COLOURS).fill(frameControlState(wram).clearColour),
