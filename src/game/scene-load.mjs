@@ -5,6 +5,10 @@ import {
   scenePaletteBits,
   selectSceneLayer,
   writeSceneLayerStack,
+  sceneObjectFlip,
+  scenePartFlip,
+  sceneObjectRowsReversed,
+  writeScenePartTile,
 } from '../platform/scene-layer-entries.mjs';
 import { sceneShapeWord, scenePlacementWord } from '../data/scenes.mjs';
 import { publishedTileset, tilesetAddress } from '../content/tileset-records.mjs';
@@ -22,10 +26,8 @@ import { paletteState } from '../state/palettes.mjs';
 // 81:8D3D and 81:8DC0, the tile stack interning 81:8E57 with its resets 81:8FC2 and
 // 81:8FF0, the layer and wall map clears 81:9022 and 81:902D, the grid blocks
 // 81:8EDF with the palette slots 81:8CE0 and cycles 81:801A, and the wall tiles
-// 81:940A, and the layer stacks 81:903E; register-level versions in
-// proof/system/main-scene-load.mjs and main-scene-layers.mjs). The scene palette reset
-// 81:8CB9 comes from game-screen.mjs; here its DMA set-up writes WRAM, as the
-// original's with data bank 7E.
+// 81:940A, and the layer stacks 81:903E). The scene palette reset 81:8CB9 comes from
+// game-screen.mjs; its channel setup writes WRAM with the original's data bank 7E.
 //
 // A scene record (unpacked to 7F:DA14) gives the backdrop colour, the tileset and the
 // shapes: diagonals and rectangles drawn into a grid of tileset blocks. Each drawn
@@ -35,11 +37,8 @@ import { paletteState } from '../state/palettes.mjs';
 // their objects to both layers (81:903E), and the wall tiles take the stacks of the
 // second layer apart for the wall map cells.
 //
-// The scene record is unpacked with the lifted unpacker (80:9F69, src/system/unpack.mjs),
-// which leaves its direct page state as the original. Memory and palette writes
-// name their destination explicitly without a CPU bank switch or call frame. The
-// direct page words the original uses are written as in the original; the Mesen
-// oracle compares them.
+// The unpacker (80:9F69) retains its scratch state. Memory and palette writes name
+// their destination explicitly; the golden projection compares the shared state.
 import { UNPACK_7F, unpackLong } from '../system/unpack.mjs';
 import { resetScenePalettes } from './game-screen.mjs';
 import {
@@ -54,7 +53,6 @@ import {
   sceneStream,
   sceneTileset,
 } from '../content/scenes.mjs';
-import { TILE_H_FLIP } from '../constants/ppu.mjs';
 import { WRAM_HIGH_BANK } from '../constants/memory-map.mjs';
 import {
   BYTE_BITS,
@@ -393,7 +391,6 @@ const HEADER_POSITION = 1,
   DEFINITION_PART_BYTES = 5,
   GRAPHIC_INDEX_MASK = WORD_SIGN - 1,
   OBJECT_X_HIGH = WORD_SIGN >>> 1,
-  OBJECT_FLIPPED_ROWS = WORD_SIGN >>> 1,
   Z_SHIFT = 3,
   XY_SHIFT = 2;
 // A graphic: rows in bits 0-3 and cells per row in bits 4-7 of byte 0; byte 1: bit 7
@@ -572,7 +569,7 @@ function drawGraphic(mem, wram) {
     y += 2;
     state.draw.readOffset = y;
     if (tile) {
-      state.draw.tile = tile ^ state.draw.partFlip;
+      writeScenePartTile(state.draw, tile);
       drawLayerCell(wram);
     }
     state.draw.cellsLeft = state.draw.cellsLeft - 1;
@@ -609,7 +606,7 @@ function buildLayerTileStacks(mem, wram, objects) {
     y += 2;
     state.definition.offset = sceneObjectDefinition(mem, doubled);
     const content = sceneDefinition(mem, state.definition.offset);
-    state.draw.objectFlip = object & WORD_SIGN ? TILE_H_FLIP : 0;
+    state.draw.objectFlip = sceneObjectFlip(object);
     state.draw.y = doubled & WORD_SIGN ? HIGH_BYTE_MASK : 0;
     state.draw.x = doubled & OBJECT_X_HIGH ? HIGH_BYTE_MASK : 0;
     let z = (source?.z ?? record(y)) & BYTE_MASK;
@@ -647,7 +644,7 @@ function buildLayerTileStacks(mem, wram, objects) {
           index = (((part << 1) & WORD_MASK) + part) & GRAPHIC_INDEX_MASK;
         p += 2;
         [state.graphic.bank, state.graphic.offset] = sceneGraphicPointer(mem, index);
-        state.draw.partFlip = (part & WORD_SIGN ? TILE_H_FLIP : 0) ^ state.draw.objectFlip;
+        state.draw.partFlip = scenePartFlip(part, state.draw.objectFlip);
         const place = partRecord
           ? partRecord.column | (partRecord.row << BYTE_BITS)
           : definition(p);
@@ -655,7 +652,7 @@ function buildLayerTileStacks(mem, wram, objects) {
         const rows = place & HIGH_BYTE_MASK;
         p += 2;
         // A flipped object steps its parts' rows up instead of down.
-        if (state.draw.objectFlip & OBJECT_FLIPPED_ROWS) {
+        if (sceneObjectRowsReversed(state.draw.objectFlip)) {
           state.scratch = rows;
           state.draw.cell = state.draw.cell - rows;
         } else state.draw.cell = rows + state.draw.cell;

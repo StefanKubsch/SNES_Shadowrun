@@ -1,15 +1,25 @@
 // Scene layer words (81:8EDF and 81:903E): interned stack, common flip,
 // palette and priority. Geometry and depth selection remain in scene-load.mjs.
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import {
   TILE_PRIORITY,
   TILE_FLIP_BITS,
   TILE_NAME_MASK,
   TILE_PALETTE_BITS,
+  TILE_H_FLIP,
 } from '../constants/ppu.mjs';
 
 const PALETTE_SHIFT_AFTER_SWAP = 2,
   STACK_TILES = 3;
+
+// Object and part flags use a source sign bit; pending tiles use the horizontal
+// flip bit. Keep these shared publications at their original call sites.
+export const sceneObjectFlip = (object) => (object & WORD_SIGN ? TILE_H_FLIP : 0);
+export const scenePartFlip = (part, objectFlip) => sceneObjectFlip(part) ^ objectFlip;
+export const sceneObjectRowsReversed = (flip) => (flip & TILE_H_FLIP) !== 0;
+export function writeScenePartTile(draw, tile) {
+  draw.tile = tile ^ draw.partFlip;
+}
 // Retain the original byte swap, including exceptional slot high bytes.
 export const scenePaletteBits = (slot) =>
   (((slot & BYTE_MASK) << BYTE_BITS) | (slot >>> BYTE_BITS)) << PALETTE_SHIFT_AFTER_SWAP;

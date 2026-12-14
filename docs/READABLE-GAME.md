@@ -5641,3 +5641,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   AC sources stayed unchanged; syntax parsed 1,335 modules. Format, diff, staged
   diff and LFS checks passed. Passing logs were removed; summary:
   .cache/release/last-summary.json.
+- 2026-12-14, phase 5 step 569 (scene object and part flips): the platform translates
+  object and part sign flags into tile flip bits, applies the pending tile flip and
+  interprets the object row direction. Geometry, row traversal and depth remain in
+  scene-load. Shared object, part and tile publications stay at the same sites;
+  partFlip still aliases the position scratch. No buffers or per-cell allocations
+  are added. Five samples of twelve scene builds with tile uploads give median
+  elapsed 208.882 to 201.565 ms and CPU 235 to 218 ms; this small host workload
+  establishes no whole-game gain. Retained fixture heap is approximately unchanged;
+  asset loading and worker cloning are unchanged. Golden traces are not re-recorded.
+  Line ceiling 72,721.
+  Focused check passed 54/54 in 47 seconds; ESLint and hook scan passed.
