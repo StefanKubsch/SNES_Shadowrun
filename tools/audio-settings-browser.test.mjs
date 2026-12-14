@@ -34,9 +34,10 @@ test(
           !!document.querySelector('#audio-frequency-chart'),
           !!document.querySelector('#audio-soundtrack'),
           !!document.querySelector('[data-menu-text="tributeCredit"]'),
-          document.querySelector('[data-menu-text="originalSoundtrackCredit"]').textContent,
+          !!document.querySelector('[data-menu-text="originalSoundtrackCredit"]'),
+          !!document.querySelector('hr'),
         ]`),
-        [true, false, false, 'Original soundtrack by Marshall Parker'],
+        [true, false, false, false, false],
       );
       await evalJs(
         "document.querySelector('#audio-settings-close').click(); document.querySelector('#start').click()",
