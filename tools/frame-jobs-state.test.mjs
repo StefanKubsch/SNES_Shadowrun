@@ -55,7 +55,7 @@ test('portrait and glove output retain late reads and request acknowledgements',
       assert.equal(colour, 0xa1);
     },
   };
-  uploadPortraitGraphics(wram, { video });
+  uploadPortraitGraphics({ wram }, { video });
   assert.equal(state.portraitRequest, 0xffff);
   assert.equal(raw.read16Bank0(W.PORTRAIT_PALETTE_START), 0xaba1);
   state.glovePicture = 1;
@@ -73,16 +73,61 @@ test('portrait and glove output retain late reads and request acknowledgements',
 test('the portrait pointer selects loaded colours by index from 1', () => {
   const { wram, state } = fixture(),
     portraits = [{ colours: { token: 0x8c1003 } }, { colours: { token: 0x8c2003 } }],
+    mem = { wram, gameContent: { dialogContent: { portraits } } },
     sent = [];
   const video = { startVramTransfer() {}, sendPalette: (source) => sent.push(source) };
   for (const pointer of [2, 1, 3, 0x1000]) {
     state.portraitRequest = 0;
     state.portraitPointer = pointer;
     state.portraitBank = 0x8c;
-    uploadPortraitGraphics(wram, { video }, portraits);
+    uploadPortraitGraphics(mem, { video });
   }
   // Past the loaded portraits the pointer is an original record address.
   assert.deepEqual(sent, [0x8c2003, 0x8c1003, 0x8c0006, 0x8c1003]);
+});
+test('a palette cycle restores a waiting portrait channel before sampling the upload', () => {
+  const { wram, state } = fixture(),
+    mem = { wram },
+    sent = [];
+  state.cyclePointer = 0xfe10;
+  state.cycleBytes = 2;
+  state.portraitRequest = 0xffff;
+  const video = {
+    sendPaletteStep(source, bytes) {
+      sent.push(['cycle', source, bytes]);
+      state.portraitRequest = 0;
+    },
+    setUpVramTransfer(source, bytes) {
+      assert.equal(state.cyclePointer, 0);
+      sent.push(['setup', source, bytes]);
+      state.portraitRequest = 0x800;
+      mem.gameContent = { dialogContent: { portraits: [{ colours: { token: 0x8c1234 } }] } };
+    },
+    startVramTransfer(address) {
+      sent.push(['tiles', address]);
+      state.portraitPointer = 1;
+      state.portraitColour = 0xa1;
+    },
+    sendPalette(source, colour) {
+      sent.push(['colours', source, colour]);
+      assert.equal(state.portraitRequest, 0x800);
+    },
+    setDisplay() {},
+    setMainLayers() {},
+    setSubLayers() {},
+    setMainWindowLayers() {},
+    enableHdma() {},
+    hideFirstSprite() {},
+  };
+  video.video = video;
+  updateGameFrame({ a: { mem, video, busRead: () => 0 } });
+  assert.deepEqual(sent, [
+    ['cycle', 0x8bfe10, 2],
+    ['setup', 0x7f5250, 0x1000],
+    ['tiles', 0x800],
+    ['colours', 0x8c1234, 0xa1],
+  ]);
+  assert.equal(state.portraitRequest, 0xffff);
 });
 test('frame queue retains reverse order and partial writes on failure', () => {
   const { wram, state, raw } = fixture(),

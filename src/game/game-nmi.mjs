@@ -1,13 +1,11 @@
 // The game NMI handler 80:C152: the screen blanked, the requested uploads (the map edges and
 // src/platform/frame-uploads.mjs), the joypad, the brightness fade step and the screen shadows.
-import { frameJobsState } from '../state/frame-jobs.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { uploadReadyMapEdges } from '../platform/map-edges.mjs';
 import { readJoypad } from '../system/joypad.mjs';
-import { writePortraitTileChannel } from '../platform/portrait-tiles.mjs';
 import * as uploads from '../platform/frame-uploads.mjs';
 import { stepGameBrightness, turnScreenOff } from '../platform/display.mjs';
 import { sendScreenShadows } from '../platform/screen-shadows.mjs';
@@ -33,8 +31,7 @@ export function updateGameFrame(h) {
   const scene = sceneRuntime(h).video,
     wram = h.a.mem.wram,
     port = accessorPort(h.a),
-    video = videoOf(port),
-    jobs = frameJobsState(wram);
+    video = videoOf(port);
   turnScreenOff(video);
   uploadReadyMapEdges(wram, scene);
   uploads.clearTextTiles(wram, video);
@@ -43,14 +40,7 @@ export function updateGameFrame(h) {
   uploads.uploadObjectPalettes(wram, video);
   uploads.uploadPictureRecords(h.a.mem, video);
   uploads.uploadSprites(wram, video);
-  // Correction: the portrait job 80:8FBA starts channel 0 as the portrait code set it up
-  // before the NMI, but a palette cycle step in the same NMI has replaced that setup. The
-  // original code then starts a 64 KiB transfer (count 0) from the cycle table's bank to
-  // CGDATA, through the I/O area 8B:2000-5FFF, and the portrait never reaches VRAM; the
-  // port restores the portrait's channel setup first (docs/BUGFIXES.md, "Portrait upload
-  // after a palette cycle step").
-  if (cycled && !(jobs.portraitRequest & WORD_SIGN)) writePortraitTileChannel(video);
-  uploads.uploadPortraitGraphics(wram, video, h.a.mem.gameContent?.dialogContent?.portraits);
+  uploads.uploadPortraitGraphics(h.a.mem, video, cycled);
   gameFrameState(wram).padHeld = readJoypad(port);
   uploads.uploadGlove(wram, video);
   stepBrightnessFade(wram);

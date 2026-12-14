@@ -13,6 +13,7 @@ import { CYCLE_TABLE } from '../data/palette-cycles.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { characterSource, slotAddress } from './object-tile-uploads.mjs';
 import { textTileWord } from './game-screen-video.mjs';
+import { writePortraitTileChannel } from './portrait-tiles.mjs';
 import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
 import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -169,14 +170,18 @@ const GLOVE_CROSSHAIR_PICTURE = 0x8dfb78,
 // code) to the requested VRAM word address, then its 15 colours by DMA on channel 4
 // to the portrait palette: the pointer's loaded portrait (index from 1), else the record
 // at its address. The request is then marked as sent.
-export function uploadPortraitGraphics(wram, port, portraits = []) {
-  const state = frameJobsState(wram);
+export function uploadPortraitGraphics(mem, port, cycled = false) {
+  const state = frameJobsState(mem.wram);
+  // A palette cycle replaces channel 0's setup. Restore it for a waiting
+  // portrait before sampling the content and request, as in docs/BUGFIXES.md.
+  if (cycled && !(state.portraitRequest & WORD_SIGN)) writePortraitTileChannel(port);
+  const portraits = mem.gameContent?.dialogContent?.portraits;
   const request = state.portraitRequest;
   if (request & WORD_SIGN) return;
   videoOf(port).startVramTransfer(request);
   const pointer = state.portraitPointer;
   videoOf(port).sendPalette(
-    portraits[pointer - 1]?.colours.token ??
+    portraits?.[pointer - 1]?.colours.token ??
       (state.portraitBank << WORD_BITS) | ((pointer + PORTRAIT_COLOURS_OFFSET) & WORD_MASK),
     state.portraitColour,
   );

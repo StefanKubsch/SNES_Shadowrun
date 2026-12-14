@@ -6198,3 +6198,22 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   pending for retry and preserves the earlier column acknowledgement.
   Golden traces are unchanged. Line ceiling 71,450. Address comments 1,341.
   Focused check passed 116/116 in 54 seconds. Edited-file ESLint passed.
+
+- In phase 5 step 612 on 2026-12-14, the platform's portrait job restores
+  the transfer channel if a palette cycle was sent and a portrait waits.
+  The operation reads content and request operands after setup and
+  acknowledges the portrait after tiles and colours. The frame regression
+  changes the request during setup and the palette operands during tiles.
+  Golden traces are unchanged. Line ceiling 71,440. Address comments 1,339.
+  Focused check passed 84/84 in 53 seconds. Edited-file ESLint passed.
+  In three isolated processes per version, all synthetic checksums matched
+  1d2fd6e. Median elapsed time changed from 49 to 10 ms for 300,000 screen
+  updates and from 94 to 75, 99 to 16, and 47 to 41 ms for 200,000 fade
+  steps, map calls, and portrait requests respectively. Screen publication
+  uses direct calls and the map path uses a shared traversal table. The
+  map timing includes idle edges as well as transfers. All six 6,000-NMI
+  live runs reached gameplay. Median elapsed
+  time was 5.87 and 5.91 seconds, CPU time 8.11 and 7.84 seconds, and retained
+  managed heap 50,618,280 and 50,582,360 bytes. The two versions had matching
+  ArrayBuffer and external memory medians. These samples cover the Node
+  live workload and are stored in .cache/batch-609-612-resources.json.
