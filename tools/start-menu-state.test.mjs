@@ -1,3 +1,4 @@
+import { menuTitleColourState } from '../src/platform/menu-title-colours.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
@@ -54,6 +55,6 @@ test(`resume menu retains live disabled rows and arrow argument aliases`, () => 
   state.cursor = 0;
   moveArrow(m, 2, 0x81);
   assert.equal(state.cursor, 2);
-  assert.equal(state.titleColour, 2);
+  assert.equal(menuTitleColourState(mem.wram).titleColour, 2);
   assert.equal(state.text, 0x23);
 });

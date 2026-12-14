@@ -12,7 +12,6 @@ import {
   MENU_DISABLED_XOR,
 } from '../platform/start-menu-text.mjs';
 import { tableAt } from '../content/table-value.mjs';
-import { paletteColour } from '../content/palette-records.mjs';
 // Start-menu playback, options and title animation.
 // The menu starts its song, shows the title picture with four animations, waits for
 // the music, lets a light run down the title and fades its colours in, then offers
@@ -33,7 +32,10 @@ import { readJoypad } from '../system/joypad.mjs';
 import { startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut } from '../platform/display.mjs';
-import { menuColour, setMenuColour } from '../platform/start-menu-video.mjs';
+import {
+  prepareMenuTitleColours,
+  animateMenuTitleColours,
+} from '../platform/menu-title-colours.mjs';
 import { clearIntroObjects } from '../intro/intro-objects.mjs';
 import { startMenuState, START_MENU_RULES } from '../state/start-menu.mjs';
 import {
@@ -46,7 +48,6 @@ import {
   showMenuTitleLayers,
 } from '../platform/start-menu-video.mjs';
 import { APUIO2 } from '../constants/hardware-registers.mjs';
-import { COLOUR_MASK } from '../constants/ppu.mjs';
 import {
   APU_COMMAND_SOUND_VOICES,
   APU_COMMAND_SOUND_VOLUME,
@@ -90,12 +91,6 @@ const MUSIC_SETTING_CYCLE = START_MENU_RULES.musicFull * 2 + 1;
 // timeout (sooner right after the title) acts as cancel.
 const SONG_START_MENU = 2,
   START_MENU_LIST = 0x81f7b5,
-  TITLE_BASE_COLOURS = 0x85ebc0,
-  // The base colours 0-15 and the fade colours 16-63; white starts the fade.
-  TITLE_BASE_LAST = 15,
-  TITLE_FADE_FIRST = 16,
-  TITLE_FADE_LAST = 63,
-  WHITE = COLOUR_MASK,
   LARGE_FRAMES_PACKED = 0x87d71a,
   SMALL_FRAMES_PACKED = 0x84f9e8,
   MENU_START_CUE = 2,
@@ -114,19 +109,10 @@ const SONG_START_MENU = 2,
   MENU_OPTIONS = 2,
   MENU_CREDITS = 3,
   OPTIONS_ROWS = 4;
-// The title start : music cue 3; a light runs down the gradient colours
-// 8-15 (two frames a step, its colour growing by GRADIENT_STEP, the colour three behind
-// it back to the base); the colours 16-63 fade in from white over twelve frames.
+// The title starts after music cue 3.
 const TITLE_MUSIC_CUE = 3,
   TITLE_CUE_SITE = 0x81e510,
   CUE_BRANCH_OFFSET = 5,
-  TITLE_GRADIENT_FIRST = 8,
-  TITLE_GRADIENT_LAST = 15,
-  TITLE_GRADIENT_TAIL = 3,
-  TITLE_GRADIENT_STEP = 0x863,
-  TITLE_FADE_STEPS = 12,
-  TITLE_FADE_TAIL_STEP = 6,
-  FADE_SOURCE_COLOURS = 0x85ebe0,
   // The sounds of the last two animations (frontend_sound_words) start with them.
   TITLE_START_SOUNDS = [2, 3];
 // The animations : four of 24 frames; every eighth frame each one below its
@@ -332,19 +318,6 @@ export function updateStartMenuFrame(h, carry) {
   state.held = readJoypad(m.port);
 }
 
-// One fade step of the title colours 16-63 from white.
-export function fadeTitleColours(mem, step) {
-  const t = mem.gameContent.frontendTables.menu,
-    entry = step >>> 1,
-    shift = tableAt(t.fadeShifts, entry),
-    mask = tableAt(t.fadeMasks, entry);
-  for (let n = TITLE_FADE_LAST; n >= TITLE_FADE_FIRST; n--) {
-    // LSR shift times on a 16-bit word.
-    const source = FADE_SOURCE_COLOURS + (n - TITLE_FADE_FIRST) * 2,
-      colour = shift >= WORD_BITS ? 0 : ((paletteColour(mem, source) ^ WHITE) & mask) >>> shift;
-    setMenuColour(mem, n, colour ^ WHITE);
-  }
-}
 // The title objects : four large objects, the animations at their first
 // frame with two sounds, OBJSEL and the main screen with objects.
 function showTitleObjects(m) {
@@ -466,9 +439,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     runSceneList(mem, video, port, START_MENU_LIST);
     enableNmiAndJoypad(wram, port);
     clearMenuTilemap(mem);
-    for (let n = TITLE_FADE_LAST; n >= TITLE_FADE_FIRST; n--) setMenuColour(mem, n, WHITE);
-    for (let n = TITLE_BASE_LAST; n >= 0; n--)
-      setMenuColour(mem, n, paletteColour(mem, TITLE_BASE_COLOURS + n * 2));
+    prepareMenuTitleColours(mem);
     loadTitleAnimationGraphics(mem, LARGE_FRAMES_PACKED, SMALL_FRAMES_PACKED);
   };
   yield* cue(MENU_CUE_SITE, MENU_START_CUE);
@@ -540,37 +511,7 @@ export function* chooseStartGame(h, events, afterTitle) {
   // 81:E50C: the title start after the music cue.
   function* titleStart() {
     yield* cue(TITLE_CUE_SITE, TITLE_MUSIC_CUE);
-    const { mem } = m,
-      gradient = (n, value) => setMenuColour(mem, n, value);
-    yield () => {
-      const colour = menuColour(mem, TITLE_GRADIENT_FIRST);
-      state.titleColour = colour;
-      state.titleBaseColour = colour;
-    };
-    for (let n = TITLE_GRADIENT_LAST; n >= TITLE_GRADIENT_FIRST; n--) {
-      yield* wait();
-      yield* wait();
-      yield () => {
-        if (n <= TITLE_GRADIENT_LAST - TITLE_GRADIENT_TAIL)
-          gradient(n + TITLE_GRADIENT_TAIL, state.titleBaseColour);
-        const colour = (state.titleColour + TITLE_GRADIENT_STEP) & WORD_MASK;
-        state.titleColour = colour;
-        gradient(n, colour);
-      };
-    }
-    for (let step = 0; step < TITLE_FADE_STEPS; step++) {
-      yield* wait();
-      yield () => {
-        fadeTitleColours(mem, step);
-        if (step >= TITLE_FADE_TAIL_STEP)
-          // The tail's colours 10, 9 and 8 back to the base, two steps each.
-          gradient(
-            TITLE_GRADIENT_FIRST + TITLE_GRADIENT_TAIL - 1 - ((step - TITLE_FADE_TAIL_STEP) >>> 1),
-            state.titleBaseColour,
-          );
-        showMenuTitleLayers(m.video, false);
-      };
-    }
+    yield* animateMenuTitleColours(m, wait);
     yield* wait();
     yield () => showTitleObjects(m);
   }

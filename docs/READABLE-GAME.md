@@ -5923,3 +5923,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   assertion still named the removed game palette accessor. The assertion now reads
   the platform view and its file passed 3/3 through focused test:block. Other passing
   checks remain valid; edited-file ESLint and hook scans passed.
+
+- 2026-12-14, phase 5 step 587 (menu title colour sequence): palette preparation,
+  the travelling gradient light, tail restoration and the complete white fade move
+  to platform/menu-title-colours. The menu retains music cue and object-show timing.
+  Its two colour service words leave startMenuState; the platform retains the shared
+  cursor word and the existing private base-colour bytes. Tests pin all fade colours,
+  word-width shifts, both waits per light step, the tail, live video reads, source
+  failure prefixes and interrupted waits. No colour buffer or per-frame allocation
+  is added; one cached platform view replaces the two game-view descriptors.
+  Golden references are unchanged. Line ceiling 71,894; ROM literals 891.
+  The extracted sequence adds one generator per title entry, with the existing
+  step closures retained. Focused check passed 60/60 in 39 seconds; edited-file
+  ESLint and hook scans passed.

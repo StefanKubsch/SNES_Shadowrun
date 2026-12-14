@@ -7,7 +7,6 @@ import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { continuedWord } from './continued-fields.mjs';
 import { scratchSlotField, lowPageWord } from './scratch-slots.mjs';
-import { serviceWords } from './service-words.mjs';
 import {
   OBJECT_SCHEMA,
   objectTable,
@@ -42,8 +41,6 @@ const FIELDS = {
   timeout: W.DP_MENU_TIMEOUT,
 };
 const LOW_PAGE_FIELDS = ['choice', 'text', 'textXor', 'timeout'];
-// The title colour words of the menu, an owner of the menu's own (service-words.mjs).
-const titleColourWords = serviceWords({ titleColour: 0x0e, titleBaseColour: 0x1e });
 const TITLE_FRAME_SEGMENTS = Object.freeze([
     [objectTable, OBJECT_SCHEMA, 'frameCount'],
     [objectTable, OBJECT_SCHEMA, 'pictureChange'],
@@ -75,7 +72,6 @@ export function startMenuState(mem) {
     {
       cursor: scratchSlotField(wram, FIELDS.cursor),
       ...Object.fromEntries(LOW_PAGE_FIELDS.map((n) => [n, lowPageWord(wram, FIELDS[n])])),
-      ...titleColourWords(wram),
       frameCounter: frontendWorkWord(wram, 'frameCounter'),
       frameByte: frontendWorkByte(wram, 'frameCounter', 0),
       held: ownedField(wram, frontendState, 'padHeld'),
