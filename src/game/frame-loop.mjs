@@ -14,7 +14,7 @@ import { playerZonesSequence } from './player-zones.mjs';
 import { buildSpritesInPlace } from './sprite-list.mjs';
 import { updateTileBuffers } from './camera-scroll.mjs';
 import { followPlayerWithCamera } from './camera-follow.mjs';
-import { advancePaletteCycles } from './palette-cycles.mjs';
+import { advancePaletteCycles } from '../platform/palette-cycles.mjs';
 import { applyColourEffect } from './fixed-colour.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 

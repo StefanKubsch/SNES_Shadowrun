@@ -5789,3 +5789,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   is added. Golden references are unchanged. Line ceiling 72,298; address comments
   1,363. Batch resource samples retain the same workload.
   Focused check passed 77/77 in 47 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 579 (palette cycle progression and requests): the
+  encoded cycle scheduler moves from game/ to platform/; the frame loop calls it
+  at the same point. No second implementation remains and the incoming link is
+  updated. Boundary tests cover forward/reverse wrap, empty reverse cycles, the
+  shifted index carry, a zero request replacing a pending one, early zero-step
+  exit and second-slot selection after first-slot accumulation. Per-frame work,
+  allocations and storage are unchanged; content loading and cloning are unchanged.
+  Golden references are unchanged. Line ceiling 72,260; address comments 1,362.
+  Focused check passed 30/30 in 36 seconds; edited-file ESLint and link scan passed.
