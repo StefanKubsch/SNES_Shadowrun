@@ -4,7 +4,18 @@ import { windowScreenState } from './window-screen-state.mjs';
 import { showWindowStyle } from './window-styles.mjs';
 import { loadWindowMap } from './window-map.mjs';
 import { streamReference, streamSource } from '../content/packed-streams.mjs';
-import { WORD_BITS } from '../constants/bits.mjs';
+import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { frameJobsState } from '../state/frame-jobs.mjs';
+import { noticeState } from '../state/notices.mjs';
+import { sendTextFont, showGameTextLayer } from './game-screen-video.mjs';
+import { clearTextTiles } from './frame-uploads.mjs';
+
+const NONE = WORD_MASK,
+  EMPTY_LIST = WORD_MASK - 1;
+// 81:AB2C: the first window text tile (after the font and the style's tiles) and window
+// style.
+const WINDOW_FIRST_TILE = 0x27,
+  FIRST_WINDOW_STYLE = 0;
 
 export function loadWindowScreenMap(mem, wram) {
   const state = windowScreenState(wram);
@@ -17,7 +28,8 @@ export function loadWindowScreenMap(mem, wram) {
 
 // A cached style has no effects. On a miss, publish the style before its tiles and
 // colours, then publish the map source and unpack it. Failures retain this prefix.
-export function showWindowScreenStyle({ mem, wram, video }, style) {
+export function showWindowScreenStyle(m, style) {
+  const { mem, wram, video } = m;
   const state = windowScreenState(wram);
   if (style === state.manager.loadedStyle) return false;
   state.manager.loadedStyle = style;
@@ -25,6 +37,30 @@ export function showWindowScreenStyle({ mem, wram, video }, style) {
   const map = showWindowStyle(mem, video, style);
   state.sourceBank = map >>> WORD_BITS;
   state.source = streamReference(mem, map);
-  loadWindowScreenMap(mem, wram);
+  loadWindowScreenMap(m.mem, m.wram);
   return true;
+}
+
+// The font and its colours by DMA, DMA channels 5-7 for the text transfers, colour
+// math on the backdrop and all layers, the text layer shown, no windows, the first
+// window style and the window map upload (81:AB2C).
+export function setUpGameWindows(m, drawStatus) {
+  const { wram, video } = m,
+    windows = windowScreenState(wram),
+    state = frameJobsState(wram);
+  sendTextFont(video);
+  showGameTextLayer(wram);
+  for (let index = windows.slots.length - 1; index >= 0; index--) windows.slots[index].active = 0;
+  windows.manager.loadedStyle = NONE;
+  noticeState(m.mem.wram).resetWindows();
+  if (showWindowScreenStyle(m, FIRST_WINDOW_STYLE)) drawStatus(m);
+  windows.manager.nextTile = WINDOW_FIRST_TILE;
+  state.tileUpload = 0;
+  state.bufferUpload = 0;
+  state.bufferReadback = 0;
+  windows.manager.firstIndex = 0;
+  noticeState(m.mem.wram).effectFrames = 0;
+  windows.manager.lastIndex = EMPTY_LIST;
+  state.mapUpload = 1;
+  clearTextTiles(m.wram, m.video);
 }

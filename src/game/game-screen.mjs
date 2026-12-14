@@ -1,5 +1,4 @@
 import { resetObjectTileSlots } from '../platform/object-tile-slots.mjs';
-import { windowScreenState } from '../platform/window-screen-state.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
 import { frameJobsState } from '../state/frame-jobs.mjs';
 import { gloveState } from '../state/glove.mjs';
@@ -9,7 +8,6 @@ import { animationState } from '../state/animation.mjs';
 import { cutsceneState } from '../state/cutscene.mjs';
 import { roomTransitionState } from '../state/room-transition.mjs';
 import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
-import { noticeState } from '../state/notices.mjs';
 // Build the game screen, including Jake's status bar and the loaded window style.
 // Before a room is entered the game screen is built from scratch: mode 1 with its
 // map and character bases behind forced blank, the glove, camera, palettes, object
@@ -30,19 +28,15 @@ import { clearScreenShadows } from '../platform/screen-shadows.mjs';
 import {
   fillSpriteTable,
   resetTextLayerScroll,
-  sendTextFont,
   setUpGameLayers,
   setUpMapChannel,
   setUpPaletteChannel,
   showGameLayers,
-  showGameTextLayer,
 } from '../platform/game-screen-video.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
-import { loadWindowScreenMap, showWindowScreenStyle } from '../platform/window-screen.mjs';
-import { clearTextTiles } from '../platform/frame-uploads.mjs';
+import { loadWindowScreenMap, setUpGameWindows } from '../platform/window-screen.mjs';
 
-const EMPTY_LIST = WORD_MASK - 1,
-  NONE = WORD_MASK;
+const NONE = WORD_MASK;
 // The game NMI handler (proof/replay/main-game-nmi.mjs).
 const GAME_NMI = 0x80c152;
 // Original instructions of the CPU register writes, the sites of the device model.
@@ -53,11 +47,6 @@ const MEMSEL_SITE = 0x80962d,
 const FAST_ROM = 1;
 // The glove starts at screen pixel 128 (the high byte of its position words).
 const GLOVE_START = 0x8000;
-// 81:AB2C: the first window text tile (after the font and the style's tiles) and window
-// style.
-const WINDOW_FIRST_TILE = 0x27,
-  FIRST_WINDOW_STYLE = 0;
-
 // Mode 1, the BG map and character bases, and the screen off through the shadows
 // (81:B064).
 function setUpGameVideo(wram, video) {
@@ -139,30 +128,6 @@ export function unpackWindowMap(m) {
   loadWindowScreenMap(m.mem, m.wram);
   drawJakeStateBar(m);
 }
-// The font and its colours by DMA, DMA channels 5-7 for the text transfers, colour
-// math on the backdrop and all layers, the text layer shown, no windows, the first
-// window style and the window map upload (81:AB2C).
-function uploadFont(m) {
-  const { wram, video } = m,
-    windows = windowScreenState(wram),
-    state = frameJobsState(wram);
-  sendTextFont(video);
-  showGameTextLayer(wram);
-  for (let index = windows.slots.length - 1; index >= 0; index--) windows.slots[index].active = 0;
-  windows.manager.loadedStyle = NONE;
-  noticeState(m.mem.wram).resetWindows();
-  if (showWindowScreenStyle(m, FIRST_WINDOW_STYLE)) drawJakeStateBar(m);
-  windows.manager.nextTile = WINDOW_FIRST_TILE;
-  state.tileUpload = 0;
-  state.bufferUpload = 0;
-  state.bufferReadback = 0;
-  windows.manager.firstIndex = 0;
-  noticeState(m.mem.wram).effectFrames = 0;
-  windows.manager.lastIndex = EMPTY_LIST;
-  state.mapUpload = 1;
-  clearTextTiles(m.wram, m.video);
-}
-
 // Build the game screen (80:9629). m: {mem, wram, video, port}; tasks: the task API.
 export function setUpGameScreen(m, tasks) {
   const { wram, video, port } = m;
@@ -175,7 +140,7 @@ export function setUpGameScreen(m, tasks) {
   resetScenePalettes(wram, video);
   clearPaletteSlots(wram);
   resetObjectSlots(wram, video);
-  uploadFont(m);
+  setUpGameWindows(m, drawJakeStateBar);
   tasks.reset();
   roomTransitionState(wram).request = NONE;
   gloveState(wram).memberMenuActive = 0;

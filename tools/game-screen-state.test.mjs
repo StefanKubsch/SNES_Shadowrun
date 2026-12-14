@@ -20,6 +20,7 @@ import { roomTransitionState } from '../src/state/room-transition.mjs';
 import { paletteState } from '../src/state/palettes.mjs';
 import { sceneRuntime } from '../src/system/scene-runtime.mjs';
 import { setUpGameScreen, resetObjectSlots } from '../src/game/game-screen.mjs';
+import { setUpGameWindows } from '../src/platform/window-screen.mjs';
 const fixture = () => {
   const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
   for (const detach of [
@@ -100,6 +101,70 @@ test('a failed sprite transfer leaves tile allocation and draw lists unchanged',
     [0, 8, 10, 11, 12, 14],
   );
 });
+
+for (const fail of [false, true]) {
+  test(`window setup ${fail ? 'retains its prefix on a status failure' : 'finishes after drawing status'}`, () => {
+    const side = fixture(),
+      runtime = sceneRuntime(side.h),
+      windows = windowScreenState(side.mem.wram),
+      notices = noticeState(side.mem.wram),
+      jobs = frameJobsState(side.mem.wram),
+      failure = new Error('status failed');
+    windows.slots.forEach((slot) => {
+      slot.active = 7;
+    });
+    windows.manager.nextTile = 9;
+    windows.manager.firstIndex = 8;
+    windows.manager.lastIndex = 6;
+    notices.effectFrames = 5;
+    jobs.tileUpload = 4;
+    jobs.bufferUpload = 3;
+    jobs.bufferReadback = 2;
+    let drawn = false;
+    const draw = (received) => {
+      drawn = true;
+      assert.equal(received, runtime);
+      assert.ok(windows.slots.every((slot) => slot.active === 0));
+      assert.ok(notices.slots.every((slot) => slot.window === 0xffff));
+      assert.equal(windows.manager.loadedStyle, 0);
+      assert.deepEqual(
+        [
+          windows.manager.nextTile,
+          windows.manager.firstIndex,
+          windows.manager.lastIndex,
+          notices.effectFrames,
+          jobs.tileUpload,
+          jobs.bufferUpload,
+          jobs.bufferReadback,
+        ],
+        [9, 8, 6, 5, 4, 3, 2],
+      );
+      if (fail) throw failure;
+      windows.manager.nextTile = 11;
+      jobs.bufferUpload = 12;
+    };
+    if (fail)
+      assert.throws(
+        () => setUpGameWindows(runtime, draw),
+        (error) => error === failure,
+      );
+    else setUpGameWindows(runtime, draw);
+    assert.equal(drawn, true);
+    assert.deepEqual(
+      [
+        windows.manager.nextTile,
+        windows.manager.firstIndex,
+        windows.manager.lastIndex,
+        notices.effectFrames,
+        jobs.tileUpload,
+        jobs.bufferUpload,
+        jobs.bufferReadback,
+      ],
+      fail ? [9, 8, 6, 5, 4, 3, 2] : [0x27, 0, 0xfffe, 0, 0, 0, 0],
+    );
+    if (!fail) assert.equal(jobs.mapUpload, 0);
+  });
+}
 test('game screen setup preserves task, scene, sound and layer reset order', () => {
   const side = fixture(),
     { mem } = side,

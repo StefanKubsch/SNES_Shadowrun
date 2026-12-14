@@ -94,3 +94,32 @@ test('a failed style transfer publishes the style but preserves the previous map
   assert.equal(showWindowScreenStyle({ mem, wram, video }, 0), false);
   assert.equal(raw.read16Bank0(WINDOW_MAP_BUFFER), staged);
 });
+
+test('style transfer callbacks can replace the context used for the following map load', () => {
+  const first = fixture(),
+    second = fixture();
+  second.raw.write16Bank0(0x6000, 1);
+  second.raw.write16Bank0(0x6002, 4);
+  second.raw.write16Bank0(0x6006, 0x0080);
+  second.windows.source = 0x6000;
+  second.windows.sourceBank = 0xab7e;
+  second.raw.write16Bank0(WINDOW_MAP_BUFFER + 0x73e, 0xffff);
+  first.windows.manager.loadedStyle = 0xffff;
+  const context = {
+    mem: first.mem,
+    wram: first.wram,
+    video: {
+      transfer() {
+        context.mem = second.mem;
+        context.wram = second.wram;
+      },
+      setColourBytes() {},
+    },
+  };
+  assert.equal(showWindowScreenStyle(context, 0), true);
+  assert.equal(first.windows.manager.loadedStyle, 0);
+  assert.equal(second.windows.source, 0x6000);
+  assert.equal(second.windows.sourceBank, 0xab7e);
+  assert.equal(second.raw.read16Bank0(WINDOW_MAP_BUFFER + 0x73e), 0x2016);
+  assert.equal(second.raw.read16Bank0(0xe3), 0xab7e);
+});

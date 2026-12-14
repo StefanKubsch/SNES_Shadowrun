@@ -5726,3 +5726,17 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   new buffers are introduced. Golden references are unchanged. Line ceiling 72,414;
   address comments 1,370. Resource samples are collected for the batch.
   Focused check passed 199/199 in 50 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 575 (game window initialization): the platform owns
+  font/style uploads, window clearing, the first text tile and transfer requests.
+  Game code supplies its existing status drawing function directly, without a new
+  closure or a platform import of game logic. The callback runs after the backdrop
+  and before tile/index/request reset; failures preserve that exact prefix. Tests
+  check both failure and callback mutations followed by the remaining reset.
+  Existing transfer implementations and hardware contracts are unchanged. No new
+  buffers, copies, content loading or clone payload are added. Golden references
+  are unchanged. Line ceiling 72,379; address comments 1,368.
+  Transfer callbacks may replace the runtime memory context: the subsequent map
+  load rereads that context, while style/source publications retain their original
+  owner. A two-context regression pins this boundary.
+  Final focused check passed 197/197 in 50 seconds; edited-file ESLint passed.
