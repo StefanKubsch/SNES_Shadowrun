@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
-import { windowScreenState } from '../src/state/window-screen.mjs';
+import { windowScreenState } from '../src/platform/window-screen-state.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
-import { loadWindowStyle, unpackWindowMap } from '../src/game/game-screen.mjs';
+import { unpackWindowMap } from '../src/game/game-screen.mjs';
+import { showWindowScreenStyle } from '../src/platform/window-screen.mjs';
 import { WINDOW_MAP_BUFFER } from '../src/data/wram.mjs';
 const fixture = () => {
   const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
@@ -39,7 +40,7 @@ test('window style keeps early cache exit and records the map source after the s
   const { mem, wram, windows, raw } = fixture();
   windows.manager.loadedStyle = 0;
   windows.styleArgument = 0x1234;
-  loadWindowStyle({ mem, wram }, 0);
+  assert.equal(showWindowScreenStyle({ mem, wram }, 0), false);
   assert.equal(windows.styleArgument, 0x1234);
   windows.manager.loadedStyle = 0xffff;
   windows.sourceBank = 0xab00;
@@ -58,7 +59,38 @@ test('window style keeps early cache exit and records the map source after the s
       assert.equal(windows.sourceBank, 0xab00);
     },
   };
-  loadWindowStyle({ mem, wram, video }, 0);
+  assert.equal(showWindowScreenStyle({ mem, wram, video }, 0), true);
   assert.equal(windows.manager.loadedStyle, 0);
   assert.equal(raw.read16Bank0(0xe3) >>> 8, 0);
+});
+
+test('a failed style transfer publishes the style but preserves the previous map source', () => {
+  const { mem, wram, windows, raw } = fixture(),
+    failure = new Error('style transfer failed');
+  windows.manager.loadedStyle = 0xffff;
+  windows.styleArgument = 9;
+  windows.source = 0x1234;
+  windows.sourceBank = 0xab00;
+  raw.write16Bank0(WINDOW_MAP_BUFFER, 0x4321);
+  const video = {
+    transfer() {
+      throw failure;
+    },
+    setColourBytes() {
+      assert.fail('colours must follow a successful tile transfer');
+    },
+  };
+  assert.throws(
+    () => showWindowScreenStyle({ mem, wram, video }, 0),
+    (error) => error === failure,
+  );
+  assert.deepEqual(
+    [windows.manager.loadedStyle, windows.styleArgument, windows.source, windows.sourceBank],
+    [0, 0, 0x1234, 0xab00],
+  );
+  // Tile unpacking uses the map as staging before attempting the transfer. A cached
+  // retry must preserve that staging prefix and must not try the transfer again.
+  const staged = raw.read16Bank0(WINDOW_MAP_BUFFER);
+  assert.equal(showWindowScreenStyle({ mem, wram, video }, 0), false);
+  assert.equal(raw.read16Bank0(WINDOW_MAP_BUFFER), staged);
 });

@@ -1,5 +1,5 @@
 import { resetObjectTileSlots } from '../platform/object-tile-slots.mjs';
-import { windowScreenState } from '../state/window-screen.mjs';
+import { windowScreenState } from '../platform/window-screen-state.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
 import { frameJobsState } from '../state/frame-jobs.mjs';
 import { gloveState } from '../state/glove.mjs';
@@ -37,11 +37,9 @@ import {
   showGameLayers,
   showGameTextLayer,
 } from '../platform/game-screen-video.mjs';
-import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-import { showWindowStyle } from '../platform/window-styles.mjs';
-import { streamReference, streamSource } from '../content/packed-streams.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
+import { loadWindowScreenMap, showWindowScreenStyle } from '../platform/window-screen.mjs';
 import { clearTextTiles } from '../platform/frame-uploads.mjs';
-import { loadWindowMap } from '../platform/window-map.mjs';
 
 const EMPTY_LIST = WORD_MASK - 1,
   NONE = WORD_MASK;
@@ -136,31 +134,10 @@ function resetMusic(wram) {
   state.soundVoices = 0;
 }
 
-// The window map (81:A9B2): the stream WINDOW_MAP_SOURCE names (its index, in the bank
-// of WINDOW_MAP_SOURCE_BANK) loaded by the platform, then Jake's state bar.
-// m: {mem, wram, port}.
+// Restore the window backdrop, then draw Jake's current status over it.
 export function unpackWindowMap(m) {
-  const { mem, wram } = m,
-    state = windowScreenState(wram);
-  loadWindowMap(
-    mem,
-    streamSource(mem, state.source | (state.sourceBank << WORD_BITS)),
-    state.sourceBank,
-  );
+  loadWindowScreenMap(m.mem, m.wram);
   drawJakeStateBar(m);
-}
-// Load the window style unless it is loaded (81:AA9C): the platform shows its tiles
-// and colours, then the window map follows from the source after the style.
-export function loadWindowStyle(m, style) {
-  const { mem, wram, video } = m,
-    state = windowScreenState(wram);
-  if (style === state.manager.loadedStyle) return;
-  state.manager.loadedStyle = style;
-  state.styleArgument = style;
-  const map = showWindowStyle(mem, video, style);
-  state.sourceBank = map >>> WORD_BITS;
-  state.source = streamReference(mem, map);
-  unpackWindowMap(m);
 }
 // The font and its colours by DMA, DMA channels 5-7 for the text transfers, colour
 // math on the backdrop and all layers, the text layer shown, no windows, the first
@@ -174,7 +151,7 @@ function uploadFont(m) {
   for (let index = windows.slots.length - 1; index >= 0; index--) windows.slots[index].active = 0;
   windows.manager.loadedStyle = NONE;
   noticeState(m.mem.wram).resetWindows();
-  loadWindowStyle(m, FIRST_WINDOW_STYLE);
+  if (showWindowScreenStyle(m, FIRST_WINDOW_STYLE)) drawJakeStateBar(m);
   windows.manager.nextTile = WINDOW_FIRST_TILE;
   state.tileUpload = 0;
   state.bufferUpload = 0;

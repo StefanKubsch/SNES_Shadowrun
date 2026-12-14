@@ -1,9 +1,9 @@
 // Window-screen setup over the existing independent owner; the source bank retains its
 // full word alias. The window map itself is written by src/platform/window-map.mjs.
-import { WINDOW_TEXT_FIELDS, windowsText } from './windows-text.mjs';
-import { ownedField } from './named-fields.mjs';
-import { windowManagerState, windowState } from './windows.mjs';
-import { scratchSlotField } from './scratch-slots.mjs';
+import { WINDOW_TEXT_FIELDS, windowsText } from '../state/windows-text.mjs';
+import { ownedField } from '../state/named-fields.mjs';
+import { windowManagerState, windowState } from '../state/windows.mjs';
+import { scratchSlotField } from '../state/scratch-slots.mjs';
 const STYLE_ARGUMENT = 0xd8;
 const states = new WeakMap();
 export function windowScreenState(wram) {

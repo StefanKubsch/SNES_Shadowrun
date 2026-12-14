@@ -1,4 +1,4 @@
-import { windowScreenState } from '../src/state/window-screen.mjs';
+import { windowScreenState } from '../src/platform/window-screen-state.mjs';
 import { noticeState } from '../src/state/notices.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

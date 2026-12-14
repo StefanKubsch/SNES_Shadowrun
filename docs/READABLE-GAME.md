@@ -5715,3 +5715,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   address comments 1,372. Resource samples use five runs of 100 screen setups;
   batch measurements are recorded after step 576.
   Focused check passed 193/193 in 49 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 574 (window style and backdrop publication): the
+  platform owns the style cache, shared source words and map decoding. Its existing
+  state adapter moves out of state/; no second owner or compatibility module remains.
+  Game code draws Jake's status after a completed backdrop. Cached styles have no
+  effects. Transfer failures retain the published style and staged tiles while
+  preserving the old map source; a cached retry does not upload again. The reverse
+  carry and full bank-word regression remain binding. No content/clone changes or
+  new buffers are introduced. Golden references are unchanged. Line ceiling 72,414;
+  address comments 1,370. Resource samples are collected for the batch.
+  Focused check passed 199/199 in 50 seconds; edited-file ESLint passed.

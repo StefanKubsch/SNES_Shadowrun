@@ -32,7 +32,7 @@ import { hitState } from '../src/state/hits.mjs';
 import { textDrawingState } from '../src/state/text-drawing.mjs';
 import { textDecodingState } from '../src/state/text-decoding.mjs';
 import { windowDrawingState } from '../src/state/window-drawing.mjs';
-import { windowScreenState } from '../src/state/window-screen.mjs';
+import { windowScreenState } from '../src/platform/window-screen-state.mjs';
 import { storageContract, blankMemory, WRAM } from './state-storage-contract.mjs';
 
 import { cartridgeImage } from './cartridge-image.mjs';
