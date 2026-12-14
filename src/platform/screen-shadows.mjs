@@ -1,6 +1,6 @@
 // The game NMI's layer and program shadows: the words it copies to TM (main screen
 // layers), TS (sub screen layers), TMW (window masking on the main screen) and HDMAEN
-// (the H-DMA channels) after its jobs (80:C188, frame-uploads.mjs; Book I 2-27, the
+// (the H-DMA channels) after its jobs (80:C188; Book I 2-27, the
 // registers 212C to 212E and 420C). The platform owns their storage: this owner is
 // registered in the state owner registry (src/state/state-owners.mjs), so the byte
 // boundary and the diagnostic projection (tools/to-wram.mjs) find their bytes at the
@@ -37,12 +37,21 @@ export const detachScreenShadows = owner.detach,
 // The registry entry (src/state/state-owners.mjs).
 export const SCREEN_SHADOW_OWNER = Object.freeze({ name: 'screenShadows', ...owner });
 
-// The shadow's low byte (the register value) and the whole word.
+// The whole shadow word.
 export const screenShadow = (wram, name) => owner.table(wram)[name][0];
 export function setScreenShadow(wram, name, value) {
   owner.table(wram)[name][0] = value;
 }
-export const screenShadowByte = (wram, name) => screenShadow(wram, name) & BYTE_MASK;
+
+// Each output can affect the next setting, so read each byte at its own write.
+export function sendScreenShadows(wram, video) {
+  const shadows = screenShadows(wram);
+  video.setDisplay(shadows.brightness[0] & BYTE_MASK);
+  video.setMainLayers(shadows.mainLayers[0] & BYTE_MASK);
+  video.setSubLayers(shadows.subLayers[0] & BYTE_MASK);
+  video.setMainWindowLayers(shadows.windowLayers[0] & BYTE_MASK);
+  video.enableHdma(shadows.programs[0] & BYTE_MASK);
+}
 
 const CLEARED_SHADOWS = Object.freeze(['mainLayers', 'subLayers', 'windowLayers', 'programs']);
 

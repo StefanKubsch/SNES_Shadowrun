@@ -6173,3 +6173,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   median elapsed time was 6.64 and 6.58 seconds, host CPU 8.94 and 8.69 seconds,
   retained managed heap 50,587,824 and 50,481,952 bytes. ArrayBuffer and
   external memory medians matched. These samples cover the Node live workload.
+
+- 2026-12-14, phase 5 step 609 (final NMI screen settings): the platform
+  publishes brightness, main and sub layers, main-window layers and H-DMA
+  channels through one live shadow view. Each output samples the low byte
+  after the preceding output. The frame test also updates brightness at
+  joypad input and checks that the fade runs before the final display write.
+  Golden traces are unchanged. Line ceiling 71,463.
+  Focused check passed 331/331 in 64 seconds. Edited-file ESLint passed.

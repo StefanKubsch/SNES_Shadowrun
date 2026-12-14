@@ -14,7 +14,6 @@ import { taskStop } from '../system/task-stop.mjs';
 import { characterSource, slotAddress } from './object-tile-uploads.mjs';
 import { textTileWord } from './game-screen-video.mjs';
 import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
-import { screenShadowByte } from './screen-shadows.mjs';
 import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
@@ -267,17 +266,4 @@ export function uploadSprites(wram, port) {
     spriteTable(wram),
   );
   state.jobs = 0;
-}
-
-// The game NMI's screen shadows (brightness, main, sub and window layers, H-DMA
-// channels), copied to their registers after the jobs (80:C188).
-const SCREEN_SHADOWS = Object.freeze([
-  ['mainLayers', 'setMainLayers'],
-  ['subLayers', 'setSubLayers'],
-  ['windowLayers', 'setMainWindowLayers'],
-  ['programs', 'enableHdma'],
-]);
-export function sendScreenShadows(wram, video) {
-  video.setDisplay(screenShadowByte(wram, 'brightness'));
-  for (const [shadow, method] of SCREEN_SHADOWS) video[method](screenShadowByte(wram, shadow));
 }

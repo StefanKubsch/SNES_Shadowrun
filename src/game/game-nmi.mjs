@@ -10,6 +10,7 @@ import { readJoypad } from '../system/joypad.mjs';
 import { writePortraitTileChannel } from '../platform/portrait-tiles.mjs';
 import * as uploads from '../platform/frame-uploads.mjs';
 import { stepGameBrightness, turnScreenOff } from '../platform/display.mjs';
+import { sendScreenShadows } from '../platform/screen-shadows.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // 81:8949: unless the map upload is held, with open NMI job lists the marked map edges
@@ -36,7 +37,6 @@ export function stepBrightnessFade(wram) {
   if (!stepGameBrightness(state, out)) state.fade = 0;
 }
 
-// Frame jobs return directly; the compatibility entry above owns the original RTL.
 export function updateGameFrame(h) {
   const scene = sceneRuntime(h).video,
     wram = h.a.mem.wram,
@@ -62,7 +62,7 @@ export function updateGameFrame(h) {
   gameFrameState(wram).padHeld = readJoypad(port);
   uploads.uploadGlove(wram, video);
   stepBrightnessFade(wram);
-  uploads.sendScreenShadows(wram, video);
+  sendScreenShadows(wram, video);
 }
 
 // 80:D9AD with 81:B0AC (the script native's JSL): start a brightness fade by n steps (n

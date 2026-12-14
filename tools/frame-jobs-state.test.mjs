@@ -210,9 +210,20 @@ test('frame display reads remain live after each output and input latch', () => 
   };
   video.video = video;
   display.brightness = 0xab07;
+  display.fade = 2;
+  display.fadeFrames = 1;
   updateGameFrame({
-    a: { mem: { wram }, video, busRead: (address) => (address === 0x4218 ? 0x1234 : 0) },
+    a: {
+      mem: { wram },
+      video,
+      busRead(address) {
+        if (address !== 0x4218) return 0;
+        display.brightness = 0xab09;
+        return 0x1234;
+      },
+    },
   });
-  assert.deepEqual(sent, [0x80, 7, 3, 4, 5, 6]);
+  assert.deepEqual(sent, [0x80, 10, 3, 4, 5, 6]);
+  assert.equal(display.brightness, 0xab0a);
   assert.equal(display.padHeld, 0x1234);
 });
