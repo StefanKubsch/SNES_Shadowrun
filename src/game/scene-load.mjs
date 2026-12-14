@@ -21,7 +21,6 @@ import {
   SCENE_RECORD_START,
   SCENE_GEOMETRY,
 } from '../state/scene-building.mjs';
-import { paletteState } from '../state/palettes.mjs';
 // The scene load (lifted from 81:A117 with the shapes 81:8DE2, 81:8D09, 81:8D23,
 // 81:8D3D and 81:8DC0, the tile stack interning 81:8E57 with its resets 81:8FC2 and
 // 81:8FF0, the layer and wall map clears 81:9022 and 81:902D, the grid blocks
@@ -40,12 +39,10 @@ import { paletteState } from '../state/palettes.mjs';
 // The unpacker (80:9F69) retains its scratch state. Memory and palette writes name
 // their destination explicitly; the golden projection compares the shared state.
 import { UNPACK_7F, unpackLong } from '../system/unpack.mjs';
-import { resetScenePalettes } from '../platform/scene-palettes.mjs';
+import { resetScenePalettes, scenePaletteSlot } from '../platform/scene-palettes.mjs';
 import {
   DEFINITION_OBJECT_BANK,
   TILESET_BANK,
-  paletteCycle,
-  paletteCycleRecord,
   sceneCursorByte,
   sceneCursorWord,
   sceneGraphicPointer,
@@ -65,8 +62,6 @@ import {
 } from '../constants/bits.mjs';
 
 const NONE = WORD_MASK;
-// Two palette cycle slots.
-const CYCLE_SLOTS_END = 2;
 // Shapes: a word with the grid offset (bit 15 rectangle, bit 14 border or right
 // step), then the value byte and the cells (diagonal) or the value, width and rows
 // (rectangle). Diagonal steps go one row down and one cell left or right.
@@ -271,39 +266,6 @@ function resetTileStacksAscending(wram) {
 // Clear both tile layers (81:9022).
 function clearSceneLayers(wram) {
   sceneBuildingState(wram).clearLayers();
-}
-// Look palette up in the palette cycles (81:801A): a hit fills the next of the two
-// cycle slots for scene palette slot.
-function addPaletteCycle(mem, wram, palette, slot) {
-  const state = paletteState(wram);
-  const record = paletteCycleRecord(mem, palette);
-  if (record === undefined) return;
-  state.cycleRecord = record;
-  const end = state.cycleCount;
-  if (end === CYCLE_SLOTS_END) return;
-  const target = state.cycle(end),
-    cycle = paletteCycle(mem, record);
-  target.direction = ((slot << NIBBLE_BITS) | cycle.direction) & WORD_MASK;
-  target.bytes = cycle.bytes;
-  target.step = cycle.step;
-  target.count = cycle.count;
-  target.table = cycle.colours;
-  state.cycleCount = end + 1;
-}
-// The scene palette slot of palette (81:8CE0); a palette seen first gets the next slot
-// and is looked up in the palette cycles.
-function scenePaletteSlot(mem, wram, palette) {
-  const state = paletteState(wram),
-    offset = (palette << 1) & WORD_MASK,
-    slot = state.readSceneSlot(offset);
-  if (!(slot & WORD_SIGN)) return slot;
-  const count = (state.sceneCount + 1) & WORD_MASK;
-  state.writeSceneSlot(offset, count);
-  state.sceneCount = count;
-  const index = ((palette << 1) & WORD_MASK) >>> 1;
-  state.writeSceneList((count << 1) & WORD_MASK, index);
-  addPaletteCycle(mem, wram, index, count);
-  return state.sceneCount;
 }
 // Place the tileset block of every drawn grid cell into the first layer (81:8EDF): the
 // first 32 cells of each drawn row, from the last.

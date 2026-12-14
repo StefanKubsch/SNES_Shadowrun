@@ -5777,3 +5777,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   payloads are added. Golden references are unchanged. Line ceiling 72,336; address
   comments 1,365. Batch samples cover twelve scene builds and 2,400 cycle advances.
   Focused check passed 200/200 in 48 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 578 (scene palette assignment and cycle admission):
+  the platform assigns the cached scene slot, publishes its upload entry and adds
+  the first matching cycle to the two presentation cycle slots. The old scene-load
+  implementation is deleted; scene geometry continues to ask for a palette slot.
+  Tests pin cache hits without content reads, matched-record publication when both
+  cycle slots are full, partial cycle-field failures and slot/count publication
+  before an overflowing upload-list guard. Loaded/raw full-scene comparisons remain
+  binding. No extra storage, per-cell allocations, content loading or clone payload
+  is added. Golden references are unchanged. Line ceiling 72,298; address comments
+  1,363. Batch resource samples retain the same workload.
+  Focused check passed 77/77 in 47 seconds; edited-file ESLint passed.
