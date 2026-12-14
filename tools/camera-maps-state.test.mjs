@@ -1,3 +1,4 @@
+import { sceneStacks } from '../src/platform/scene-stack-buffers.mjs';
 import {
   sceneMaps,
   detachSceneMaps,
@@ -81,7 +82,7 @@ test('camera and map fields own disjoint bytes and import and project every entr
 
 test('frontend aliases, odd menu words and stack boundary words share the detached fields', () => {
   const mem = memory(),
-    table = detachCameraMaps(mem.wram);
+    table = sceneStacks(mem.wram);
   for (const at of [MENU_FONT_TILES, MENU_TILEMAP, TITLE_PALETTE]) {
     mem.write16(at, VALUE);
     assert.equal(mem.read16(at), VALUE);

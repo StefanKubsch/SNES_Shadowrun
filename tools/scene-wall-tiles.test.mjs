@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeSceneWallCell } from '../src/platform/scene-wall-tiles.mjs';
 import { sceneBuildingState } from '../src/state/scene-building.mjs';
-import { tileStacksState } from '../src/state/tile-stacks.mjs';
+import { tileStacksState } from '../src/platform/tile-stack-state.mjs';
 
 test('wall cells retain empty tails, palette stripping and every common flip', () => {
   for (const flip of [0, 0x4000, 0x8000, 0xc000])

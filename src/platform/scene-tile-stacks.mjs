@@ -1,6 +1,6 @@
 // Interned presentation tile triples and their free/hash lists (81:8E57,
 // 81:8FC2, 81:8FF0). The game selects cell depth and stack ordering.
-import { tileStacksState } from '../state/tile-stacks.mjs';
+import { tileStacksState } from '../platform/tile-stack-state.mjs';
 import { sceneBuildingState } from '../state/scene-building.mjs';
 import { TILE_FLIP_BITS, TILE_NAME_MASK } from '../constants/ppu.mjs';
 import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';

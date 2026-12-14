@@ -10,7 +10,7 @@ import { sceneShapeWord, scenePlacementWord } from '../data/scenes.mjs';
 import { publishedTileset, tilesetAddress } from '../content/tileset-records.mjs';
 import { graphicAddress, publishedGraphic } from '../content/graphic-records.mjs';
 import { definitionAddress, sceneDefinition } from '../content/object-records.mjs';
-import { tileStacksState, TILE_STACK_LAYOUT } from '../state/tile-stacks.mjs';
+import { tileStacksState, TILE_STACK_LAYOUT } from '../platform/tile-stack-state.mjs';
 import {
   sceneBuildingState,
   SHAPE_GEOMETRY,

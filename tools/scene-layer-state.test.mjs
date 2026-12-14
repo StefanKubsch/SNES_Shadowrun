@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { sceneBuildingState, SCENE_GEOMETRY } from '../src/state/scene-building.mjs';
-import { tileStacksState } from '../src/state/tile-stacks.mjs';
+import { tileStacksState } from '../src/platform/tile-stack-state.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 

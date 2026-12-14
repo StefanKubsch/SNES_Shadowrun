@@ -5597,3 +5597,21 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the projection hash remains 1423092170. These timings establish no overall CPU
   gain. Golden traces were not re-recorded. Line ceiling 72,852.
   Block check passed: 54/54 tests in 48 seconds; ESLint passed.
+
+- 2026-12-14, phase 5 step 567 (platform scene stack storage): the platform owns
+  the eight interned tile, link, use, free and hash arrays. Camera state drops
+  these fields; the pending triple adapter moves to platform/tile-stack-state.mjs
+  without a duplicate. Pending aliases, offset guards, the odd empty-chain back
+  link and camera edge carry into stackFirst retain their shared live storage.
+  Eight byte ranges replace 14,848 retained byte descriptors. Three isolated
+  processes per version, each constructing ten LiveGame instances over the same
+  product package, measured median heap 45,751,216 to 43,511,192 bytes after GC;
+  ArrayBuffers stayed 4,404,382 bytes. Median construction time was 8.487 to
+  9.073 ms. Five samples of twelve scene builds measured median 48.051 to
+  46.982 ms, CPU 47 to 47 ms, with identical projection hash 1423092170.
+  No whole-game CPU gain is established; golden traces were not re-recorded.
+  Line ceiling 72,726; WRAM imports 44. ESLint and the new-file hook scan passed.
+  Block coverage: 737/737 regular tests in 110 seconds, plus the browser test
+  passing elevated in 31 seconds. The initial sandboxed browser batch stalled
+  and was interrupted; its regular results remain valid. Initial block log:
+  %TEMP%/snes-block-71ToMS. Only the browser file was rerun elevated.

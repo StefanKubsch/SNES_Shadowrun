@@ -1,17 +1,17 @@
 // Interned tile triples, reference counts, hash links and the free stack. Offsets are
 // byte offsets of the original tables; an offset outside a table stops the task, except
 // the back link of an empty chain (see EMPTY_CHAIN_LINK).
-import { STATE_LAYOUT } from './state-layout.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
-import { sceneRoomState } from './scene-room.mjs';
-import { ownedField } from './named-fields.mjs';
-import { objectWork } from './object-work.mjs';
-import { lowPageWord, scratchSlotField } from './scratch-slots.mjs';
+import { STATE_LAYOUT } from '../state/state-layout.mjs';
+import { SCENE_STACK_FIELDS, SCENE_STACK_LAYOUT, sceneStacks } from './scene-stack-buffers.mjs';
+import { sceneRoomState } from '../state/scene-room.mjs';
+import { ownedField } from '../state/named-fields.mjs';
+import { objectWork } from '../state/object-work.mjs';
+import { lowPageWord, scratchSlotField } from '../state/scratch-slots.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 export const TILE_STACK_LAYOUT = Object.freeze({
-  lastOffset: (CAMERA_MAP_FIELDS.stackFirst.count - 1) * 2,
-  lastBucket: (CAMERA_MAP_FIELDS.stackHeads.count - 1) * 2,
+  lastOffset: (SCENE_STACK_FIELDS.stackFirst.count - 1) * 2,
+  lastBucket: (SCENE_STACK_FIELDS.stackHeads.count - 1) * 2,
 });
 // The pending tile triple and free offset: direct page words 1A to 21, named by their
 // owners (the scratch slot at 1A, the low page words at 1C and 1E, the object work
@@ -37,7 +37,7 @@ const BYTES_PER_WORD = 2;
 // tiles, the high byte of one wall tile word and the low byte of the next.
 const EMPTY_CHAIN_END = WORD_MASK,
   EMPTY_CHAIN_LINK =
-    STATE_LAYOUT.cameraMaps.stackPrevious + EMPTY_CHAIN_END - STATE_LAYOUT.sceneRoom.wallTiles,
+    SCENE_STACK_LAYOUT.stackPrevious + EMPTY_CHAIN_END - STATE_LAYOUT.sceneRoom.wallTiles,
   EMPTY_CHAIN_WORD = (EMPTY_CHAIN_LINK - 1) / BYTES_PER_WORD;
 function writeEmptyChainLink(wram, value) {
   const tiles = sceneRoomState(wram).wallTiles;
@@ -54,7 +54,7 @@ const emptyChainEnd = (wram) =>
   });
 function tableIndex(name, offset) {
   const index = offset / BYTES_PER_WORD;
-  if (!Number.isInteger(index) || index < 0 || index >= CAMERA_MAP_FIELDS[name].count)
+  if (!Number.isInteger(index) || index < 0 || index >= SCENE_STACK_FIELDS[name].count)
     taskStop('tile_stack_offset_open', { name, offset });
   return index;
 }
@@ -69,9 +69,9 @@ export function tileStacksState(wram) {
         name,
         {
           enumerable: true,
-          get: () => cameraMaps(wram)[field][index],
+          get: () => sceneStacks(wram)[field][index],
           set(value) {
-            cameraMaps(wram)[field][index] = value;
+            sceneStacks(wram)[field][index] = value;
           },
         },
       ]),
@@ -89,13 +89,13 @@ export function tileStacksState(wram) {
         }
         return entry;
       },
-      readFree: (offset) => cameraMaps(wram).stackFree[tableIndex('stackFree', offset)],
+      readFree: (offset) => sceneStacks(wram).stackFree[tableIndex('stackFree', offset)],
       writeFree(offset, value) {
-        cameraMaps(wram).stackFree[tableIndex('stackFree', offset)] = value;
+        sceneStacks(wram).stackFree[tableIndex('stackFree', offset)] = value;
       },
-      readHead: (offset) => cameraMaps(wram).stackHeads[tableIndex('stackHeads', offset)],
+      readHead: (offset) => sceneStacks(wram).stackHeads[tableIndex('stackHeads', offset)],
       writeHead(offset, value) {
-        cameraMaps(wram).stackHeads[tableIndex('stackHeads', offset)] = value;
+        sceneStacks(wram).stackHeads[tableIndex('stackHeads', offset)] = value;
       },
       writePending(offset, value) {
         const name = PENDING_NAMES[offset / BYTES_PER_WORD];

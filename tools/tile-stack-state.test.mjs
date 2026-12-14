@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { tileStacksState } from '../src/state/tile-stacks.mjs';
+import { tileStacksState } from '../src/platform/tile-stack-state.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { internTileStack } from '../src/game/scene-load.mjs';
 import * as W from '../src/data/wram.mjs';

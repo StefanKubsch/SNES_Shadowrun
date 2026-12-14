@@ -1,7 +1,7 @@
 // Shared scene layer storage: the frontend uses these same words for fonts,
 // palettes, maps and window tables before the game constructs its scene.
 import { SCENE_LAYER_HIGH, SCENE_LAYER_LOW, SCENE_LAYER_BYTES } from '../data/wram.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from '../state/camera-maps.mjs';
+import { SCENE_STACK_FIELDS, sceneStacks } from './scene-stack-buffers.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 
@@ -68,8 +68,8 @@ export function readSceneLayerWord(wram, name, offset) {
   for (let at = LAYER_SEQUENCE.indexOf(name); at < LAYER_SEQUENCE.length; at++) {
     const field = LAYER_SEQUENCE[at],
       stack = field === 'stackFirst',
-      { count } = (stack ? CAMERA_MAP_FIELDS : SCENE_MAP_FIELDS)[field];
-    if (index < count) return (stack ? cameraMaps(wram) : sceneMaps(wram))[field][index];
+      { count } = (stack ? SCENE_STACK_FIELDS : SCENE_MAP_FIELDS)[field];
+    if (index < count) return (stack ? sceneStacks(wram) : sceneMaps(wram))[field][index];
     index -= count;
   }
   return taskStop('camera_layer_read_open', { name, offset });

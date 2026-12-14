@@ -1,4 +1,4 @@
-import { tileStacksState, TILE_STACK_LAYOUT } from '../state/tile-stacks.mjs';
+import { tileStacksState, TILE_STACK_LAYOUT } from '../platform/tile-stack-state.mjs';
 import { sceneTileCacheState, TILE_CACHE_LAYOUT } from '../state/scene-tile-cache.mjs';
 // Compose scene tile stacks through a 64-entry least-recently-used cache.
 // A missing four-tile stream loads its fixed 128-byte record. Compatibility
