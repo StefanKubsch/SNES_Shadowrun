@@ -5970,3 +5970,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   1,354 modules. Format, diff, staged diff and LFS passed. Passing logs removed;
   summary: .cache/release/last-summary.json. The corrected glyph assertion passed
   in this final batch state.
+
+- 2026-12-14, phase 5 step 589 (intro and title sprite grids): the platform
+  traverses both grids and advances the character sheet. Intro and title retain
+  object ordering, animation, timers and joypad reads. Tests pin the early
+  clipping reads, row stride, coordinate and character wrap, high-table alias
+  and previous sprite writes at exhaustion. The same live sprite list is used
+  with no new allocation. Existing hardware encoding and golden traces are
+  unchanged. Line ceiling 71,843; address comments 1,349.
+  Focused check passed 62/62 in 40 seconds; edited-file ESLint passed.

@@ -7,9 +7,8 @@ import {
   hideIntroSprites,
   clearIntroSpriteSizes,
   sendIntroSprites,
-  setIntroGridSprite,
+  drawIntroSpriteGrid,
 } from '../platform/intro-sprites.mjs';
-import { SCREEN_WIDTH, TILE_SIZE } from '../constants/ppu.mjs';
 import { APU_COMMAND_SOUND_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
@@ -44,10 +43,6 @@ const FAR_LOOK = Object.freeze({ palette: 1, priority: 1 }),
   FAR_SCROLL_SHIFT = 3,
   EVENT_BYTES = 6,
   FAR_Y_BIAS = 0x35;
-// The sprite grid: palette and priority come from the caller; the
-// character steps by one per column and by a sheet row of sixteen per row. An X
-// of 256 or more (or negative) sets the object's X bit 8 (src/platform/intro-sprites.mjs).
-const SHEET_ROW_CHARACTERS = 0x10;
 // A near object's sound : the level by slot pair, the left/right levels by
 // screen column (sixteen of 32 pixels, centred by PAN_BIAS).
 const SOUND_SLOT_MASK = 3,
@@ -121,36 +116,7 @@ export function addNearObject(m, x, y, scroll) {
   );
 }
 
-// Draw sprite picture as a grid of 8x8 objects with its top left corner offset from
-// x, y, from OAM byte offset at with the palette and priority of look.
-// A grid not on screen horizontally is skipped. Returns the next OAM offset.
-export function drawSpriteGrid(m, picture, x, y, look, at) {
-  const t = introTables(m.mem),
-    columns = tableAt(t.columns, picture),
-    width = (columns * TILE_SIZE) & WORD_MASK,
-    left = (x - tableAt(t.left, picture)) & WORD_MASK;
-  if (((left + width) & WORD_MASK) >= ((width + SCREEN_WIDTH) & WORD_MASK)) return at;
-  let top = (y - tableAt(t.top, picture)) & WORD_MASK,
-    character = tableAt(t.characters, picture),
-    rows = tableAt(t.rows, picture);
-  do {
-    let column = left,
-      name = character,
-      count = columns;
-    do {
-      at = setIntroGridSprite(t, m.wram, at, column, top, look, name);
-      name = (name + 1) & WORD_MASK;
-      column = (column + TILE_SIZE) & WORD_MASK;
-      count = (count - 1) & WORD_MASK;
-    } while (count !== 0);
-    top = (top + TILE_SIZE) & WORD_MASK;
-    character = (character + SHEET_ROW_CHARACTERS) & WORD_MASK;
-    rows = (rows - 1) & WORD_MASK;
-  } while (rows !== 0);
-  return at;
-}
-
-// The work of the intro NMI callback 81:DF0E: send the OAM buffer, draw the nine
+// The work of the intro NMI callback 81:DF0E: send the sprite buffer, draw the nine
 // objects and step their animations every fourth frame, count the frame, hide the
 // unused objects and read the joypad.
 export function drawIntroObjects(m) {
@@ -166,7 +132,7 @@ export function drawIntroObjects(m) {
     const entry = slot < SLOTS ? state.near.slot(slot) : state.far.slot(slot - SLOTS),
       animation = entry.animation;
     if (animation & WORD_SIGN) continue;
-    at = drawSpriteGrid(
+    at = drawIntroSpriteGrid(
       m,
       frameAt(t, animation),
       entry.x,
@@ -184,7 +150,7 @@ export function drawIntroObjects(m) {
         : frame;
   }
   state.frame = state.frame + 1;
-  hideRemainingObjects(m.wram, at);
+  hideIntroSprites(m.wram, at);
   state.held = readJoypad(m.port);
 }
 
@@ -242,7 +208,7 @@ function drawPanList(m, t, list, look, scroll, period, restart, at) {
   for (let slot = SLOTS - 1; slot >= 0; slot--) {
     const animation = list.slot(slot).animation;
     if (animation & WORD_SIGN) continue;
-    at = drawSpriteGrid(
+    at = drawIntroSpriteGrid(
       m,
       frameAt(t, animation, 'panFrames'),
       (list.slot(slot).x - scroll) & WORD_MASK,
@@ -261,10 +227,6 @@ function drawPanList(m, t, list, look, scroll, period, restart, at) {
   }
   return at;
 }
-// Hide the objects from at to the end of the low table.
-function hideRemainingObjects(wram, at) {
-  hideIntroSprites(wram, at);
-}
 // Run the events of a list whose time is the frame counter, from the offset at the
 // word event; add(x, y) adds the object. The offset of the next event is kept.
 function runPanEvents(m, events, event, add) {
@@ -281,7 +243,7 @@ function runPanEvents(m, events, event, add) {
   state[event] = at;
 }
 
-// The work of the title pan NMI 81:D9D5 (after the OAM buffer was sent): draw the
+// The work of the title pan NMI 81:D9D5 (after the sprite buffer was sent): draw the
 // near objects (priority 2, a quarter of position) and the far ones (priority 1,
 // palette 1, an eighth), hide the rest, add the objects whose time has come, count
 // the frame and read the joypad.
@@ -309,7 +271,7 @@ export function drawPanObjects(m, position) {
     undefined,
     at,
   );
-  hideRemainingObjects(m.wram, at);
+  hideIntroSprites(m.wram, at);
   runPanEvents(m, t.nearEvents, 'nearEvent', (x, y) =>
     addNearObject(m, x, y + NEAR_Y_BIAS, position >>> NEAR_SCROLL_SHIFT),
   );

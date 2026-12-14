@@ -9,6 +9,7 @@ import { detachSpriteBuffer } from '../src/platform/sprite-buffer.mjs';
 import { introObjectState } from '../src/state/intro-objects.mjs';
 import {
   setIntroGridSprite,
+  drawIntroSpriteGrid,
   clearIntroSpriteSizes,
   hideIntroSprites,
 } from '../src/platform/intro-sprites.mjs';
@@ -17,7 +18,6 @@ import {
   addNearObject,
   startFarObject,
   stepIntroFrame,
-  drawSpriteGrid,
   introTables,
 } from '../src/intro/intro-objects.mjs';
 const fixture = () => {
@@ -58,7 +58,7 @@ test(`intro sprite guard retains the last write before exhaustion`, () => {
   while (tableAt(t.columns, picture) < 2) picture++;
   assert.throws(
     () =>
-      drawSpriteGrid(
+      drawIntroSpriteGrid(
         m,
         picture,
         tableAt(t.left, picture),
@@ -76,6 +76,55 @@ test(`intro sprite guard retains the last write before exhaustion`, () => {
     tableAt(t.characters, picture) | 0x2000,
   );
   assert.equal(frontendSpriteByte(m.mem.wram, 'entries', 508), 0);
+});
+test('intro grid clips before reading rows and advances on the same live sprite sheet', () => {
+  const { wram } = fixture(),
+    reads = [],
+    values = { columns: 2, left: 0, top: 0, characters: 0xfff8, rows: 2, spriteXBits: 1 },
+    intro = Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [
+        name,
+        {
+          values: new Proxy([], {
+            get() {
+              reads.push(name);
+              return value;
+            },
+          }),
+        },
+      ]),
+    ),
+    m = { mem: { gameContent: { cinematicTables: { intro } } }, wram },
+    look = { palette: 0, priority: 2 };
+  for (const x of [256, 0xffef]) {
+    reads.length = 0;
+    assert.equal(drawIntroSpriteGrid(m, 0, x, 0xfffc, look, 256), 256);
+    assert.deepEqual(reads, ['columns', 'left']);
+  }
+  reads.length = 0;
+  assert.equal(drawIntroSpriteGrid(m, 0, 0xfff8, 0xfffc, look, 256), 272);
+  assert.deepEqual(reads, [
+    'columns',
+    'left',
+    'top',
+    'characters',
+    'rows',
+    'spriteXBits',
+    'spriteXBits',
+  ]);
+  assert.deepEqual(
+    [256, 260, 264, 268].map((at) => [
+      frontendSpriteWord(wram, 'entries', at),
+      frontendSpriteWord(wram, 'entries', at + 2),
+    ]),
+    [
+      [0xfcf8, 0x1ff8],
+      [0xfc00, 0x1ff9],
+      [0x04f8, 0x2008],
+      [0x0400, 0x2009],
+    ],
+  );
+  assert.equal(frontendSpriteByte(wram, 'sizes', 0), 1);
 });
 test('intro sprite attributes add with carry and X bits retain the low-byte slot alias', () => {
   const m = fixture(),
