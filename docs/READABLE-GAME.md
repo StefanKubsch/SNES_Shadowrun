@@ -6065,3 +6065,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the source and destination reads.
   Golden traces are unchanged. Line ceiling 71,590; address comments 1,344.
   Focused check passed 64/64 in 36 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 599 (start-menu row layout): the platform owns the label,
+  arrow and copyright offsets and traverses the highlighted row through one
+  live map view. The clear similarly reuses one view. Coverage pins the cursor
+  carry, odd row alignment, full row extent and unchanged neighbouring bytes.
+  Golden traces are unchanged. Line ceiling 71,571; address comments 1,344.
+  Focused check passed 60/60 in 40 seconds; edited-file ESLint passed.

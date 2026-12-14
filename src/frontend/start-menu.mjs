@@ -8,7 +8,10 @@ import {
   menuCharacterTile,
   setMenuTile,
   writeMenuCharacter,
-  toggleMenuRowPalette,
+  toggleMenuRowHighlight,
+  menuRow,
+  menuArrowOffset,
+  MENU_COPYRIGHT_OFFSET,
   MENU_DISABLED_XOR,
 } from '../platform/start-menu-text.mjs';
 import { tableAt } from '../content/table-value.mjs';
@@ -54,14 +57,7 @@ import {
   APU_COMMAND_VOLUME_TARGET,
   APU_FULL_VOLUME,
 } from '../constants/sound-commands.mjs';
-import {
-  BYTE_BITS,
-  BYTE_MASK,
-  BYTE_SIGN,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { MENU_TEXTS, menuTextByte, menuTextTranslation } from '../content/frontend.mjs';
 
@@ -71,19 +67,9 @@ const MENU_BLANK_CHAR = 0x20,
   MENU_ARROW_CHAR = 0x23,
   MENU_BLINKS = 8,
   BLINK_HALF_FRAMES = 2;
-// Layout as tilemap byte offsets (40 per tile row): rows every second tile row from
-// tile row 16, the arrow in column 8, the texts in column 10, the copyright in tile
-// row 26, column 2; the tilemap goes to VRAM word 0800.
-const MENU_FIRST_ROW = 0x400,
-  MENU_ROW_STEP = 0x80,
-  MENU_ROW_TILES = 0x20,
-  MENU_ARROW_ROW_1 = MENU_FIRST_ROW + 0x10,
-  MENU_TEXT_ROW_1 = MENU_FIRST_ROW + 0x14,
-  COPYRIGHT_POSITION = 0x684,
-  // "RESUME GAME 1": its slot digit (12th character) for the four-slot option.
-  SLOT_DIGIT = 0x31,
+// The slot digit is the twelfth character of "RESUME GAME 1".
+const SLOT_DIGIT = 0x31,
   SLOT_DIGIT_OFFSET = 24;
-const menuRow = (row) => MENU_TEXT_ROW_1 + row * MENU_ROW_STEP;
 const MUSIC_SETTING_CYCLE = START_MENU_RULES.musicFull * 2 + 1;
 // The menu: song 2, the scene list 81:F7B5, the title colours 0-15 from 85:EBC0, the
 // fade colours 16-63 start white; animation graphics into bank 7F; the music cue 2
@@ -131,10 +117,6 @@ const ANIMATIONS = 4,
   RESTART_VOICES = 0x0e,
   RANDOM_INCREMENT = 0xadb;
 
-const swap = (value) => ((value << BYTE_BITS) | (value >>> BYTE_BITS)) & WORD_MASK;
-
-// The menu tables of bank 81 by name (src/data/tables.mjs).
-
 // Draw the text at the long address text (00 ends it, or its translation) from
 // tilemap offset x.
 export function drawMenuText(mem, x, text) {
@@ -155,22 +137,16 @@ export function clearMenuTilemap(mem) {
   beginFrontendMenu(mem);
   clearMenuMap(mem);
   state.textXor = 0;
-  drawMenuText(mem, COPYRIGHT_POSITION, MENU_TEXTS.copyright);
+  drawMenuText(mem, MENU_COPYRIGHT_OFFSET, MENU_TEXTS.copyright);
   state.enableRows();
 }
-// The tilemap offset of the menu row of cursor plus base: the original swaps the
-// bytes and halves, adding the shifted-out bit as the carry.
-const rowOffset = (cursor, base) => {
-  const swapped = swap(cursor);
-  return ((swapped >>> 1) + base + (swapped & 1)) & WORD_MASK;
-};
 // Draw the character c at the arrow column of the cursor's row ; the
 // original passes it through the character argument as a one-character text in the data bank.
 function drawArrow(m, c, bank) {
   const state = startMenuState(m.mem);
   const { mem } = m;
   state.text = c;
-  const x = (rowOffset(state.cursor, MENU_ARROW_ROW_1) + languageMenuArrowShift(mem)) & WORD_MASK;
+  const x = (menuArrowOffset(state.cursor) + languageMenuArrowShift(mem)) & WORD_MASK;
   drawMenuText(mem, x, (bank << WORD_BITS) | START_MENU_RESOURCES.textArgument);
 }
 // Move the arrow to row.
@@ -183,8 +159,7 @@ export function moveArrow(m, row, bank) {
 // Swap palettes 1 and 2 in the cursor's row.
 export function toggleMenuHighlight(mem) {
   const state = startMenuState(mem);
-  let x = rowOffset(state.cursor, MENU_FIRST_ROW);
-  for (let n = 0; n < MENU_ROW_TILES; n++, x = (x + 2) & WORD_MASK) toggleMenuRowPalette(mem, x);
+  toggleMenuRowHighlight(mem, state.cursor);
 }
 
 // The start menu texts , with the port's Credits row.
