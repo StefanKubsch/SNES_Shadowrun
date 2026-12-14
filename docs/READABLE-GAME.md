@@ -5513,3 +5513,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   same 98 artifacts. AC sources stayed unchanged; syntax parsed 1,322 modules.
   Format, diff, staged diff and LFS checks passed. Summary:
   .cache/release/last-summary.json; passing release logs were removed automatically.
+
+- 2026-12-14, phase 5 step 561 (scene layer entries and stack interning): the
+  platform combines palette slots, stack indices and priority into scene layer
+  words and manages the presentation stack hash/free lists. Cell geometry, depth
+  insertion, resets and audit notifications remain in scene-load.mjs. The original
+  slot byte swap, flip matching, reference counts and empty-chain back link are
+  unchanged. Golden traces are not re-recorded. Line ceiling 72,913.
+  Block check passed: 52/52 tests in 47 seconds; ESLint passed.

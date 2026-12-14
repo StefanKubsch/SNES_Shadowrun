@@ -1,3 +1,9 @@
+import { internStack, releaseTileStack } from '../platform/scene-tile-stacks.mjs';
+import {
+  scenePaletteBits,
+  selectSceneLayer,
+  writeSceneLayerStack,
+} from '../platform/scene-layer-entries.mjs';
 import { sceneShapeWord, scenePlacementWord } from '../data/scenes.mjs';
 import { publishedTileset, tilesetAddress } from '../content/tileset-records.mjs';
 import { graphicAddress, publishedGraphic } from '../content/graphic-records.mjs';
@@ -51,7 +57,6 @@ import {
   TILE_H_FLIP,
   TILE_NAME_MASK,
   TILE_PALETTE_BITS,
-  TILE_PRIORITY,
 } from '../constants/ppu.mjs';
 import { WRAM_HIGH_BANK } from '../constants/memory-map.mjs';
 import {
@@ -90,12 +95,10 @@ const GRID_DRAWN = SHAPE_GEOMETRY.hiddenRows * SHAPE_GEOMETRY.rowBytes,
   GRID_ROW_MASK = 0xff80,
   GRID_ROW_SHIFT = 2,
   BLOCK_SHIFT = 4,
-  PALETTE_BITS_SHIFT_AFTER_SWAP = 2,
   BLOCK_ROWS = 4,
   BLOCK_DESTINATIONS = [0, 1].flatMap((column) =>
     Array.from({ length: BLOCK_ROWS }, (_, row) => row * SCENE_GEOMETRY.layerRowBytes + 2 * column),
   );
-const TILE_STACK_HASH_MASK = BYTE_MASK;
 // Wall tiles: each wall map word holds four cells of three tile words.
 const WALL_CELL_TILES = SCENE_GEOMETRY.wallCellBytes / 2,
   WALL_WORD_LAYER_BYTES = 2 * SCENE_GEOMETRY.wallWordCells;
@@ -236,43 +239,6 @@ export function internTileStack(wram) {
   observer.intern(before, tiles.freeOffset, stack);
   return stack;
 }
-function internStack(wram) {
-  const tiles = tileStacksState(wram);
-  const state = sceneBuildingState(wram);
-  const first = tiles.first,
-    second = tiles.second,
-    third = tiles.third,
-    sum = first + second,
-    head = 2 * ((sum + third + (sum > WORD_MASK ? 1 : 0)) & TILE_STACK_HASH_MASK);
-  for (let y = tiles.readHead(head); !(y & WORD_SIGN);) {
-    // Equal when all three ids agree apart from one common flip; a second id of zero
-    // on both sides ends the comparison.
-    const flip = tiles.entry(y).first ^ first;
-    state.scratch = flip;
-    let equal = !(flip & ~TILE_FLIP_BITS & WORD_MASK);
-    if (equal && tiles.entry(y).second | second) {
-      equal = (tiles.entry(y).second ^ second) === flip;
-      if (equal && tiles.entry(y).third | third) equal = (tiles.entry(y).third ^ third) === flip;
-    }
-    if (equal) {
-      tiles.entry(y).uses = tiles.entry(y).uses + 1;
-      return (y >>> 1) | flip;
-    }
-    y = tiles.entry(y).next;
-  }
-  const free = tiles.freeOffset,
-    y = tiles.readFree(free);
-  tiles.freeOffset = free - 2;
-  tiles.entry(y).uses = 0;
-  tiles.entry(y).previous = head | WORD_SIGN;
-  tiles.entry(y).first = first;
-  tiles.entry(y).second = second;
-  tiles.entry(y).third = third;
-  tiles.entry(y).next = tiles.readHead(head);
-  tiles.writeHead(head, y);
-  tiles.entry(tiles.entry(y).next).previous = y;
-  return y >>> 1;
-}
 // Entry 0 ends the free stack; the chains are emptied and the empty stack (0, 0, 0)
 // is interned first.
 function resetIntern(wram) {
@@ -367,9 +333,7 @@ function placeGridBlocks(mem, wram) {
       const source = content?.blocks[block],
         attribute = source?.attribute ?? sceneCursorByte(mem, attributes, block),
         slot = scenePaletteSlot(mem, wram, attribute);
-      // The slot's bytes swapped, times 4: the palette bits of a tile word.
-      const swapped = ((slot & BYTE_MASK) << BYTE_BITS) | (slot >>> BYTE_BITS);
-      state.draw.paletteBits = swapped << PALETTE_BITS_SHIFT_AFTER_SWAP;
+      state.draw.paletteBits = scenePaletteBits(slot);
       let y = (block << BLOCK_SHIFT) & WORD_MASK;
       const offset = state.draw.gridOffset,
         column = (offset & GRID_CELL_MASK) << 1;
@@ -381,7 +345,12 @@ function placeGridBlocks(mem, wram) {
         if (!tile) return;
         tiles.first = tile;
         const stack = internTileStack(wram);
-        state.low.write(destination + state.draw.layerOffset, stack | state.draw.paletteBits);
+        writeSceneLayerStack(
+          state.low,
+          destination + state.draw.layerOffset,
+          stack,
+          state.draw.paletteBits,
+        );
       });
       x = state.draw.gridOffset;
     }
@@ -485,24 +454,6 @@ const PROJECTION_ROW_BASE = 0x300,
   STACK_LAST = 2 * (STACK_WORDS - 1);
 
 const swapBytes = (value) => ((value & BYTE_MASK) << BYTE_BITS) | (value >>> BYTE_BITS);
-// Release the stack entry of a tile taken from the layer: an unused entry leaves its
-// hash chain and returns to the free stack.
-function releaseTileStack(wram, tile) {
-  const tiles = tileStacksState(wram);
-  const entry = (tile & TILE_NAME_MASK) << 1,
-    uses = (tiles.entry(entry).uses - 1) & WORD_MASK;
-  tiles.entry(entry).uses = uses;
-  if (!(uses & WORD_SIGN)) return;
-  const free = (tiles.freeOffset + 2) & WORD_MASK;
-  tiles.writeFree(free, entry);
-  tiles.freeOffset = free;
-  const next = tiles.entry(entry).next,
-    previous = tiles.entry(entry).previous;
-  // A chain head's previous word is its bucket offset | 8000.
-  if (previous & WORD_SIGN) tiles.writeHead(previous - WORD_SIGN, next);
-  else tiles.entry(previous).next = next;
-  if (!(next & WORD_SIGN)) tiles.entry(next).previous = previous;
-}
 // The wall cell record of a layer offset (in DP 56): a wall map word holds four cell
 // records; a new word takes the next four, whose first heights start empty.
 function wallCellRecord(wram, offset) {
@@ -617,7 +568,13 @@ function drawLayerCell(wram) {
   tiles.writePending(at, state.draw.tile);
   if (old) releaseTileStack(wram, old);
   const stack = internTileStack(wram);
-  layer.write(state.draw.layerCell, stack | state.draw.tilePalette | state.draw.layerBits);
+  writeSceneLayerStack(
+    layer,
+    state.draw.layerCell,
+    stack,
+    state.draw.tilePalette,
+    state.draw.layerBits,
+  );
 }
 // Draw the graphic of one object part (DP 14) from its cell (DP 38) on, row by row.
 function drawGraphic(mem, wram) {
@@ -633,7 +590,7 @@ function drawGraphic(mem, wram) {
     ? DEPTH_PER_ROW
     : 0;
   const slot = scenePaletteSlot(mem, wram, content?.attribute ?? graphic(1) & GRAPHIC_PALETTE_MASK);
-  state.draw.palette = swapBytes(slot) << PALETTE_BITS_SHIFT_AFTER_SWAP;
+  state.draw.palette = scenePaletteBits(slot);
   let y = 2,
     cellIndex = 0;
   for (;;) {
@@ -807,16 +764,14 @@ export function* loadSceneSequence(h, scene) {
     let count = nextByte(content?.lists[0].entries.length);
     if (count) {
       state.count = count;
-      state.selectLayer('low');
-      state.draw.layerBits = 0;
+      selectSceneLayer(state, 'low');
       phase('objects', () => buildLayerTileStacks(mem, wram, content?.lists[0].entries));
       clearWallMap(wram);
     }
     count = nextByte(content?.lists[1].entries.length);
     if (count) {
       state.count = count;
-      state.selectLayer('high');
-      state.draw.layerBits = TILE_PRIORITY;
+      selectSceneLayer(state, 'high');
       resetTileStacksAscending(wram);
       phase('objects', () => buildLayerTileStacks(mem, wram, content?.lists[1].entries));
     }
