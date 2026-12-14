@@ -5871,3 +5871,30 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   lists are updated without changing assertions; the corrected file passed 13/13
   through test:block in one second. Other passing results remain valid. Edited-file
   ESLint and hook scans passed; the shared release covers the final batch state.
+
+- 2026-12-14, phase 5 step 584 (Matrix white transitions): the two complete
+  white-fade sequences move from matrix-scene to platform/matrix-fades.mjs. Game
+  code keeps the decision and the scene work between the fades; the old loops are
+  deleted. Tests check all 32 levels in both directions, one wait before every
+  colour action, no preparation-time level writes, live video reads on the way to
+  white, the captured video on the way back, final Matrix screen restoration and
+  wait-failure prefixes. The per-step closures already existed; no buffers, copies
+  or additional per-frame allocations are added. Hardware helpers and their manual
+  contracts are unchanged. Golden references are unchanged. Line ceiling 72,034.
+  Resource summary: .cache/batch-581-584-resources.json. Five-sample median elapsed
+  for six million effect requests/applications: baseline 241.284 ms, then 246.730,
+  278.895 and 247.902 ms after steps 581 to 583. Median host CPU: 265, 250, 281
+  and 265 ms. The prototype sample in step 582 is slower; the final sample returns
+  near baseline, so no whole-game CPU gain or bound is established. For 20,000
+  Matrix white-fade pairs, median elapsed is 93.775 to 91.537 ms; CPU stays 94 ms.
+  Retained fixture heap samples do not establish a memory gain. Loading, cloning
+  and browser rendering were not measured separately; content/clone payloads stay
+  unchanged in structure. Temporary measurement scripts, comparison modules and
+  per-step samples were removed.
+  Focused check passed 37/37 in 35 seconds; edited-file ESLint and hook scans passed.
+  Batch 581 to 584 shared incremental release passed: 1,383/1,383 tests in 338
+  files, 52 unchanged files, no failures or skips; test phase 604 seconds. Both
+  artifact passes ran 30 generators, left 3 unchanged and confirmed the same 98
+  artifacts. AC sources stayed unchanged; syntax parsed 1,347 modules. Format, diff,
+  staged diff and LFS passed. Passing logs removed; summary:
+  .cache/release/last-summary.json. This includes the corrected script-owner inventory.

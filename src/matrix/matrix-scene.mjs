@@ -19,11 +19,9 @@ import {
   setMatrixWindowScroll,
   startMatrixWindowSplit,
   setMatrixTextTile,
-  showMatrixLayers,
   showMatrixTextColours,
-  showMatrixScreen,
 } from '../platform/matrix-video.mjs';
-import { COLOUR_LEVELS, setWhiteLevel, startWhiteFade } from '../platform/colour-effects.mjs';
+import { fadeMatrixToWhite, fadeMatrixFromWhite } from '../platform/matrix-fades.mjs';
 import {
   GAME_TEXT_COLUMNS,
   GAME_TEXT_LINES,
@@ -90,24 +88,6 @@ const GREEN_HALF = 0x01e0,
   BLINK_B_PALETTE = 3,
   CURSOR_TILE = 0x2c02;
 
-// Fade to white by colour addition, one level per frame.
-function* fadeToWhite(m, wait) {
-  startWhiteFade(m.video);
-  for (let level = 0; level < COLOUR_LEVELS; level++) {
-    yield* wait();
-    yield () => setWhiteLevel(m.video, level);
-  }
-}
-// Fade back from white and set the matrix layers and colour math.
-function* fadeFromWhite(m, wait) {
-  const { video } = m;
-  showMatrixLayers(video);
-  for (let level = COLOUR_LEVELS - 1; level >= 0; level--) {
-    yield* wait();
-    yield () => setWhiteLevel(video, level);
-  }
-  yield () => showMatrixScreen(video);
-}
 // The message window split, the persona at its start, the greeting, the IC text and
 // both gauges.
 function* setUpScreen(m, wait) {
@@ -195,7 +175,7 @@ export function* playMatrix(h, events) {
     messages = state.messages;
   };
   if (messages !== 0) {
-    yield* fadeToWhite(m, wait);
+    yield* fadeMatrixToWhite(m, wait);
     yield () => resetObjects(m);
     yield* setUpScreen(m, wait);
     yield () => {
@@ -203,7 +183,7 @@ export function* playMatrix(h, events) {
       scrollToPersona(m);
       drawObjects(m);
     };
-    yield* fadeFromWhite(m, wait);
+    yield* fadeMatrixFromWhite(m, wait);
     let jackOut = false,
       alive = true;
     do {
