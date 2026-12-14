@@ -5766,3 +5766,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   AC source artifacts stayed unchanged; syntax parsed 1,339 modules. Format, diff,
   staged diff and LFS checks passed. Passing logs removed; summary:
   .cache/release/last-summary.json.
+
+- 2026-12-14, phase 5 step 577 (scene palette reset): the complete slot/channel/
+  request/cycle reset now belongs to platform/scene-palettes.mjs. Screen and scene
+  setup call it directly; the old game implementation is deleted. Channel callbacks
+  still observe freed slots before request/cycle clearing; failures retain that
+  prefix. Parameterized success/failure tests also preserve inactive cycle fields.
+  The existing no-video test pins the channel bytes aliasing object collision state;
+  hardware semantics are unchanged. No buffers, copies, content loading or clone
+  payloads are added. Golden references are unchanged. Line ceiling 72,336; address
+  comments 1,365. Batch samples cover twelve scene builds and 2,400 cycle advances.
+  Focused check passed 200/200 in 48 seconds; edited-file ESLint passed.

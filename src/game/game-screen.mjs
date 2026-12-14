@@ -1,3 +1,4 @@
+import { resetScenePalettes } from '../platform/scene-palettes.mjs';
 import { clearPaletteSlots } from '../platform/object-palettes.mjs';
 import { resetObjectTileSlots } from '../platform/object-tile-slots.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
@@ -8,7 +9,6 @@ import { cameraScrollingState } from '../state/camera-scrolling.mjs';
 import { animationState } from '../state/animation.mjs';
 import { cutsceneState } from '../state/cutscene.mjs';
 import { roomTransitionState } from '../state/room-transition.mjs';
-import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
 // Build the game screen, including Jake's status bar and the loaded window style.
 // Before a room is entered the game screen is built from scratch: mode 1 with its
 // map and character bases behind forced blank, the glove, camera, palettes, object
@@ -31,7 +31,6 @@ import {
   resetTextLayerScroll,
   setUpGameLayers,
   setUpMapChannel,
-  setUpPaletteChannel,
   showGameLayers,
 } from '../platform/game-screen-video.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
@@ -81,24 +80,6 @@ function resetCamera(wram, video) {
   edges.rowEdge.pending = 0;
   frameJobsState(wram).mapHeld = 0;
   setUpMapChannel(video);
-}
-// The scene palette slots free, the palette channel set up, the palette request and
-// both palette cycles reset (81:8CB9 with 81:8000); without video see
-// setUpPaletteChannel.
-export function resetScenePalettes(wram, video = null) {
-  const state = paletteState(wram);
-  state.sceneCount = 0;
-  for (let n = PALETTE_CAPACITY.scene - 1; n >= 0; n--) state.writeSceneSlot(n * 2, NONE);
-  setUpPaletteChannel(wram, video);
-  state.sceneUpload = 0;
-  state.requestPointer = 0;
-  state.cycleCount = 0;
-  for (let n = PALETTE_CAPACITY.cycles - 1; n >= 0; n--) {
-    const cycle = state.cycle(n);
-    cycle.step = 0;
-    cycle.progress = 0;
-    cycle.index = 0;
-  }
 }
 // The object and palette slots free, the OAM filled from 81:A7FB by DMA, the draw
 // list empty and the object VRAM slots linked into the free list (81:A772).

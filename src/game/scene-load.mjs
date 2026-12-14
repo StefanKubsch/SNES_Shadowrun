@@ -40,7 +40,7 @@ import { paletteState } from '../state/palettes.mjs';
 // The unpacker (80:9F69) retains its scratch state. Memory and palette writes name
 // their destination explicitly; the golden projection compares the shared state.
 import { UNPACK_7F, unpackLong } from '../system/unpack.mjs';
-import { resetScenePalettes } from './game-screen.mjs';
+import { resetScenePalettes } from '../platform/scene-palettes.mjs';
 import {
   DEFINITION_OBJECT_BANK,
   TILESET_BANK,

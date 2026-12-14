@@ -1,4 +1,4 @@
-import { resetScenePalettes } from '../src/game/game-screen.mjs';
+import { resetScenePalettes } from '../src/platform/scene-palettes.mjs';
 import { frontendSpriteByte } from '../src/platform/sprite-buffer.mjs';
 import { DMAP4, BBAD4 } from './original-hardware-registers.mjs';
 import test from 'node:test';

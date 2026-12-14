@@ -6,11 +6,63 @@ import { paletteState, PALETTE_CAPACITY } from '../src/state/palettes.mjs';
 import { storageContract } from './state-storage-contract.mjs';
 import { PALETTE_BUFFER_FIELDS, detachPaletteBuffers } from '../src/platform/palette-buffers.mjs';
 import { SCENE_ROOM_FIELDS, detachSceneRoom } from '../src/state/scene-room.mjs';
-import { resetScenePalettes } from '../src/game/game-screen.mjs';
+import { resetScenePalettes } from '../src/platform/scene-palettes.mjs';
 import { advancePaletteCycles } from '../src/game/palette-cycles.mjs';
 import { paletteSlotInPlace, clearPaletteSlots } from '../src/platform/object-palettes.mjs';
 import { resetFixedColour, applyColourEffect } from '../src/game/fixed-colour.mjs';
 import * as W from './original-wram.mjs';
+
+for (const fail of [false, true]) {
+  test(`scene palette reset ${fail ? 'retains its prefix on channel failure' : 'finishes after channel setup'}`, () => {
+    const mem = new VmMemory(cartridge.rom, undefined, null),
+      state = paletteState(mem.wram),
+      failure = new Error('channel setup failed');
+    state.sceneCount = 3;
+    state.sceneUpload = 9;
+    state.requestPointer = 0x1234;
+    state.cycleCount = 1;
+    state.cycle(0).step = 7;
+    state.cycle(0).progress = 8;
+    state.cycle(0).index = 9;
+    state.cycle(0).direction = 0x8123;
+    state.cycle(0).table = 0x4567;
+    let called = false;
+    const video = {
+      setUpDma() {
+        called = true;
+        assert.equal(state.sceneCount, 0);
+        for (let index = 0; index < PALETTE_CAPACITY.scene; index++)
+          assert.equal(state.readSceneSlot(index * 2), 0xffff);
+        assert.deepEqual(
+          [state.sceneUpload, state.requestPointer, state.cycleCount, state.cycle(0).step],
+          [9, 0x1234, 1, 7],
+        );
+        if (fail) throw failure;
+        state.sceneUpload = 11;
+        state.cycle(0).progress = 12;
+      },
+    };
+    if (fail)
+      assert.throws(
+        () => resetScenePalettes(mem.wram, video),
+        (error) => error === failure,
+      );
+    else resetScenePalettes(mem.wram, video);
+    assert.equal(called, true);
+    assert.deepEqual(
+      [
+        state.sceneUpload,
+        state.requestPointer,
+        state.cycleCount,
+        state.cycle(0).step,
+        state.cycle(0).progress,
+        state.cycle(0).index,
+      ],
+      fail ? [9, 0x1234, 1, 7, 8, 9] : [0, 0, 0, 0, 0, 0],
+    );
+    assert.deepEqual([state.cycle(0).direction, state.cycle(0).table], [0x8123, 0x4567]);
+  });
+}
 
 test(`palette lifecycle preserves guards, cycle order and effect priority`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);
