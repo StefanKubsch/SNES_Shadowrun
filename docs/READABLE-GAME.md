@@ -5898,3 +5898,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   artifacts. AC sources stayed unchanged; syntax parsed 1,347 modules. Format, diff,
   staged diff and LFS passed. Passing logs removed; summary:
   .cache/release/last-summary.json. This includes the corrected script-owner inventory.
+
+- 2026-12-14, phase 5 step 585 (Matrix frame presentation): the complete frame
+  colour, blink, scroll, row-clear and cursor output moves to platform/matrix-frame.
+  Scene code retains the joypad read after presentation. Tests pin both blink
+  cadences, palette output, per-cycle acknowledgement after successful output,
+  transfer-time cursor changes and cursor publication before drawing failure.
+  Existing hardware helpers and their manual contracts are unchanged. No buffers
+  or per-frame allocations are added; the existing blink tuple loop is retained.
+  Golden references are unchanged. Line ceiling 71,979.
+  Focused check passed 36/36 in 36 seconds; edited-file ESLint and hook scans passed.

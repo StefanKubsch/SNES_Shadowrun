@@ -1,26 +1,14 @@
-import { tableAt } from '../content/table-value.mjs';
 // Matrix scene entry, active loop and frame presentation.
 // The scene is a generator: it pauses at every frame wait so the live game
 // can show the frame; the other matrix code is plain functions in matrix-world.mjs
 // and matrix-text.mjs. Shared frame waits, unpacking, fades, sound and input
 // compose directly; frame waits come from the scene frame interface.
 import { sceneFrames } from '../system/scene-frames.mjs';
-import { entryOf } from './matrix-tables.mjs';
 import { readJoypad, takePadPresses } from '../system/joypad.mjs';
 import { matrixRuntime } from './matrix-runtime.mjs';
 import { matrixIcTemplateWord } from '../content/matrix.mjs';
-import { sendLayerCopies } from '../platform/matrix-transfers.mjs';
-import {
-  clearMatrixTextMap,
-  clearMatrixTextRow,
-  scrollMatrixLayers,
-  sendMatrixSprites,
-  setMatrixBlinkColour,
-  setMatrixWindowScroll,
-  startMatrixWindowSplit,
-  setMatrixTextTile,
-  showMatrixTextColours,
-} from '../platform/matrix-video.mjs';
+import { presentMatrixFrame } from '../platform/matrix-frame.mjs';
+import { clearMatrixTextMap, startMatrixWindowSplit } from '../platform/matrix-video.mjs';
 import { fadeMatrixToWhite, fadeMatrixFromWhite } from '../platform/matrix-fades.mjs';
 import {
   GAME_TEXT_COLUMNS,
@@ -75,19 +63,6 @@ const STATE_START = 2,
   DIRECTION_RIGHT = 4,
   // "FOUND X IC!" (src/content/matrix.mjs), copied for the count digit.
   IC_TEXT_BYTES = 0x10;
-// NMI: the text half green in palette 0 and full green in palette 1 on a black backdrop;
-// the blink colours (m.tables.blinkColours) go to text palettes 2 and 3 every 16 and 8
-// frames; the text row that scrolls in next is cleared (src/platform/matrix-video.mjs); the text cursor is tile 02
-// with palette 3 and priority.
-const GREEN_HALF = 0x01e0,
-  GREEN_FULL = 0x03e0,
-  BLINK_INDEX_MASK = 3,
-  BLINK_A_FRAMES_MASK = 15,
-  BLINK_B_FRAMES_MASK = 7,
-  BLINK_A_PALETTE = 2,
-  BLINK_B_PALETTE = 3,
-  CURSOR_TILE = 0x2c02;
-
 // The message window split, the persona at its start, the greeting, the IC text and
 // both gauges.
 function* setUpScreen(m, wait) {
@@ -245,37 +220,7 @@ function scrollToPersona(m) {
 // Frame jobs return directly; the compatibility entry above owns the original RTL.
 export function updateMatrixFrame(h) {
   const m = matrixRuntime(h),
-    state = matrixSceneState(m.mem),
-    { mem, wram, video } = m;
-  sendMatrixSprites(video, wram);
-  state.farScrollX = state.scrollX >>> 1;
-  state.farScrollY = state.scrollY >>> 1;
-  showMatrixTextColours(video, GREEN_HALF, GREEN_FULL);
-  const textScroll = state.textScroll;
-  setMatrixWindowScroll(mem, textScroll);
-  scrollMatrixLayers(
-    video,
-    textScroll,
-    state.scrollX,
-    state.scrollY,
-    state.farScrollX,
-    state.farScrollY,
-  );
-  const frame = state.randomState;
-  for (const [mask, cycle, palette] of [
-    [BLINK_A_FRAMES_MASK, 'colourCycleA', BLINK_A_PALETTE],
-    [BLINK_B_FRAMES_MASK, 'colourCycleB', BLINK_B_PALETTE],
-  ]) {
-    if (frame & mask) continue;
-    const step = state[cycle];
-    setMatrixBlinkColour(video, palette, tableAt(m.tables.blinkColours, entryOf(step)));
-    state[cycle] = (step + 2) & BLINK_INDEX_MASK;
-  }
-  clearMatrixTextRow(video, textScroll);
-  setMatrixTextTile(video, state.textCursorShown, 0);
-  sendLayerCopies(wram, video);
-  const cursor = state.textCursor;
-  state.textCursorShown = cursor;
-  setMatrixTextTile(video, cursor, CURSOR_TILE);
+    state = matrixSceneState(m.mem);
+  presentMatrixFrame(m);
   state.padHeld = readJoypad(m.port);
 }
