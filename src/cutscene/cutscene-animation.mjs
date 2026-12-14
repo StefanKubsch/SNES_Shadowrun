@@ -1,11 +1,7 @@
 import { tableAt } from '../content/table-value.mjs';
 // Cutscene sound, scroll, portrait, sprite and credits animations.
 import { taskStop } from '../system/task-stop.mjs';
-import {
-  setCutscenePortraitSprite,
-  setCutsceneSprite,
-  setCutsceneSpritesLarge,
-} from '../platform/cutscene-sprites.mjs';
+import { drawCutscenePortrait, drawCutsceneSprites } from '../platform/cutscene-sprites.mjs';
 import {
   writeCutsceneTextCharacter,
   clearCutsceneText,
@@ -25,14 +21,7 @@ import {
   APU_COMMAND_SOUND_VOLUME,
   APU_COMMAND_VOICE_PITCH,
 } from '../constants/sound-commands.mjs';
-import {
-  BYTE_BITS,
-  BYTE_MASK,
-  NIBBLE_BITS,
-  WORD_BITS,
-  WORD_MASK,
-  WORD_SIGN,
-} from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, NIBBLE_BITS, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 const ANIMATION_BANK = 0x810000;
 export const CREDITS_BUFFER = CUTSCENE_RESOURCES.creditsOffset;
@@ -57,11 +46,8 @@ const PITCH_VOICES = 1,
   PITCH_BASE = 0x264,
   PITCH_STEPS_MASK = 15,
   PITCH_DISPLACEMENT_MASK = 7;
-// Portrait 81:D11A: a sprite (OAM entry 7, character 08, priority 3) at Y 8A, X AF
-// minus 3/256 of the argument; for 128 frames it takes SCENE_ARGUMENT, then
-// SCENE_ARGUMENT_MOVED.
-const PORTRAIT_STEPS = 0x80,
-  PORTRAIT_POSITION = 0x8aaf;
+// The first 128 frames use the initial argument’s low byte.
+const PORTRAIT_STEPS = 0x80;
 // Credits 81:D1F0: the text map is shown on the text layer; a page stays 500 frames;
 // its lines (32 columns, characters from 20 through 7E:56A8) are centred around
 // map offset 380, two map rows (80 bytes) apart. During the first 64 frames
@@ -76,40 +62,16 @@ const CREDITS_PAGE_FRAMES = 0x1f4,
   TEXT_LINE_BYTES = 0x80,
   MAP_ROW_MASK = 0xffc0,
   LINES_SHIFT = 6;
-// Sprites 81:D4E8: two OBJ parts (scene_sprite_parts: offset word, picture word each),
-// mirrored for a negative scene (X C0 - base, the H flip); both sprites large.
-const SCENE_MIRROR_X = 0xc0,
-  SPRITE_PARTS = 2;
-
-const swap = (value) => ((value << BYTE_BITS) | (value >>> BYTE_BITS)) & WORD_MASK;
-
 // Scene tables of bank 81 by name (src/data/tables.mjs); a scene index outside a
 // table stops at the frontier.
 export const cutsceneTables = (mem) => mem.gameContent.cinematicTables.cutscene;
 // The scene number without the mirror bit, the index of the scene tables.
 export const sceneIndex = (wram) => ((cutsceneState(wram).scene << 1) & WORD_MASK) >>> 1;
-const mirrored = (wram) => (cutsceneState(wram).scene & WORD_SIGN) !== 0;
-
 // Clear the text layer and set up the TM H-DMA.
 export function fillTextMap(m) {
   const { mem, video } = m;
   clearCutsceneText(mem);
   startLayerProgram(mem, video);
-}
-
-// The two sprites of the scene at base (X in the low byte, Y in the high byte).
-export function drawSprites(m, base) {
-  const { mem, wram } = m,
-    t = cutsceneTables(mem),
-    spriteMirrored = mirrored(wram);
-  // Only the low byte is mirrored, with the flip captured before reading the parts.
-  const x = spriteMirrored ? (base & ~BYTE_MASK) | ((SCENE_MIRROR_X - base) & BYTE_MASK) : base;
-  for (let part = SPRITE_PARTS - 1; part >= 0; part--) {
-    let offset = tableAt(t.spriteParts, part * 2);
-    if (mirrored(wram)) offset = ((offset ^ BYTE_MASK) + 1) & WORD_MASK;
-    setCutsceneSprite(wram, part, offset + x, tableAt(t.spriteParts, part * 2 + 1), spriteMirrored);
-  }
-  setCutsceneSpritesLarge(wram);
 }
 
 // The sprites shaken by the displacement step of a table; the displacement also
@@ -122,7 +84,7 @@ function shake(m, table, mask, step) {
       (((-displacement & BYTE_MASK) << BYTE_BITS) +
         tableAt(cutsceneTables(m.mem).spriteBases, sceneIndex(wram))) &
       WORD_MASK;
-  drawSprites(m, base);
+  drawCutsceneSprites(m, base);
   state.scrollY = displacement;
   return displacement;
 }
@@ -168,9 +130,7 @@ function drawPortrait(m) {
     state.animationByte = (state.animationByte + 1) & BYTE_MASK;
     setCutsceneFarLine(video, state.counterByte);
   }
-  // Three times the offset (the shift's carry included), in 1/256.
-  const triple = ((offset << 1) & WORD_MASK) + offset + ((offset >>> (WORD_BITS - 1)) & 1);
-  setCutscenePortraitSprite(m.wram, (PORTRAIT_POSITION - swap(triple & WORD_MASK)) & WORD_MASK);
+  drawCutscenePortrait(m.wram, offset);
 }
 // 81:D146 and 81:D153: the portrait moves forward or back by one.
 function movePortrait(m, delta) {

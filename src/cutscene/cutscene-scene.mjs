@@ -2,7 +2,7 @@ import { CHARACTER_MAP } from '../platform/cutscene-buffers.mjs';
 import { tableAt } from '../content/table-value.mjs';
 // Cutscene setup, playback, end transitions and frame integration.
 import { sceneFrames } from '../system/scene-frames.mjs';
-import { sendCutsceneSprites } from '../platform/cutscene-sprites.mjs';
+import { drawCutsceneSprites, sendCutsceneSprites } from '../platform/cutscene-sprites.mjs';
 import { waitStatus } from '../system/wait-status.mjs';
 import { playIntro } from '../intro/intro-scene.mjs';
 import { heldPad, menuCreditsRunning, CREDITS_SEQUENCE } from '../game/credits.mjs';
@@ -22,7 +22,6 @@ import {
   CREDITS_BUFFER,
   animateCutscene,
   cutsceneTables,
-  drawSprites,
   fillTextMap,
   sceneIndex,
 } from './cutscene-animation.mjs';
@@ -88,7 +87,7 @@ export function* playCutscene(h, events, scene, argument) {
       state.speedStep = tableAt(t.steps, n);
       runSceneList(m.mem, m.video, m.port, cutsceneSceneList(m.mem, n));
       if (state.scene & WORD_SIGN) showMirroredCutscenePicture(m.mem, m.video);
-      drawSprites(m, tableAt(t.spriteBases, n));
+      drawCutsceneSprites(m, tableAt(t.spriteBases, n));
       for (const name of ['scrollY', 'counter', 'animationStep', 'speed', 'position'])
         state[name] = 0;
       unpackStream(m.mem, CREDITS_CHARACTER_STREAM, CHARACTER_MAP);

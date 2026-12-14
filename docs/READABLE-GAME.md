@@ -6014,3 +6014,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   in this fixture with similar CPU time. Heap deltas after GC do not establish
   a retained-memory gain. Content and worker-clone payload structure are unchanged.
   Loading, cloning, browser rendering and overall gameplay CPU were not measured.
+
+- 2026-12-14, phase 5 step 593 (cutscene sprites): the platform composes scene
+  parts and encodes the portrait position. The base and picture flip capture
+  the scene sign before part reads; each offset samples it again. The portrait
+  counter and far-layer update still precede the sprite during the entry phase.
+  Golden traces are unchanged. Line ceiling 71,699; address comments 1,347.
+  Focused check passed 68/68 in 36 seconds; edited-file ESLint passed.

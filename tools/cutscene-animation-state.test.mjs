@@ -8,8 +8,12 @@ import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachSpriteBuffer } from '../src/platform/sprite-buffer.mjs';
 import { cutsceneState, CUTSCENE_RESOURCES as R } from '../src/state/cutscene.mjs';
-import { CUTSCENE_ANIMATIONS, drawSprites } from '../src/cutscene/cutscene-animation.mjs';
-import { setCutsceneSprite, setCutsceneSpritesLarge } from '../src/platform/cutscene-sprites.mjs';
+import { CUTSCENE_ANIMATIONS } from '../src/cutscene/cutscene-animation.mjs';
+import {
+  drawCutsceneSprites,
+  setCutsceneSprite,
+  setCutsceneSpritesLarge,
+} from '../src/platform/cutscene-sprites.mjs';
 import { showCutscenePitchScroll } from '../src/platform/cutscene-programs.mjs';
 import { BG_2 } from '../src/constants/ppu.mjs';
 const fixture = () => {
@@ -42,7 +46,7 @@ test('cutscene mirror keeps low-byte position arithmetic and descending part pub
     state = cutsceneState(m.wram);
   state.scene = 0x8000;
   const parts = m.mem.gameContent.cinematicTables.cutscene.spriteParts.values;
-  drawSprites(m, 0x12ff);
+  drawCutsceneSprites(m, 0x12ff);
   for (let part = 0; part < 2; part++) {
     const offset = ((parts[part * 2] ^ 0xff) + 1) & 0xffff;
     assert.equal(frontendSpriteWord(m.wram, 'entries', part * 4), (offset + 0x12c1) & 0xffff);
@@ -62,7 +66,7 @@ test('cutscene sprite flip is captured before live part reads change the scene',
     },
   });
   m.mem = { gameContent: { cinematicTables: { cutscene: { spriteParts: { values } } } } };
-  drawSprites(m, 0x12ff);
+  drawCutsceneSprites(m, 0x12ff);
   assert.deepEqual(reads, ['2', '3', '0', '1']);
   assert.equal(frontendSpriteWord(m.wram, 'entries', 4), 0x12e1);
   assert.equal(frontendSpriteWord(m.wram, 'entries', 0), 0x12d1);
