@@ -13,7 +13,7 @@ import { cycleRecords } from '../content/cycle-records.mjs';
 import { CYCLE_TABLE } from '../data/palette-cycles.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { characterSource, slotAddress } from './object-tile-uploads.mjs';
-import { textTileWord } from './game-screen-video.mjs';
+import { BG3_MAP_VRAM, textTileWord } from './game-screen-video.mjs';
 import { writePortraitTileChannel } from './portrait-tiles.mjs';
 import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
 import { frameRequests } from './frame-requests.mjs';
@@ -222,50 +222,49 @@ export function uploadGlove(wram, port) {
   else video.setFirstSprite(x, state.gloveY, 0, OAM_PRIORITY_3);
 }
 
-// The text tiles: cleared from the zero byte at 81:AC8C in chunks of 1400 bytes (140
-// tiles) by DMA on channel 6, the window map buffer (740 bytes) to the BG3 map, the text
-// buffer's mask by channel 7 and its read back from VRAM by channel 5 (10 bytes). The
-// requests name text tiles by number; textTileWord gives their VRAM words. The DMA modes,
-// B-bus registers and banks of channels 5 to 7 are set by the font upload (81:AB2C).
+// DMA channels 5 to 7 read the text mask back, clear text tiles from a zero byte,
+// and upload the window map and the text mask. The font upload sets up the
+// channels (81:AB2C). Requests name text tiles by number.
 const TEXT_CLEAR_SOURCE = 0x81ac8c,
   TEXT_TILE_CHUNK = 0x1400,
   TEXT_TILE_BYTES = 0x10,
   WINDOW_MAP_BYTES = 0x740,
-  BG3_MAP_VRAM = 0x7800,
   TEXT_READBACK_BYTES = 0x10;
 
-// 81:A9E1: the text uploads the window code requested. A tile clear sends up to 1400
-// bytes per NMI and moves on by as many VRAM words; the window map, the text buffer's
-// mask and its read back (after the latching dummy read of VMDATAH) are sent whole.
-// Each request is cleared when it is done.
+// 81:A9E1: tile clears advance the cursor and remaining count before output.
+// The other three requests acknowledge after the completed transfer.
 export function clearTextTiles(wram, port) {
-  const state = frameJobsState(wram);
-  const video = videoOf(port);
-  if (state.tileUpload) {
-    let bytes = state.tileBytes;
+  const video = videoOf(port),
+    requests = frameRequests(wram);
+  if (requests.tileUpload[0]) {
+    let bytes = requests.tileBytes[0];
     if (bytes > TEXT_TILE_CHUNK) {
-      state.tileBytes = bytes - TEXT_TILE_CHUNK;
+      requests.tileBytes[0] = bytes - TEXT_TILE_CHUNK;
       bytes = TEXT_TILE_CHUNK;
-    } else state.tileUpload = 0;
-    const tile = state.clearTile;
-    state.clearTile = tile + TEXT_TILE_CHUNK / TEXT_TILE_BYTES;
+    } else requests.tileUpload[0] = 0;
+    const tile = requests.clearTile[0];
+    requests.clearTile[0] = tile + TEXT_TILE_CHUNK / TEXT_TILE_BYTES;
     video.clearVramChunk(TEXT_CLEAR_SOURCE, bytes, textTileWord(tile));
   }
-  if (state.mapUpload) {
+  if (requests.mapUpload[0]) {
     video.copyWramToVram(FRAME_BUFFERS.windowMap, WINDOW_MAP_BYTES, BG3_MAP_VRAM);
-    state.mapUpload = 0;
+    requests.mapUpload[0] = 0;
   }
-  if (state.bufferUpload) {
-    video.copyWramToVram(FRAME_BUFFERS.textMask, state.bufferBytes, textTileWord(state.bufferTile));
-    state.bufferUpload = 0;
+  if (requests.bufferUpload[0]) {
+    video.copyWramToVram(
+      FRAME_BUFFERS.textMask,
+      requests.bufferBytes[0],
+      textTileWord(requests.bufferTile[0]),
+    );
+    requests.bufferUpload[0] = 0;
   }
-  if (state.bufferReadback) {
+  if (requests.bufferReadback[0]) {
     video.readVramToWram(
-      textTileWord(state.bufferTile),
+      textTileWord(requests.bufferTile[0]),
       TEXT_READBACK_BYTES,
       FRAME_BUFFERS.textMask,
     );
-    state.bufferReadback = 0;
+    requests.bufferReadback[0] = 0;
   }
 }
 

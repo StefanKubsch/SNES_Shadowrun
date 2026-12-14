@@ -243,26 +243,27 @@ test('object palette upload continues into live slots and preserves odd reads', 
   assert.equal(objectPaletteBytes[0], 0x9d);
 });
 test('text frame requests remain live between outputs', () => {
-  const { wram, state } = fixture(),
+  const { wram } = fixture(),
+    requests = frameRequests(wram),
     sent = [];
-  state.tileUpload = 1;
-  state.tileBytes = 1;
-  state.clearTile = 0x1ffe;
+  requests.tileUpload[0] = 1;
+  requests.tileBytes[0] = 1;
+  requests.clearTile[0] = 0x1ffe;
   const video = {
     clearVramChunk(source, bytes, address) {
       sent.push(['clear', bytes, address]);
-      assert.equal(state.tileUpload, 0);
-      assert.equal(state.clearTile, 0x213e);
-      state.mapUpload = 1;
+      assert.equal(requests.tileUpload[0], 0);
+      assert.equal(requests.clearTile[0], 0x213e);
+      requests.mapUpload[0] = 1;
     },
     copyWramToVram(source, bytes, address) {
       sent.push(['copy', bytes, address]);
-      state.bufferUpload = 1;
-      state.bufferBytes = 5;
-      state.bufferTile = 0x27;
+      requests.bufferUpload[0] = 1;
+      requests.bufferBytes[0] = 5;
+      requests.bufferTile[0] = 0x27;
       if (bytes === 5) {
-        state.bufferReadback = 1;
-        state.bufferTile = 0x28;
+        requests.bufferReadback[0] = 1;
+        requests.bufferTile[0] = 0x28;
       }
     },
     readVramToWram(address, bytes) {
@@ -276,7 +277,32 @@ test('text frame requests remain live between outputs', () => {
     ['copy', 5, 0x5138],
     ['read', 16, 0x5140],
   ]);
-  assert.deepEqual([state.mapUpload, state.bufferUpload, state.bufferReadback], [0, 0, 0]);
+  assert.deepEqual(
+    [requests.mapUpload[0], requests.bufferUpload[0], requests.bufferReadback[0]],
+    [0, 0, 0],
+  );
+});
+test('a failed text tile chunk leaves the next chunk ready at the wrapped tile', () => {
+  const { wram } = fixture(),
+    { tileUpload, tileBytes, clearTile } = frameRequests(wram),
+    sent = [];
+  tileUpload[0] = 1;
+  tileBytes[0] = 0x1403;
+  clearTile[0] = 0xfffe;
+  const video = {
+    clearVramChunk(source, bytes, address) {
+      sent.push([bytes, address]);
+      if (sent.length === 1) throw Error('tile output failed');
+    },
+  };
+  assert.throws(() => clearTextTiles(wram, { video }), /tile output failed/);
+  assert.deepEqual([tileUpload[0], tileBytes[0], clearTile[0]], [1, 3, 0x13e]);
+  clearTextTiles(wram, { video });
+  assert.deepEqual(sent, [
+    [0x1400, 0x4ff0],
+    [3, 0x59f0],
+  ]);
+  assert.deepEqual([tileUpload[0], tileBytes[0], clearTile[0]], [0, 3, 0x27e]);
 });
 test('frame display reads remain live after each output and input latch', () => {
   const { wram, state } = fixture(),

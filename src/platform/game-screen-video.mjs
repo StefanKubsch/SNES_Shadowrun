@@ -13,9 +13,9 @@ import { setGameScreenOff } from './display.mjs';
 // VRAM word addresses of the game screen (Book I PDF 119, 2-27-5): the BG1, BG2 and
 // BG3 maps and the character segments of BG1/BG2 and BG3.
 export const BG1_MAP_VRAM = 0x7000,
-  BG2_MAP_VRAM = 0x7400;
-const BG3_MAP_VRAM = 0x7800,
-  BG12_CHARACTER_VRAM = 0x1000,
+  BG2_MAP_VRAM = 0x7400,
+  BG3_MAP_VRAM = 0x7800;
+const BG12_CHARACTER_VRAM = 0x1000,
   BG3_CHARACTER_VRAM = 0x5000;
 // A text tile (2 bits per pixel, 8 VRAM words) by its number from the BG3 character base;
 // the sum wraps in the word as the original's address arithmetic did.

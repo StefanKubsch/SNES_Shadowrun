@@ -21,14 +21,6 @@ const OWNED = {
   cycleSlot: [frameRequests, 'paletteRequestSlot'],
   cycleBytes: [paletteBuffers, 'paletteBytes'],
   portraitRequest: [frameRequests, 'portraitRequest'],
-  tileUpload: [frameRequests, 'tileUpload'],
-  tileBytes: [frameRequests, 'tileBytes'],
-  clearTile: [frameRequests, 'clearTile'],
-  mapUpload: [frameRequests, 'mapUpload'],
-  bufferUpload: [frameRequests, 'bufferUpload'],
-  bufferReadback: [frameRequests, 'bufferReadback'],
-  bufferBytes: [frameRequests, 'bufferBytes'],
-  bufferTile: [frameRequests, 'bufferTile'],
 };
 const states = new WeakMap();
 export function frameJobsState(wram) {

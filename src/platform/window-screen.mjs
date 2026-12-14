@@ -5,7 +5,7 @@ import { showWindowStyle } from './window-styles.mjs';
 import { loadWindowMap } from './window-map.mjs';
 import { streamReference, streamSource } from '../content/packed-streams.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
-import { frameJobsState } from '../state/frame-jobs.mjs';
+import { frameRequests } from './frame-requests.mjs';
 import { noticeState } from '../state/notices.mjs';
 import { sendTextFont, showGameTextLayer } from './game-screen-video.mjs';
 import { clearTextTiles } from './frame-uploads.mjs';
@@ -46,8 +46,7 @@ export function showWindowScreenStyle(m, style) {
 // window style and the window map upload (81:AB2C).
 export function setUpGameWindows(m, drawStatus) {
   const { wram, video } = m,
-    windows = windowScreenState(wram),
-    state = frameJobsState(wram);
+    windows = windowScreenState(wram);
   sendTextFont(video);
   showGameTextLayer(wram);
   for (let index = windows.slots.length - 1; index >= 0; index--) windows.slots[index].active = 0;
@@ -55,12 +54,13 @@ export function setUpGameWindows(m, drawStatus) {
   noticeState(m.mem.wram).resetWindows();
   if (showWindowScreenStyle(m, FIRST_WINDOW_STYLE)) drawStatus(m);
   windows.manager.nextTile = WINDOW_FIRST_TILE;
-  state.tileUpload = 0;
-  state.bufferUpload = 0;
-  state.bufferReadback = 0;
+  const requests = frameRequests(wram);
+  requests.tileUpload[0] = 0;
+  requests.bufferUpload[0] = 0;
+  requests.bufferReadback[0] = 0;
   windows.manager.firstIndex = 0;
   noticeState(m.mem.wram).effectFrames = 0;
   windows.manager.lastIndex = EMPTY_LIST;
-  state.mapUpload = 1;
+  requests.mapUpload[0] = 1;
   clearTextTiles(m.wram, m.video);
 }

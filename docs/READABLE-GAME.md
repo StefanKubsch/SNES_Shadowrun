@@ -6242,3 +6242,22 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   upcoming entry during output and checks the stop at the last byte.
   Golden traces are unchanged. Line ceiling 71,410.
   Focused check passed 103/103 in 54 seconds. Edited-file ESLint passed.
+
+- In phase 5 step 616 on 2026-12-14, text waits, window setup and frame
+  service share the platform request arrays. Clear chunks advance the
+  cursor and remaining count before output. The map, mask upload and
+  readback acknowledge after output and read requests published by earlier
+  transfers. Tests cover a failed clear across the word wrap and a pending
+  readback after an instant-text failure.
+  Golden traces are unchanged. Line ceiling 71,403.
+  Focused check passed 174/174 in 52 seconds. Edited-file ESLint passed.
+  Three fresh processes per version reproduced matching synthetic checksums
+  against a6e7bc8. Median elapsed time changed from 557 to 107 ms for 60,000
+  camera steps, 56 to 12 ms for 160,000 scene palette jobs, 95 to 42 ms for
+  160,000 object palette jobs and 105 to 14 ms for 180,000 text jobs. The
+  camera workload includes right-edge continuations. The picture interface
+  in the upload workloads accumulates transfer arguments without rendering.
+  All six 6,000-NMI live runs reached gameplay. Median elapsed time was
+  6.17 and 6.20 seconds, host CPU time 8.22 and 8.56 seconds, and retained
+  managed heap 50,580,240 and 50,547,272 bytes. ArrayBuffer and external
+  memory medians matched. See .cache/batch-613-616-resources.json.

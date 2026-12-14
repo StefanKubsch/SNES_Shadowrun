@@ -12,6 +12,7 @@ import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { gameFrameState } from '../src/state/game-frame.mjs';
 import { screenShadow, setScreenShadow } from '../src/platform/screen-shadows.mjs';
 import { frameJobsState } from '../src/state/frame-jobs.mjs';
+import { frameRequests } from '../src/platform/frame-requests.mjs';
 import { animationState } from '../src/state/animation.mjs';
 import { gloveState } from '../src/state/glove.mjs';
 import { cameraState } from '../src/state/camera.mjs';
@@ -108,7 +109,7 @@ for (const fail of [false, true]) {
       runtime = sceneRuntime(side.h),
       windows = windowScreenState(side.mem.wram),
       notices = noticeState(side.mem.wram),
-      jobs = frameJobsState(side.mem.wram),
+      requests = frameRequests(side.mem.wram),
       failure = new Error('status failed');
     windows.slots.forEach((slot) => {
       slot.active = 7;
@@ -117,9 +118,9 @@ for (const fail of [false, true]) {
     windows.manager.firstIndex = 8;
     windows.manager.lastIndex = 6;
     notices.effectFrames = 5;
-    jobs.tileUpload = 4;
-    jobs.bufferUpload = 3;
-    jobs.bufferReadback = 2;
+    requests.tileUpload[0] = 4;
+    requests.bufferUpload[0] = 3;
+    requests.bufferReadback[0] = 2;
     let drawn = false;
     const draw = (received) => {
       drawn = true;
@@ -133,15 +134,15 @@ for (const fail of [false, true]) {
           windows.manager.firstIndex,
           windows.manager.lastIndex,
           notices.effectFrames,
-          jobs.tileUpload,
-          jobs.bufferUpload,
-          jobs.bufferReadback,
+          requests.tileUpload[0],
+          requests.bufferUpload[0],
+          requests.bufferReadback[0],
         ],
         [9, 8, 6, 5, 4, 3, 2],
       );
       if (fail) throw failure;
       windows.manager.nextTile = 11;
-      jobs.bufferUpload = 12;
+      requests.bufferUpload[0] = 12;
     };
     if (fail)
       assert.throws(
@@ -156,13 +157,13 @@ for (const fail of [false, true]) {
         windows.manager.firstIndex,
         windows.manager.lastIndex,
         notices.effectFrames,
-        jobs.tileUpload,
-        jobs.bufferUpload,
-        jobs.bufferReadback,
+        requests.tileUpload[0],
+        requests.bufferUpload[0],
+        requests.bufferReadback[0],
       ],
       fail ? [9, 8, 6, 5, 4, 3, 2] : [0x27, 0, 0xfffe, 0, 0, 0, 0],
     );
-    if (!fail) assert.equal(jobs.mapUpload, 0);
+    if (!fail) assert.equal(requests.mapUpload[0], 0);
   });
 }
 test('game screen setup preserves task, scene, sound and layer reset order', () => {
