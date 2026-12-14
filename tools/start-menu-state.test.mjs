@@ -1,3 +1,5 @@
+import { sendStartMenuFrame } from '../src/platform/start-menu-video.mjs';
+import { menuBuffer } from '../src/platform/start-menu-buffers.mjs';
 import { menuTitleColourState } from '../src/platform/menu-title-colours.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,4 +59,41 @@ test(`resume menu retains live disabled rows and arrow argument aliases`, () => 
   assert.equal(state.cursor, 2);
   assert.equal(menuTitleColourState(mem.wram).titleColour, 2);
   assert.equal(state.text, 0x23);
+});
+
+test('menu frame samples its stripe gate after the palette and reads stripes live in reverse', () => {
+  const { mem } = fixture().a,
+    state = startMenuState(mem),
+    stripes = menuBuffer(mem, 'stripes'),
+    events = [],
+    video = {
+      copySpritesToOam: () => events.push('sprites'),
+      transfer(_channel, record) {
+        if (record.to === 'cgram') {
+          events.push('palette');
+          state.frameCounter = 1;
+        } else if (record.bytes === 0x800) {
+          events.push('map');
+        } else if (record.bytes === undefined) {
+          events.push('stripes');
+          stripes.setWord(18, 0x1234);
+        } else {
+          events.push(record.source);
+          stripes.setWord(16, 0x5678);
+          state.frameCounter = 0;
+        }
+      },
+    };
+  assert.equal(state.frameCounter, 0);
+  assert.equal(sendStartMenuFrame(mem, video, state), true);
+  assert.equal(state.frameCounter, 0);
+  assert.deepEqual(events, [
+    'sprites',
+    'map',
+    'palette',
+    'stripes',
+    0x1234,
+    0x5678,
+    ...Array(8).fill(0),
+  ]);
 });

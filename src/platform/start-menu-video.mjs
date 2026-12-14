@@ -44,12 +44,8 @@ const TITLE_LAYERS = LAYER_BG1 | LAYER_BG2 | LAYER_BG3;
 export function showMenuTitleLayers(video, sprites) {
   video.setMainLayers(sprites ? TITLE_LAYERS | LAYER_OBJ : TITLE_LAYERS);
 }
-// The menu sprite buffer into the OAM.
-export function sendMenuSprites(video, wram) {
-  sendFrontendSprites(video, wram);
-}
 // The menu map.
-export function sendMenuMap(video) {
+function sendMenuMap(video) {
   video.transfer(
     0,
     {
@@ -68,7 +64,7 @@ export function setMenuColour(mem, colour, value) {
   menuBuffer(mem, 'palette').setWord(colour * 2, value);
 }
 // The menu palette from colour 0.
-export function sendMenuColours(video) {
+function sendMenuColours(video) {
   video.transfer(
     0,
     {
@@ -81,7 +77,7 @@ export function sendMenuColours(video) {
   );
 }
 // The title stripes at their current animation sources, from the last one down.
-export function sendTitleStripes(mem, video) {
+function sendTitleStripes(mem, video) {
   const t = mem.gameContent.frontendTables.menu;
   video.transfer(0, { to: 'vram', source: STRIPE_SOURCE_BANK }, [
     'increment',
@@ -89,15 +85,27 @@ export function sendTitleStripes(mem, video) {
     'bank',
     'target',
   ]);
+  const stripes = menuBuffer(mem, 'stripes');
   for (let n = TITLE_STRIPES - 1; n >= 0; n--)
     video.transfer(
       0,
       {
         to: 'vram',
-        source: menuBuffer(mem, 'stripes').word(n * 2),
+        source: stripes.word(n * 2),
         bytes: TITLE_STRIPE_BYTES,
         address: tableAt(t.stripePositions, n),
       },
       ['source', 'bytes', 'address', 'start'],
     );
+}
+
+// The counter is live after the base uploads. Report whether the animation
+// stripes were sent so playback can advance the frame under the same gate.
+export function sendStartMenuFrame(mem, video, state) {
+  sendFrontendSprites(video, mem.wram);
+  sendMenuMap(video);
+  sendMenuColours(video);
+  if (state.frameCounter === 0) return false;
+  sendTitleStripes(mem, video);
+  return true;
 }

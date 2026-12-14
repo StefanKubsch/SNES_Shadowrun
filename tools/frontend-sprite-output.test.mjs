@@ -5,7 +5,7 @@ import { sendIntroSprites } from '../src/platform/intro-sprites.mjs';
 import { showCutsceneFrame } from '../src/platform/cutscene-layers.mjs';
 import { cutsceneState } from '../src/state/cutscene.mjs';
 import { sendTitleSprites } from '../src/platform/title-video.mjs';
-import { sendMenuSprites } from '../src/platform/start-menu-video.mjs';
+import { sendStartMenuFrame } from '../src/platform/start-menu-video.mjs';
 import { sendMatrixSprites } from '../src/platform/matrix-video.mjs';
 import { resetSceneVideo } from '../src/platform/scene-screen-video.mjs';
 
@@ -18,6 +18,7 @@ test('all scene and frontend sprite outputs share one live list and transfer sou
     clearVram() {},
     setColours() {},
     setScrollBytes() {},
+    transfer() {},
     copySpritesToOam(source, shown) {
       assert.equal(source, 0x7e0f1e);
       assert.equal(shown, list);
@@ -30,7 +31,7 @@ test('all scene and frontend sprite outputs share one live list and transfer sou
     sendIntroSprites,
     (video, wram) => showCutsceneFrame(video, wram, cutsceneState(wram)),
     sendTitleSprites,
-    sendMenuSprites,
+    (video, wram) => sendStartMenuFrame({ wram }, video, { frameCounter: 0 }),
     sendMatrixSprites,
     resetSceneVideo,
   ])

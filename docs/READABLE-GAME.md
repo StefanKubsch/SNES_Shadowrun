@@ -6072,3 +6072,20 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   carry, odd row alignment, full row extent and unchanged neighbouring bytes.
   Golden traces are unchanged. Line ceiling 71,571; address comments 1,344.
   Focused check passed 60/60 in 40 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 600 (start-menu frame output): the platform sends sprites,
+  map, palette and optional title stripes. Its return value preserves the
+  animation gate for playback even when writes change the live counter. One
+  stripe view supplies the descending reads. Coverage changes that counter
+  during upload and checks that later stripe reads still see live writes.
+  Golden traces are unchanged. Line ceiling 71,558; address comments 1,344.
+  Focused check passed 62/62 in 39 seconds; edited-file ESLint passed.
+  Resource summary: .cache/batch-597-600-resources.json. Five alternating samples
+  compared with e8d970c. All fixture output checksums and sampled state matched.
+  Median elapsed and host CPU in milliseconds: 350,000 horizontal title frames
+  1399.221/1407 to 1391.760/1375; 750,000 vertical title frames 111.335/109 to
+  92.816/94; 50,000 menu clears plus one row highlight each 489.436/485 to
+  127.677/125; 500,000 start-menu frames 161.913/156 to 106.765/110. The stub
+  video interface isolates host code. Payload fields and presentation buffers
+  stay the same. Loading, cloning, rendering, overall CPU and retained heap
+  were not measured.

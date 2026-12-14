@@ -42,10 +42,7 @@ import {
 import { clearIntroObjects } from '../intro/intro-objects.mjs';
 import { startMenuState, START_MENU_RULES } from '../state/start-menu.mjs';
 import {
-  sendMenuColours,
-  sendMenuMap,
-  sendMenuSprites,
-  sendTitleStripes,
+  sendStartMenuFrame,
   setMenuObjectSizes,
   setTitleSprites,
   showMenuTitleLayers,
@@ -258,11 +255,7 @@ export function updateStartMenuFrame(h, carry) {
     state = startMenuState(m.mem),
     { mem, video } = m,
     t = mem.gameContent.frontendTables.menu;
-  sendMenuSprites(video, mem.wram);
-  sendMenuMap(video);
-  sendMenuColours(video);
-  if (state.frameCounter !== 0) {
-    sendTitleStripes(mem, video);
+  if (sendStartMenuFrame(mem, video, state)) {
     if ((state.frameCounter & ANIMATION_PERIOD_MASK) === 0) {
       for (let n = ANIMATIONS - 1; n >= 0; n--) {
         const animation = state.frame(n * 2),
