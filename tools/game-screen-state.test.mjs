@@ -176,7 +176,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
     camera = cameraState(wram),
     sound = cutsceneState(wram),
     room = roomTransitionState(wram);
-  display.brightness = 0xab0f;
+  setScreenShadow(wram, 'brightness', 0xab0f);
   display.fade = 2;
   display.fadeFrames = 0x1234;
   display.padHeld = 0x4321;
@@ -211,7 +211,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
   runtime.video.setCharacterBases = (layer, value) => {
     assert.equal(disabled, true);
     assert.deepEqual(
-      [display.brightness, display.fade, screenShadow(wram, 'mainLayers')],
+      [screenShadow(wram, 'brightness'), display.fade, screenShadow(wram, 'mainLayers')],
       [0xab0f, 2, 0xffff],
     );
     layerWrites++;
@@ -272,7 +272,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
   assert.equal(layerWrites, 2);
   assert.deepEqual(
     [
-      display.brightness,
+      screenShadow(wram, 'brightness'),
       display.fade,
       display.fadeFrames,
       display.padHeld,

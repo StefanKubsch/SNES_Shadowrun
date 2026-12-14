@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { roomTransitionState } from '../src/state/room-transition.mjs';
+import { screenShadow } from '../src/platform/screen-shadows.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
@@ -54,7 +55,7 @@ test(`room transitions share saved state and pointer/camera aliases`, () => {
   assert.equal(state.fadeFrames, 10);
   forceBlank(mem.wram);
   assert.equal(state.fade, 0);
-  assert.equal(state.brightness, 0x80);
+  assert.equal(screenShadow(mem.wram, 'brightness'), 0x80);
   mem.write16(W.WRAM + W.GAME_OPTIONS, W.OPTION_MUSIC_RESTORE);
   assert.equal(state.restoreMusic, true);
   state.request = 0xffff;

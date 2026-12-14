@@ -11,13 +11,11 @@ import {
 
 test('clearing layer shadows preserves the independently controlled display word', () => {
   const wram = new Uint8Array(0x20000);
-  const state = gameFrameState(wram);
-  state.brightness = 0xab87;
+  setScreenShadow(wram, 'brightness', 0xab87);
   for (const name of ['mainLayers', 'subLayers', 'windowLayers', 'programs'])
     setScreenShadow(wram, name, 0x1234);
   clearScreenShadows(wram);
   assert.equal(screenShadow(wram, 'brightness'), 0xab87);
-  assert.equal(state.brightness, 0xab87);
   for (const name of ['mainLayers', 'subLayers', 'windowLayers', 'programs'])
     assert.equal(screenShadow(wram, name), 0);
 });
@@ -32,21 +30,21 @@ test('game fade preserves display high bytes, terminal frames and word wrapping'
     [-1, 0xab8f, 0xab8f, true],
     [0x8000, 0xab02, 0xab01, false],
   ]) {
-    state.brightness = display;
+    setScreenShadow(wram, 'brightness', display);
     startBrightnessFade(wram, amount);
     assert.equal(state.fadeFrames, (Math.abs(amount) + 8) & 0xffff);
     state.fadeFrames = 1;
     stepBrightnessFade(wram);
-    assert.equal(state.brightness, expected);
+    assert.equal(screenShadow(wram, 'brightness'), expected);
     assert.equal(state.fade, stopped ? 0 : -amount & 0xffff);
     assert.equal(state.fadeFrames, Math.abs(amount));
   }
   state.fade = 2;
   state.fadeFrames = 0;
-  state.brightness = 0xcd83;
+  setScreenShadow(wram, 'brightness', 0xcd83);
   stepBrightnessFade(wram);
   assert.equal(state.fadeFrames, 0xffff);
-  assert.equal(state.brightness, 0xcd83);
+  assert.equal(screenShadow(wram, 'brightness'), 0xcd83);
   state.fade = 0;
   stepBrightnessFade(wram);
   assert.equal(state.fadeFrames, 0xffff);

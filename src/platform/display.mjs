@@ -3,8 +3,8 @@
 //
 // The display byte (INIDISP $2100; Book I, book1_text.pdf PDF 115, 2-27-1) holds the
 // brightness in bits 0-3 (16 levels) and the forced blank in bit 7. Brightness 0 is
-// black but no forced blank. The game screen keeps the byte as a shadow in its frame
-// state (field brightness), which the game NMI copies to the register; this module is
+// black but no forced blank. The game screen keeps the byte in the platform's display
+// shadow, which the game NMI copies to the register; this module is
 // the only one that reads or writes its bits.
 import {
   INIDISP_BRIGHTNESS_MASK,
@@ -13,7 +13,7 @@ import {
 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 import { STAT77, STAT78_PAL } from '../constants/hardware-registers.mjs';
-import { setScreenShadow } from './screen-shadows.mjs';
+import { screenShadows, setScreenShadow } from './screen-shadows.mjs';
 
 /** The brightest level; levels run from 0 (black) to 15. */
 export const FULL_BRIGHTNESS = MAX_BRIGHTNESS;
@@ -53,12 +53,14 @@ export function setGameScreenOff(wram) {
 // One brightness step of the game screen's shadow: darker (out) or brighter, which also
 // ends the forced blank (81:B0D1). Returns false, leaving the shadow, when it is already
 // at level 0 (out) or 15.
-export function stepGameBrightness(state, out) {
-  const shadow = state.brightness & BYTE_MASK,
-    level = shadow & INIDISP_BRIGHTNESS_MASK;
+export function stepGameBrightness(wram, out) {
+  const { brightness } = screenShadows(wram),
+    shadow = brightness[0],
+    display = shadow & BYTE_MASK,
+    level = display & INIDISP_BRIGHTNESS_MASK;
   if (out ? level === 0 : level === MAX_BRIGHTNESS) return false;
-  const value = out ? shadow - 1 : (shadow + 1) & BYTE_MASK & ~INIDISP_FORCED_BLANK;
-  state.brightness = (state.brightness & ~BYTE_MASK) | (value & BYTE_MASK);
+  const value = out ? display - 1 : (display + 1) & BYTE_MASK & ~INIDISP_FORCED_BLANK;
+  brightness[0] = (shadow & ~BYTE_MASK) | value;
   return true;
 }
 

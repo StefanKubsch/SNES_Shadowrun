@@ -6181,3 +6181,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   joypad input and checks that the fade runs before the final display write.
   Golden traces are unchanged. Line ceiling 71,463.
   Focused check passed 331/331 in 64 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 610 (display shadow during fades): the platform
+  advances its own display word, preserving the high byte, forced-blank
+  rules and terminal levels. The game frame and room transition views only
+  carry the fade timing. Tests read the display word from the platform and
+  still cover word wrapping and the ordering at room and screen setup.
+  Golden traces are unchanged. Line ceiling 71,458.
+  Focused check passed 235/235 in 71 seconds. Edited-file ESLint passed.

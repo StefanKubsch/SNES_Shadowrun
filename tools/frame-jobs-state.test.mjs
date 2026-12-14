@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { frameJobsState } from '../src/state/frame-jobs.mjs';
 import { gameFrameState } from '../src/state/game-frame.mjs';
-import { setScreenShadow } from '../src/platform/screen-shadows.mjs';
+import { screenShadow, setScreenShadow } from '../src/platform/screen-shadows.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
@@ -209,7 +209,7 @@ test('frame display reads remain live after each output and input latch', () => 
     },
   };
   video.video = video;
-  display.brightness = 0xab07;
+  setScreenShadow(wram, 'brightness', 0xab07);
   display.fade = 2;
   display.fadeFrames = 1;
   updateGameFrame({
@@ -218,12 +218,12 @@ test('frame display reads remain live after each output and input latch', () => 
       video,
       busRead(address) {
         if (address !== 0x4218) return 0;
-        display.brightness = 0xab09;
+        setScreenShadow(wram, 'brightness', 0xab09);
         return 0x1234;
       },
     },
   });
   assert.deepEqual(sent, [0x80, 10, 3, 4, 5, 6]);
-  assert.equal(display.brightness, 0xab0a);
+  assert.equal(screenShadow(wram, 'brightness'), 0xab0a);
   assert.equal(display.padHeld, 0x1234);
 });

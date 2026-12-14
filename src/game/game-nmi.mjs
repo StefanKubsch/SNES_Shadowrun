@@ -34,7 +34,7 @@ export function stepBrightnessFade(wram) {
   if (frames) return;
   const out = Boolean(fade & WORD_SIGN);
   state.fadeFrames = out ? -fade : fade;
-  if (!stepGameBrightness(state, out)) state.fade = 0;
+  if (!stepGameBrightness(wram, out)) state.fade = 0;
 }
 
 export function updateGameFrame(h) {

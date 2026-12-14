@@ -1,8 +1,6 @@
-// Frame input, display and fade state shared by screen setup and frame jobs.
-// The encoded display shadow belongs to the platform; fade progression stays here.
+// Frame input and fade progression shared by screen setup and frame jobs.
 import { frontendState } from './frontend.mjs';
 import { ownedField } from './named-fields.mjs';
-import { screenShadows } from '../platform/screen-shadows.mjs';
 const states = new WeakMap();
 export function gameFrameState(wram) {
   let state = states.get(wram);
@@ -13,7 +11,6 @@ export function gameFrameState(wram) {
       ownedField(wram, frontendState, name),
     ]),
   );
-  fields.brightness = ownedField(wram, screenShadows, 'brightness');
   state = Object.defineProperties({}, fields);
   states.set(wram, state);
   return state;
