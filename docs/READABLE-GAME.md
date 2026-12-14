@@ -5979,3 +5979,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   with no new allocation. Existing hardware encoding and golden traces are
   unchanged. Line ceiling 71,843; address comments 1,349.
   Focused check passed 62/62 in 40 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 590 (title scroll palette): the platform owns the
+  clear and the blend's colour fill. The mask and shift reads precede all 48
+  descending word writes. The title still decides when to clear, fade and
+  upload. One existing palette view serves the entire fill; no palette copy
+  or allocation per colour is introduced. Golden traces are unchanged.
+  Line ceiling 71,832. Focused check passed 61/61 in 37 seconds; edited-file
+  ESLint passed.

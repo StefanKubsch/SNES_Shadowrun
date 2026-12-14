@@ -24,7 +24,9 @@ const PROLOGUE_MAP_VRAM = 0x1000,
   WRAM_SOURCE = (TITLE_RESOURCES.sourceBase >>> WORD_BITS) << WORD_BITS,
   MAP_BYTES = 0x800,
   SCROLL_FIRST_COLOUR = 0x10,
-  SCROLL_COLOURS_BYTES = 0x60;
+  COLOUR_BYTES = 2,
+  SCROLL_COLOURS_BYTES = 0x60,
+  FADE_STEPS_PER_ENTRY_SHIFT = 2;
 const PICTURE_LAYERS = LAYER_BG1 | LAYER_BG2,
   PICTURE_CHARACTERS = 0x13,
   BLEND_MATH = CGADSUB_HALF | LAYER_BG1;
@@ -105,10 +107,21 @@ function sendTitleMap(video, source, vram) {
 export function sendTitleUpload(video, table, entry) {
   sendTitleMap(video, tableAt(table, entry + 1), tableAt(table, entry + 2));
 }
-// A scroll colour (CGRAM colour 16 to 63) in the title palette buffer, which holds them
-// from its start.
-export function setTitleScrollColour(mem, colour, value) {
-  titleBuffer(mem, 'palette').setWord((colour - SCROLL_FIRST_COLOUR) * 2, value);
+// The scroll colours occupy the first 48 words. Write from the last colour down.
+function fillTitleScrollColours(mem, colour) {
+  const palette = titleBuffer(mem, 'palette');
+  for (let at = SCROLL_COLOURS_BYTES - COLOUR_BYTES; at >= 0; at -= COLOUR_BYTES)
+    palette.setWord(at, colour);
+}
+export function clearTitleScrollColours(mem) {
+  fillTitleScrollColours(mem, 0);
+}
+// The source masks zero before shifting. Both table reads still precede the fill.
+export function fadeTitleBlend(mem, step) {
+  const tables = mem.gameContent.frontendTables.title,
+    entry = step >>> FADE_STEPS_PER_ENTRY_SHIFT,
+    colour = (0 & tableAt(tables.fadeMasks, entry)) >>> tableAt(tables.fadeShifts, entry);
+  fillTitleScrollColours(mem, colour);
 }
 // Stop the title's display programs (HDMAEN 0). The exit by a held button writes the
 // word 0, which also clears MEMSEL (420D) after HDMAEN, as the original does.

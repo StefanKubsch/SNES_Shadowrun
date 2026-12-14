@@ -10,6 +10,7 @@ import { TITLE_RESOURCES as R } from '../src/platform/title-buffers.mjs';
 import { drawPrologueLine, moveTitleWindow } from '../src/frontend/title.mjs';
 import { frontendBufferAddress } from '../src/platform/frontend-map-buffers.mjs';
 import { INTRO_WINDOW_ENTRY_BYTES } from '../src/platform/scene-window.mjs';
+import { clearTitleScrollColours, fadeTitleBlend } from '../src/platform/title-video.mjs';
 const fixture = () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);
   detachObjectStorage(mem.wram);
@@ -68,4 +69,44 @@ test('a full prologue row advances the text without clearing the following row',
   assert.equal(mem.read16(R.prologueMap + 0x780), 0xc0ff);
   assert.equal(mem.read16(R.prologueMap + 0x7be), 0xc0ff);
   assert.equal(mem.read16(R.prologueMap + 0x7c0), 0x1234);
+});
+
+test('title palette reads the mask and shift before writing colour words in descending order', () => {
+  const events = [],
+    palette = R.palette,
+    title = {
+      fadeMasks: { values: [] },
+      fadeShifts: { values: [], frontier: 'test_missing_shift' },
+    },
+    mem = {
+      gameContent: { frontendTables: { title } },
+      write8: (address, value) => events.push([address - palette, value]),
+    };
+  Object.defineProperty(title.fadeMasks.values, 5, {
+    get() {
+      events.push('mask');
+      return 0x7fff;
+    },
+  });
+  assert.throws(() => fadeTitleBlend(mem, 23), { reason: 'test_missing_shift', index: 5 });
+  assert.deepEqual(events, ['mask']);
+  Object.defineProperty(title.fadeShifts.values, 5, {
+    get() {
+      events.push('shift');
+      return 3;
+    },
+  });
+  const writes = Array.from({ length: 48 }, (_, index) => {
+    const at = (47 - index) * 2;
+    return [
+      [at, 0],
+      [at + 1, 0],
+    ];
+  }).flat();
+  events.length = 0;
+  fadeTitleBlend(mem, 23);
+  assert.deepEqual(events, ['mask', 'shift', ...writes]);
+  events.length = 0;
+  clearTitleScrollColours(mem);
+  assert.deepEqual(events, writes);
 });

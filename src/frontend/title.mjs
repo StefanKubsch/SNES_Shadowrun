@@ -23,13 +23,14 @@ import { readJoypad } from '../system/joypad.mjs';
 import { startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut, isPalPicture } from '../platform/display.mjs';
-import { setTitleScrollColour, stopTitlePrograms } from '../platform/title-video.mjs';
 import { setUpIntroScene, setUpIntroWindow, setUpTitleAudio } from '../intro/intro-scene.mjs';
 import { clearIntroObjects, drawPanObjects } from '../intro/intro-objects.mjs';
 import { titleState } from '../state/title.mjs';
 import * as prologueText from '../platform/prologue-text.mjs';
 import {
+  clearTitleScrollColours,
   endTitleBlend,
+  fadeTitleBlend,
   scrollTitleAcross,
   scrollTitleDown,
   sendPrologueMap,
@@ -40,6 +41,7 @@ import {
   showTitleFrontLayer,
   showTitlePicture,
   startTitleBlend,
+  stopTitlePrograms,
 } from '../platform/title-video.mjs';
 import { APUIO2 } from '../constants/hardware-registers.mjs';
 import {
@@ -94,10 +96,7 @@ const TITLE_PAN_WAIT = 0x34,
   END_CHECK_SITE = 0x81d7da,
   // Scrolls by a quarter or an eighth of the position.
   QUARTER_SHIFT = 2,
-  EIGHTH_SHIFT = 3,
-  // The scroll colours 16 to 63.
-  SCROLL_FIRST_COLOUR = 16,
-  SCROLL_LAST_COLOUR = 63;
+  EIGHTH_SHIFT = 3;
 // Loading passes with the NMI disabled, measured on the European cartridge at 50 Hz
 // (docs/VIDEO-STANDARD.md, "Pauses"): the prologue's setup and the intro screen's.
 const PROLOGUE_SETUP_MASTER_CLOCKS = 7964934,
@@ -115,8 +114,7 @@ const BEAT_BEFORE_FADE_IN = 0x81d6ba,
 const PICTURE_VIEWS = [0x9c, 0xbe, 0xdf],
   BLEND_FADE_FIRST = 0x12,
   BLEND_FADE_END = 0x18,
-  BLEND_HOLD_FRAMES = 60,
-  FADE_STEPS_PER_ENTRY_SHIFT = 2;
+  BLEND_HOLD_FRAMES = 60;
 // The NMI callbacks: the prologue map; the pan speeds up by
 // PAN_ACCELERATION (saturating, 16.16 position with the fraction in
 // 'speedTarget') and scrolls the front layer by the position, the middle one by a quarter and the back one by
@@ -166,15 +164,6 @@ export function drawPrologueLine(mem) {
 // until one is left, the second and third take the count of the second plus one.
 export function moveTitleWindow(wram) {
   narrowIntroWindow(wram);
-}
-// One fade step of the blend : the original ANDs the step's mask with zero
-// and shifts the result, so colours 16-63 of the title palette become black.
-export function fadeTitleBlend(m, step) {
-  const t = m.mem.gameContent.frontendTables.title,
-    entry = step >>> FADE_STEPS_PER_ENTRY_SHIFT,
-    colour = (0 & tableAt(t.fadeMasks, entry)) >>> tableAt(t.fadeShifts, entry);
-  for (let n = SCROLL_LAST_COLOUR; n >= SCROLL_FIRST_COLOUR; n--)
-    setTitleScrollColour(m.mem, n, colour);
 }
 
 // Frame jobs return directly; the compatibility entry above owns the original RTL.
@@ -290,7 +279,7 @@ export function* playTitle(h, events) {
     yield () => startTitleBlend(m.video);
     for (let step = BLEND_FADE_FIRST; step !== BLEND_FADE_END; step++) {
       yield* wait();
-      yield () => fadeTitleBlend(m, step);
+      yield () => fadeTitleBlend(m.mem, step);
       yield* input();
       if (held()) return true;
     }
@@ -298,7 +287,7 @@ export function* playTitle(h, events) {
     if (yield* frames(() => --left === 0)) return true;
     for (let step = BLEND_FADE_END - 1; step >= 0; step--) {
       yield* wait();
-      yield () => fadeTitleBlend(m, step);
+      yield () => fadeTitleBlend(m.mem, step);
       yield* input();
       if (held()) return true;
     }
@@ -351,7 +340,7 @@ export function* playTitle(h, events) {
     runSceneList(mem, video, port, TITLE_SCROLL_LIST);
     state.speedTarget = TITLE_SCROLL_SPEED;
     for (const name of ['speed', 'position', 'upload']) state[name] = 0;
-    for (let n = SCROLL_LAST_COLOUR; n >= SCROLL_FIRST_COLOUR; n--) setTitleScrollColour(mem, n, 0);
+    clearTitleScrollColours(mem);
   };
   yield* wait();
   yield () => enableNmiAndJoypad(m.wram, m.port);
