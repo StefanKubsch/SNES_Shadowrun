@@ -1,3 +1,4 @@
+import { writeSceneWallCell } from '../platform/scene-wall-tiles.mjs';
 import { internStack, releaseTileStack } from '../platform/scene-tile-stacks.mjs';
 import {
   scenePaletteBits,
@@ -100,8 +101,7 @@ const GRID_DRAWN = SHAPE_GEOMETRY.hiddenRows * SHAPE_GEOMETRY.rowBytes,
     Array.from({ length: BLOCK_ROWS }, (_, row) => row * SCENE_GEOMETRY.layerRowBytes + 2 * column),
   );
 // Wall tiles: each wall map word holds four cells of three tile words.
-const WALL_CELL_TILES = SCENE_GEOMETRY.wallCellBytes / 2,
-  WALL_WORD_LAYER_BYTES = 2 * SCENE_GEOMETRY.wallWordCells;
+const WALL_WORD_LAYER_BYTES = 2 * SCENE_GEOMETRY.wallWordCells;
 
 // An optional observer of the scene load for the read-only audit
 // tools/scene-shape-audit.mjs (null in play): gridWrite(offset, value) for each shape
@@ -379,25 +379,7 @@ function buildWallTiles(wram) {
     state.draw.wallCells = SCENE_GEOMETRY.wallWordCells;
     for (;;) {
       const tile = state.high.read(y);
-      if (tile) {
-        state.walls.tiles.write(cell, tile & (TILE_FLIP_BITS | TILE_NAME_MASK));
-        const flip = tile & TILE_FLIP_BITS;
-        state.draw.flip = flip;
-        const stack = (tile & TILE_NAME_MASK) << 1,
-          second = tiles.entry(stack).second;
-        if (second) {
-          tiles.first = second ^ flip;
-          const third = tiles.entry(stack).third;
-          tiles.second = third ? third ^ flip : 0;
-          state.walls.tiles.write(cell + 2, internTileStack(wram));
-          const next = tiles.second;
-          if (next) {
-            tiles.first = next;
-            tiles.second = 0;
-            state.walls.tiles.write(cell + (WALL_CELL_TILES - 1) * 2, internTileStack(wram));
-          }
-        }
-      } else state.walls.tiles.write(cell, tile);
+      writeSceneWallCell(wram, state, tiles, cell, tile, internTileStack);
       y = (y - 2) & WORD_MASK;
       state.draw.wallCells = state.draw.wallCells - 1;
       if (!state.draw.wallCells) break;

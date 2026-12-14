@@ -5575,3 +5575,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   syntax parsed 1,327 modules. Format, diff, staged diff and LFS passed. Passing
   logs removed; summary: .cache/release/last-summary.json. Resource measurement
   summary: .cache/batch-561-564-resources.json; temporary scripts removed.
+
+- 2026-12-14, phase 5 step 565 (wall cell presentation): the platform strips
+  layer palette/priority bits and expands each wall cell's remaining stack with its
+  common flip. The game retains wall map traversal and cell positions. Pending
+  words are read again after interning and its audit observer; absent tiles leave
+  their unused tails unchanged. No buffers or per-cell allocations are added.
+  Five isolated Node samples, each building scenes 0 to 3 three times, measured
+  median elapsed 49.724 to 50.333 ms; CPU 62 to 47 ms is coarsely quantized.
+  Both projections hash to 1423092170. No CPU improvement is established.
+  Golden traces were not re-recorded. Line ceiling 72,868.
+  Block check passed: 52/52 tests in 49 seconds; ESLint passed.
