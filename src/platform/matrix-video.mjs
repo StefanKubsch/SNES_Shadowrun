@@ -7,7 +7,11 @@ import { MATRIX_PRESENTATION_BUFFERS } from './matrix-buffers.mjs';
 // (map at VRAM word 2000), the far layer BG2 (map at 2400) and the text layer BG3. On
 // the Matrix screen the near and far layers and the sprites are on the main screen and
 // the text layer is added from the sub screen.
-import { sendFrontendSprites } from './sprite-buffer.mjs';
+import {
+  sendFrontendSprites,
+  frontendSpriteWord,
+  setFrontendSpriteWord,
+} from './sprite-buffer.mjs';
 import { tableAt } from '../content/table-value.mjs';
 import { MATRIX_SCENE } from '../state/matrix-scene.mjs';
 import {
@@ -155,36 +159,37 @@ export function clearMatrixTextRow(video, textScroll) {
     WORD_MASK;
   video.fillVramWords(row, 0, ROW_WORDS);
 }
-// The Matrix sprite buffer (src/state/matrix-world.mjs, sprites and sizes): an unused
+// The shared platform sprite buffer: an unused
 // entry has X FF and Y F0 (Book I PDF 198, A-3).
 const OAM_HIDDEN = 0xf0ff,
   OAM_HIGH_SLOT_MASK = 3;
 // Every sprite small and within the first 256 columns.
-export function clearMatrixSpriteSizes(state) {
-  for (let offset = 0; offset < OAM_HIGH_TABLE_BYTES; offset += 2) state.sizes.write(offset, 0);
+export function clearMatrixSpriteSizes(wram) {
+  for (let offset = 0; offset < OAM_HIGH_TABLE_BYTES; offset += 2)
+    setFrontendSpriteWord(wram, 'sizes', offset, 0);
 }
 // A sprite at the entry offset oam: the screen position and the picture word (character
 // name and attributes); returns the next entry's offset. Three overlapping word writes
 // leave X, Y and the picture word in the entry. A sprite left of the screen sets X bit 8;
 // the original indexes the high table with the slot within its byte, so the bit always
 // lands in the first word (tables.spriteXBits, src/data/matrix-tables.mjs).
-export function setMatrixSprite(tables, state, oam, screenX, screenY, picture) {
-  state.sprites.write(oam, screenX);
-  state.sprites.write(OAM_Y_BYTE + oam, screenY);
-  state.sprites.write(OAM_NAME_BYTE + oam, picture);
+export function setMatrixSprite(tables, wram, oam, screenX, screenY, picture) {
+  setFrontendSpriteWord(wram, 'entries', oam, screenX);
+  setFrontendSpriteWord(wram, 'entries', OAM_Y_BYTE + oam, screenY);
+  setFrontendSpriteWord(wram, 'entries', OAM_NAME_BYTE + oam, picture);
   const next = oam + OAM_ENTRY_BYTES;
   if (screenX & WORD_SIGN) {
     const slotInByte = ((next >>> 2) - 1) & OAM_HIGH_SLOT_MASK,
       bit = tableAt(tables.spriteXBits, slotInByte);
-    state.sizes.write(0, bit | state.sizes.read(0));
+    setFrontendSpriteWord(wram, 'sizes', 0, bit | frontendSpriteWord(wram, 'sizes', 0));
   }
   return next;
 }
 // Hide the entries from oam on; an offset off the entry grid runs on to the word wrap as
 // the original loop does.
-export function hideMatrixSprites(state, oam) {
+export function hideMatrixSprites(wram, oam) {
   do {
-    state.sprites.write(oam, OAM_HIDDEN);
+    setFrontendSpriteWord(wram, 'entries', oam, OAM_HIDDEN);
     oam = (oam + OAM_ENTRY_BYTES) & WORD_MASK;
   } while (oam !== OAM_LOW_TABLE_BYTES);
 }

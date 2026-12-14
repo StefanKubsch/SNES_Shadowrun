@@ -302,16 +302,16 @@ function drawObject(m, slot, sprite) {
   }
   if (screenX < VISIBLE_START && screenX >= VISIBLE_RIGHT) return sprite;
   if (screenY < VISIBLE_START && screenY >= VISIBLE_BOTTOM) return sprite;
-  return setMatrixSprite(m.tables, state, sprite, screenX, screenY, object.picture);
+  return setMatrixSprite(m.tables, m.mem.wram, sprite, screenX, screenY, object.picture);
 }
 // Rebuild the sprite list from the objects (81:BD7C with 81:EDD7 and 81:EE0C).
 export function drawObjects(m) {
   const state = matrixWorldState(m.mem);
-  clearMatrixSpriteSizes(state);
+  clearMatrixSpriteSizes(m.mem.wram);
   let sprite = 0;
   for (let slot = 0; slot < MATRIX_RULES.objectEnd; slot += 2)
     if (state.object(slot).kind !== 0) sprite = drawObject(m, slot, sprite);
-  hideMatrixSprites(state, sprite);
+  hideMatrixSprites(m.mem.wram, sprite);
 }
 // Remove the objects of kinds 2-4 whose animation has ended; each restores its map
 // word, the removal also on screen.

@@ -5545,3 +5545,33 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Three stale-owner assertions were corrected; their two files passed 4/4. The
   first browser run stalled without elevated local connection permission; only
   the browser file was rerun elevated (1/1 in 31 seconds). ESLint passed.
+
+- 2026-12-14, phase 5 step 564 (Matrix sprite storage access): platform sprite
+  operations use the shared frontend sprite owner directly. Matrix world state
+  drops its sprite/size word wrappers, their two objects and four closures.
+  Object animation and clipping remain game code. Overlapping word writes and
+  the original high-table slot lookup keep their order and shared bytes.
+  Five samples of 10,000 synthetic 32-object sprite rebuilds measured median
+  elapsed time 72.392 to 70.519 ms and process CPU 78 to 78 ms. This focused
+  workload supports no whole-game CPU claim. Line ceiling 72,886.
+  Additional isolated checks for 561/562: scene builders for scenes 0 to 3,
+  against the same current state owners, measured median elapsed 55.438 to
+  54.946 ms (five samples); process CPU 78 to 63 ms has coarse timer granularity.
+  100,000 queued node map edits measured 17.548 to 17.685 ms, CPU 16 to 16 ms.
+  Neither establishes a CPU improvement. No additional content copies or
+  retained display buffers are introduced. Golden traces are not re-recorded.
+  Block check passed: 63/63 tests in 35 seconds; ESLint passed.
+  The first shared release passed all 1,281 regular tests and 38/39 browser
+  tests, then exposed the existing loading-screen readback race. The test's
+  early motion observer could create WebGL before the renderer and lock in
+  default attributes. A deterministic blocked-boot regression failed with one
+  early context request; guarding observation on shader readiness passed the
+  complete browser file in 27 seconds. The configured context attributes are
+  now asserted. Product rendering and all image assertions remain unchanged.
+  Batch 561 to 564 shared incremental release passed: 1,320/1,320 tests in
+  327 files, 55 unchanged, no skips; tests 755 seconds. The retry reused all
+  33 generators in both passes and confirmed the same 98 artifacts; the first
+  attempt had run 30 generators twice with 3 unchanged. AC sources unchanged;
+  syntax parsed 1,327 modules. Format, diff, staged diff and LFS passed. Passing
+  logs removed; summary: .cache/release/last-summary.json. Resource measurement
+  summary: .cache/batch-561-564-resources.json; temporary scripts removed.

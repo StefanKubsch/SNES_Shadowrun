@@ -1,3 +1,4 @@
+import { frontendSpriteWord } from '../src/platform/sprite-buffer.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
@@ -61,7 +62,7 @@ test(`matrix objects retain stale fields and animation-stop order`, () => {
   assert.equal(persona.x, 0);
   assert.equal(persona.flags, MATRIX_RULES.shown);
   assert.equal(persona.picture, 0x1234);
-  assert.equal(state.sprites.read(0), 0xf0ff);
+  assert.equal(frontendSpriteWord(m.mem.wram, 'entries', 0), 0xf0ff);
   state.map = 0;
   placePersonaAtStart(m);
   assert.equal(persona.x, 0);

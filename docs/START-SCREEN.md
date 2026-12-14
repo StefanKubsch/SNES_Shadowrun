@@ -360,3 +360,13 @@ rejects larger differences without requiring bitwise equality of float-filtered
 redraws. This is a regression limit for this fixture, not a global error bound
 for CRT profiles or arbitrary images. Diagnostic logs are retained under
 `.cache/logs/overlay-diagnosis*.log`.
+
+The loading-screen browser test waits for the renderer's shader-ready marker before
+requesting its WebGL context. Its earlier motion sampler could call getContext
+first during a slow module load, fixing the context's default attributes before
+the renderer requested preserveDrawingBuffer and alpha options. After compositing,
+readback could then return only zeroes. A regression blocks boot.mjs for 350 ms
+and requires zero observer context requests, then checks that the renderer creates
+the context with preserveDrawingBuffer true and alpha false. This failed with one
+early request before the guard and passes after it; all geometry, margin, glow
+and startup assertions remain. The product renderer is unchanged (2026-12-14).

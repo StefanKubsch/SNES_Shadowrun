@@ -35,6 +35,16 @@ test(
         });
         const { identifier } = await cdp.call('Page.addScriptToEvaluateOnNewDocument', {
           source: `{
+            globalThis.loaderContextRequests=0;
+            globalThis.loaderContextOptions=null;
+            const originalContext=HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext=function(type,options){
+              if(this.id==='loading-animation'){
+                if(!loaderContextRequests)loaderContextOptions=options??null;
+                loaderContextRequests++;
+              }
+              return originalContext.apply(this,arguments);
+            };
             globalThis.loaderPositions=[];
             globalThis.loaderFadeSamples=[];
             globalThis.labelFlashSeen=false;
@@ -55,7 +65,7 @@ test(
               if(box&&loaderPositions.at(-1)!==box.left)loaderPositions.push(box.left);
               const canvas=document.querySelector('#loading-animation');
               if(canvas?.width&&canvas.style.opacity)loaderFadeSamples.push(Number(canvas.style.opacity));
-              if(${delayed}&&canvas&&performance.now()-lastMotionSample>200){
+              if(${delayed}&&canvas?.dataset.shaders==='ready'&&performance.now()-lastMotionSample>200){
                 lastMotionSample=performance.now();
                 const gl=canvas.getContext('webgl'),w=canvas.width,h=canvas.height;
                 const pixels=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
@@ -109,6 +119,19 @@ test(
             }
           }`,
         });
+        if (mode === 'late') {
+          // Hold the renderer absent long enough for the motion observer to run.
+          await cdp.call('Network.enable');
+          await cdp.call('Network.setBlockedURLs', { urls: ['*/src/browser/boot.mjs'] });
+          await cdp.call('Page.reload', { ignoreCache: true });
+          await evalJs('new Promise(resolve=>setTimeout(resolve,350))');
+          assert.equal(
+            await evalJs('loaderContextRequests'),
+            0,
+            'pixel observers must not create the renderer context before its options are set',
+          );
+          await cdp.call('Network.setBlockedURLs', { urls: [] });
+        }
         await cdp.call('Page.reload', { ignoreCache: true });
         await until('globalThis.releaseLoading');
         // The caption shows only while game data is still loading.
@@ -132,7 +155,8 @@ test(
             gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
             let red=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]>100&&pixels[i]>pixels[i+1]*2)red++;
             return red;})()`);
-        // State promises may settle before the rendered frame is available to readback.
+        // Observe only the renderer-created context; creating one first would lock in
+        // default attributes and discard its drawing buffer after compositing.
         const readFraming = () =>
           evalJs(`new Promise(resolve=>requestAnimationFrame(()=>{
             const canvas=document.querySelector('#loading-animation'),gl=canvas.getContext('webgl');
@@ -154,12 +178,19 @@ test(
           }))`);
         let waitingFrame;
         if (delayed) {
-          await until("document.querySelector('#loading-animation')?.width>0");
+          await until("document.querySelector('#loading-animation')?.dataset.shaders==='ready'");
           assert.ok(
             (await readFraming()).margin >= 8,
             'the raised cartridge clears the screen edges',
           );
           await evalJs('window.loadingScreen.inserted');
+          assert.deepEqual(
+            await evalJs(
+              '({preserve:loaderContextOptions?.preserveDrawingBuffer,alpha:loaderContextOptions?.alpha})',
+            ),
+            { preserve: true, alpha: false },
+            'the renderer creates its own configured context first',
+          );
           assert.ok(
             await evalJs('loaderFadeSamples.some(value=>value>0&&value<1)'),
             'console and cartridge fade in at the beginning',

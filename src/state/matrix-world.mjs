@@ -6,10 +6,9 @@ import { continuedWord } from './continued-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { MATRIX_COUNT_TEXT, setMatrixCountTextWord } from './scene-room.mjs';
 import { OBJECT_SCHEMA, matrixWorkWord, objectTable } from './objects.mjs';
-import { frontendSpriteWord, setFrontendSpriteWord } from '../platform/sprite-buffer.mjs';
 // Matrix world, persona and object state over the shared independent owners.
-// Object/node offsets remain compatibility bridges; sprites use the front end's
-// sprite buffer in the object owner.
+// Object/node offsets remain compatibility bridges; sprite encoding and storage
+// belong to the platform.
 import * as W from '../data/wram.mjs';
 export const MATRIX_RULES = Object.freeze({
   animating: W.MATRIX_OBJECT_ANIMATING,
@@ -150,14 +149,6 @@ export function matrixWorldState(mem) {
           nodes.set(offset, value);
         }
         return value;
-      },
-      sprites: {
-        read: (offset) => frontendSpriteWord(mem.wram, 'entries', offset),
-        write: (offset, value) => setFrontendSpriteWord(mem.wram, 'entries', offset, value),
-      },
-      sizes: {
-        read: (offset) => frontendSpriteWord(mem.wram, 'sizes', offset),
-        write: (offset, value) => setFrontendSpriteWord(mem.wram, 'sizes', offset, value),
       },
       writeIcCount(value) {
         setMatrixCountTextWord(mem.wram, MATRIX_COUNT_TEXT.countByte, value);
