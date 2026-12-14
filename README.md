@@ -2,6 +2,8 @@
 
 This port of the classic 1993 Super Nintendo game is a complete disassembly and implementation in JavaScript. This is NOT an emulator, all code runs native in your browser, the original ROM ist not needed since all content is reversed-engineered.
 
+Link to website, play the game here: [Shadowrun SNES Browser Port](https://www.shadowrun-snes.de/)
+
 At this point, the game is clearly targeted to be played on a computer: Browser, mouse/keyboard or controller. Sorry, no touch at the moment!
 
 ## In addition to the complete game, it includes the following enhancements:
