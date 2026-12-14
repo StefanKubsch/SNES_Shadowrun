@@ -5740,3 +5740,29 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   load rereads that context, while style/source publications retain their original
   owner. A two-context regression pins this boundary.
   Final focused check passed 197/197 in 50 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 576 (object palette slot transport): allocation,
+  encoded upload offsets and slot reset now share platform/object-palettes.mjs.
+  Sprite construction and screen setup call it directly; the old game module and
+  reset implementation are deleted and the incoming source link is updated.
+  Existing allocation-before-upload-guard failures and overflowing upload aliases
+  remain binding. A reset test checks all slots, retained upload records, unrelated
+  scene/cycle state and the ninth upload word alias after clearing. Scene palette
+  cycles and room decisions stay game code. Golden references are unchanged.
+  Line ceiling 72,355; address comments 1,367. No new buffers, per-slot allocations,
+  copies, content loading or clone payload are added.
+  Five-sample median elapsed for 100 screen setups: baseline 25.951 ms, then
+  26.662, 26.822, 26.819 and 26.146 ms after the four steps. Median host CPU: 47,
+  31, 32, 31 and 31 ms; timer granularity and JIT/GC variance prevent a CPU claim.
+  Retained heap samples vary by tens of KiB and establish no memory gain. These
+  samples include model video transfers, not browser rendering; loading and cloning
+  were not measured separately. The step 575 sample preceded the live-context
+  correction; the final sample includes it. Resource summary:
+  .cache/batch-573-576-resources.json. Temporary measurement files were removed.
+  Focused check passed 210/210 in 49 seconds; edited-file ESLint passed.
+  Batch 573 to 576 shared incremental release passed: 724/724 tests in 158 files,
+  227 unchanged files, no failures or skips; test phase 588 seconds. Both artifact
+  passes ran 2 generators, left 31 unchanged and confirmed the same 98 artifacts.
+  AC source artifacts stayed unchanged; syntax parsed 1,339 modules. Format, diff,
+  staged diff and LFS checks passed. Passing logs removed; summary:
+  .cache/release/last-summary.json.

@@ -1,3 +1,4 @@
+import { clearPaletteSlots } from '../platform/object-palettes.mjs';
 import { resetObjectTileSlots } from '../platform/object-tile-slots.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
 import { frameJobsState } from '../state/frame-jobs.mjs';
@@ -98,12 +99,6 @@ export function resetScenePalettes(wram, video = null) {
     cycle.progress = 0;
     cycle.index = 0;
   }
-}
-// The palette upload list empty and the object palette slots unset (81:A840).
-export function clearPaletteSlots(wram) {
-  const state = paletteState(wram);
-  state.uploadBytes = 0;
-  for (let n = 0; n < PALETTE_CAPACITY.objects; n++) state.writeObjectSlot(2 * n, NONE);
 }
 // The object and palette slots free, the OAM filled from 81:A7FB by DMA, the draw
 // list empty and the object VRAM slots linked into the free list (81:A772).

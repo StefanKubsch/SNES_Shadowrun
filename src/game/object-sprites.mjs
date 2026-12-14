@@ -1,6 +1,6 @@
 // Project an object picture, resolve covering walls and enter its visible parts.
 // Encoded pictures and sprite presentation retain their existing adapters.
-import { paletteSlotInPlace } from './palette-slots.mjs';
+import { paletteSlotInPlace } from '../platform/object-palettes.mjs';
 import { objectSpriteState, SPRITE_FLAGS, OCCLUSION_LAYOUT } from '../state/object-sprites.mjs';
 import { BYTE_SIGN, HEX_RADIX, NIBBLE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { lowObjectWord, setLowObjectWord } from '../state/objects.mjs';

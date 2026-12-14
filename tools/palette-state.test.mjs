@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { paletteState } from '../src/state/palettes.mjs';
+import { paletteState, PALETTE_CAPACITY } from '../src/state/palettes.mjs';
 import { storageContract } from './state-storage-contract.mjs';
 import { PALETTE_BUFFER_FIELDS, detachPaletteBuffers } from '../src/platform/palette-buffers.mjs';
 import { SCENE_ROOM_FIELDS, detachSceneRoom } from '../src/state/scene-room.mjs';
-import { clearPaletteSlots, resetScenePalettes } from '../src/game/game-screen.mjs';
+import { resetScenePalettes } from '../src/game/game-screen.mjs';
 import { advancePaletteCycles } from '../src/game/palette-cycles.mjs';
-import { paletteSlotInPlace } from '../src/game/palette-slots.mjs';
+import { paletteSlotInPlace, clearPaletteSlots } from '../src/platform/object-palettes.mjs';
 import { resetFixedColour, applyColourEffect } from '../src/game/fixed-colour.mjs';
 import * as W from './original-wram.mjs';
 
@@ -93,4 +93,37 @@ test(`palette lifecycle preserves guards, cycle order and effect priority`, () =
 
 test('palette upload lists import and project through the platform without overlapping game state', () => {
   storageContract(PALETTE_BUFFER_FIELDS, detachPaletteBuffers, [SCENE_ROOM_FIELDS]);
+});
+
+test('clearing object palette slots preserves upload records and unrelated scene state', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null);
+  detachSceneRoom(mem.wram);
+  detachPaletteBuffers(mem.wram);
+  const state = paletteState(mem.wram);
+  state.uploadBytes = 16;
+  state.writeUpload(0, 0x1234);
+  state.sceneCount = 3;
+  state.requestPointer = 0x4567;
+  state.writeSceneSlot(0, 0x6789);
+  state.cycle(0).step = 7;
+  for (let index = 0; index < PALETTE_CAPACITY.objects; index++)
+    state.writeObjectSlot(index * 2, index * 2);
+  clearPaletteSlots(mem.wram);
+  assert.equal(state.uploadBytes, 0);
+  for (let index = 0; index < PALETTE_CAPACITY.objects; index++)
+    assert.equal(state.readObjectSlot(index * 2), 0xffff);
+  assert.deepEqual(
+    [
+      state.readUpload(0),
+      state.sceneCount,
+      state.requestPointer,
+      state.readSceneSlot(0),
+      state.cycle(0).step,
+    ],
+    [0x1234, 3, 0x4567, 0x6789, 7],
+  );
+  // The ninth upload word still aliases the first slot, including after clearing.
+  assert.equal(state.readUpload(16), 0xffff);
+  state.writeUpload(16, 0x2345);
+  assert.equal(state.readObjectSlot(0), 0x2345);
 });

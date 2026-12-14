@@ -1,6 +1,6 @@
 // Assign an object's palette to the next upload slot. Upload entries past the list
 // continue on the object palette slots (src/state/palettes.mjs).
-import { paletteState } from '../state/palettes.mjs';
+import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 const ENTRY_BYTES = 2;
 export function paletteSlotInPlace(wram, palette) {
@@ -15,4 +15,11 @@ export function paletteSlotInPlace(wram, palette) {
     state.uploadBytes = (slot + ENTRY_BYTES) & WORD_MASK;
   }
   return slot;
+}
+
+// The palette upload list empty and the object palette slots unset (81:A840).
+export function clearPaletteSlots(wram) {
+  const state = paletteState(wram);
+  state.uploadBytes = 0;
+  for (let n = 0; n < PALETTE_CAPACITY.objects; n++) state.writeObjectSlot(2 * n, WORD_MASK);
 }

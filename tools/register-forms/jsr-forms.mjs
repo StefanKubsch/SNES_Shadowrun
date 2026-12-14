@@ -5,7 +5,7 @@
 import { playSoundEffectCall } from '../../src/apu/sound-effect.mjs';
 import { printText } from '../../src/game/text-print.mjs';
 import { sortDrawListInPlace } from '../../src/game/depth-sort.mjs';
-import { paletteSlotInPlace } from '../../src/game/palette-slots.mjs';
+import { paletteSlotInPlace } from '../../src/platform/object-palettes.mjs';
 import { selectObjectAnimation } from '../../src/game/object-turn.mjs';
 import { enterRoomSequence } from '../../src/game/room-entry.mjs';
 import { printNumber, setTextCursor } from '../../src/game/window-text.mjs';

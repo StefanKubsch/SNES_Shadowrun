@@ -2,8 +2,7 @@
 // unused entries and queue the frame. Per-object occlusion remains a separate layer.
 import { spritePassState, SPRITE_NOT_DRAWN } from '../state/sprite-pass.mjs';
 import { sortDrawListInPlace } from './depth-sort.mjs';
-import { paletteSlotInPlace } from './palette-slots.mjs';
-import { clearPaletteSlots } from './game-screen.mjs';
+import { paletteSlotInPlace, clearPaletteSlots } from '../platform/object-palettes.mjs';
 import { enterObjectSpritesInPlace } from './object-sprites.mjs';
 import { pictureWord } from '../content/pictures.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
