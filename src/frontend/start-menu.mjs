@@ -5,6 +5,7 @@ import {
 } from '../platform/title-animation.mjs';
 import {
   clearMenuMap,
+  drawMenuText,
   menuCharacterTile,
   setMenuTile,
   writeMenuCharacter,
@@ -56,7 +57,9 @@ import {
 } from '../constants/sound-commands.mjs';
 import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
-import { MENU_TEXTS, menuTextByte, menuTextTranslation } from '../content/frontend.mjs';
+import { MENU_TEXTS, menuTextTranslation } from '../content/frontend.mjs';
+
+export { drawMenuText };
 
 const FRONTEND_BANK = 0x81;
 // The font draws the arrow for '#'; blank characters erase its previous position.
@@ -114,20 +117,6 @@ const ANIMATIONS = 4,
   RESTART_VOICES = 0x0e,
   RANDOM_INCREMENT = 0xadb;
 
-// Draw the text at the long address text (00 ends it, or its translation) from
-// tilemap offset x.
-export function drawMenuText(mem, x, text) {
-  const state = startMenuState(mem);
-  const xor = state.textXor,
-    translated = menuTextTranslation(mem, text);
-  if (translated) x = (x + translated.shift) & WORD_MASK;
-  for (let i = 0; ; i++) {
-    const c = translated ? (translated.codes[i] ?? 0) & BYTE_MASK : menuTextByte(mem, text, i);
-    if (c === 0) return;
-    writeMenuCharacter(mem, x, c, xor);
-    x = (x + 2) & WORD_MASK;
-  }
-}
 // Clear the menu tilemap, draw the copyright and enable every row.
 export function clearMenuTilemap(mem) {
   const state = startMenuState(mem);

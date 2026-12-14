@@ -1,8 +1,11 @@
 // Menu tile words: priority and palette 1; disabled text removes palette 1,
 // highlighting swaps palettes 1 and 2. Book I PDF 205, A-10 (tile word fields).
 import { menuBuffer, START_MENU_RESOURCES } from './start-menu-buffers.mjs';
-import { BYTE_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 import { TILE_PALETTE_STEP, TILE_PRIORITY } from '../constants/ppu.mjs';
+import { menuTextByte, menuTextTranslation } from '../content/frontend.mjs';
+import { startMenuState } from '../state/start-menu.mjs';
+
 const FONT_FIRST_CODE = 0x20,
   MENU_TEXT_ATTRIBUTES = TILE_PRIORITY | TILE_PALETTE_STEP,
   MENU_HIGHLIGHT_TOGGLE = TILE_PALETTE_STEP * 3;
@@ -24,15 +27,33 @@ function cursorRow(cursor) {
 export const menuArrowOffset = (cursor) => (cursorRow(cursor) + MENU_ARROW_COLUMN) & WORD_MASK;
 
 export const MENU_DISABLED_XOR = TILE_PALETTE_STEP;
+const glyphOffset = (character) => ((character - FONT_FIRST_CODE) << 1) & WORD_MASK;
 export function menuCharacterTile(mem, character, xor) {
-  const glyph = (((character - FONT_FIRST_CODE) & WORD_MASK) << 1) & WORD_MASK;
-  return (menuBuffer(mem, 'font').word(glyph) | MENU_TEXT_ATTRIBUTES) ^ xor;
+  return (menuBuffer(mem, 'font').word(glyphOffset(character)) | MENU_TEXT_ATTRIBUTES) ^ xor;
 }
 export function setMenuTile(mem, offset, tile) {
   menuBuffer(mem, 'map').setWord(offset, tile);
 }
 export function writeMenuCharacter(mem, offset, character, xor) {
   setMenuTile(mem, offset, menuCharacterTile(mem, character, xor));
+}
+
+// Each character is read after the previous tile write. The attribute word is
+// sampled once for the entire label.
+export function drawMenuText(mem, offset, text) {
+  const xor = startMenuState(mem).textXor,
+    translated = menuTextTranslation(mem, text),
+    font = menuBuffer(mem, 'font'),
+    map = menuBuffer(mem, 'map');
+  if (translated) offset = (offset + translated.shift) & WORD_MASK;
+  for (let i = 0; ; i++) {
+    const character = translated
+      ? (translated.codes[i] ?? 0) & BYTE_MASK
+      : menuTextByte(mem, text, i);
+    if (character === 0) return;
+    map.setWord(offset, (font.word(glyphOffset(character)) | MENU_TEXT_ATTRIBUTES) ^ xor);
+    offset = (offset + 2) & WORD_MASK;
+  }
 }
 export function clearMenuMap(mem) {
   const map = menuBuffer(mem, 'map');

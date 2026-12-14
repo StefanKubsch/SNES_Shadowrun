@@ -4,14 +4,17 @@ import { menuBuffer, START_MENU_RESOURCES as R } from '../src/platform/start-men
 import {
   writeMenuCharacter,
   clearMenuMap,
+  drawMenuText,
   menuArrowOffset,
   menuRow,
   toggleMenuRowHighlight,
 } from '../src/platform/start-menu-text.mjs';
+import { startMenuState } from '../src/state/start-menu.mjs';
 const fixture = () => {
   const bytes = new Map(),
     writes = [];
   return {
+    wram: new Uint8Array(0x20000),
     bytes,
     writes,
     read8: (at) => bytes.get(at) ?? 0,
@@ -21,6 +24,43 @@ const fixture = () => {
     },
   };
 };
+
+test('menu text reads live through a bank wrap and samples attributes once', () => {
+  const mem = fixture(),
+    state = startMenuState(mem),
+    source = 0x81ffff,
+    font = menuBuffer(mem, 'font'),
+    map = menuBuffer(mem, 'map'),
+    write = mem.write8;
+  font.setWord(66, 0x0045);
+  font.setWord(74, 0x0242);
+  mem.bytes.set(source, 65);
+  mem.bytes.set(0x810000, 66);
+  state.textXor = 0x0400;
+  mem.write8 = (at, value) => {
+    write(at, value);
+    if (at === R.map + 2) {
+      mem.bytes.set(0x810000, value);
+      state.textXor = 0;
+    }
+  };
+  drawMenuText(mem, 2, source);
+  assert.equal(map.word(2), 0x2045);
+  assert.equal(map.word(4), 0x2242);
+  assert.deepEqual(mem.writes.slice(-4), [R.map + 2, R.map + 3, R.map + 4, R.map + 5]);
+});
+
+test('translated menu offsets wrap before writing and stop at a zero byte', () => {
+  const mem = fixture(),
+    text = 0x81d531,
+    font = menuBuffer(mem, 'font'),
+    map = menuBuffer(mem, 'map');
+  mem.frontendTextEdits = { texts: new Map([[text, { shift: 2, codes: [65, 256, 66] }]]) };
+  font.setWord(66, 0x0001);
+  drawMenuText(mem, 0xfffe, text);
+  assert.equal(map.word(0), 0x2401);
+  assert.equal(map.word(2), 0);
+});
 test('menu characters retain flips, disabled palette and odd map storage', () => {
   const mem = fixture(),
     font = menuBuffer(mem, 'font'),

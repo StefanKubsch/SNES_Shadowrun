@@ -6089,3 +6089,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   video interface isolates host code. Payload fields and presentation buffers
   stay the same. Loading, cloning, rendering, overall CPU and retained heap
   were not measured.
+
+- 2026-12-14, phase 5 step 601 (start-menu label drawing): the platform traverses
+  the label through live font and map views. Tests cover a source bank wrap, a
+  translated destination wrap, and a write that changes the next character and
+  the live text attribute. The current label keeps its original attribute word.
+  Golden traces are unchanged. Line ceiling 71,547.
+  Focused check passed 63/63 in 55 seconds. Edited-file ESLint passed.
