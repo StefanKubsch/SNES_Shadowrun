@@ -6145,3 +6145,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   overlaps the shadow, partial failures and the wrapped full-bank copy.
   Golden traces are unchanged. Line ceiling 71,475.
   Focused check passed 85/85 in 51 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 607 (scene screen video reset): the platform hides
+  the frontend sprites directly in their live position and size arrays,
+  resets the video and clears the fill colour after palette output. The
+  interrupt path retains the setup and scratch reset. The test starts with
+  high X bits, large sprites and a populated picture and priority, and changes
+  the fill colour during sprite output.
+  Golden traces are unchanged. Line ceiling 71,473.
+  Focused check passed 106/106 in 43 seconds. Edited-file ESLint passed.

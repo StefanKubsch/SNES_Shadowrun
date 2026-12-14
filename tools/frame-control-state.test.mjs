@@ -49,12 +49,18 @@ test('frame control preserves byte neighbours and publishes state before output'
 });
 test('scene screen keeps sprite fields and reads clear colour after output', () => {
   const { wram, raw, state } = fixture(),
-    calls = [];
+    calls = [],
+    sprites = frontendSprites(wram);
+  sprites.x.fill(0x1af);
+  sprites.large.fill(1);
+  sprites.picture[0] = 0x123;
+  sprites.priority[0] = 2;
   state.clearColour = 7;
   const video = {
     setDisplay() {},
     resetRegisters() {
       assert.equal(state.callback, 0x81ec15);
+      assert.equal(frontendSpriteWord(wram, 'entries', 0), 0xf0ff);
     },
     clearVram() {},
     memory: { wram },
@@ -63,7 +69,7 @@ test('scene screen keeps sprite fields and reads clear colour after output', () 
       assert.equal(list, frontendSprites(wram));
       for (let at = 0; at < 512; at += 4) {
         assert.equal(frontendSpriteWord(wram, 'entries', at), 0xf0ff);
-        assert.equal(frontendSpriteWord(wram, 'entries', at + 2), 0);
+        assert.equal(frontendSpriteWord(wram, 'entries', at + 2), at === 0 ? 0x2123 : 0);
       }
       for (let at = 0; at < 32; at += 2) assert.equal(frontendSpriteWord(wram, 'sizes', at), 0);
       // The object table's storage under the old buffer keeps its bytes.

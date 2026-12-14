@@ -1,27 +1,20 @@
 // The scene screen on the SNES picture: the video reset of the scene start (81:EB97),
 // the packed pictures of the scene command lists (81:EC2F) and the composed scene tiles
 // of the room load (81:9AE6).
-import { sendFrontendSprites, setFrontendSpriteWord } from './sprite-buffer.mjs';
+import { sendFrontendSprites } from './sprite-buffer.mjs';
+import { frontendSprites, SPRITE_HIDDEN_TOP } from '../state/sprites.mjs';
 import { frameControlState } from '../state/frame-control.mjs';
 import { SCENE_LAYER_HIGH } from '../data/wram.mjs';
 import { WRAM_BASE } from '../constants/memory-map.mjs';
 import { BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
 import { unpackStream } from '../system/unpack.mjs';
 import { videoOf } from '../video/picture-video.mjs';
-import {
-  CGRAM_COLOURS,
-  OAM_BYTES,
-  OAM_ENTRY_BYTES,
-  OAM_LOW_TABLE_BYTES,
-  PLANE_PAIR_BYTES,
-  VMAINC_INCREMENT_AFTER_HIGH,
-} from '../constants/ppu.mjs';
+import { CGRAM_COLOURS, PLANE_PAIR_BYTES, VMAINC_INCREMENT_AFTER_HIGH } from '../constants/ppu.mjs';
 
 // The scene start fills CGRAM from colour 16 on (wrapping) with the clear colour;
 // 81:EE4E is the zero byte that clears VRAM.
 const FIRST_CLEARED_COLOUR = 0x10,
-  VRAM_ZERO_BYTE = 0x81ee4e,
-  OAM_OFF_SCREEN = 0xf0ff;
+  VRAM_ZERO_BYTE = 0x81ee4e;
 // The room's composed tiles go to VRAM from word address 1000: a 4-bit character is
 // 16 words (Book I PDF 197, A-2; layout figure on PDF 207, A-12), two plane pairs,
 // each row the low and the high byte of a VRAM word.
@@ -30,13 +23,13 @@ const SCENE_TILES_VRAM = 0x1000,
   PLANE_PAIRS = 2,
   EMPTY_TILE = new Array(PLANE_PAIRS * PLANE_BYTES).fill(0);
 
-// Hide every sprite of the scene sprite buffer (X FF, Y F0) and clear its high table
-// (81:EDB6).
+// Hide the existing sprites and clear their size bits (81:EDB6). Their top line
+// encodes as F0 in the OAM buffer. Picture and attribute fields are untouched.
 export function hideSceneSprites(wram) {
-  for (let at = 0; at < OAM_LOW_TABLE_BYTES; at += OAM_ENTRY_BYTES)
-    setFrontendSpriteWord(wram, 'entries', at, OAM_OFF_SCREEN);
-  for (let at = OAM_LOW_TABLE_BYTES; at < OAM_BYTES; at += 2)
-    setFrontendSpriteWord(wram, 'entries', at, 0);
+  const list = frontendSprites(wram);
+  list.x.fill(BYTE_MASK);
+  list.y.fill(SPRITE_HIDDEN_TOP);
+  list.large.fill(0);
 }
 // Default registers, empty VRAM, the (hidden) scene sprites in the OAM and the colours
 // from 16 on in the clear colour, read after the OAM copy.
@@ -48,6 +41,12 @@ export function resetSceneVideo(video, wram) {
     FIRST_CLEARED_COLOUR,
     ...Array(CGRAM_COLOURS).fill(frameControlState(wram).clearColour),
   );
+}
+
+export function prepareSceneVideo(video, wram) {
+  hideSceneSprites(wram);
+  resetSceneVideo(video, wram);
+  frameControlState(wram).clearColour = 0;
 }
 
 // A single register write of a scene list (a PPU register's low address byte and its

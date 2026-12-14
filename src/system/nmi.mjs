@@ -4,7 +4,7 @@
 // calls the long callback in 7E:006E-0070.
 import { frameCallback } from '../content/frame-callbacks.mjs';
 import { frameControlState } from '../state/frame-control.mjs';
-import { hideSceneSprites, resetSceneVideo } from '../platform/scene-screen-video.mjs';
+import { prepareSceneVideo } from '../platform/scene-screen-video.mjs';
 import {
   NMITIMEN,
   NMITIMEN_AUTO_JOYPAD,
@@ -56,8 +56,6 @@ export function startSceneScreen(wram, video, port) {
   turnScreenOff(video);
   disableNmi(wram, port);
   setNmiCallback(wram, SCREEN_START_CALLBACK);
-  hideSceneSprites(wram);
-  resetSceneVideo(video, wram);
-  frameControlState(wram).clearColour = 0;
+  prepareSceneVideo(video, wram);
   frameControlState(wram).clearedSceneWord = 0;
 }
