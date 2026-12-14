@@ -1,7 +1,9 @@
-// Private static copy of the game page on Cloudflare Workers (docs/STATIC-HOSTING.md).
-// "name" must equal the Worker's name in the Cloudflare dashboard.
+// Production routing for the static game (docs/STATIC-HOSTING.md).
 {
   "name": "shadowrun",
   "compatibility_date": "2025-09-01",
-  "assets": { "directory": "./dist" },
+  "assets": { "directory": "./dist/production" },
+  "workers_dev": false,
+  "preview_urls": true,
+  "routes": [{ "pattern": "shadowrun-snes.de", "custom_domain": true }],
 }

@@ -19,7 +19,8 @@ album is not described as an openly licensed asset.
 The twelve OGG files in [assets/tribute/](../assets/tribute/) are byte-identical
 copies of the supplied album files, with shorter web filenames. No conversion,
 trimming, normalization or sample edits are applied. They use Git LFS and are
-included by both the local server and `npm run build:web`. The local server supports audio byte ranges for seeking
+included by the local server and `npm run build:web:preview`. The production edition
+uses the original soundtrack. See [static hosting](STATIC-HOSTING.md). The local server supports audio byte ranges for seeking
 and looping. See [STATIC-HOSTING.md](STATIC-HOSTING.md).
 
 Album and artist credit: [Shadowrun SNES Soundtrack (Tribute), Julian Daniels](https://juliandaniels.bandcamp.com/album/shadowrun-snes-soundtrack-tribute).

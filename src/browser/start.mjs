@@ -42,8 +42,7 @@ import {
 } from './shared-input.mjs';
 import { FNV_OFFSET, fnv1a } from '../data/fnv.mjs';
 import { DSP_SAMPLE_RATE } from './audio-output.mjs';
-import { TributePlayer, tributeVolume } from './tribute-player.mjs';
-import { TributeCache } from './tribute-cache.mjs';
+import { createSoundtrack } from './soundtrack-ui.mjs';
 import { FramePacer, detectedStandard, measureRefresh } from './frame-pacing.mjs';
 import { createCrtAsync } from '../crt/crt.mjs';
 import { createAssetReader } from './asset-reader.mjs';
@@ -87,7 +86,6 @@ const LANGUAGE_KEY = 'shadowrun.language.1';
 let language = readStored(LANGUAGE_KEY) === GERMAN ? GERMAN : ENGLISH;
 const t = (key, values) => menuText(language, key, values);
 const stateText = (enabled) => t(enabled ? 'on' : 'off');
-const PERCENT = 100;
 // The game worker reconstructs the cartridge itself (game-worker.mjs, "load"), so the
 // loading animation keeps the page's thread and Start Game clones no content. A worker
 // that ran a session is replaced by a fresh one, which loads the data again.
@@ -328,64 +326,7 @@ let contentLoaded = false,
   shared = null;
 const ANALOG_AUDIO_KEY = 'shadowrun.audio.analog.1',
   AUDIO_PROFILE_KEY = 'shadowrun.audio.profile.1';
-const SOUNDTRACK_KEY = 'shadowrun.soundtrack.1',
-  TRIBUTE_VOLUME_KEY = 'shadowrun.soundtrack.volume.1',
-  soundtrackButton = document.querySelector('#soundtrack'),
-  tributeVolumeSlider = document.querySelector('#tribute-volume'),
-  tributeVolumeControls = document.querySelector('#tribute-volume-controls'),
-  tributeVolumeValue = document.querySelector('#tribute-volume-value'),
-  soundtrackStatus = document.querySelector('#soundtrack-status');
-let tributeEnabled = readStored(SOUNDTRACK_KEY) !== 'original';
-const tributeCache = new TributeCache();
-let musicVolume = tributeVolume(readStored(TRIBUTE_VOLUME_KEY));
-function showSoundtrack() {
-  tributeVolumeControls.disabled = !tributeEnabled;
-  soundtrackButton.setAttribute('aria-pressed', String(tributeEnabled));
-  soundtrackButton.textContent = t('soundtrack', {
-    name: t(tributeEnabled ? 'tribute' : 'original'),
-  });
-  showSoundtrackStatus();
-}
-function showSoundtrackStatus() {
-  const state = audio?.trackState;
-  soundtrackStatus.textContent =
-    !tributeEnabled || !state
-      ? ''
-      : state.error ||
-        (!state.playing
-          ? ''
-          : state.paused
-            ? t('musicPaused')
-            : !state.track
-              ? t('musicOriginal')
-              : state.active
-                ? state.track.name
-                : t('musicLoading'));
-}
-soundtrackButton.addEventListener('click', () => {
-  tributeEnabled = !tributeEnabled;
-  writeStored(SOUNDTRACK_KEY, tributeEnabled ? 'tribute' : 'original');
-  if (tributeEnabled) tributeCache.preload();
-  else tributeCache.cancel();
-  audio?.tribute?.setEnabled(tributeEnabled);
-  showSoundtrack();
-});
-showSoundtrack();
-function showTributeVolume() {
-  tributeVolumeSlider.value = String(Math.round(musicVolume * PERCENT));
-  tributeVolumeValue.value = tributeVolumeSlider.value + '%';
-}
-tributeVolumeSlider.addEventListener('input', () => {
-  if (!tributeEnabled) return;
-  musicVolume = Number(tributeVolumeSlider.value) / PERCENT;
-  writeStored(TRIBUTE_VOLUME_KEY, String(musicVolume));
-  audio?.tribute?.setVolume(musicVolume);
-  showTributeVolume();
-});
-showTributeVolume();
-addEventListener('pagehide', (event) => {
-  if (!event.persisted) tributeCache.close();
-});
+const soundtrack = createSoundtrack({ canvas, t, readStored, writeStored });
 // Object markers (src/video/object-markers.mjs): display only, so the choice
 // applies at once, also to a running game, and is not part of the recording.
 const MARKERS_KEY = 'shadowrun.markers.1',
@@ -528,7 +469,7 @@ const audioSettings = createAudioSettings({
   frame,
   opener: audioSettingsButton,
   returnFocus: menuToggle,
-  soundtrackControls: document.querySelector('#audio-soundtrack'),
+  soundtrackControls: soundtrack?.controls,
   enabled: readStored(ANALOG_AUDIO_KEY) !== 'off',
   profile: readStored(AUDIO_PROFILE_KEY),
   onOpen() {
@@ -656,7 +597,7 @@ function showLanguage() {
     overlay.setLanguage(language);
   showCrt();
   showFullscreen();
-  showSoundtrack();
+  soundtrack?.refresh();
   showMarkers();
   showVideo();
   showGameplay(bugfixButton.disabled);
@@ -688,7 +629,7 @@ const startLanguage = languageAsset(language).catch(() => {
 Promise.all([pendingContent, startLanguage]).then(
   async () => {
     assetReader.release();
-    if (tributeEnabled) tributeCache.preload();
+    soundtrack?.preload();
     await window.loadingScreen?.ready();
     contentLoaded = true;
     start.hidden = false;
@@ -1118,7 +1059,7 @@ function updatePauseState() {
   status.textContent = paused ? 'Paused (P resumes).' : '';
   if (!paused) live.pacer.reset(performance.now(), live.shown);
   if (audio?.context) paused ? audio.context.suspend() : audio.context.resume();
-  audio?.tribute?.setPaused(paused);
+  soundtrack?.pause(paused);
 }
 // Mouse wheel on the game picture: whole steps (line and pixel mode of touchpads combined).
 canvas.addEventListener(
@@ -1166,8 +1107,7 @@ addEventListener('keydown', (event) => {
     return;
   }
   // Native keyboard interaction with the sliders must not reach the game bindings.
-  if (event.target?.matches?.('#crt-settings input, #crt-settings button, #tribute-volume, #start'))
-    return;
+  if (event.target?.matches?.('#crt-settings input, #crt-settings button, #start')) return;
   if (live && event.code === 'KeyP') {
     live.paused = !live.paused;
     updatePauseState();
@@ -1342,20 +1282,7 @@ function startAudio() {
     canvas.dataset.audioError = error.message;
     return;
   }
-  sound.tribute = new TributePlayer(sound.context, {
-    enabled: tributeEnabled,
-    sourceFor: (file) => tributeCache.source(file),
-    volume: musicVolume,
-    onChange: ({ active, replaceMusic, error, track, playing, paused }) => {
-      if (audio !== sound) return;
-      sound.replaceMusic = replaceMusic;
-      sound.node?.port.postMessage({ command: 'tribute-active', active: replaceMusic });
-      canvas.dataset.soundtrack = active ? 'tribute' : 'original';
-      canvas.dataset.tributeTrack = active ? track.name : '';
-      sound.trackState = { active, error, track, playing, paused };
-      showSoundtrackStatus();
-    },
-  });
+  soundtrack?.start(sound, () => audio === sound);
   sound.context.audioWorklet
     .addModule(new URL('./audio-worklet.mjs', import.meta.url))
     .then(() => {
@@ -1372,10 +1299,7 @@ function startAudio() {
         if (audio === sound) canvas.dataset.audioError = 'Audio output processor failed';
       };
       sound.node.connect(sound.context.destination);
-      sound.node.port.postMessage({
-        command: 'tribute-active',
-        active: sound.replaceMusic === true,
-      });
+      soundtrack?.connect(sound);
       sound.node.port.postMessage({ command: 'rate-control', enabled: (live?.lock ?? 0) > 0 });
       sound.node.port.onmessage = ({ data }) => {
         canvas.dataset.audioPlayed = String(data.played);
@@ -1387,7 +1311,7 @@ function startAudio() {
         canvas.dataset.audioAnalog = String(data.analogEnabled);
         canvas.dataset.audioProfile = data.audioProfile;
         canvas.dataset.audioState = sound.context.state;
-        canvas.dataset.tributeActive = String(data.tributeActive);
+        soundtrack?.report(data);
       };
     })
     .catch((error) => {
@@ -1395,10 +1319,9 @@ function startAudio() {
     });
 }
 function stopAudio() {
-  audio?.tribute?.close();
+  soundtrack?.stop();
   audio?.context?.close();
   audio = null;
-  soundtrackStatus.textContent = '';
   for (const key of [
     'audioPairs',
     'audioHash',
@@ -1409,15 +1332,12 @@ function stopAudio() {
     'audioProfile',
     'audioState',
     'audioError',
-    'soundtrack',
-    'tributeTrack',
-    'tributeActive',
   ])
     delete canvas.dataset[key];
 }
-function playAudio(samples, effects, music) {
+function playAudio(frame) {
+  const samples = frame.audio;
   if (!audio || !samples) return;
-  audio.tribute?.update(music);
   // Over the samples as unsigned 16-bit words.
   const h = (audio.hash = fnv1a(
     new Uint16Array(samples.buffer, samples.byteOffset, samples.length),
@@ -1426,9 +1346,7 @@ function playAudio(samples, effects, music) {
   audio.pairs += samples.length >> 1;
   canvas.dataset.audioPairs = String(audio.pairs);
   canvas.dataset.audioHash = String(h);
-  if (effects)
-    audio.node?.port.postMessage({ original: samples, effects }, [samples.buffer, effects.buffer]);
-  else audio.node?.port.postMessage(samples, [samples.buffer]);
+  if (!soundtrack?.send(audio, frame)) audio.node?.port.postMessage(samples, [samples.buffer]);
 }
 // Schedule (frame-pacing.mjs), shown here for 50 Hz; with the 50/60 Hz switch the
 // picture period is 16.64 ms and 60 Hz displays lock. On a display at a whole multiple of 50 Hz each picture
@@ -1480,7 +1398,7 @@ function tick(now) {
     showDebugRoom(shown.debugRoomAvailable);
   canvas.dataset.ready = 'true';
   canvas.dataset.nmi = String(shown.nmi);
-  for (const f of taken) playAudio(f.audio, f.effects, f.music);
+  for (const f of taken) playAudio(f);
   if (shared) {
     Atomics.store(shared, SHARED_SHOWN, live.shown);
     Atomics.notify(shared, SHARED_SHOWN);

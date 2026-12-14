@@ -8,6 +8,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { ASSET_ENCODING_META, buildWeb, staticImportGraph } from './build-web.mjs';
 import { createAssetReader } from '../src/browser/asset-reader.mjs';
 import { testTempDir } from './temp-dir.mjs';
+import { TRIBUTE_MAIN_THEME } from '../src/browser/tribute-tracks.mjs';
 
 const BOOT = '<script type="module" src="./src/browser/boot.mjs"></script>';
 
@@ -55,6 +56,51 @@ test('pages without the game boot script are copied unchanged', async (t) => {
   await writeFile(join(root, 'index.html'), 'plain page');
   await buildWeb(root, join(root, 'dist'));
   assert.equal(await readFile(join(root, 'dist/index.html'), 'utf8'), 'plain page');
+});
+
+test('production uses the original audio adapters and excludes directly requestable preview content', async (t) => {
+  const root = await testTempDir(t, 'snes-web-editions-');
+  const preview = join(root, 'dist/preview'),
+    production = join(root, 'dist/production');
+  const track = `/assets/tribute/${TRIBUTE_MAIN_THEME.file}`;
+  const adapters = ['soundtrack-ui.mjs', 'soundtrack-mix.mjs', 'soundtrack-session.mjs'];
+  const previewFiles = [
+    track,
+    '/src/browser/tribute-player.mjs',
+    '/src/browser/tribute.css',
+    '/src/apu/soundtrack-apu.mjs',
+  ];
+  const fixture = {
+    '/index.html':
+      '<p>Marshall Parker</p>\n<!-- preview-only -->\n<p>Julian Daniels</p>\n<!-- /preview-only -->\n' +
+      BOOT,
+    '/src/browser/boot.mjs': 'export {};',
+    '/src/browser/start.mjs': "import './soundtrack-ui.mjs';",
+    ...Object.fromEntries(
+      adapters.map((name) => [`/src/browser/${name}`, "import './tribute-player.mjs';"]),
+    ),
+    ...Object.fromEntries(previewFiles.map((name) => [name, 'Preview fixture'])),
+  };
+  for (const [name, content] of Object.entries(fixture)) {
+    await mkdir(join(root, name, '..'), { recursive: true });
+    await writeFile(join(root, name), content);
+  }
+  const previewCopy = await buildWeb(root, preview, 'preview');
+  const productionCopy = await buildWeb(root, production);
+  assert.match(await readFile(join(preview, 'index.html'), 'utf8'), /Julian Daniels/);
+  const page = await readFile(join(production, 'index.html'), 'utf8');
+  assert.match(page, /Marshall Parker/);
+  assert.doesNotMatch(page, /Julian Daniels|tribute-player\.mjs|preview-only/);
+  for (const name of previewFiles) {
+    assert.ok(previewCopy.includes(name), name);
+    assert.ok(!productionCopy.includes(name), name);
+    await assert.rejects(readFile(join(production, name)), { code: 'ENOENT' });
+  }
+  for (const name of adapters) {
+    const adapter = await readFile(join(production, 'src/browser', name), 'utf8');
+    assert.doesNotMatch(adapter, /tribute/i);
+  }
+  await assert.rejects(buildWeb(root, production, 'typo'), /Unknown web edition/);
 });
 
 test('the asset reader inflates packed BMPs and accepts host-decoded responses', async () => {

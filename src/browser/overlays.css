@@ -251,11 +251,6 @@
 #audio-settings .audio-profile-list > p {
   margin: 0;
 }
-#tribute-volume-controls {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 @media (max-width: 760px) {
   #audio-settings .settings-content {
     grid-template-columns: minmax(0, 1fr);
@@ -263,10 +258,6 @@
   .audio-frequency-chart svg text {
     font-size: 20px;
   }
-}
-#soundtrack-status {
-  display: block;
-  font-size: var(--overlay-copy-size);
 }
 .settings-buttons {
   display: grid;
@@ -547,7 +538,6 @@
 #crt-settings h3[data-disabled],
 #crt-settings fieldset:enabled [data-disabled],
 #audio-settings .audio-profile-list:disabled,
-#tribute-volume-controls:disabled,
 #audio-settings .audio-frequency-chart[aria-disabled='true'] {
   opacity: 0.4;
   filter: grayscale(1);

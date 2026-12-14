@@ -269,6 +269,9 @@
   </div>
   <script type="module" src="./src/browser/boot.mjs"></script>
   <link rel="stylesheet" href="./src/browser/overlays.css" />
+  <!-- preview-only -->
+  <link rel="stylesheet" href="./src/browser/tribute.css" />
+  <!-- /preview-only -->
   <main inert>
     <div id="frame">
       <button
@@ -330,15 +333,19 @@
     </div>
   </nav>
   <section id="about-project-content" hidden>
+    <!-- preview-only -->
     <p data-menu-text="tributeCredit">
       Tribute soundtrack arranged, performed and produced by Julian Daniels
     </p>
+    <!-- /preview-only -->
     <p data-menu-text="originalSoundtrackCredit">Original soundtrack by Marshall Parker</p>
+    <!-- preview-only -->
     <p>
       <a href="https://www.juliandaniels.com/" target="_blank" rel="noopener noreferrer">
         https://www.juliandaniels.com/
       </a>
     </p>
+    <!-- /preview-only -->
     <hr />
     <p data-menu-text="projectGithub">This project on GitHub:</p>
     <p>
@@ -502,6 +509,7 @@
       <p id="object-markers-help" data-menu-text="markersHelp"></p>
     </section>
   </div>
+  <!-- preview-only -->
   <section id="audio-soundtrack" class="overlay-card" hidden>
     <h3 data-menu-text="soundtrackSettings">Soundtrack</h3>
     <p data-menu-text="soundtrackHelp"></p>
@@ -515,6 +523,7 @@
     </fieldset>
     <span id="soundtrack-status" role="status"></span>
   </section>
+  <!-- /preview-only -->
   <div id="video-controls" hidden>
     <section class="overlay-card settings-buttons">
       <button id="crt" type="button" aria-pressed="false" hidden>CRT picture: off (F9)</button>

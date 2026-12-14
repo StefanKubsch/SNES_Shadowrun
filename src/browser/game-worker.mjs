@@ -11,7 +11,7 @@
 // section was long, and the page reports the pad word and the pictures shown by message
 // (inputs in sections then act up to about three seconds later).
 import { LiveGame } from '../video/live-game.mjs';
-import { SoundtrackApu } from '../apu/soundtrack-apu.mjs';
+import { createSessionApu, sessionMusic } from './soundtrack-session.mjs';
 import { counterBytes } from '../vm/frame-events.mjs';
 import { MouseControl } from './mouse-control.mjs';
 import { SaveWatch, saveHash } from './save-file.mjs';
@@ -86,8 +86,7 @@ const shown = () => (shared ? Atomics.load(shared, SHARED_SHOWN) : consumed);
 // (paused: until it continues).
 function sendPicture(pixels, nmi) {
   const audio = game.apu.takeOutput();
-  const effects = game.apu.takeEffectsOutput(),
-    music = game.apu.musicState();
+  const transfer = pixels ? [pixels.buffer, audio.buffer] : [audio.buffer];
   produced++;
   self.postMessage(
     {
@@ -95,12 +94,11 @@ function sendPicture(pixels, nmi) {
       pixels,
       nmi,
       audio,
-      effects,
-      music,
+      ...sessionMusic(game.apu, transfer),
       glove: control.open,
       debugRoomAvailable: debugRoomReachable(game),
     },
-    pixels ? [pixels.buffer, audio.buffer, effects.buffer] : [audio.buffer, effects.buffer],
+    transfer,
   );
   if (shared)
     for (let seen = shown(); produced - seen > LEAD; seen = shown())
@@ -221,7 +219,7 @@ self.onmessage = ({ data }) => {
           gameplay,
           languages,
           language,
-          apu: new SoundtrackApu(),
+          apu: createSessionApu(),
           video,
           // 50/60 Hz switch: applied at the next picture, before its audio time, and
           // recorded with that picture (the game may read no pad for seconds).

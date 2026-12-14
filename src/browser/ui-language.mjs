@@ -1,3 +1,5 @@
+import { soundtrackCopy } from './soundtrack-ui.mjs';
+
 import { inputLabel } from './controls.mjs';
 
 // Menu prose and changing labels share the player's game-language choice.
@@ -5,7 +7,6 @@ export const MENU_COPY = {
   en: {
     options: 'Options',
     close: 'Close',
-    tributeCredit: 'Tribute soundtrack arranged, performed and produced by Julian Daniels',
     originalSoundtrackCredit: 'Original soundtrack by Marshall Parker',
     projectGithub: 'This project on GitHub:',
     on: 'on',
@@ -19,13 +20,6 @@ export const MENU_COPY = {
     videoAuto: 'automatic, {hz} Hz',
     videoStandardHelp:
       'At 60 Hz the PAL console has a 50/60 Hz switch with a second oscillator: the game runs about 20% faster, as fast as the US version, and moves evenly on 60 Hz screens. Automatic chooses 60 Hz unless your display runs at 50 Hz or a multiple of it. It switches at once.',
-    soundtrackSettings: 'Soundtrack',
-    soundtrackHelp:
-      'Choose the original SNES music or the Tribute recordings. The volume slider adjusts Tribute music only; original music and sound effects keep their level.',
-    soundtrack: 'Soundtrack: {name}',
-    tribute: 'Tribute',
-    original: 'Original',
-    volume: 'Tribute volume:',
     bugfixes: 'Original bug fixes',
     bugfixesHelp:
       'Corrects returned companion weapons, Akimi’s arrival, Pushkin’s required conversation topic, Bulletproof Vest availability and the stance after ending an aim.',
@@ -118,15 +112,11 @@ export const MENU_COPY = {
       'Saving is only possible while Jake can move freely (no menu, dialogue, matrix or countdown).',
     debugUnavailable:
       'The debug room is only reachable when Jake is playable and you can control him (no menu or dialogue open).',
-    musicPaused: 'Paused.',
-    musicOriginal: 'Original music (no tribute version).',
-    musicLoading: 'Loading tribute…',
     and: ' and ',
   },
   de: {
     options: 'Optionen',
     close: 'Schließen',
-    tributeCredit: 'Tribute Soundtrack arrangiert, eingespielt und produziert von Julian Daniels',
     originalSoundtrackCredit: 'Originaler Soundtrack von Marshall Parker',
     projectGithub: 'Dieses Projekt auf GitHub:',
     on: 'ein',
@@ -140,13 +130,6 @@ export const MENU_COPY = {
     videoAuto: 'automatisch, {hz} Hz',
     videoStandardHelp:
       'Bei 60 Hz hat die PAL-Konsole einen 50/60-Hz-Umbau mit zweitem Quarz: Das Spiel läuft rund 20 % schneller, im Tempo der US-Fassung, und bewegt sich auf 60-Hz-Bildschirmen gleichmäßig. Automatisch wählt 60 Hz, außer dein Bildschirm läuft mit 50 Hz oder einem Vielfachen davon. Der Wechsel wirkt sofort.',
-    soundtrackSettings: 'Musik',
-    soundtrackHelp:
-      'Wähle die originale SNES-Musik oder die Tribute-Aufnahmen. Der Lautstärkeregler verändert nur die Tribute-Musik; Originalmusik und Spieleffekte behalten ihre Lautstärke.',
-    soundtrack: 'Musik: {name}',
-    tribute: 'Tribute',
-    original: 'Original',
-    volume: 'Tribute-Lautstärke:',
     bugfixes: 'Originalfehler beheben',
     bugfixesHelp:
       'Korrigiert zurückgegebene Begleiterwaffen, Akimis Ankunft, Pushkins nötiges Gesprächsthema, die Verfügbarkeit der Bulletproof Vest und die Haltung nach dem Beenden des Zielens.',
@@ -245,16 +228,15 @@ export const MENU_COPY = {
       'Speichern ist nur möglich, solange Jake sich frei bewegen kann (ohne Menü, Dialog, Matrix oder Countdown).',
     debugUnavailable:
       'Der Debugraum ist nur erreichbar, wenn Jake spielbar ist und du ihn gerade steuern kannst (kein Menü oder Dialog geöffnet).',
-    musicPaused: 'Pausiert.',
-    musicOriginal: 'Originalmusik (keine Tribute-Version).',
-    musicLoading: 'Tribute-Musik wird geladen…',
     and: ' und ',
   },
 };
 
 export function menuText(language, key, values = {}) {
   const copy = MENU_COPY[language] ?? MENU_COPY.en;
-  return copy[key].replace(/\{(\w+)\}/g, (token, name) =>
+  const phrase = copy[key] ?? (soundtrackCopy[language] ?? soundtrackCopy.en)?.[key];
+  if (phrase === undefined) throw new Error(`Unknown menu text: ${key}`);
+  return phrase.replace(/\{(\w+)\}/g, (token, name) =>
     values[name] === undefined ? token : String(values[name]),
   );
 }

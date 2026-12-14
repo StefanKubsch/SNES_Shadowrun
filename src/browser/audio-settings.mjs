@@ -1,3 +1,4 @@
+import { soundtrackCopy } from './soundtrack-ui.mjs';
 import { createOverlayDialog } from './overlay-dialog.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from './audio-profiles.mjs';
 import { createAudioFrequencyChart } from './audio-frequency-chart.mjs';
@@ -13,7 +14,7 @@ const COPY = {
     on: 'on',
     off: 'off',
     filterHelp:
-      'Console-style output for original music and effects. Off plays unfiltered digital audio. Tribute music always bypasses this filter.',
+      'Console-style output for original music and effects. Off plays unfiltered digital audio.',
     profiles: 'Choose an audio profile',
     help: 'Alternative sounds to try, not measurements of original consoles.',
     curve: 'Frequency response',
@@ -48,8 +49,7 @@ const COPY = {
     filter: 'Analoger Audiofilter',
     on: 'ein',
     off: 'aus',
-    filterHelp:
-      'Konsolenklang für Originalmusik und Effekte. Aus: ungefilterter Digitalton. Die Tribute-Musik umgeht den Filter immer.',
+    filterHelp: 'Konsolenklang für Originalmusik und Effekte. Aus: ungefilterter Digitalton.',
     profiles: 'Wähle ein Audioprofil',
     help: 'Klangvarianten zum Ausprobieren; keine Messungen an Originalkonsolen.',
     curve: 'Frequenzkurve',
@@ -95,7 +95,7 @@ export function createAudioSettings({
   const content = document.createElement('div');
   let language = 'en';
   if (!Object.hasOwn(AUDIO_PROFILES, profile)) profile = DEFAULT_AUDIO_PROFILE;
-  soundtrackControls.hidden = false;
+  if (soundtrackControls) soundtrackControls.hidden = false;
   const overlay = createOverlayDialog({
     id: 'audio-settings',
     titles: { en: COPY.en.title, de: COPY.de.title },
@@ -138,7 +138,7 @@ export function createAudioSettings({
       onChange({ enabled, profile });
     });
     filterHelp.id = 'audio-filter-help';
-    filterHelp.textContent = copy.filterHelp;
+    filterHelp.textContent = copy.filterHelp + (soundtrackCopy[language]?.filterNote ?? '');
     filter.setAttribute('aria-describedby', filterHelp.id);
     filterCard.append(filter, filterHelp);
     profiles.className = 'audio-profile-list';
@@ -178,7 +178,7 @@ export function createAudioSettings({
       profiles.append(card);
     }
     content.replaceChildren(
-      soundtrackControls,
+      ...(soundtrackControls ? [soundtrackControls] : []),
       filterCard,
       profiles,
       ...(chart ? [chart.element] : []),

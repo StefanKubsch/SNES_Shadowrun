@@ -1,3 +1,4 @@
+import { soundtrackCopy } from './soundtrack-ui.mjs';
 // Remaining gameplay chapters, checked visually against Ressources/Shadowrun.pdf.
 // Page-by-page findings and source ambiguities: docs/manual-source-content.md.
 // These editorial reference entries are independent of the game's rules and state.
@@ -92,8 +93,12 @@ export const MANUAL_EXTRA_ARTICLES = [
     source: MANUAL_EXTRA_SOURCES.soundOptions,
     title: { en: 'In-game sound options', de: 'Tonoptionen im Spiel' },
     text: {
-      en: 'The in-game sound menu offers Stereo or Mono. Background Music has three modes: Full plays music throughout, Event limits it to important events and certain conversations, and Off turns it off. Exit returns to the title screen. Options → Audio separately provides the Original/Tribute soundtrack choice, Tribute volume, the analog audio filter and explained audio profiles.',
-      de: 'Das Tonmenü im Spiel bietet Stereo oder Mono. Für die Hintergrundmusik gibt es drei Modi: Full spielt durchgehend Musik, Event beschränkt sie auf wichtige Ereignisse und bestimmte Gespräche, Off schaltet sie ab. Exit führt zum Titelbild zurück. Unter Optionen → Audio findest du zusätzlich die Musikauswahl Original/Tribute, die Tribute-Lautstärke, den analogen Audiofilter und die Audioprofile mit Erklärungen.',
+      en:
+        'The in-game sound menu offers Stereo or Mono. Background Music has three modes: Full plays music throughout, Event limits it to important events and certain conversations, and Off turns it off. Exit returns to the title screen. Options → Audio separately provides the analog audio filter and explained audio profiles.' +
+        (soundtrackCopy.en?.manualNote ?? ''),
+      de:
+        'Das Tonmenü im Spiel bietet Stereo oder Mono. Für die Hintergrundmusik gibt es drei Modi: Full spielt durchgehend Musik, Event beschränkt sie auf wichtige Ereignisse und bestimmte Gespräche, Off schaltet sie ab. Exit führt zum Titelbild zurück. Unter Optionen → Audio findest du zusätzlich den analogen Audiofilter und die Audioprofile mit Erklärungen.' +
+        (soundtrackCopy.de?.manualNote ?? ''),
     },
   },
   {

@@ -1,0 +1,7 @@
+// Target the same Worker with the preview build. Use `wrangler preview`.
+{
+  "name": "shadowrun",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./dist/preview" },
+  "previews": {},
+}

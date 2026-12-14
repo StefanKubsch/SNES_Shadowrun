@@ -96,7 +96,7 @@ test('the shipped OGG files retain every supplied byte and only the twelve track
   writeFileSync(join(root, 'index.html'), 'test');
   writeFileSync(join(root, 'assets/tribute/01-main-theme.ogg'), 'OggS');
   writeFileSync(join(root, 'assets/tribute/cover.jpg'), 'excluded');
-  const copied = await buildWeb(root, join(root, 'dist'));
+  const copied = await buildWeb(root, join(root, 'dist'), 'preview');
   assert.deepEqual(copied.sort(), ['/assets/tribute/01-main-theme.ogg', '/index.html']);
 });
 

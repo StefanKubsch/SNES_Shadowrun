@@ -4,8 +4,62 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { findEdge, withStartPage } from './browser-frame.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from '../src/browser/audio-profiles.mjs';
+import { buildWeb } from './build-web.mjs';
+import { testTempDir } from './temp-dir.mjs';
 
 const edge = findEdge();
+test(
+  'production plays original audio and serves no preview soundtrack resources',
+  { skip: edge ? false : 'Microsoft Edge not found', timeout: 120000 },
+  async (t) => {
+    const root = await testTempDir(t, 'snes-production-browser-');
+    await buildWeb(process.cwd(), root);
+    await withStartPage({ root, exe: edge, commandTimeout: 30000 }, async ({ evalJs }) => {
+      assert.deepEqual(
+        await evalJs(`Promise.all([
+          '/assets/tribute/01-main-theme.ogg',
+          '/src/browser/tribute-player.mjs',
+          '/src/browser/tribute.css',
+          '/src/apu/soundtrack-apu.mjs'
+        ].map(async path => (await fetch(path)).status))`),
+        [404, 404, 404, 404],
+      );
+      await evalJs(`
+        localStorage.setItem('shadowrun.soundtrack.1', 'tribute');
+        document.querySelector('#menu-toggle').click();
+        document.querySelector('#audio-settings-open').click();
+      `);
+      assert.deepEqual(
+        await evalJs(`[
+          !!document.querySelector('#audio-frequency-chart'),
+          !!document.querySelector('#audio-soundtrack'),
+          !!document.querySelector('[data-menu-text="tributeCredit"]'),
+          document.querySelector('[data-menu-text="originalSoundtrackCredit"]').textContent,
+        ]`),
+        [true, false, false, 'Original soundtrack by Marshall Parker'],
+      );
+      await evalJs(
+        "document.querySelector('#audio-settings-close').click(); document.querySelector('#start').click()",
+      );
+      const state = await evalJs(`new Promise((resolve, reject) => {
+        const deadline = Date.now() + 20000;
+        const check = () => {
+          const data = document.querySelector('#screen').dataset;
+          if (data.error || data.audioError || Date.now() > deadline)
+            reject(Error(JSON.stringify({...data})));
+          else if (Number(data.audioPlayed) > 0) resolve({...data});
+          else setTimeout(check, 25);
+        };
+        check();
+      })`);
+      assert.equal(state.audioState, 'running');
+      assert.equal(state.audioProfile, DEFAULT_AUDIO_PROFILE);
+      assert.equal(state.tributeActive, undefined);
+      assert.equal(state.soundtrack, undefined);
+    });
+  },
+);
+
 test(
   'audio chart keeps Standard as its fixed reference across selection, bypass, language and narrow screens',
   {

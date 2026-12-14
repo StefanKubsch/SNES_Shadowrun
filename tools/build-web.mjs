@@ -1,6 +1,6 @@
 // Static copy of the game page for a private static host (docs/STATIC-HOSTING.md): copies
-// exactly the files the local server serves (isServedPath in tools/serve-browser.mjs) into
-// dist/ and adds a _headers file with the cross-origin isolation headers. The ROMs, the
+// the files allowed by the local server (isServedPath in tools/serve-browser.mjs) into
+// the chosen edition's directory and adds the cross-origin isolation headers. The ROMs, the
 // manuals and every other repository file stay out. Git LFS pointer files are refused, so a
 // checkout without LFS content fails instead of deploying a broken game.
 //
@@ -12,7 +12,7 @@
 //   the browser fetches all modules in parallel instead of import level by level.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { ISOLATION_HEADERS, isServedPath } from './serve-browser.mjs';
@@ -20,6 +20,16 @@ import { ISOLATION_HEADERS, isServedPath } from './serve-browser.mjs';
 const LFS_POINTER = 'version https://git-lfs.github.com/spec/';
 // Top-level entries that can hold served files.
 const SOURCES = ['index.html', 'src', 'assets'];
+const EDITIONS = ['production', 'preview'];
+const PREVIEW_ONLY =
+  /^\/(?:assets\/tribute\/|src\/browser\/tribute[-.]|src\/apu\/soundtrack-apu\.mjs$)/;
+const PREVIEW_HTML =
+  /^[ \t]*<!-- preview-only -->\r?\n[\s\S]*?^[ \t]*<!-- \/preview-only -->\r?\n/gm;
+const SOUNDTRACK_MODULES = new Set([
+  'soundtrack-ui.mjs',
+  'soundtrack-mix.mjs',
+  'soundtrack-session.mjs',
+]);
 // Package BMPs that get a gzip copy, and the strongest gzip level.
 const PACKED = /^\/assets\/vm-[a-z0-9-]+\.bmp$/;
 const GZIP_LEVEL = 9;
@@ -72,27 +82,40 @@ async function* files(path) {
   for (const entry of entries) yield* files(join(path, entry.name));
 }
 
-export async function buildWeb(root = process.cwd(), out = resolve(root, 'dist')) {
+export async function buildWeb(root = process.cwd(), out, edition = 'production') {
+  if (!EDITIONS.includes(edition)) throw new Error(`Unknown web edition: ${edition}`);
+  out ??= resolve(root, 'dist', edition);
+  const production = edition === 'production';
   await rm(out, { recursive: true, force: true });
   const copied = [];
   for (const source of SOURCES)
     for await (const file of files(resolve(root, source))) {
       const path = '/' + relative(root, file).split(sep).join('/');
-      if (!isServedPath(path)) continue;
+      if (!isServedPath(path) || (production && PREVIEW_ONLY.test(path))) continue;
       const head = (await readFile(file)).subarray(0, LFS_POINTER.length).toString('latin1');
       if (head === LFS_POINTER)
         throw new Error(`${path} is a Git LFS pointer; run git lfs pull before building`);
       const target = join(out, path);
       await mkdir(dirname(target), { recursive: true });
-      if (path === '/index.html')
-        await writeFile(target, await deliveryPage(root, await readFile(file, 'utf8')));
-      else await cp(file, target);
+      const browserModule = path.slice('/src/browser/'.length);
+      if (production && path.startsWith('/src/browser/') && SOUNDTRACK_MODULES.has(browserModule)) {
+        const source = fileURLToPath(new URL(`./web-production/${browserModule}`, import.meta.url));
+        await cp(source, target);
+      } else await cp(file, target);
       copied.push(path);
       if (PACKED.test(path)) {
         await writeFile(target + '.gz', gzipSync(await readFile(file), { level: GZIP_LEVEL }));
         copied.push(path + '.gz');
       }
     }
+  const index = join(out, 'index.html');
+  let page = await readFile(index, 'utf8');
+  if (production) {
+    page = page.replace(PREVIEW_HTML, '');
+    if (page.includes('<!-- preview-only -->') || page.includes('<!-- /preview-only -->'))
+      throw new Error('Invalid preview-only HTML block.');
+  }
+  await writeFile(index, await deliveryPage(out, page));
   const headers = Object.entries(ISOLATION_HEADERS)
     .map(([name, value]) => `  ${name}: ${value}`)
     .join('\n');
@@ -101,6 +124,7 @@ export async function buildWeb(root = process.cwd(), out = resolve(root, 'dist')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const copied = await buildWeb();
-  console.log(`dist/: ${copied.length} files and _headers.`);
+  const edition = process.argv[2] ?? 'production';
+  const copied = await buildWeb(process.cwd(), undefined, edition);
+  console.log(`dist/${edition}/: ${copied.length} files and _headers.`);
 }

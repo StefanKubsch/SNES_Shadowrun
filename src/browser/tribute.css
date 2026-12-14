@@ -1,0 +1,13 @@
+#tribute-volume-controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#soundtrack-status {
+  display: block;
+  font-size: var(--overlay-copy-size);
+}
+#tribute-volume-controls:disabled {
+  opacity: 0.4;
+  filter: grayscale(1);
+}

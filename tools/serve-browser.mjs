@@ -23,6 +23,7 @@ export const isServedPath = (path) =>
   (path === '/' ||
     path === '/index.html' ||
     path === '/src/browser/overlays.css' ||
+    path === '/src/browser/tribute.css' ||
     path === '/src/browser/pvm-20m2e-bezel.png' ||
     path === '/src/browser/shadowrun-logo.png' ||
     path === '/src/browser/loading-label.webp' ||
