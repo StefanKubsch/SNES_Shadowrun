@@ -5,7 +5,10 @@ import { frameControlState } from '../src/state/frame-control.mjs';
 import { gameFrameState } from '../src/state/game-frame.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
-import { SCENE_COMMAND_CALLBACK } from '../src/data/scene-commands.mjs';
+import {
+  SCENE_COMMAND_CALLBACK,
+  SCENE_COMMAND_PACKED_PICTURE,
+} from '../src/data/scene-commands.mjs';
 import { runSceneList } from '../src/system/scene-list.mjs';
 import { copyPalette } from '../src/platform/scene-palette.mjs';
 import { heldPad } from '../src/game/credits.mjs';
@@ -55,6 +58,61 @@ test('scene lists keep full callback bank words and partial argument failures', 
   );
   assert.equal(state.callback, 0x991234);
 });
+test('packed scene pictures read live arguments before staging the complete upload', () => {
+  const { mem } = fixture(),
+    list = 0x7f8000,
+    source = 0x829000,
+    staging = 0x7e46a8,
+    command = mem.gameContent.sceneDispatch.entries.findIndex(
+      (entry) => entry.operation === SCENE_COMMAND_PACKED_PICTURE,
+    ),
+    read = mem.read8.bind(mem),
+    events = [];
+  assert.ok(command > 0);
+  mem.gameContent = {
+    ...mem.gameContent,
+    packedStreams: new Map([
+      [source, { hasHeader: true, state: { limit: 2 }, runs: [Uint8Array.of(0x12, 0x34)] }],
+    ]),
+  };
+  [command, 0x78, 0x56, 0x00, 0x90, 0x82, 0xab, 0x02, 0x00, 0x00].forEach((value, i) =>
+    mem.write8(list + i, value),
+  );
+  let badLength = true;
+  mem.read8 = (at) => {
+    if (at >= list && at <= list + 9) events.push(at - list);
+    if (badLength && at === list + 8) throw new Error('upload length');
+    return read(at);
+  };
+  const video = {
+    video: {
+      transfer(channel, upload, order) {
+        events.push('upload');
+        assert.equal(channel, 0);
+        assert.deepEqual(upload, { to: 'vram', address: 0x5678, bytes: 2, source: staging });
+        assert.deepEqual(order, [
+          'increment',
+          'mode',
+          'target',
+          'address',
+          'bytes',
+          'source',
+          'bank',
+          'start',
+        ]);
+        assert.deepEqual([read(staging), read(staging + 1)], [0x12, 0x34]);
+      },
+    },
+  };
+  assert.throws(() => runSceneList(mem, video, {}, list), /upload length/);
+  assert.deepEqual(events, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual([read(staging), read(staging + 1)], [0, 0]);
+  events.length = 0;
+  badLength = false;
+  runSceneList(mem, video, {}, list);
+  assert.deepEqual(events, [0, 1, 2, 3, 4, 5, 6, 7, 8, 'upload', 9]);
+});
+
 test('scene palettes fill the shadow before output and keep partial copies', () => {
   const { mem } = fixture(),
     source = 0x7f8000;

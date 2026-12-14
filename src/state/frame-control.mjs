@@ -5,13 +5,8 @@ import { joinedWord, ownedField, ownedByte } from './named-fields.mjs';
 import { scratchSlots, lowPageWord } from './scratch-slots.mjs';
 import { frontendState } from './frontend.mjs';
 import { clearColourWord } from './object-work.mjs';
-import * as W from '../data/wram.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
-export const SCENE_LIST_BUFFER = Object.freeze({
-  offset: W.SCENE_LAYER_HIGH,
-  source: W.WRAM + W.SCENE_LAYER_HIGH,
-});
 const states = new WeakMap();
 export function frameControlState(wram) {
   let state = states.get(wram);

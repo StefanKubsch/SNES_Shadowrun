@@ -6131,3 +6131,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   median elapsed time was 6.29 and 6.20 seconds, host CPU 8.53 and 8.69 seconds,
   retained managed heap 50,546,000 and 50,471,384 bytes. ArrayBuffer and
   external memory medians matched. These samples cover the Node live workload.
+
+- 2026-12-14, phase 5 step 605 (scene picture staging): the platform reads the
+  packed picture arguments in list order and unpacks into the high scene
+  layer before uploading. A regression checks the live list with a failing
+  length byte, then verifies the staged bytes and transfer order on success.
+  Golden traces are unchanged. Line ceiling 71,484. WRAM imports 42.
+  Focused check passed 120/120 in 42 seconds. Edited-file ESLint passed.

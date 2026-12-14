@@ -2,7 +2,11 @@
 // the packed pictures of the scene command lists (81:EC2F) and the composed scene tiles
 // of the room load (81:9AE6).
 import { sendFrontendSprites, setFrontendSpriteWord } from './sprite-buffer.mjs';
-import { frameControlState, SCENE_LIST_BUFFER } from '../state/frame-control.mjs';
+import { frameControlState } from '../state/frame-control.mjs';
+import { SCENE_LAYER_HIGH } from '../data/wram.mjs';
+import { WRAM_BASE } from '../constants/memory-map.mjs';
+import { BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
+import { unpackStream } from '../system/unpack.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import {
   CGRAM_COLOURS,
@@ -53,10 +57,12 @@ const REGISTER_BANK = 0x800000,
 export function setSceneRegister(port, register, value) {
   port.write(REGISTER_BANK | register, value, 1, REGISTER_SITE);
 }
-// A packed picture of a scene list, unpacked into the scene list buffer, to VRAM at the
-// word address by DMA on channel 0.
-export function sendScenePicture(video, address, bytes) {
-  videoOf(video).transfer(0, { to: 'vram', address, bytes, source: SCENE_LIST_BUFFER.source }, [
+// Read the packed picture arguments in list order. The high scene layer aliases
+// the unpack workspace and supplies the transfer only after unpacking finishes.
+export function showPackedScenePicture(mem, video, command) {
+  const { address, sourceOffset, bankWord, bytes } = command;
+  unpackStream(mem, ((bankWord & BYTE_MASK) << WORD_BITS) | sourceOffset, SCENE_LAYER_HIGH);
+  videoOf(video).transfer(0, { to: 'vram', address, bytes, source: WRAM_BASE + SCENE_LAYER_HIGH }, [
     'increment',
     'mode',
     'target',

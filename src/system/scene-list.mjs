@@ -14,11 +14,10 @@ import {
   SCENE_COMMAND_PACKED_PICTURE,
   SCENE_COMMAND_REGISTER,
 } from '../data/scene-commands.mjs';
-import { unpackStream } from './unpack.mjs';
 import { sceneCommands } from '../content/scene-commands.mjs';
 import { copyPalette } from '../platform/scene-palette.mjs';
-import { sendScenePicture, setSceneRegister } from '../platform/scene-screen-video.mjs';
-import { frameControlState, SCENE_LIST_BUFFER } from '../state/frame-control.mjs';
+import { showPackedScenePicture, setSceneRegister } from '../platform/scene-screen-video.mjs';
+import { frameControlState } from '../state/frame-control.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // Run the scene command list at list (long address).
@@ -45,14 +44,7 @@ export function runSceneList(mem, video, port, list) {
         colours & BYTE_MASK,
       );
     } else if (command.operation === SCENE_COMMAND_PACKED_PICTURE) {
-      // Unpack into the scene list buffer, then show the picture at its address. The
-      // fields are read in list order.
-      const address = command.address,
-        stream = command.sourceOffset,
-        bank = command.bankWord,
-        bytes = command.bytes;
-      unpackStream(mem, ((bank & BYTE_MASK) << WORD_BITS) | stream, SCENE_LIST_BUFFER.offset);
-      sendScenePicture(video, address, bytes);
+      showPackedScenePicture(mem, video, command);
     } else if (command.operation === SCENE_COMMAND_REGISTER) {
       setSceneRegister(port, command.register, command.value);
     }
