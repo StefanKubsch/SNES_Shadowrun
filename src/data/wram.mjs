@@ -139,17 +139,6 @@ export const TILE_STACK_FREE = 0xd6a8;
 export const TILE_STACK_LAST = 0x7fe;
 export const TILE_STACK_HEADS = 0x7fc780;
 export const TILE_STACK_HEAD_LAST = 0x1fe;
-// Cache of unpacked tile streams (81:A1BC, A1E1, A243; bank 7E): 64 entries, most recently
-// used first, with their stream keys (FFFF: free), the next entry and 128 data bytes each.
-// TILE_CACHE_NEXT shares its first word with STATIC_BOX_END of the collision grid.
-export const TILE_CACHE_KEYS = 0xdf28;
-export const TILE_CACHE_NEXT = 0xdea8;
-export const TILE_CACHE_DATA = 0xdfa8;
-export const TILE_CACHE_LAST = 0x7e;
-// Byte offset of the wanted 32-byte tile in its stream (81:A1E1) and the 32-byte buffer in
-// which 81:9AE6 composes a tile and its overlays before sending it to VRAM.
-export const TILE_QUARTER_OFFSET = 0x0d16;
-export const TILE_COMPOSE = 0x0cde;
 // Wall map of bank 7F (81:902D, 81:940A; read by native-sprite-occlusion.mjs): one word
 // per four cells of six bytes (negative: no walls), the cell heights and the wall tiles of
 // three layers per cell.

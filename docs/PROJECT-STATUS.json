@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: move scene tile cache and upload encoding into the platform. Preserve live reads, shared collision storage and audit order. See HANDOFF.md.",
+  "next_step": "presentation-retirement: separate object tile slot free-list/reset encoding and window first-tile/style setup in game-screen. Preserve reset order and shared state. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -212,7 +212,8 @@
           "565: wall cell stack and flip decoding move to the platform; geometry, live pending reads after interning and untouched empty tails stay exact. 52/52 block tests passed. Line ceiling 72,868.",
           "566: platform decoding populates occupied scene-cell stacks and palette; game code retains depth insertion. Scratch and stored-word stack length stay exact. 54/54 block tests passed. Line ceiling 72,852.",
           "567: the platform owns eight scene stack/free/hash arrays through byte ranges, including camera carry and the odd back link. 737 regular tests plus one elevated browser test passed. Line ceiling 72,726; WRAM imports 44.",
-          "568: the platform owns wall tile storage shared by building, occlusion and empty-chain back links. Negative, odd and past-table reads stay live; wall map and heights remain game state. Line ceiling 72,724; 746/746 elevated block tests passed. Shared release passed 1,341/1,341 tests."
+          "568: the platform owns wall tile storage shared by building, occlusion and empty-chain back links. Negative, odd and past-table reads stay live; wall map and heights remain game state. Line ceiling 72,724; 746/746 elevated block tests passed. Shared release passed 1,341/1,341 tests.",
+          "569 to 572: scene object/part flips, cache stream encoding, stack upload and cache workspace move into the platform. Collision cache aliases stay live; composed tile and quarter cursor have a platform owner. Golden traces unchanged. Line ceiling 72,476; WRAM imports 43. Shared release passed 1,344/1,344 tests."
         ]
       }
     ]

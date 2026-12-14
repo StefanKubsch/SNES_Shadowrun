@@ -5680,3 +5680,27 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   closures per upload sequence; no retained buffer or worker-clone payload is added.
   Golden traces are not re-recorded. Line ceiling 72,596; address comments 1,376.
   Focused check passed 69/69 in 38 seconds; ESLint and hook scan passed.
+- 2026-12-14, phase 5 step 572 (scene tile cache workspace): the cache adapter and
+  its byte mapping over collision storage now live in platform/scene-tile-cache-state.
+  The collision owner retains its single live arrays; its game module drops the
+  cache-format accessors. The composed tile and quarter cursor move out of sceneRoom
+  to the registered platform sceneTileWork owner, which also supplies the golden
+  projection. Six cache/composition constants leave data/wram.mjs. The old state
+  adapter is deleted; no second cache or compatibility wrapper remains. Registry,
+  live byte edits, snapshot restoration and invalid final-word writes are checked;
+  negative key offsets still alias the last cache link and the room-placement cursor
+  remains shared. Five samples of twelve builds/uploads give median elapsed 200.135
+  to 197.011 ms and CPU 250 to 250 ms. Field payload stays 34 bytes, with a small new
+  owner registry entry; no per-tile allocations or content/worker-clone payload are
+  added. Fixture retained heap varies by tens of KiB and establishes no memory gain.
+  Golden traces are not re-recorded. Line ceiling 72,476; WRAM imports 43 and address
+  comments 1,373. Resource samples: .cache/batch-569-572-resources.json. Temporary
+  measurement script and per-step sample files were removed. The batch establishes
+  no whole-game CPU or memory gain; loading, cloning and browser rendering were not
+  measured separately.
+  Focused check passed 948/948 in 144 seconds; ESLint and hook scan passed.
+  Batch 569 to 572 shared incremental release passed: 1,344/1,344 tests in 334
+  files, 51 unchanged, no failures or skips; test phase 603 seconds. Both artifact
+  passes ran 30 generators, 3 unchanged, confirming 98 artifacts. AC source artifacts
+  stayed unchanged; syntax parsed 1,337 modules. Format, diff, staged diff and LFS
+  passed. Passing logs removed; summary: .cache/release/last-summary.json.

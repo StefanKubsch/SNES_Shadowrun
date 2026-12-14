@@ -5,7 +5,7 @@ import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { roomPlacementState } from '../src/state/room-placement.mjs';
 import { sceneAdditionState } from '../src/state/scene-addition.mjs';
 import { mainLoopState } from '../src/state/main-loop.mjs';
-import { sceneTileCacheState } from '../src/state/scene-tile-cache.mjs';
+import { sceneTileCacheState } from '../src/platform/scene-tile-cache-state.mjs';
 import { tileStacksState } from '../src/platform/tile-stack-state.mjs';
 import { paletteState } from '../src/state/palettes.mjs';
 import { blankMemory } from './state-storage-contract.mjs';

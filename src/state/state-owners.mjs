@@ -1,3 +1,4 @@
+import { SCENE_TILE_WORK_OWNER } from '../platform/scene-tile-work.mjs';
 import { SCENE_WALL_OWNER } from '../platform/scene-wall-buffers.mjs';
 import { SCENE_STACK_OWNER } from '../platform/scene-stack-buffers.mjs';
 import { SCENE_MAP_OWNER } from '../platform/scene-map-buffers.mjs';
@@ -135,6 +136,7 @@ export const STATE_OWNERS = Object.freeze([
   SCENE_MAP_OWNER,
   SCENE_STACK_OWNER,
   SCENE_WALL_OWNER,
+  SCENE_TILE_WORK_OWNER,
   MAP_EDGE_OWNER, // the camera's map edges, a platform layout
   SCREEN_SHADOW_OWNER, // the layer and program shadows, a platform layout
   WINDOW_EDGE_OWNER, // the dialog's window edge table, a platform layout

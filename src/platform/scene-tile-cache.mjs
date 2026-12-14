@@ -1,6 +1,6 @@
 // Scene tile stream encoding and LRU cache operations (81:A1BC, 81:A1E1, 81:A243).
 // The collision owner holds the live cache until collision-grid construction.
-import { sceneTileCacheState, TILE_CACHE_LAYOUT } from '../state/scene-tile-cache.mjs';
+import { sceneTileCacheState, TILE_CACHE_LAYOUT } from './scene-tile-cache-state.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { UNPACK_FIXED_7E, unpackLong } from '../system/unpack.mjs';
 import { TILE_BANK } from '../data/tiles.mjs';

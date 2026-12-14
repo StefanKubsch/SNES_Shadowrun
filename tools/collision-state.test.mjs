@@ -11,7 +11,8 @@ import {
 } from '../src/state/collision.mjs';
 import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 import { toWram, restoreWram } from './to-wram.mjs';
-import { TILE_CACHE_NEXT, TILE_CACHE_KEYS, TILE_CACHE_DATA } from '../src/data/wram.mjs';
+import { TILE_CACHE_LAYOUT } from '../src/platform/scene-tile-cache-state.mjs';
+const { links: TILE_CACHE_NEXT, keys: TILE_CACHE_KEYS, data: TILE_CACHE_DATA } = TILE_CACHE_LAYOUT;
 import { buildCollisionGrid } from '../src/game/collision-grid.mjs';
 
 import { cartridgeImage } from './cartridge-image.mjs';

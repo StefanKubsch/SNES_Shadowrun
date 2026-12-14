@@ -1,6 +1,6 @@
 import { clearSceneTileCache, findSceneTile } from './scene-tile-cache.mjs';
 import { tileStacksState, TILE_STACK_LAYOUT } from './tile-stack-state.mjs';
-import { sceneTileCacheState } from '../state/scene-tile-cache.mjs';
+import { sceneTileCacheState } from './scene-tile-cache-state.mjs';
 // Compose scene tile stacks through a 64-entry least-recently-used cache.
 // A missing four-tile stream loads its fixed 128-byte record. Compatibility
 // cache/unpacking publications remain exact until presentation transport retires.
