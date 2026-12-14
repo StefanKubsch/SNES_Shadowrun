@@ -5,16 +5,14 @@ import { drawCutscenePortrait, drawCutsceneSprites } from '../platform/cutscene-
 import {
   creditsMapStart,
   writeCreditsLine,
-  clearCutsceneText,
   setCutsceneFarLine,
 } from '../platform/cutscene-layers.mjs';
 import {
-  LAYER_PROGRAM_LINES,
+  resetCutsceneTextLayer,
+  showCreditsLayerFade,
   showCutsceneCreditsScroll,
   showCutsceneLineScroll,
   showCutscenePitchScroll,
-  setTextLine,
-  startLayerProgram,
 } from '../platform/cutscene-programs.mjs';
 import { cutsceneCredits, cutsceneState, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
 import {
@@ -26,10 +24,6 @@ import { BYTE_BITS, BYTE_MASK, NIBBLE_BITS, WORD_BITS, WORD_MASK } from '../cons
 
 const ANIMATION_BANK = 0x810000;
 export const CREDITS_BUFFER = CUTSCENE_RESOURCES.creditsOffset;
-// The credits fade's single lines of the layer program (src/platform/cutscene-programs.mjs).
-const TM_LINES = LAYER_PROGRAM_LINES,
-  TM_LINE_MASK = TM_LINES - 1,
-  TM_LINE_HALF = TM_LINES / 2;
 // Engine scene 81:CFCC: on frames with the low three counter bits clear, sound 0D on
 // voices 0 and 1, both volume nibbles from bits 6-9 of the speed; the sprites shake
 // by 8 displacement steps (mask 3).
@@ -49,24 +43,14 @@ const PITCH_VOICES = 1,
   PITCH_DISPLACEMENT_MASK = 7;
 // The first 128 frames use the initial argument’s low byte.
 const PORTRAIT_STEPS = 0x80;
-// Credits 81:D1F0: a page stays 500 frames. During the first 64 frames
-// (counter from 1F4 down to 1B4) and the last 64 the TM lines add BG3, the second
-// line 23 behind.
-const CREDITS_PAGE_FRAMES = 0x1f4,
-  CREDITS_FADE_IN_END = 0x1b4,
-  TINT_SECOND_LINE = 0x23;
+// Credits 81:D1F0: each page stays 500 frames.
+const CREDITS_PAGE_FRAMES = 0x1f4;
+
 // Scene tables of bank 81 by name (src/data/tables.mjs); a scene index outside a
 // table stops at the frontier.
 export const cutsceneTables = (mem) => mem.gameContent.cinematicTables.cutscene;
 // The scene number without the mirror bit, the index of the scene tables.
 export const sceneIndex = (wram) => ((cutsceneState(wram).scene << 1) & WORD_MASK) >>> 1;
-// Clear the text layer and set up the TM H-DMA.
-export function fillTextMap(m) {
-  const { mem, video } = m;
-  clearCutsceneText(mem);
-  startLayerProgram(mem, video);
-}
-
 // The sprites shaken by the displacement step of a table; the displacement also
 // scrolls the near layer (shared by the engine and the pitch scene).
 function shake(m, table, mask, step) {
@@ -133,13 +117,6 @@ function movePortrait(m, delta) {
   drawPortrait(m);
 }
 
-// A line of the credits fade: the text layer shown or hidden on the line for the count
-// in the low six bits, counted from the middle outwards.
-function tint(mem, count, shown) {
-  const flipped = (count ^ TM_LINE_MASK) & WORD_MASK,
-    carry = flipped >= TM_LINE_HALF ? 1 : 0;
-  setTextLine(mem, ((flipped << 1) | carry) & TM_LINE_MASK, shown);
-}
 // 81:D1F0: the credits pages with their BG3 fade lines.
 function animateCredits(m) {
   const state = cutsceneState(m.wram);
@@ -150,7 +127,7 @@ function animateCredits(m) {
   if (state.counter === 0) {
     // A new page: its line count, then the lines centred around map offset 380.
     state.counter = CREDITS_PAGE_FRAMES;
-    fillTextMap(m);
+    resetCutsceneTextLayer(mem, m.video);
     let text = state.animationStep;
     const credits = cutsceneCredits(mem),
       header = credits.word(text);
@@ -167,17 +144,7 @@ function animateCredits(m) {
   }
   const counter = (state.counter - 1) & WORD_MASK;
   state.counter = counter;
-  if (counter >= CREDITS_FADE_IN_END) {
-    const count = counter - CREDITS_FADE_IN_END;
-    tint(mem, count, true);
-    if (((count + TINT_SECOND_LINE) & WORD_MASK) >= TM_LINES)
-      tint(mem, (count + TINT_SECOND_LINE) & WORD_MASK, true);
-    return;
-  }
-  if (counter >= TM_LINES) return;
-  tint(mem, counter, false);
-  if (((counter + TINT_SECOND_LINE) & WORD_MASK) >= TM_LINES)
-    tint(mem, (counter + TINT_SECOND_LINE) & WORD_MASK, false);
+  showCreditsLayerFade(mem, counter, CREDITS_PAGE_FRAMES);
 }
 
 // The animations of the table scene_animation_calls , by their bank 81 address.

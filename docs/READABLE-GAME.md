@@ -6028,3 +6028,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   positions, wrapped glyph lookup and next-page cursor.
   Golden traces are unchanged. Line ceiling 71,663; address comments 1,344.
   Focused check passed 55/55 in 36 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 595 (credits layer fade): the platform clears and sets up
+  the text layer at the same boundaries and applies the credits fade to its
+  single-line program. Cutscene playback still advances the page timer before
+  the writes. The regression checks both fade windows and ordered line writes.
+  Golden traces are unchanged. Line ceiling 71,629; address comments 1,344.
+  Focused check passed 71/71 in 36 seconds; edited-file ESLint passed.

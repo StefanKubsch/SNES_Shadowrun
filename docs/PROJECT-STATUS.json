@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: move the credits layer fade into the platform, preserving its line order and timing. See HANDOFF.md.",
+  "next_step": "presentation-retirement: move cutscene frame presentation into the platform, preserving sprite upload and live scroll reads. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -220,7 +220,8 @@
           "591: platform/prologue-text owns the wrapped row slot, centring and glyph/blank writes. Title playback supplies its live cursor and end delay. Golden references unchanged. Line ceiling 71,803.",
           "592: platform/cutscene-programs owns all three far-layer scroll programs. Transfer, live speed and ordered writes retain their behavior. The temporary scroll terms object is removed. Golden references unchanged. Line ceiling 71,734.",
           "593: Cutscene sprite composition and portrait position encoding move into the platform. Live mirror sampling, descending writes and the portrait phase boundary remain intact. Golden references unchanged. Line ceiling 71,699.",
-          "594: Credits row placement and centring move into the platform. Text stays live and page progression stays in the cutscene. Golden references unchanged. Line ceiling 71,663."
+          "594: Credits row placement and centring move into the platform. Text stays live and page progression stays in the cutscene. Golden references unchanged. Line ceiling 71,663.",
+          "595: The platform resets the cutscene text layer and owns the credits fade-line sequence. Page timer publication and ordered line writes remain intact. Golden references unchanged. Line ceiling 71,629."
         ]
       }
     ]

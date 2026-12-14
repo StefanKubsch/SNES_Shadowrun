@@ -11,7 +11,7 @@
 //   first; PDF 120, 2-27-6) from the picture map buffer, three bytes an entry.
 // Channel 7 runs the window edges (src/platform/scene-window.mjs).
 import { cutsceneBuffer, cutsceneBufferAddress } from './cutscene-buffers.mjs';
-import { sendCutsceneText, setCutsceneFarLine } from './cutscene-layers.mjs';
+import { clearCutsceneText, sendCutsceneText, setCutsceneFarLine } from './cutscene-layers.mjs';
 import { cutsceneState } from '../state/cutscene.mjs';
 import { LAYER_BG1, LAYER_BG2, LAYER_BG3, LAYER_OBJ } from '../constants/ppu.mjs';
 import {
@@ -44,12 +44,14 @@ const POSITION_SCROLL_SHIFT = 7,
   CREDITS_TEXT_LINES = 0x28,
   CREDITS_SCROLL_ENTRIES = 3;
 
-/** Single lines of the layer program, 0 to 63. */
-export const LAYER_PROGRAM_LINES = LINE_ENTRIES;
+const LINE_MASK = LINE_ENTRIES - 1,
+  LINE_HALF = LINE_ENTRIES / 2,
+  TINT_SECOND_LINE = 0x23;
 
 // Fill the layer program (the scene layers on every line, no text) and point channel 5
 // at it.
-export function startLayerProgram(mem, video) {
+export function resetCutsceneTextLayer(mem, video) {
+  clearCutsceneText(mem);
   const table = cutsceneBuffer(mem, 'layerTable');
   table.setWord(0, layerEntry(SCENE_LAYERS, TOP_LINES));
   table.setWord((LINE_ENTRIES + 1) * LAYER_ENTRY_BYTES, 0);
@@ -67,6 +69,29 @@ export function setTextLine(mem, line, shown) {
     (1 + line) * LAYER_ENTRY_BYTES,
     layerEntry(shown ? SCENE_LAYERS | LAYER_BG3 : SCENE_LAYERS, 1),
   );
+}
+
+// A line of the credits fade: the text layer shown or hidden on the line for the count
+// in the low six bits, counted from the middle outwards.
+function tint(mem, count, shown) {
+  const flipped = (count ^ LINE_MASK) & WORD_MASK,
+    carry = flipped >= LINE_HALF ? 1 : 0;
+  setTextLine(mem, ((flipped << 1) | carry) & LINE_MASK, shown);
+}
+// Reveal the credits during the first 64 frames and hide them during the last 64.
+export function showCreditsLayerFade(mem, counter, pageFrames) {
+  const fadeInEnd = pageFrames - LINE_ENTRIES;
+  if (counter >= fadeInEnd) {
+    const count = counter - fadeInEnd;
+    tint(mem, count, true);
+    if (((count + TINT_SECOND_LINE) & WORD_MASK) >= LINE_ENTRIES)
+      tint(mem, (count + TINT_SECOND_LINE) & WORD_MASK, true);
+    return;
+  }
+  if (counter >= LINE_ENTRIES) return;
+  tint(mem, counter, false);
+  if (((counter + TINT_SECOND_LINE) & WORD_MASK) >= LINE_ENTRIES)
+    tint(mem, (counter + TINT_SECOND_LINE) & WORD_MASK, false);
 }
 
 // Point channel 6 at the far layer scroll program.

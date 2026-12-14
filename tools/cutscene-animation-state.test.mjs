@@ -200,3 +200,52 @@ test('credits page centres each row and advances its text cursor past both termi
     [0x2000, 0x2022, 0x2011, 0x2000, 0x2033, 0x2000],
   );
 });
+
+test('credits fade updates its two lines in order at both ends of a page', () => {
+  const m = fixture(),
+    state = cutsceneState(m.wram),
+    layer = cutsceneBufferAddress('layerTable'),
+    writes = [],
+    write = m.mem.write8.bind(m.mem);
+  m.video = { transfer() {}, setVerticalScroll() {}, enableHdma() {} };
+  m.mem.write8 = (address, value) => {
+    if (address >= layer && address < layer + 130) writes.push([address - layer, value]);
+    write(address, value);
+  };
+  const run = CUTSCENE_ANIMATIONS.get(0xd1f0);
+  for (const [counter, expected] of [
+    [
+      478,
+      [
+        [90, 1],
+        [91, 0x17],
+        [80, 1],
+        [81, 0x17],
+      ],
+    ],
+    [
+      437,
+      [
+        [128, 1],
+        [129, 0x17],
+      ],
+    ],
+    [436, []],
+    [65, []],
+    [
+      42,
+      [
+        [90, 1],
+        [91, 0x13],
+        [80, 1],
+        [81, 0x13],
+      ],
+    ],
+  ]) {
+    writes.length = 0;
+    state.counter = counter;
+    run(m);
+    assert.deepEqual(writes, expected);
+    assert.equal(state.counter, counter - 1);
+  }
+});

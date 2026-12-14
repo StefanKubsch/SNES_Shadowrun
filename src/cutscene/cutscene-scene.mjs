@@ -22,14 +22,13 @@ import {
   CREDITS_BUFFER,
   animateCutscene,
   cutsceneTables,
-  fillTextMap,
   sceneIndex,
 } from './cutscene-animation.mjs';
 import { scrollCutsceneLayers, showMirroredCutscenePicture } from '../platform/cutscene-layers.mjs';
 import { cutsceneState, CUTSCENE_SKIP_BUTTONS } from '../state/cutscene.mjs';
 import { FULL_BRIGHTNESS, showBrightness } from '../platform/display.mjs';
 import { showCutsceneWindow } from '../platform/scene-window.mjs';
-import { stopCutscenePrograms } from '../platform/cutscene-programs.mjs';
+import { resetCutsceneTextLayer, stopCutscenePrograms } from '../platform/cutscene-programs.mjs';
 import {
   APU_COMMAND_SOUND_VOICES,
   APU_COMMAND_SOUND_VOLUME,
@@ -98,7 +97,7 @@ export function* playCutscene(h, events, scene, argument) {
   }
   yield () => {
     const { wram, video } = m;
-    fillTextMap(m);
+    resetCutsceneTextLayer(m.mem, video);
     showCutsceneWindow(video, tableAt(t.windowEdges, n));
     state.brightnessTarget = FULL_BRIGHTNESS;
     state.brightness = 0;
