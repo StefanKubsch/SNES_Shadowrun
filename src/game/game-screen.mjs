@@ -1,3 +1,4 @@
+import { resetObjectTileSlots } from '../platform/object-tile-slots.mjs';
 import { windowScreenState } from '../state/window-screen.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
 import { frameJobsState } from '../state/frame-jobs.mjs';
@@ -54,12 +55,6 @@ const MEMSEL_SITE = 0x80962d,
 const FAST_ROM = 1;
 // The glove starts at screen pixel 128 (the high byte of its position words).
 const GLOVE_START = 0x8000;
-// 81:A772: 64 object VRAM slots, chained in steps of 2 from slot 2 to slot EE, skip the
-// lower tile row of 16x16 sprites.
-const OBJECT_TILE_SLOTS = 0x40,
-  TILE_SLOT_LAST = 0xee,
-  TILE_SLOT_LOWER_ROW = 0x10,
-  TILE_SLOT_FIRST = 2;
 // 81:AB2C: the first window text tile (after the font and the style's tiles) and window
 // style.
 const WINDOW_FIRST_TILE = 0x27,
@@ -131,14 +126,7 @@ export function resetObjectSlots(wram, video) {
   clearPaletteSlots(wram);
   objectTable(wram).kind.fill(NONE);
   fillSpriteTable(video);
-  state.drawIndex = EMPTY_LIST;
-  state.uploadIndex = EMPTY_LIST;
-  state.freeCount = OBJECT_TILE_SLOTS;
-  state.freeHead = TILE_SLOT_FIRST;
-  for (let x = TILE_SLOT_LAST; x >= 0; x -= 2) {
-    const next = x + 2;
-    state.writeNext(x, next + (next & TILE_SLOT_LOWER_ROW));
-  }
+  resetObjectTileSlots(state);
 }
 // No current song, sound set or voices (81:EF26).
 function resetMusic(wram) {

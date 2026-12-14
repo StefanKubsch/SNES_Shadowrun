@@ -5704,3 +5704,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   passes ran 30 generators, 3 unchanged, confirming 98 artifacts. AC source artifacts
   stayed unchanged; syntax parsed 1,337 modules. Format, diff, staged diff and LFS
   passed. Passing logs removed; summary: .cache/release/last-summary.json.
+
+- 2026-12-14, phase 5 step 573 (object tile allocation reset): the platform owns
+  the free-list encoding, slot count and empty draw/upload indices. Game code keeps
+  object removal, palette clearing and the sprite transfer in their existing order.
+  The full reset regression checks every link; a failed transfer preserves all tile
+  allocation and draw-list fields after the earlier job/object/palette reset.
+  No buffers, copies or per-slot allocations are added; content loading and worker
+  cloning are unchanged. Golden references are unchanged. Line ceiling 72,464;
+  address comments 1,372. Resource samples use five runs of 100 screen setups;
+  batch measurements are recorded after step 576.
+  Focused check passed 193/193 in 49 seconds; edited-file ESLint passed.

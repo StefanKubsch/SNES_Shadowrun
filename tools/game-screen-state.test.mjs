@@ -65,6 +65,41 @@ test('object slot reset preserves transfer-before-free-list order', () => {
     assert.equal(state.readNext(offset), next + (next & 0x10));
   }
 });
+
+test('a failed sprite transfer leaves tile allocation and draw lists unchanged', () => {
+  const { mem } = fixture(),
+    state = animationState(mem.wram),
+    failure = new Error('transfer failed');
+  state.jobs = 7;
+  state.drawIndex = 8;
+  state.uploadIndex = 10;
+  state.freeCount = 11;
+  state.freeHead = 12;
+  state.writeNext(0xee, 14);
+  assert.throws(
+    () =>
+      resetObjectSlots(mem.wram, {
+        video: {
+          setUpDma() {},
+          transfer() {
+            throw failure;
+          },
+        },
+      }),
+    (error) => error === failure,
+  );
+  assert.deepEqual(
+    [
+      state.jobs,
+      state.drawIndex,
+      state.uploadIndex,
+      state.freeCount,
+      state.freeHead,
+      state.readNext(0xee),
+    ],
+    [0, 8, 10, 11, 12, 14],
+  );
+});
 test('game screen setup preserves task, scene, sound and layer reset order', () => {
   const side = fixture(),
     { mem } = side,
