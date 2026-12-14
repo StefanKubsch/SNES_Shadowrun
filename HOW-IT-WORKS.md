@@ -22,12 +22,13 @@ This port does **not emulate** the SNES. Instead:
   (`src/game/`, `src/state/`, `src/frontend/` and others),
 - the scripts were **decompiled** into JavaScript generator functions
   (`src/scripts/`),
-- all data was extracted once into readable files in `assets/`, so no ROM is
-  needed to play.
+- tools extracted the game data into `assets/`, so no ROM file is needed to
+  play. The game uses decoded records for content such as rooms, objects and
+  texts. A small set of bytes retains its original form for compatibility.
 
-The result runs natively in the browser and behaves like the original. Golden
-traces (`tools/golden-*.test.mjs`) compare picture, game state and save data
-with recorded runs of the original to prove that.
+The result runs natively in the browser. Golden trace tests
+(`tools/golden-*.test.mjs`) check pixels, game state, saves and audio against
+recorded reference traces for selected gameplay scenarios.
 
 ## The "VM": scripts, tasks and natives
 
@@ -79,23 +80,24 @@ One frame of the main loop ([src/game/frame-loop.mjs](src/game/frame-loop.mjs)):
   and animation, the party's formation, the camera, the tile buffers, the
   sprite list, notices and time limits.
 
-### Lag-free frames
+### Frame timing
 
-The original SNES sometimes could not finish its work within one frame and
-slowed down. The port has no CPU timing; a new frame (an "NMI") happens only
-where the original **waits** for one
-([src/vm/frame-events.mjs](src/vm/frame-events.mjs)). Work that took too long
-on the SNES now simply fits in one frame, so the game never lags but keeps the
-same order of events.
+The original SNES sometimes needed more than one frame to finish its work.
+The port advances the game's frame interrupt (NMI) at explicit waits instead
+of counting SNES CPU cycles. While the game waits for the sound driver,
+audio time can advance and the browser can show idle pictures even with the
+frame interrupt disabled.
+See [src/vm/frame-events.mjs](src/vm/frame-events.mjs).
 
 ## Picture and sound
 
-- **Picture**: the game describes what to show (layers, tiles, palettes,
-  sprites, windows) in a typed picture state
-  ([src/video/picture-video.mjs](src/video/picture-video.mjs)). The renderer
-  ([src/video/frame-renderer.mjs](src/video/frame-renderer.mjs)) turns that
-  description into pixels. `src/platform/` translates neutral game requests
-  ("open the portrait window this far") into that SNES-style presentation.
+- **Picture** work is moving behind the platform interface. For example, the
+  game asks to open a portrait window or stage a scene picture.
+  [src/platform/](src/platform/) translates those requests into SNES-style
+  tiles, palettes, sprites and window settings. The typed picture state
+  describes the resulting frame, and the renderer turns that description
+  into pixels. See [picture-video.mjs](src/video/picture-video.mjs) and
+  [frame-renderer.mjs](src/video/frame-renderer.mjs).
 - **CRT filter** (`src/crt/`): an optional WebGL model of the signal path to a
   Sony PVM CRT monitor.
 - **Sound** (`src/apu/`): the original sound driver, lifted to JS, feeds a model
@@ -104,13 +106,12 @@ same order of events.
 
 ## Where it runs in the browser
 
-- The **start page** ([src/browser/start.mjs](src/browser/start.mjs)) loads the
-  data package from `assets/`, the language, controls and settings.
-- The **game worker** ([src/browser/game-worker.mjs](src/browser/game-worker.mjs))
-  runs the whole game off the main thread: `LiveGame`
-  ([src/video/live-game.mjs](src/video/live-game.mjs)) owns the game loop,
-  the picture state and the sound unit, and sends each finished picture with
-  its sound samples to the page.
+- The **start page** manages language, controls and settings and starts the
+  worker while the loading animation runs. See [start.mjs](src/browser/start.mjs).
+- The **game worker** loads and validates the data package from `assets/` off
+  the main thread. `LiveGame` owns the game loop, picture state and sound unit.
+  The worker sends picture updates and audio samples to the page. See
+  [game-worker.mjs](src/browser/game-worker.mjs) and [live-game.mjs](src/video/live-game.mjs).
 - The page shows pictures at 50 Hz or about 60 Hz, sends the controller,
   keyboard and mouse input back, and stores saves in the original `.srm`
   format.
@@ -126,7 +127,7 @@ flowchart TD
     end
 
     subgraph Page["Browser page"]
-        START["Start page: load data, settings, language"]
+        START["Start page: settings, language and worker startup"]
         INPUT["Pad, keyboard, mouse"]
         SHOW["Show picture at 50 or 60 Hz"]
         CRT["Optional CRT filter"]
@@ -135,6 +136,7 @@ flowchart TD
     end
 
     subgraph Worker["Game worker"]
+        CONTENT["Load and validate game content"]
         LIVE["LiveGame"]
         LOOP["Game loop"]
         RESET["Reset and startup"]
@@ -147,13 +149,14 @@ flowchart TD
         TASKS["Tasks: up to 48 running scripts"]
         NATIVES["Natives: about 150 engine functions"]
         STATE["Game state: named fields"]
+        PLATFORM["Platform: SNES-style presentation"]
         PICTURE["Picture state and renderer"]
         APU["Sound driver and DSP model"]
     end
 
-    ASSETS --> START
+    ASSETS --> CONTENT
     SCRIPTS --> TASKS
-    START --> LIVE
+    START --> CONTENT --> LIVE
     LIVE --> LOOP
     LOOP --> RESET --> OWNER --> GSTART --> FRAME
     FRAME --> EOF --> ROUND --> UPDATE
@@ -166,7 +169,7 @@ flowchart TD
     NATIVES --> STATE
     UPDATE --> STATE
     EOF --> STATE
-    STATE --> PICTURE
+    STATE --> PLATFORM --> PICTURE
     STATE --> APU
     INPUT --> EOF
     PICTURE -->|"pixels per frame"| SHOW
