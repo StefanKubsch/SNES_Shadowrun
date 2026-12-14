@@ -3,7 +3,8 @@ import { tableAt } from '../content/table-value.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { drawCutscenePortrait, drawCutsceneSprites } from '../platform/cutscene-sprites.mjs';
 import {
-  writeCutsceneTextCharacter,
+  creditsMapStart,
+  writeCreditsLine,
   clearCutsceneText,
   setCutsceneFarLine,
 } from '../platform/cutscene-layers.mjs';
@@ -48,20 +49,12 @@ const PITCH_VOICES = 1,
   PITCH_DISPLACEMENT_MASK = 7;
 // The first 128 frames use the initial argument’s low byte.
 const PORTRAIT_STEPS = 0x80;
-// Credits 81:D1F0: the text map is shown on the text layer; a page stays 500 frames;
-// its lines (32 columns, characters from 20 through 7E:56A8) are centred around
-// map offset 380, two map rows (80 bytes) apart. During the first 64 frames
+// Credits 81:D1F0: a page stays 500 frames. During the first 64 frames
 // (counter from 1F4 down to 1B4) and the last 64 the TM lines add BG3, the second
 // line 23 behind.
 const CREDITS_PAGE_FRAMES = 0x1f4,
   CREDITS_FADE_IN_END = 0x1b4,
-  CREDITS_CENTRE = 0x380,
-  TINT_SECOND_LINE = 0x23,
-  TEXT_COLUMNS = 0x20,
-  WORD_OFFSET_MASK = 0xfe,
-  TEXT_LINE_BYTES = 0x80,
-  MAP_ROW_MASK = 0xffc0,
-  LINES_SHIFT = 6;
+  TINT_SECOND_LINE = 0x23;
 // Scene tables of bank 81 by name (src/data/tables.mjs); a scene index outside a
 // table stops at the frontier.
 export const cutsceneTables = (mem) => mem.gameContent.cinematicTables.cutscene;
@@ -147,30 +140,6 @@ function tint(mem, count, shown) {
     carry = flipped >= TM_LINE_HALF ? 1 : 0;
   setTextLine(mem, ((flipped << 1) | carry) & TM_LINE_MASK, shown);
 }
-// A credits text line: its characters (from the character map) centred in the
-// 32 columns from start. Returns the next text offset and the next line start
-// (81:D336 and 81:D351).
-function drawCreditsLine(mem, text, start) {
-  // Absolute indexed reads: the offset may run on into bank 7F.
-  const textByte = (offset) => cutsceneCredits(mem).byte(offset);
-  let columns = TEXT_COLUMNS,
-    end = text;
-  while (textByte(end) !== 0) {
-    end = (end + 1) & WORD_MASK;
-    columns = (columns - 1) & WORD_MASK;
-  }
-  let at = ((columns & WORD_OFFSET_MASK) + start) & WORD_MASK,
-    offset = text;
-  for (let c = textByte(offset); c !== 0; c = textByte(offset)) {
-    writeCutsceneTextCharacter(mem, at, c);
-    at = (at + 2) & WORD_MASK;
-    offset = (offset + 1) & WORD_MASK;
-  }
-  return {
-    text: (offset + 1) & WORD_MASK,
-    start: (at + TEXT_LINE_BYTES) & MAP_ROW_MASK & WORD_MASK,
-  };
-}
 // 81:D1F0: the credits pages with their BG3 fade lines.
 function animateCredits(m) {
   const state = cutsceneState(m.wram);
@@ -183,13 +152,14 @@ function animateCredits(m) {
     state.counter = CREDITS_PAGE_FRAMES;
     fillTextMap(m);
     let text = state.animationStep;
-    const header = cutsceneCredits(mem).word(text);
+    const credits = cutsceneCredits(mem),
+      header = credits.word(text);
     if ((header & BYTE_MASK) === 0) return;
     let lines = header & BYTE_MASK,
-      start = (CREDITS_CENTRE - (lines << LINES_SHIFT)) & WORD_MASK;
+      start = creditsMapStart(lines);
     text = (text + 1) & WORD_MASK;
     do {
-      ({ text, start } = drawCreditsLine(mem, text, start));
+      ({ text, start } = writeCreditsLine(mem, credits.byte, text, start));
       lines = (lines - 1) & BYTE_MASK;
     } while (lines !== 0);
     state.animationStep = text;

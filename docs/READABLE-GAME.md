@@ -6021,3 +6021,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   counter and far-layer update still precede the sprite during the entry phase.
   Golden traces are unchanged. Line ceiling 71,699; address comments 1,347.
   Focused check passed 68/68 in 36 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 594 (credits text placement): the platform centres the
+  page and lays out each row using live text reads. Page progression still owns
+  the header, timer and cursor publication. A two-row test covers the centred
+  positions, wrapped glyph lookup and next-page cursor.
+  Golden traces are unchanged. Line ceiling 71,663; address comments 1,344.
+  Focused check passed 55/55 in 36 seconds; edited-file ESLint passed.

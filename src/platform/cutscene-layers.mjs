@@ -3,7 +3,7 @@
 // word 0000, the text layer's map at word 0800.
 import { cutsceneBuffer, cutsceneBufferAddress, CUTSCENE_MAP_BYTES } from './cutscene-buffers.mjs';
 import { BG_1, BG_2, TILE_H_FLIP, TILE_PRIORITY } from '../constants/ppu.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 
 const PICTURE_MAP_VRAM = 0,
   TEXT_MAP_VRAM = 0x800,
@@ -67,4 +67,38 @@ const FIRST_CHARACTER = 0x20;
 export function writeCutsceneTextCharacter(mem, offset, character) {
   const index = ((character - FIRST_CHARACTER) << 1) & BYTE_MASK;
   cutsceneBuffer(mem, 'textMap').setByte(offset, cutsceneBuffer(mem, 'characterMap').byte(index));
+}
+
+const CREDITS_CENTRE = 0x380,
+  CREDITS_ROW_SHIFT = 6,
+  TEXT_COLUMNS = 0x20,
+  WORD_OFFSET_MASK = 0xfe,
+  TEXT_LINE_BYTES = 0x80,
+  MAP_ROW_MASK = 0xffc0;
+
+export function creditsMapStart(lines) {
+  return (CREDITS_CENTRE - (lines << CREDITS_ROW_SHIFT)) & WORD_MASK;
+}
+
+// A credits text line: its characters (from the character map) centred in the
+// 32 columns from start. Returns the next text offset and the next line start
+// (81:D336 and 81:D351).
+export function writeCreditsLine(mem, textByte, text, start) {
+  let columns = TEXT_COLUMNS,
+    end = text;
+  while (textByte(end) !== 0) {
+    end = (end + 1) & WORD_MASK;
+    columns = (columns - 1) & WORD_MASK;
+  }
+  let at = ((columns & WORD_OFFSET_MASK) + start) & WORD_MASK,
+    offset = text;
+  for (let c = textByte(offset); c !== 0; c = textByte(offset)) {
+    writeCutsceneTextCharacter(mem, at, c);
+    at = (at + 2) & WORD_MASK;
+    offset = (offset + 1) & WORD_MASK;
+  }
+  return {
+    text: (offset + 1) & WORD_MASK,
+    start: (at + TEXT_LINE_BYTES) & MAP_ROW_MASK & WORD_MASK,
+  };
 }

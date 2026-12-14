@@ -181,3 +181,22 @@ test(`credits empty page retains send-before-clear and page timer`, () => {
   assert.equal(program.word(7), 0x1db);
   assert.equal(program.byte(9), 0);
 });
+
+test('credits page centres each row and advances its text cursor past both terminators', () => {
+  const m = fixture(),
+    state = cutsceneState(m.wram),
+    map = cutsceneBuffer(m.mem, 'textMap'),
+    chars = cutsceneBuffer(m.mem, 'characterMap');
+  m.video = { transfer() {}, setVerticalScroll() {}, enableHdma() {} };
+  const page = [2, 0x21, 0xa0, 0, 0x1f, 0];
+  page.forEach((value, index) => m.mem.write8(R.sourceBase + R.creditsOffset + index, value));
+  chars.setByte(0, 0x11);
+  chars.setByte(2, 0x22);
+  chars.setByte(0xfe, 0x33);
+  CUTSCENE_ANIMATIONS.get(0xd1f0)(m);
+  assert.equal(state.animationStep, page.length);
+  assert.deepEqual(
+    [0x31c, 0x31e, 0x320, 0x322, 0x39e, 0x3a0].map((at) => map.word(at)),
+    [0x2000, 0x2022, 0x2011, 0x2000, 0x2033, 0x2000],
+  );
+});
