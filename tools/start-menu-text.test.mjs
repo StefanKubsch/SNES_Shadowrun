@@ -5,6 +5,7 @@ import {
   writeMenuCharacter,
   clearMenuMap,
   drawMenuText,
+  drawSaveSlotLabel,
   menuArrowOffset,
   menuRow,
   toggleMenuRowHighlight,
@@ -60,6 +61,27 @@ test('translated menu offsets wrap before writing and stop at a zero byte', () =
   drawMenuText(mem, 0xfffe, text);
   assert.equal(map.word(0), 0x2401);
   assert.equal(map.word(2), 0);
+});
+
+test('extra slot digit uses the translation position observed after the glyph read', () => {
+  const mem = fixture(),
+    text = 0x81e425,
+    font = menuBuffer(mem, 'font'),
+    map = menuBuffer(mem, 'map'),
+    read = mem.read8;
+  mem.frontendTextEdits = { texts: new Map([[text, { shift: -1, codes: [65, 49] }]]) };
+  font.setWord(66, 0x0001);
+  font.setWord(34, 0x0002);
+  font.setWord(38, 0x0007);
+  mem.read8 = (at) => {
+    if (at === R.font + 38)
+      mem.frontendTextEdits.texts.set(text, { shift: 1, codes: [65, 49], slotIndex: 1 });
+    return read(at);
+  };
+  drawSaveSlotLabel(mem, 2);
+  assert.equal(map.word(0x513), 0x2401);
+  assert.equal(map.word(0x515), 0x2402);
+  assert.equal(map.word(0x517), 0x2407);
 });
 test('menu characters retain flips, disabled palette and odd map storage', () => {
   const mem = fixture(),

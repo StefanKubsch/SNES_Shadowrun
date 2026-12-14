@@ -4,13 +4,12 @@ import {
 } from '../platform/title-animation.mjs';
 import {
   clearMenuTilemap,
+  drawCreditsLabel,
   drawMenuArrow,
+  drawMenuLabel,
   drawMenuText,
-  menuCharacterTile,
-  setMenuTile,
-  writeMenuCharacter,
+  drawSaveSlotLabel,
   toggleMenuHighlight,
-  menuRow,
   MENU_DISABLED_XOR,
 } from '../platform/start-menu-text.mjs';
 import { tableAt } from '../content/table-value.mjs';
@@ -23,7 +22,6 @@ import { tableAt } from '../content/table-value.mjs';
 import { readSaveSettings, writeSaveSettings } from '../storage/srm.mjs';
 import { sceneFrames } from '../system/scene-frames.mjs';
 import { waitStatus } from '../system/wait-status.mjs';
-import { languageMenuArrowShift } from '../data/language.mjs';
 import { FOUR_SAVE_SLOTS, saveSlotCount, saveSlotValid } from '../game/save-slots.mjs';
 import { sendOutputMode, storeSettingsChecksum } from './settings.mjs';
 import { creditsRequested, markStartMenu, requestCredits } from '../game/credits.mjs';
@@ -55,16 +53,13 @@ import {
 } from '../constants/sound-commands.mjs';
 import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
-import { MENU_TEXTS, menuTextTranslation } from '../content/frontend.mjs';
+import { MENU_TEXTS } from '../content/frontend.mjs';
 
 export { clearMenuTilemap, drawMenuText, toggleMenuHighlight };
 
 const FRONTEND_BANK = 0x81;
 const MENU_BLINKS = 8,
   BLINK_HALF_FRAMES = 2;
-// The slot digit is the twelfth character of "RESUME GAME 1".
-const SLOT_DIGIT = 0x31,
-  SLOT_DIGIT_OFFSET = 24;
 const MUSIC_SETTING_CYCLE = START_MENU_RULES.musicFull * 2 + 1;
 // The menu: song 2, the scene list 81:F7B5, the title colours 0-15 from 85:EBC0, the
 // fade colours 16-63 start white; animation graphics into bank 7F; the music cue 2
@@ -119,20 +114,14 @@ export function moveArrow(m, row, bank) {
   drawMenuArrow(mem, bank, true);
 }
 
-// The start menu texts , with the port's Credits row.
+// The start menu labels, with the Credits row when enabled.
 export function drawStartMenu(m) {
   const { mem } = m;
   clearMenuTilemap(mem);
-  [MENU_TEXTS.startNewGame, MENU_TEXTS.startSavedGame, MENU_TEXTS.options].forEach((text, row) =>
-    drawMenuText(mem, menuRow(row), text),
-  );
-  if (m.h.a.vm?.startMenuCredits) {
-    const label = mem.languageData ? 'MITWIRKENDE' : 'CREDITS',
-      at = menuRow(MENU_CREDITS) + languageMenuArrowShift(mem);
-    for (let i = 0; i < label.length; i++) {
-      writeMenuCharacter(mem, at + i * 2, label.charCodeAt(i), 0);
-    }
-  }
+  drawMenuLabel(mem, 0, MENU_TEXTS.startNewGame);
+  drawMenuLabel(mem, MENU_SAVED_GAME, MENU_TEXTS.startSavedGame);
+  drawMenuLabel(mem, MENU_OPTIONS, MENU_TEXTS.options);
+  if (m.h.a.vm?.startMenuCredits) drawCreditsLabel(mem, MENU_CREDITS);
 }
 // The saved games : a row per slot, disabled when its checksum fails
 // (valid(slot) runs the save code's 81:B1AB), then Exit. Slots 3 and 4 (four-slot
@@ -145,18 +134,10 @@ export function drawResumeMenu(m, slots, valid) {
     if (!valid(slot)) state.setDisabled(slot * 2, MENU_DISABLED_XOR);
   for (let slot = 0; slot < slots; slot++) {
     state.textXor = state.disabled(slot * 2);
-    const x = menuRow(slot);
-    drawMenuText(mem, x, slot === 1 ? MENU_TEXTS.resumeGame2 : MENU_TEXTS.resumeGame1);
-    if (slot < 2) continue;
-    const digit = SLOT_DIGIT + slot,
-      tile = menuCharacterTile(mem, digit, state.textXor),
-      translated = menuTextTranslation(mem, MENU_TEXTS.resumeGame1),
-      index = translated?.slotIndex ?? translated?.codes.indexOf(SLOT_DIGIT),
-      at = translated ? x + translated.shift + 2 * index : x + SLOT_DIGIT_OFFSET;
-    if (!translated || index >= 0) setMenuTile(mem, at, tile);
+    drawSaveSlotLabel(mem, slot);
   }
   state.textXor = 0;
-  drawMenuText(mem, menuRow(slots), MENU_TEXTS.exit);
+  drawMenuLabel(mem, slots, MENU_TEXTS.exit);
 }
 // Whether the save slot passes its checksum: the save code's 81:B1AB, called from
 // 81:E3E5 (saveSlotValid of src/game/save-slots.mjs, with its direct page writes).
@@ -168,28 +149,28 @@ export function drawOptionsMenu(m) {
   clearMenuTilemap(mem);
   const settings = readSaveSettings(mem.sram),
     music = settings.music & START_MENU_RULES.musicMask;
-  drawMenuText(
+  drawMenuLabel(
     mem,
-    menuRow(1),
+    1,
     settings.stereo & START_MENU_RULES.stereoOn ? MENU_TEXTS.stereophonic : MENU_TEXTS.monophonic,
   );
-  drawMenuText(
+  drawMenuLabel(
     mem,
-    menuRow(0),
+    0,
     settings.control & START_MENU_RULES.controlA
       ? MENU_TEXTS.controlTypeA
       : MENU_TEXTS.controlTypeB,
   );
-  drawMenuText(
+  drawMenuLabel(
     mem,
-    menuRow(2),
+    2,
     music === 0
       ? MENU_TEXTS.musicOff
       : music === START_MENU_RULES.musicEvent
         ? MENU_TEXTS.musicEvent
         : MENU_TEXTS.musicFull,
   );
-  drawMenuText(mem, menuRow(OPTIONS_ROWS - 1), MENU_TEXTS.optionsExit);
+  drawMenuLabel(mem, OPTIONS_ROWS - 1, MENU_TEXTS.optionsExit);
 }
 
 // Animation decisions remain here; the platform maps frames to graphics stripes.

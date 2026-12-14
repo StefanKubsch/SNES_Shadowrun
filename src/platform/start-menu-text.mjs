@@ -9,6 +9,8 @@ import { startMenuState } from '../state/start-menu.mjs';
 
 const FONT_FIRST_CODE = 0x20,
   MENU_ARROW_CODE = 0x23,
+  SLOT_DIGIT = 0x31,
+  SLOT_DIGIT_OFFSET = 24,
   MENU_TEXT_ATTRIBUTES = TILE_PRIORITY | TILE_PALETTE_STEP,
   MENU_HIGHLIGHT_TOGGLE = TILE_PALETTE_STEP * 3;
 // Menu rows are every second map row from tile row 16. The arrow is at
@@ -29,15 +31,13 @@ function cursorRow(cursor) {
 export const menuArrowOffset = (cursor) => (cursorRow(cursor) + MENU_ARROW_COLUMN) & WORD_MASK;
 
 export const MENU_DISABLED_XOR = TILE_PALETTE_STEP;
-const glyphOffset = (character) => ((character - FONT_FIRST_CODE) << 1) & WORD_MASK;
-export function menuCharacterTile(mem, character, xor) {
-  return (menuBuffer(mem, 'font').word(glyphOffset(character)) | MENU_TEXT_ATTRIBUTES) ^ xor;
-}
-export function setMenuTile(mem, offset, tile) {
-  menuBuffer(mem, 'map').setWord(offset, tile);
+function characterTile(font, character, xor) {
+  const glyph = ((character - FONT_FIRST_CODE) << 1) & WORD_MASK;
+  return (font.word(glyph) | MENU_TEXT_ATTRIBUTES) ^ xor;
 }
 export function writeMenuCharacter(mem, offset, character, xor) {
-  setMenuTile(mem, offset, menuCharacterTile(mem, character, xor));
+  const tile = characterTile(menuBuffer(mem, 'font'), character, xor);
+  menuBuffer(mem, 'map').setWord(offset, tile);
 }
 
 // Each character is read after the previous tile write. The attribute word is
@@ -53,9 +53,37 @@ export function drawMenuText(mem, offset, text) {
       ? (translated.codes[i] ?? 0) & BYTE_MASK
       : menuTextByte(mem, text, i);
     if (character === 0) return;
-    map.setWord(offset, (font.word(glyphOffset(character)) | MENU_TEXT_ATTRIBUTES) ^ xor);
+    map.setWord(offset, characterTile(font, character, xor));
     offset = (offset + 2) & WORD_MASK;
   }
+}
+
+export function drawMenuLabel(mem, row, text) {
+  drawMenuText(mem, menuRow(row), text);
+}
+
+export function drawCreditsLabel(mem, row) {
+  const label = mem.languageData ? 'MITWIRKENDE' : 'CREDITS',
+    offset = menuRow(row) + languageMenuArrowShift(mem),
+    font = menuBuffer(mem, 'font'),
+    map = menuBuffer(mem, 'map');
+  for (let i = 0; i < label.length; i++)
+    map.setWord(offset + i * 2, characterTile(font, label.charCodeAt(i), 0));
+}
+
+export function drawSaveSlotLabel(mem, slot) {
+  const offset = menuRow(slot);
+  drawMenuText(mem, offset, slot === 1 ? MENU_TEXTS.resumeGame2 : MENU_TEXTS.resumeGame1);
+  if (slot < 2) return;
+
+  // Extra slots reuse the first template. Sample the live attributes and read
+  // the digit glyph before looking up the current translation's slot position.
+  const xor = startMenuState(mem).textXor,
+    tile = characterTile(menuBuffer(mem, 'font'), SLOT_DIGIT + slot, xor),
+    translated = menuTextTranslation(mem, MENU_TEXTS.resumeGame1),
+    index = translated?.slotIndex ?? translated?.codes.indexOf(SLOT_DIGIT),
+    at = translated ? offset + translated.shift + 2 * index : offset + SLOT_DIGIT_OFFSET;
+  if (!translated || index >= 0) menuBuffer(mem, 'map').setWord(at, tile);
 }
 
 // The arrow uses the same live one-character argument as the original menu.

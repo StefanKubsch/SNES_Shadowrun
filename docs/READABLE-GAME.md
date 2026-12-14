@@ -6104,3 +6104,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   between erasing the old arrow and drawing the new one.
   Golden traces are unchanged. Line ceiling 71,518.
   Focused check passed 63/63 in 50 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 603 (start-menu row labels): the platform places
+  the ordinary labels, optional credits and the extra save slot digits. Menu
+  playback supplies the text choices, availability and save validation. A
+  regression changes the translation during the digit glyph read to pin the
+  later slot lookup and the odd tile offsets.
+  Golden traces are unchanged. Line ceiling 71,499.
+  Focused check passed 64/64 in 55 seconds. Edited-file ESLint passed.
