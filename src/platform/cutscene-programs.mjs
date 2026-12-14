@@ -11,8 +11,17 @@
 //   first; PDF 120, 2-27-6) from the picture map buffer, three bytes an entry.
 // Channel 7 runs the window edges (src/platform/scene-window.mjs).
 import { cutsceneBuffer, cutsceneBufferAddress } from './cutscene-buffers.mjs';
+import { sendCutsceneText, setCutsceneFarLine } from './cutscene-layers.mjs';
+import { cutsceneState } from '../state/cutscene.mjs';
 import { LAYER_BG1, LAYER_BG2, LAYER_BG3, LAYER_OBJ } from '../constants/ppu.mjs';
-import { BYTE_BITS } from '../constants/bits.mjs';
+import {
+  BYTE_BITS,
+  BYTE_MASK,
+  BYTE_SIGN,
+  NIBBLE_BITS,
+  WORD_MASK,
+  WORD_SIGN,
+} from '../constants/bits.mjs';
 
 const LAYER_CHANNEL = 5,
   SCROLL_CHANNEL = 6,
@@ -23,6 +32,17 @@ const LAYER_CHANNEL = 5,
   TOP_LINES = 0x4c,
   LINE_ENTRIES = 64,
   layerEntry = (layers, lines) => (layers << BYTE_BITS) | lines;
+const POSITION_SCROLL_SHIFT = 7,
+  SCROLL_MIRROR = 0x1ff,
+  HEAD_SCROLL_Y = 8,
+  HEAD_LINES_OFFSET = 6,
+  LINE_SCROLL_ENTRIES = 45,
+  PITCH_STEP_BIAS = 0x3f00,
+  PITCH_FAR_LINE = 0x50,
+  PITCH_TOP_LINES = 0x67,
+  PITCH_LINES = 0x3c,
+  CREDITS_TEXT_LINES = 0x28,
+  CREDITS_SCROLL_ENTRIES = 3;
 
 /** Single lines of the layer program, 0 to 63. */
 export const LAYER_PROGRAM_LINES = LINE_ENTRIES;
@@ -50,7 +70,7 @@ export function setTextLine(mem, line, shown) {
 }
 
 // Point channel 6 at the far layer scroll program.
-export function pointFarScrollProgram(video) {
+function pointFarScrollProgram(video) {
   video.transfer(SCROLL_CHANNEL, { source: cutsceneBufferAddress('lineScroll') }, ['source']);
 }
 // An entry of the far layer scroll program: lines with the BG2HOFS value.
@@ -61,11 +81,11 @@ export function setFarScrollEntry(mem, entry, lines, value) {
   table.setWord(at + 1, value);
 }
 // The end mark of the far layer scroll program at an entry.
-export function endFarScrollProgram(mem, entry) {
+function endFarScrollProgram(mem, entry) {
   cutsceneBuffer(mem, 'lineScroll').setByte(entry * SCROLL_ENTRY_BYTES, 0);
 }
 // Run the far layer scroll program with the window, and the layer program if asked.
-export function runFarScrollProgram(video, withLayers) {
+function runFarScrollProgram(video, withLayers) {
   video.transfer(SCROLL_CHANNEL, { to: 'bg2Scroll', source: cutsceneBufferAddress('lineScroll') }, [
     'mode',
     'target',
@@ -75,6 +95,77 @@ export function runFarScrollProgram(video, withLayers) {
     (1 << SCROLL_CHANNEL) | (1 << WINDOW_CHANNEL) | (withLayers ? 1 << LAYER_CHANNEL : 0),
   );
 }
+const swap = (word) => ((word << BYTE_BITS) | (word >>> BYTE_BITS)) & WORD_MASK;
+
+function firstScroll(position, mirrored) {
+  const column = position >>> POSITION_SCROLL_SHIFT;
+  return ((column ^ (mirrored ? SCROLL_MIRROR : 0)) & BYTE_MASK) << BYTE_BITS;
+}
+
+function scrollStep(position, bias, mirrored) {
+  const step = ((position + bias) & WORD_MASK) >>> NIBBLE_BITS;
+  return mirrored ? -step & WORD_MASK : step;
+}
+
+// Read the live speed after the transfer source is set, then publish the first entry.
+function scrollHead(m) {
+  const state = cutsceneState(m.wram),
+    { mem, video } = m,
+    speed = state.speed;
+  setCutsceneFarLine(video, (HEAD_SCROLL_Y - speed) & BYTE_MASK);
+  let lines = (speed - HEAD_LINES_OFFSET) & BYTE_MASK;
+  if (lines === 0 || lines & BYTE_SIGN) lines = 1;
+  setFarScrollEntry(mem, 0, lines, 0);
+}
+
+export function showCutscenePitchScroll(mem, wram, video) {
+  const state = cutsceneState(wram),
+    position = state.position,
+    mirrored = (state.scene & WORD_SIGN) !== 0,
+    step = scrollStep(position, PITCH_STEP_BIAS, mirrored);
+  let scroll = firstScroll(position, mirrored);
+  pointFarScrollProgram(video);
+  setCutsceneFarLine(video, PITCH_FAR_LINE);
+  setFarScrollEntry(mem, 0, PITCH_TOP_LINES, scroll >>> BYTE_BITS);
+  for (let entry = 1; entry <= PITCH_LINES; entry++) {
+    scroll = (scroll + step) & WORD_MASK;
+    setFarScrollEntry(mem, entry, 1, swap(scroll));
+  }
+  // The original leaves the entry immediately behind the last line untouched.
+  endFarScrollProgram(mem, PITCH_LINES + 2);
+  runFarScrollProgram(video, false);
+}
+
+export function showCutsceneLineScroll(m) {
+  const { mem, wram, video } = m,
+    state = cutsceneState(wram),
+    position = state.position,
+    mirrored = (state.scene & WORD_SIGN) !== 0,
+    step = scrollStep(position, 0, mirrored);
+  let scroll = firstScroll(position, mirrored);
+  pointFarScrollProgram(video);
+  scrollHead(m);
+  endFarScrollProgram(mem, LINE_SCROLL_ENTRIES + 1);
+  for (let entry = LINE_SCROLL_ENTRIES; entry !== 0; entry--) {
+    setFarScrollEntry(mem, entry, 1, swap(scroll));
+    scroll = (scroll + step) & WORD_MASK;
+  }
+  runFarScrollProgram(video, false);
+}
+
+export function showCutsceneCreditsScroll(m) {
+  const state = cutsceneState(m.wram),
+    { mem, video } = m;
+  sendCutsceneText(video);
+  const scroll = (state.position >>> POSITION_SCROLL_SHIFT) ^ SCROLL_MIRROR;
+  pointFarScrollProgram(video);
+  scrollHead(m);
+  setFarScrollEntry(mem, 1, CREDITS_TEXT_LINES, (scroll << 1) & WORD_MASK);
+  setFarScrollEntry(mem, 2, 1, scroll);
+  endFarScrollProgram(mem, CREDITS_SCROLL_ENTRIES);
+  runFarScrollProgram(video, true);
+}
+
 // Stop every display program.
 export function stopCutscenePrograms(video) {
   video.enableHdma(0);

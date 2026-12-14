@@ -9,15 +9,13 @@ import {
 import {
   writeCutsceneTextCharacter,
   clearCutsceneText,
-  sendCutsceneText,
   setCutsceneFarLine,
 } from '../platform/cutscene-layers.mjs';
 import {
-  endFarScrollProgram,
   LAYER_PROGRAM_LINES,
-  pointFarScrollProgram,
-  runFarScrollProgram,
-  setFarScrollEntry,
+  showCutsceneCreditsScroll,
+  showCutsceneLineScroll,
+  showCutscenePitchScroll,
   setTextLine,
   startLayerProgram,
 } from '../platform/cutscene-programs.mjs';
@@ -42,16 +40,6 @@ export const CREDITS_BUFFER = CUTSCENE_RESOURCES.creditsOffset;
 const TM_LINES = LAYER_PROGRAM_LINES,
   TM_LINE_MASK = TM_LINES - 1,
   TM_LINE_HALF = TM_LINES / 2;
-// The BG2 position is the scroll times 128; a mirrored scene scrolls the other way.
-const POSITION_SCROLL_SHIFT = 7,
-  SCROLL_MIRROR = 0x1ff;
-// Line scroll: an 8.8 scroll and its step per line (the position, plus 3F00 for the
-// pitch scene, divided by 16), one entry per line. The line scroll scene fills 45 entries; the scenes
-// start with BG2 scrolled up by 8 - speed for speed - 6 lines (at least 1).
-const LINE_STEP_BIAS = 0x3f00,
-  HEAD_SCROLL_Y = 8,
-  HEAD_LINES_OFFSET = 6,
-  LINE_SCROLL_ENTRIES = 45;
 // Engine scene 81:CFCC: on frames with the low three counter bits clear, sound 0D on
 // voices 0 and 1, both volume nibbles from bits 6-9 of the speed; the sprites shake
 // by 8 displacement steps (mask 3).
@@ -63,16 +51,12 @@ const ENGINE_SOUND_FRAMES_MASK = 7,
   ENGINE_STEPS_MASK = 7,
   ENGINE_DISPLACEMENT_MASK = 3;
 // Pitch scene 81:D02A: sound 27 on voice 0 with volume nibbles 4 and 4, then the pitch
-// 264 + 16 per displacement step (16 steps, mask 7); BG2 scrolled to 50, a first
-// H-DMA entry of 67 lines, then 60 single lines.
+// 264 + 16 per displacement step (16 steps, mask 7), with the pitch scroll program.
 const PITCH_VOICES = 1,
   PITCH_SOUND = 0x4427,
   PITCH_BASE = 0x264,
   PITCH_STEPS_MASK = 15,
-  PITCH_DISPLACEMENT_MASK = 7,
-  PITCH_FAR_LINE = 0x50,
-  PITCH_TOP_LINES = 0x67,
-  PITCH_LINES = 0x3c;
+  PITCH_DISPLACEMENT_MASK = 7;
 // Portrait 81:D11A: a sprite (OAM entry 7, character 08, priority 3) at Y 8A, X AF
 // minus 3/256 of the argument; for 128 frames it takes SCENE_ARGUMENT, then
 // SCENE_ARGUMENT_MOVED.
@@ -82,18 +66,16 @@ const PORTRAIT_STEPS = 0x80,
 // its lines (32 columns, characters from 20 through 7E:56A8) are centred around
 // map offset 380, two map rows (80 bytes) apart. During the first 64 frames
 // (counter from 1F4 down to 1B4) and the last 64 the TM lines add BG3, the second
-// line 23 behind; the BG2 line scroll has a 40-line entry.
+// line 23 behind.
 const CREDITS_PAGE_FRAMES = 0x1f4,
   CREDITS_FADE_IN_END = 0x1b4,
   CREDITS_CENTRE = 0x380,
-  CREDITS_TEXT_LINES = 0x28,
   TINT_SECOND_LINE = 0x23,
   TEXT_COLUMNS = 0x20,
   WORD_OFFSET_MASK = 0xfe,
   TEXT_LINE_BYTES = 0x80,
   MAP_ROW_MASK = 0xffc0,
-  LINES_SHIFT = 6,
-  CREDITS_SCROLL_ENTRIES = 3;
+  LINES_SHIFT = 6;
 // Sprites 81:D4E8: two OBJ parts (scene_sprite_parts: offset word, picture word each),
 // mirrored for a negative scene (X C0 - base, the H flip); both sprites large.
 const SCENE_MIRROR_X = 0xc0,
@@ -144,29 +126,6 @@ function shake(m, table, mask, step) {
   state.scrollY = displacement;
   return displacement;
 }
-// The H-DMA line scroll terms: the scroll of the first line and the step per line.
-function lineScrollTerms(wram, bias) {
-  const state = cutsceneState(wram);
-  const position = state.position;
-  let scroll = position >>> POSITION_SCROLL_SHIFT,
-    step = ((position + bias) & WORD_MASK) >>> NIBBLE_BITS;
-  if (mirrored(wram)) {
-    scroll ^= SCROLL_MIRROR;
-    step = -step & WORD_MASK;
-  }
-  return { scroll: (scroll & BYTE_MASK) << BYTE_BITS, step };
-}
-// The far layer scrolled up by 8 - speed, and the first H-DMA entry of speed - 6 lines.
-function scrollHead(m) {
-  const state = cutsceneState(m.wram);
-  const { mem, video } = m,
-    speed = state.speed;
-  setCutsceneFarLine(video, (HEAD_SCROLL_Y - speed) & BYTE_MASK);
-  let lines = (speed - HEAD_LINES_OFFSET) & BYTE_MASK;
-  if (lines === 0 || lines & 0x80) lines = 1; // magic-number-ok: bit 7, the sign of the 8-bit count
-  setFarScrollEntry(mem, 0, lines, 0);
-}
-
 // 81:CFCC: engine sound and shaking sprites.
 function animateEngine(m) {
   const state = cutsceneState(m.wram);
@@ -187,18 +146,7 @@ function animatePitch(m) {
   const { mem, wram, video } = m;
   m.sound(APU_COMMAND_SOUND_VOICES, PITCH_VOICES);
   m.sound(APU_COMMAND_SOUND_VOLUME, PITCH_SOUND);
-  const terms = lineScrollTerms(wram, LINE_STEP_BIAS);
-  pointFarScrollProgram(video);
-  setCutsceneFarLine(video, PITCH_FAR_LINE);
-  setFarScrollEntry(mem, 0, PITCH_TOP_LINES, terms.scroll >>> BYTE_BITS);
-  let scroll = terms.scroll;
-  for (let n = 1; n <= PITCH_LINES; n++) {
-    scroll = (scroll + terms.step) & WORD_MASK;
-    setFarScrollEntry(mem, n, 1, swap(scroll));
-  }
-  // The end mark lands one entry behind the next free one, as in the original.
-  endFarScrollProgram(mem, PITCH_LINES + 2);
-  runFarScrollProgram(video, false);
+  showCutscenePitchScroll(mem, wram, video);
   const step = (state.position >>> BYTE_BITS) & PITCH_STEPS_MASK,
     displacement = shake(m, cutsceneTables(mem).pitchDisplacements, PITCH_DISPLACEMENT_MASK, step);
   m.sound(APU_COMMAND_VOICE_PITCH, ((displacement << NIBBLE_BITS) + PITCH_BASE) & WORD_MASK);
@@ -206,17 +154,7 @@ function animatePitch(m) {
 // 81:D160: the per-line BG2 scroll alone.
 function animateLineScroll(m) {
   const state = cutsceneState(m.wram);
-  const { mem, wram, video } = m,
-    terms = lineScrollTerms(wram, 0);
-  pointFarScrollProgram(video);
-  scrollHead(m);
-  endFarScrollProgram(mem, LINE_SCROLL_ENTRIES + 1);
-  let scroll = terms.scroll;
-  for (let entry = LINE_SCROLL_ENTRIES; entry !== 0; entry--) {
-    setFarScrollEntry(mem, entry, 1, swap(scroll));
-    scroll = (scroll + terms.step) & WORD_MASK;
-  }
-  runFarScrollProgram(video, false);
+  showCutsceneLineScroll(m);
   state.scrollY = 0;
 }
 // 81:D11A: the portrait sprite; for its first 128 frames BG2 follows the counter.
@@ -276,16 +214,9 @@ function drawCreditsLine(mem, text, start) {
 // 81:D1F0: the credits pages with their BG3 fade lines.
 function animateCredits(m) {
   const state = cutsceneState(m.wram);
-  const { mem, video } = m;
+  const { mem } = m;
   state.held = 0;
-  sendCutsceneText(video);
-  const scroll = (state.position >>> POSITION_SCROLL_SHIFT) ^ SCROLL_MIRROR;
-  pointFarScrollProgram(video);
-  scrollHead(m);
-  setFarScrollEntry(mem, 1, CREDITS_TEXT_LINES, (scroll << 1) & WORD_MASK);
-  setFarScrollEntry(mem, 2, 1, scroll);
-  endFarScrollProgram(mem, CREDITS_SCROLL_ENTRIES);
-  runFarScrollProgram(video, true);
+  showCutsceneCreditsScroll(m);
   state.scrollY = 0;
   if (state.counter === 0) {
     // A new page: its line count, then the lines centred around map offset 380.

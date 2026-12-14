@@ -1,4 +1,4 @@
-import { cutsceneBufferAddress } from '../src/platform/cutscene-buffers.mjs';
+import { cutsceneBuffer, cutsceneBufferAddress } from '../src/platform/cutscene-buffers.mjs';
 import test from 'node:test';
 import { frontendSpriteWord } from '../src/platform/sprite-buffer.mjs';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import { detachSpriteBuffer } from '../src/platform/sprite-buffer.mjs';
 import { cutsceneState, CUTSCENE_RESOURCES as R } from '../src/state/cutscene.mjs';
 import { CUTSCENE_ANIMATIONS, drawSprites } from '../src/cutscene/cutscene-animation.mjs';
 import { setCutsceneSprite, setCutsceneSpritesLarge } from '../src/platform/cutscene-sprites.mjs';
+import { showCutscenePitchScroll } from '../src/platform/cutscene-programs.mjs';
 import { BG_2 } from '../src/constants/ppu.mjs';
 const fixture = () => {
   const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map()),
@@ -88,11 +89,69 @@ test(`portrait retains mixed-width arguments at the 128-frame boundary`, () => {
   assert.equal(frontendSpriteWord(m.mem.wram, 'entries', 0x1c), 0x8a76);
   assert.deepEqual(scrolls, [[BG_2, 0]]);
 });
+test('cutscene line scroll captures position and mirror before setup, then reads live speed', () => {
+  const m = fixture(),
+    state = cutsceneState(m.wram),
+    program = cutsceneBuffer(m.mem, 'lineScroll'),
+    address = cutsceneBufferAddress('lineScroll'),
+    writes = [],
+    calls = [],
+    write = m.mem.write8.bind(m.mem);
+  state.position = 0x1234;
+  state.scene = 0x8000;
+  state.speed = 6;
+  state.scrollY = 0xffff;
+  m.mem.write8 = (at, value) => {
+    writes.push(at - address);
+    write(at, value);
+  };
+  m.video = {
+    transfer(channel, _record, fields) {
+      calls.push([channel, ...fields]);
+      if (fields[0] === 'source') {
+        state.position = 0;
+        state.scene = 0;
+        state.speed = 9;
+      }
+    },
+    setVerticalScroll: (layer, value) => calls.push([layer, value]),
+    enableHdma: (mask) => calls.push(mask),
+  };
+  CUTSCENE_ANIMATIONS.get(0xd160)(m);
+  assert.deepEqual(calls, [[6, 'source'], [BG_2, 255], [6, 'mode', 'target', 'bank'], 0xc0]);
+  assert.deepEqual(writes.slice(0, 7), [0, 1, 2, 138, 135, 136, 137]);
+  assert.deepEqual(writes.slice(-3), [3, 4, 5]);
+  assert.equal(program.byte(0), 3);
+  assert.equal(program.word(136), 0x00db);
+  assert.equal(program.word(133), 0xddd9);
+  assert.equal(state.scrollY, 0);
+});
+
+test('cutscene pitch scroll keeps the gap before its terminator', () => {
+  const { mem, wram } = fixture(),
+    state = cutsceneState(wram),
+    program = cutsceneBuffer(mem, 'lineScroll'),
+    video = { transfer() {}, setVerticalScroll() {}, enableHdma() {} };
+  state.position = 0x1234;
+  state.scene = 0;
+  program.setWord(183, 0xaaff);
+  program.setWord(186, 0x88ff);
+  showCutscenePitchScroll(mem, wram, video);
+  assert.equal(program.byte(0), 0x67);
+  assert.equal(program.word(1), 0x24);
+  assert.equal(program.word(4), 0x1329);
+  assert.equal(program.byte(180), 1);
+  assert.equal(program.word(183), 0xaaff);
+  assert.equal(program.word(186), 0x8800);
+});
+
 test(`credits empty page retains send-before-clear and page timer`, () => {
   const m = fixture(),
     state = cutsceneState(m.wram),
     sent = [];
   state.held = 0xffff;
+  state.position = 0x1234;
+  state.speed = 6;
   state.counter = 0;
   state.animationStep = 0;
   m.mem.write16(R.sourceBase + R.creditsOffset, 0);
@@ -111,4 +170,10 @@ test(`credits empty page retains send-before-clear and page timer`, () => {
   assert.equal(state.counter, 500);
   assert.equal(state.animationStep, 0);
   assert.equal(m.mem.read16(cutsceneBufferAddress('textMap')), 0x2000);
+  const program = cutsceneBuffer(m.mem, 'lineScroll');
+  assert.equal(program.byte(0), 1);
+  assert.equal(program.byte(3), 0x28);
+  assert.equal(program.word(4), 0x3b6);
+  assert.equal(program.word(7), 0x1db);
+  assert.equal(program.byte(9), 0);
 });

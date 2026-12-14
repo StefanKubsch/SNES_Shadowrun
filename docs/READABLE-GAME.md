@@ -5996,3 +5996,21 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   write closure and live aliases remain. Golden traces are unchanged.
   Line ceiling 71,803. Focused check passed 63/63 in 36 seconds; edited-file
   ESLint passed.
+
+- 2026-12-14, phase 5 step 592 (cutscene far-layer programs): pitch, per-line
+  scroll and credits all build their far-layer program in the platform. Sound,
+  screen shake and credits progression stay in the animation. The position and
+  mirror are captured before transfer setup; the program head reads speed after
+  setup. The pitch gap, reversed write order and credits send-before-clear
+  remain. The existing map and line buffer alias is retained. The temporary
+  scroll terms object is removed. Golden traces are unchanged.
+  Line ceiling 71,734. Focused check passed 54/54 in 35 seconds; edited-file
+  ESLint passed.
+  Resource summary: .cache/batch-589-592-resources.json. Five alternating samples
+  of 60,000 operations, baseline 7bfde5b, compared matching output bytes. Median
+  elapsed/host CPU in milliseconds: intro grid 101.190/110 to 110.279/109;
+  title blend 67.305/63 to 36.815/47; prologue row 253.368/266 to 168.421/171;
+  cutscene line scroll 182.752/187 to 182.011/188. The sprite grid took longer
+  in this fixture with similar CPU time. Heap deltas after GC do not establish
+  a retained-memory gain. Content and worker-clone payload structure are unchanged.
+  Loading, cloning, browser rendering and overall gameplay CPU were not measured.
