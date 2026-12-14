@@ -1,27 +1,28 @@
-import { FRAME_REQUEST_FIELDS, frameRequests } from '../platform/frame-requests.mjs';
-// Scene/object palette allocation, animation cycles and colour-effect state.
-// Encoded colour-table pointers and upload offsets remain presentation bridges. Slot
-// offsets outside their tables stop the task, except the object palette upload list:
+import { FRAME_REQUEST_FIELDS, frameRequests } from './frame-requests.mjs';
+// Live palette presentation access over the platform buffers and frame requests.
+// Colour effects retain their game-state owner. Slot offsets outside their tables
+// stop the task, except the object palette upload list:
 // the original assigns upload entries without a capacity check, so entries past its
 // eight words continue on the object palette slots laid out after it.
-import { PALETTE_BUFFER_FIELDS, paletteBuffers } from '../platform/palette-buffers.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { indexedField, ownedField } from './named-fields.mjs';
-import { continuedWord } from './continued-fields.mjs';
-import { objectWork } from './object-work.mjs';
-import { serviceWords } from './service-words.mjs';
+import { PALETTE_BUFFER_FIELDS, paletteBuffers } from './palette-buffers.mjs';
+import { SCENE_ROOM_FIELDS, sceneRoomState } from '../state/scene-room.mjs';
+import { indexedField, ownedField } from '../state/named-fields.mjs';
+import { continuedWord } from '../state/continued-fields.mjs';
+import { objectWork } from '../state/object-work.mjs';
+import { serviceWords } from '../state/service-words.mjs';
 export const PALETTE_CAPACITY = Object.freeze({
-  scene: SCENE_ROOM_FIELDS.paletteSlots.count,
-  objects: SCENE_ROOM_FIELDS.objectPaletteSlots.count,
-  cycles: SCENE_ROOM_FIELDS.paletteStep.count,
+  scene: PALETTE_BUFFER_FIELDS.paletteSlots.count,
+  objects: PALETTE_BUFFER_FIELDS.objectPaletteSlots.count,
+  cycles: PALETTE_BUFFER_FIELDS.paletteStep.count,
 });
 // The palette offset at 6B is the palette service's own word (service-words.mjs).
 // The cycle record is the object work word at A2.
+const PALETTE_OFFSET_SLOT = 0x6b;
 const PALETTE_WORDS = { cycleRecord: 'blastCentre' },
-  paletteWords = serviceWords({ paletteOffset: 0x6b });
+  paletteWords = serviceWords({ paletteOffset: PALETTE_OFFSET_SLOT });
 const UPLOAD_SEGMENTS = [
   [paletteBuffers, PALETTE_BUFFER_FIELDS, 'objectPaletteList'],
-  [sceneRoomState, SCENE_ROOM_FIELDS, 'objectPaletteSlots'],
+  [paletteBuffers, PALETTE_BUFFER_FIELDS, 'objectPaletteSlots'],
 ];
 const CYCLE_FIELDS = {
   step: 'paletteStep',
@@ -53,7 +54,7 @@ export function paletteState(wram) {
           : indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
     cycles = new Map(),
     accesses = new Map(),
-    end = ownedField(wram, sceneRoomState, 'paletteEnd');
+    end = ownedField(wram, paletteBuffers, 'paletteEnd');
   const cached = (name, offset, make) => {
     let entries = accesses.get(name);
     if (!entries) accesses.set(name, (entries = new Map()));

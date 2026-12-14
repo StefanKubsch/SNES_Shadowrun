@@ -1,8 +1,9 @@
+import { paletteBuffers } from '../platform/palette-buffers.mjs';
 import { frameRequests } from '../platform/frame-requests.mjs';
 // Pending frame transfers over platform mailboxes and palette/picture record views.
 // Request acknowledgement stays with its caller, after output; shared game fields
 // remain authoritative for record bytes that have another meaning in the Matrix.
-import { paletteState } from './palettes.mjs';
+import { paletteState } from '../platform/palette-state.mjs';
 import { uploadRecordWord } from '../platform/transfer-buffers.mjs';
 import { objectWork } from './object-work.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
@@ -23,7 +24,7 @@ const OWNED = {
   objectPaletteBytes: [frameRequests, 'objectPaletteBytes'],
   cyclePointer: [frameRequests, 'paletteRequestPointer'],
   cycleSlot: [frameRequests, 'paletteRequestSlot'],
-  cycleBytes: [sceneRoomState, 'paletteBytes'],
+  cycleBytes: [paletteBuffers, 'paletteBytes'],
   portraitRequest: [frameRequests, 'portraitRequest'],
   tileUpload: [frameRequests, 'tileUpload'],
   tileBytes: [frameRequests, 'tileBytes'],

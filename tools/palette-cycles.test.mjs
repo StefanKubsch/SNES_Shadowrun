@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { paletteState } from '../src/state/palettes.mjs';
+import { paletteState } from '../src/platform/palette-state.mjs';
 import { advancePaletteCycles } from '../src/platform/palette-cycles.mjs';
 
 for (const { name, direction, old, count, table, index, request } of [

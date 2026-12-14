@@ -17,7 +17,7 @@ import { gloveState } from '../src/state/glove.mjs';
 import { cameraState } from '../src/state/camera.mjs';
 import { cutsceneState } from '../src/state/cutscene.mjs';
 import { roomTransitionState } from '../src/state/room-transition.mjs';
-import { paletteState } from '../src/state/palettes.mjs';
+import { paletteState } from '../src/platform/palette-state.mjs';
 import { sceneRuntime } from '../src/system/scene-runtime.mjs';
 import { setUpGameScreen, resetObjectSlots } from '../src/game/game-screen.mjs';
 import { setUpGameWindows } from '../src/platform/window-screen.mjs';

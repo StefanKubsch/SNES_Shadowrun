@@ -1,6 +1,6 @@
 import { paletteCycle, paletteCycleRecord } from '../content/scenes.mjs';
 // Scene palette reset and its shared presentation state.
-import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
+import { paletteState, PALETTE_CAPACITY } from '../platform/palette-state.mjs';
 import { setUpPaletteChannel } from './game-screen-video.mjs';
 import { NIBBLE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 

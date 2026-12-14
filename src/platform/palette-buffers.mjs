@@ -1,7 +1,6 @@
-// The scene and object palette upload lists, consumed by frame-uploads.mjs.
-// Storage belongs to the platform; palette allocation and cycle state stay in the
-// scene owner. Object uploads past the eight list words continue into the scene
-// owner's object palette slots (state/palettes.mjs), preserving the original alias.
+// Palette slots, cycle state and scene/object upload lists share this platform owner.
+// The ninth object upload word continues directly into the object palette slots;
+// projection and byte access use the same live arrays as the frame transfers.
 import { workOwner } from '../state/work-owner.mjs';
 
 const SCENE_LIST = 0x0cfe,
@@ -11,11 +10,32 @@ const words = Object.freeze({ count: LIST_WORDS, bytes: 2, stride: 2 });
 export const PALETTE_BUFFER_FIELDS = Object.freeze({
   paletteList: words,
   objectPaletteList: words,
+  paletteEnd: Object.freeze({ count: 1, bytes: 2, stride: 2 }),
+  paletteSlots: Object.freeze({ count: 74, bytes: 2, stride: 2 }),
+  paletteStep: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
+  paletteProgress: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
+  paletteDirection: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
+  paletteBytes: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
+  paletteTable: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
+  cycleCount: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
+  paletteIndex: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
+  objectPaletteSlots: Object.freeze({ count: 70, bytes: 2, stride: 2 }),
 });
-const owner = workOwner(
-  PALETTE_BUFFER_FIELDS,
-  Object.freeze({ paletteList: SCENE_LIST, objectPaletteList: OBJECT_LIST }),
-);
+const PALETTE_LAYOUT = Object.freeze({
+  paletteList: SCENE_LIST,
+  objectPaletteList: OBJECT_LIST,
+  paletteEnd: 0x1cbc,
+  paletteSlots: 0x1c980,
+  paletteStep: 0x1cbe,
+  paletteProgress: 0x1cc2,
+  paletteDirection: 0x1cc6,
+  paletteBytes: 0x1cca,
+  paletteTable: 0x1cce,
+  cycleCount: 0x1cd2,
+  paletteIndex: 0x1cd6,
+  objectPaletteSlots: 0x17e6,
+});
+const owner = workOwner(PALETTE_BUFFER_FIELDS, PALETTE_LAYOUT);
 export const paletteBuffers = owner.table,
   detachPaletteBuffers = owner.detach;
 export const PALETTE_BUFFER_OWNER = Object.freeze({ name: 'paletteBuffers', ...owner });

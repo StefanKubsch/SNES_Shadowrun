@@ -1,6 +1,6 @@
 // Assign an object's palette to the next upload slot. Upload entries past the list
-// continue on the object palette slots (src/state/palettes.mjs).
-import { paletteState, PALETTE_CAPACITY } from '../state/palettes.mjs';
+// continue on the object palette slots (src/platform/palette-state.mjs).
+import { paletteState, PALETTE_CAPACITY } from '../platform/palette-state.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 const ENTRY_BYTES = 2;
 export function paletteSlotInPlace(wram, palette) {

@@ -15,7 +15,7 @@ import { staticGridState } from '../src/state/static-grid.mjs';
 import { decodeReference } from '../src/content/reference-codec.mjs';
 import { paletteCycleRecord } from '../src/content/scenes.mjs';
 import { paletteCycleSource } from '../src/platform/frame-uploads.mjs';
-import { paletteState } from '../src/state/palettes.mjs';
+import { paletteState } from '../src/platform/palette-state.mjs';
 import { unpackingState } from '../src/state/unpacking.mjs';
 
 const sceneAsset = JSON.parse(new TextDecoder().decode(await readAsset('vm-scenes.json')));

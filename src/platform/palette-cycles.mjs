@@ -1,5 +1,5 @@
 // Advance the first requesting palette cycle; a zero step ends the pass too.
-import { paletteState } from '../state/palettes.mjs';
+import { paletteState } from '../platform/palette-state.mjs';
 import { BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const SLOTS = 2,

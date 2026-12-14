@@ -2,9 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { paletteState, PALETTE_CAPACITY } from '../src/state/palettes.mjs';
+import { paletteState, PALETTE_CAPACITY } from '../src/platform/palette-state.mjs';
 import { storageContract } from './state-storage-contract.mjs';
-import { PALETTE_BUFFER_FIELDS, detachPaletteBuffers } from '../src/platform/palette-buffers.mjs';
+import {
+  PALETTE_BUFFER_FIELDS,
+  detachPaletteBuffers,
+  paletteBuffers,
+} from '../src/platform/palette-buffers.mjs';
+import { frameJobsState } from '../src/state/frame-jobs.mjs';
 import { SCENE_ROOM_FIELDS, detachSceneRoom } from '../src/state/scene-room.mjs';
 import { resetScenePalettes } from '../src/platform/scene-palettes.mjs';
 import { advancePaletteCycles } from '../src/platform/palette-cycles.mjs';
@@ -178,4 +183,32 @@ test('clearing object palette slots preserves upload records and unrelated scene
   assert.equal(state.readUpload(16), 0xffff);
   state.writeUpload(16, 0x2345);
   assert.equal(state.readObjectSlot(0), 0x2345);
+});
+
+test('palette owner bytes and frame views share cycle lengths and request boundaries', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null),
+    state = paletteState(mem.wram),
+    frame = frameJobsState(mem.wram),
+    buffers = paletteBuffers(mem.wram);
+  state.cycle(0).bytes = 6;
+  assert.equal(frame.cycleBytes, 6);
+  buffers.paletteBytes[0] = 10;
+  assert.equal(frame.cycleBytes, 10);
+  state.cycle(1).direction = 0x8123;
+  assert.equal(frame.cycleDirection(2), 0x8123);
+  assert.throws(() => frame.cycleDirection(1), {
+    reason: 'state_index_open',
+    name: 'paletteDirection',
+  });
+  // An odd word crosses from the last cycle index into the frame request owner.
+  mem.write16(0x7e1cd9, 0x1234);
+  assert.equal(state.cycle(1).index, 0x3400);
+  assert.equal(frame.cyclePointer, 0x12);
+  state.cycleCount = 1.5;
+  assert.equal(buffers.paletteEnd[0], 3);
+  // The byte offset behind the last active cycle retains its adjacent step alias.
+  mem.write16(0x7e1cbd, 0x5678);
+  assert.equal(buffers.paletteEnd[0], 0x7803);
+  assert.equal(state.cycle(0).step, 0x56);
+  assert.equal(state.cycleCount, 0x7803 / 2);
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { paletteState } from '../src/state/palettes.mjs';
+import { paletteState } from '../src/platform/palette-state.mjs';
 import { PALETTE_BUFFER_FIELDS } from '../src/platform/palette-buffers.mjs';
 import { resetScenePalettes, scenePaletteSlot } from '../src/platform/scene-palettes.mjs';
 

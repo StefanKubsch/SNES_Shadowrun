@@ -103,13 +103,10 @@ export const FORMATION_DIRECTION = 0x4628;
 export const FORMATION_LAST = 0x7e;
 // FFFF when 80:BAD5 found the player figure unmoved, 0 after it wrote a new entry.
 export const FORMATION_UNMOVED = 0x0d1a;
-// Scene palettes (81:8CE0, 80:999A): the upload request, the number of palettes, their
-// list and the slot of each scene palette in bank 7F (negative: none; 81:8CB9 clears
-// the word indices 0 to SCENE_PALETTE_LAST).
+// Scene palette upload request, count and list (81:8CE0, 80:999A).
+// Slot storage belongs to platform/palette-buffers.mjs.
 export const SCENE_PALETTE_UPLOAD = 0x0d0e;
 export const SCENE_PALETTE_COUNT = 0x0d10;
-export const SCENE_PALETTE_SLOTS = 0x7fc980;
-export const SCENE_PALETTE_LAST = 0x92;
 export const SCENE_PALETTE_LIST = 0x0cfe;
 // Backdrop colour of the scene record, sent by the NMI to CGRAM colour 0 (80:999A).
 export const SCENE_BACKDROP = 0x0d12;
@@ -395,18 +392,9 @@ export const RANDOM_STATE = 0x1c76;
 export const RANDOM_BYTE = 0x1ce8;
 
 // Palette animation requests (81:8076; docs/reference/render-routines.md#8076).
-// Two word-indexed slots; a completed step publishes one request for 81:80C4.
-export const PALETTE_STEP = 0x1cbe; // zero stops the update
-export const PALETTE_PROGRESS = 0x1cc2;
-export const PALETTE_DIRECTION = 0x1cc6; // bit 15 selects reverse
-export const PALETTE_TABLE = 0x1cce;
-export const PALETTE_COUNT = 0x1cd2;
-export const PALETTE_BYTES = 0x1cca; // byte length of one step (81:80C4)
-export const PALETTE_INDEX = 0x1cd6;
+// Cycle slots belong to platform/palette-buffers.mjs.
 export const PALETTE_REQUEST_POINTER = 0x1cda;
 export const PALETTE_REQUEST_SLOT = 0x1cdc;
-// Byte offset behind the last used slot (81:8000 clears it, 81:801A fills a slot).
-export const PALETTE_SLOT_END = 0x1cbc;
 
 // Scene, room and music.
 export const MUSIC_FIGHT = 6; // mode set by 80:8521 when the first fighter joins
@@ -586,11 +574,9 @@ export const BRIGHTNESS_FADE = 0x1c6;
 export const BRIGHTNESS_FADE_FRAMES = 0x1c8; // frames to the next step
 // CGRAM start of the next portrait palette upload by 80:8FBA (set before 8FF5).
 export const PORTRAIT_PALETTE_START = 0x142;
-// Object palettes in CGRAM (80:AB0A, 81:A919): the slot of each palette (word per palette,
-// negative: none), the palettes 81:A919 uploads to the slots and the list's byte length.
-export const PALETTE_SLOTS = 0x17e6;
+// Byte length of the object palette upload list (80:AB0A, 81:A919).
+// Slot storage belongs to platform/palette-buffers.mjs.
 export const PALETTE_UPLOAD_LIST_BYTES = 0x17d4;
-export const OBJECT_PALETTE_COUNT = 0x46;
 
 // Status screen 80:EA6E and member weapon/spell menu 80:F254.
 // The window fields alias the karma windows; each owner releases its own.
