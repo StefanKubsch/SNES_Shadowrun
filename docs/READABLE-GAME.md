@@ -5987,3 +5987,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   or allocation per colour is introduced. Golden traces are unchanged.
   Line ceiling 71,832. Focused check passed 61/61 in 37 seconds; edited-file
   ESLint passed.
+
+- 2026-12-14, phase 5 step 591 (prologue row placement): the platform chooses
+  the wrapped map row, centres the text and writes the glyphs and blanks.
+  Playback supplies the live scroll, cursor and terminal delay. Cursor and
+  delay publication precede the same trailing blanks, including interrupted
+  writes. One cached view serves the text reads for the row. The existing
+  write closure and live aliases remain. Golden traces are unchanged.
+  Line ceiling 71,803. Focused check passed 63/63 in 36 seconds; edited-file
+  ESLint passed.

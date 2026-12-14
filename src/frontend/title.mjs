@@ -26,7 +26,12 @@ import { fadeIn, fadeOut, isPalPicture } from '../platform/display.mjs';
 import { setUpIntroScene, setUpIntroWindow, setUpTitleAudio } from '../intro/intro-scene.mjs';
 import { clearIntroObjects, drawPanObjects } from '../intro/intro-objects.mjs';
 import { titleState } from '../state/title.mjs';
-import * as prologueText from '../platform/prologue-text.mjs';
+import {
+  loadMenuFont,
+  loadPrologueFont,
+  loadPrologueText,
+  writePrologueLine,
+} from '../platform/prologue-text.mjs';
 import {
   clearTitleScrollColours,
   endTitleBlend,
@@ -69,11 +74,6 @@ const PROLOGUE_FRAMES = 980,
   PROLOGUE_SCROLL_DELAY = 2,
   PROLOGUE_LINE_MASK = 7,
   PROLOGUE_END_DELAY = 0xfa0,
-  PROLOGUE_ROW_MASK = 0xfff8,
-  PROLOGUE_ROW_SHIFT = 3,
-  PROLOGUE_NEW_ROW = 0x780,
-  PROLOGUE_ROW_COLUMNS = 0x20,
-  PROLOGUE_ROW_END_MASK = 0x3e,
   SONG_TITLE = 1;
 // The title progresses by its position: 52 frames of waiting, the pan to
 // TITLE_PAN_END; then the vertical scroll at TITLE_SCROLL_SPEED narrows the window a
@@ -128,37 +128,8 @@ const PAN_ACCELERATION = 0x7d0,
 
 // The title tables of bank 81 by name (src/data/tables.mjs).
 
-// Write the next prologue text line, centred, into the tile row below the screen
-// after the last line set the end delay and clear the row.
 export function drawPrologueLine(mem) {
-  const state = titleState(mem.wram);
-  const text = (at) => prologueText.prologueTextByte(mem, at);
-  let x =
-    ((((state.prologueScroll & PROLOGUE_ROW_MASK) << PROLOGUE_ROW_SHIFT) & WORD_MASK) +
-      PROLOGUE_NEW_ROW) &
-    (prologueText.PROLOGUE_MAP_BYTES - 1);
-  const put = (character = null) => {
-    prologueText.writePrologueCharacter(mem, x, character);
-    x = (x + 2) & WORD_MASK;
-  };
-  const read = state.prologueRead;
-  if (text(read) === 0) state.prologueDelay = PROLOGUE_END_DELAY;
-  else {
-    let padding = PROLOGUE_ROW_COLUMNS,
-      at = read;
-    for (; text(at) !== 0; at = (at + 1) & WORD_MASK) padding = (padding - 1) & WORD_MASK;
-    for (padding >>>= 1; ; put()) {
-      padding = (padding - 1) & WORD_MASK;
-      if (padding & WORD_SIGN) break;
-    }
-    for (at = read; text(at) !== 0; at = (at + 1) & WORD_MASK) {
-      put(text(at));
-    }
-    state.prologueRead = at + 1;
-    if ((x & PROLOGUE_ROW_END_MASK) === 0) return;
-  }
-  do put();
-  while ((x & PROLOGUE_ROW_END_MASK) !== 0);
+  writePrologueLine(mem, titleState(mem.wram), PROLOGUE_END_DELAY);
 }
 // Narrow the title window by a line : the first H-DMA entry loses a line
 // until one is left, the second and third take the count of the second plus one.
@@ -335,7 +306,7 @@ export function* playTitle(h, events) {
   while (position() !== TITLE_PAN_END) if (yield* frames(() => true)) return yield* finish(true);
   yield () => {
     const { mem, wram, video, port } = m;
-    prologueText.loadMenuFont(mem, MENU_FONT_STREAM);
+    loadMenuFont(mem, MENU_FONT_STREAM);
     disableNmi(wram, port);
     runSceneList(mem, video, port, TITLE_SCROLL_LIST);
     state.speedTarget = TITLE_SCROLL_SPEED;
@@ -393,8 +364,8 @@ export function* playTitle(h, events) {
       try {
         startSceneScreen(wram, video, port);
         setSceneScreen(video);
-        prologueText.loadPrologueFont(mem, PROLOGUE_FONT_STREAM);
-        prologueText.loadPrologueText(mem, PROLOGUE_TEXT_STREAM);
+        loadPrologueFont(mem, PROLOGUE_FONT_STREAM);
+        loadPrologueText(mem, PROLOGUE_TEXT_STREAM);
         runSceneList(mem, video, port, PROLOGUE_SCENE_LIST);
       } finally {
         endPackedTextEdit(h.a.mem, snapshot);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { titleBuffer, TITLE_RESOURCES as R } from '../src/platform/title-buffers.mjs';
-import { writePrologueCharacter } from '../src/platform/prologue-text.mjs';
+import { writePrologueCharacter, writePrologueLine } from '../src/platform/prologue-text.mjs';
 const fixture = () => {
   const bytes = new Map(),
     writes = [];
@@ -39,4 +39,30 @@ test('prologue wrapped glyph lookup retains long destination carry and partial w
   assert.throws(() => writePrologueCharacter(mem, at, 0), /destination/);
   assert.equal(mem.bytes.get(0x7effff), 0xcd);
   assert.equal(mem.bytes.has(0x7f0000), false);
+});
+
+test('prologue row wrap preserves cursor and end-delay publication before trailing blanks', () => {
+  const mem = fixture(),
+    text = titleBuffer(mem, 'prologueText'),
+    font = titleBuffer(mem, 'prologueFont'),
+    state = { prologueScroll: 16, prologueRead: 0, prologueDelay: 3 },
+    write = mem.write8;
+  text.setByte(0, 65);
+  font.setWord(66, 0xc07e);
+  mem.write8 = (address, value) => {
+    if (address === R.prologueMap + 32) throw Error('trailing blank');
+    write(address, value);
+  };
+  assert.throws(() => writePrologueLine(mem, state, 4000), /trailing blank/);
+  assert.equal(titleBuffer(mem, 'prologueMap').word(30), 0xc07e);
+  assert.equal(state.prologueRead, 2);
+  assert.equal(state.prologueDelay, 3);
+
+  mem.write8 = (address) => {
+    assert.equal(address, R.prologueMap);
+    throw Error('end blank');
+  };
+  assert.throws(() => writePrologueLine(mem, state, 4000), /end blank/);
+  assert.equal(state.prologueRead, 2);
+  assert.equal(state.prologueDelay, 4000);
 });
