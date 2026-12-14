@@ -1,11 +1,7 @@
 import { paletteBuffers } from '../platform/palette-buffers.mjs';
 import { frameRequests } from '../platform/frame-requests.mjs';
-// Pending frame transfers over platform mailboxes and palette/picture record views.
-// Request acknowledgement stays with its caller, after output; shared game fields
-// remain authoritative for record bytes that have another meaning in the Matrix.
+// Pending frame transfers over platform mailboxes and shared game fields.
 import { paletteState } from '../platform/palette-state.mjs';
-import { uploadRecordWord } from '../platform/transfer-buffers.mjs';
-import { objectWork } from './object-work.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
 import { cameraMaps } from './camera-maps.mjs';
 import { combatState } from './combat.mjs';
@@ -31,14 +27,8 @@ export function frameJobsState(wram) {
     {
       // The cycle slot's direction word at its byte offset.
       cycleDirection: (offset) => palettes.readCycleDirection(offset),
-      // A VRAM upload record at a word offset: the object character and the tile slot
-      // position.
-      pictureCharacter: (offset) => uploadRecordWord(wram, 'sources', offset),
-      pictureSlot: (offset) => uploadRecordWord(wram, 'addresses', offset),
     },
     {
-      jobs: ownedField(wram, frameRequests, 'jobs'),
-      uploadIndex: ownedField(wram, objectWork, 'uploadIndex'),
       ...Object.fromEntries(
         Object.entries(OWNED).map(([name, [owner, field, index = 0]]) => [
           name,

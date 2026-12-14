@@ -4,7 +4,7 @@
 // row 0 and steps by 32 words, a row starts at its first word and steps by one. The
 // transfer order and DMA parameters are those of the original (81:8954).
 import { cameraMaps } from '../state/camera-maps.mjs';
-import { frameJobsState } from '../state/frame-jobs.mjs';
+import { frameRequests } from './frame-requests.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { MAP_EDGE_LAYOUT, MAP_LINE_BYTES } from './map-edge-buffers.mjs';
 import { BG1_MAP_VRAM, BG2_MAP_VRAM } from './game-screen-video.mjs';
@@ -34,8 +34,7 @@ const MAP_EDGES = [
 
 // The game NMI sends map edges only with open jobs and no hold (81:8949).
 export function uploadReadyMapEdges(wram, video) {
-  const state = frameJobsState(wram);
-  if (state.mapHeld || !state.jobs) return;
+  if (cameraMaps(wram).uploadHeld[0] || !frameRequests(wram).jobs[0]) return;
   uploadMapEdges(wram, video);
 }
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { transferBuffers } from '../src/platform/transfer-buffers.mjs';
+import { transferBuffers, uploadRecordWord } from '../src/platform/transfer-buffers.mjs';
+import { frameRequests } from '../src/platform/frame-requests.mjs';
 import { animationState } from '../src/state/animation.mjs';
 import { objectCreationState } from '../src/state/object-creation.mjs';
 import { objectLifecycleState } from '../src/state/object-lifecycle.mjs';
@@ -15,7 +16,6 @@ import { gloveState } from '../src/state/glove.mjs';
 import { objectSpriteState } from '../src/state/object-sprites.mjs';
 import { titleState } from '../src/state/title.mjs';
 import { cutsceneState } from '../src/state/cutscene.mjs';
-import { frameJobsState } from '../src/state/frame-jobs.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import {
   drawEntryInLowMirror,
@@ -28,7 +28,6 @@ import {
 test('cached draw and upload views share late-detached owners and stop at odd records', () => {
   const mem = new VmMemory(cartridge.rom, undefined, null),
     animation = animationState(mem.wram),
-    frame = frameJobsState(mem.wram),
     sprites = spritePassState(mem.wram),
     next = objectListWordField(mem.wram, W.TILE_SLOT_NEXT),
     job = animation.job(0);
@@ -36,26 +35,26 @@ test('cached draw and upload views share late-detached owners and stop at odd re
   detachObjectWork(mem.wram);
   animation.drawIndex = 12;
   assert.equal(sprites.lastIndex, 12);
-  frame.jobs = 3;
+  frameRequests(mem.wram).jobs[0] = 3;
   assert.equal(animation.jobs, 3);
   assert.equal(sprites.jobs, 3);
-  frame.uploadIndex = 4;
+  objectWork(mem.wram).uploadIndex[0] = 4;
   assert.equal(animation.uploadIndex, 4);
   assert.equal(objectWork(mem.wram).uploadIndex[0], 4);
   animation.writeNext(0, 0x4567);
   assert.equal(next.get(), 0x4567);
   assert.equal(matrixState(mem.wram).personaXTail[0], 0x4567);
   for (const [field, read, value] of [
-    ['character', 'pictureCharacter', 0x1234],
-    ['slot', 'pictureSlot', 0x56],
+    ['character', 'sources', 0x1234],
+    ['slot', 'addresses', 0x56],
   ]) {
     job[field] = value;
-    assert.equal(frame[read](0), value);
+    assert.equal(uploadRecordWord(mem.wram, read, 0), value);
   }
   assert.equal(transferBuffers(mem.wram).uploadSourcesHead[0], 0x1234);
   // An odd record offset (unreachable: the empty index is FFFE) stops the task.
   assert.throws(() => (animation.job(1).character = 0xabcd), { reason: 'state_index_open' });
-  assert.throws(() => frame.pictureCharacter(1), { reason: 'state_index_open' });
+  assert.throws(() => uploadRecordWord(mem.wram, 'sources', 1), { reason: 'state_index_open' });
   for (const at of [
     W.DRAW_LIST_INDEX,
     W.NMI_JOB_LISTS,

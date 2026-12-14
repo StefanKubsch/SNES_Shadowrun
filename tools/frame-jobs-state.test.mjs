@@ -9,7 +9,7 @@ import { detachCombat } from '../src/state/combat.mjs';
 import { detachSceneRoom, sceneRoomState } from '../src/state/scene-room.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
-import { detachObjectWork } from '../src/state/object-work.mjs';
+import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
 import { frameRequests } from '../src/platform/frame-requests.mjs';
@@ -18,6 +18,7 @@ import {
   uploadPortraitGraphics,
   uploadGlove,
   uploadPictureRecords,
+  uploadSprites,
   uploadScenePalettes,
   uploadObjectPalettes,
   clearTextTiles,
@@ -133,11 +134,13 @@ test('a palette cycle restores a waiting portrait channel before sampling the up
   assert.equal(state.portraitRequest, 0xffff);
 });
 test('frame queue retains reverse order and partial writes on failure', () => {
-  const { wram, state, raw } = fixture(),
+  const { wram, raw } = fixture(),
     mem = new VmMemory(cartridge.rom, wram, null),
+    { jobs } = frameRequests(wram),
+    { uploadIndex } = objectWork(wram),
     sent = [];
-  state.jobs = 1;
-  state.uploadIndex = 2;
+  jobs[0] = 1;
+  uploadIndex[0] = 2;
   for (const offset of [0, 2]) {
     // Object characters 401 and 403 (bank 8F), tile slot positions 0 and 2.
     raw.write16Bank0(W.PICTURE_UPLOAD_SOURCES + offset, 0x401 + offset);
@@ -158,16 +161,39 @@ test('frame queue retains reverse order and partial writes on failure', () => {
       [0x8e0080, 0],
     ],
   );
-  assert.equal(state.uploadIndex, 2);
+  assert.deepEqual([uploadIndex[0], jobs[0]], [2, 1]);
   video.sendVramRecord = () => {};
   uploadPictureRecords(mem, { video });
-  assert.equal(state.uploadIndex, 0xfffe);
-  state.uploadIndex = 0x2000 - W.PICTURE_UPLOAD_SOURCES - 1;
+  assert.deepEqual([uploadIndex[0], jobs[0]], [0xfffe, 1]);
+  const oddIndex = 0x2000 - W.PICTURE_UPLOAD_SOURCES - 1;
+  uploadIndex[0] = oddIndex;
   assert.throws(
     () => uploadPictureRecords(mem, { video }),
-    (error) => error.reason === 'state_index_open',
+    (error) =>
+      error.reason === 'state_index_open' &&
+      error.name === 'sourcesUploadRecords' &&
+      error.index === oddIndex,
   );
-  assert.equal(state.uploadIndex, 0x2000 - W.PICTURE_UPLOAD_SOURCES - 1);
+  assert.deepEqual([uploadIndex[0], jobs[0]], [oddIndex, 1]);
+});
+test('sprite output closes the mailbox only after successful output', () => {
+  const { wram } = fixture(),
+    { jobs } = frameRequests(wram);
+  uploadSprites(wram, {});
+  jobs[0] = 1;
+  const video = {
+    sendOamBuffer() {
+      assert.equal(jobs[0], 1);
+      throw Error('sprite output failed');
+    },
+  };
+  assert.throws(() => uploadSprites(wram, { video }), /sprite output failed/);
+  assert.equal(jobs[0], 1);
+  video.sendOamBuffer = () => {
+    jobs[0] = 2;
+  };
+  uploadSprites(wram, { video });
+  assert.equal(jobs[0], 0);
 });
 test('scene palette count is captured and backdrop is read after output', () => {
   const { wram, raw } = fixture(),

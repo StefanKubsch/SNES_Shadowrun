@@ -17,6 +17,8 @@ import { BG3_MAP_VRAM, textTileWord } from './game-screen-video.mjs';
 import { writePortraitTileChannel } from './portrait-tiles.mjs';
 import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
 import { frameRequests } from './frame-requests.mjs';
+import { uploadRecordWord } from './transfer-buffers.mjs';
+import { objectWork } from '../state/object-work.mjs';
 import { paletteBuffers } from './palette-buffers.mjs';
 import { paletteState } from './palette-state.mjs';
 import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
@@ -149,20 +151,21 @@ export function uploadPaletteCycleStep(mem, port) {
 // character's source to its tile slot's VRAM word address. The index is left past the
 // first record (negative).
 export function uploadPictureRecords(mem, port) {
-  const state = frameJobsState(mem.wram);
-  if (!state.jobs) return;
-  let x = state.uploadIndex;
+  const { wram } = mem;
+  if (!frameRequests(wram).jobs[0]) return;
+  const { uploadIndex } = objectWork(wram);
+  let x = uploadIndex[0];
   if (x & WORD_SIGN) return;
   const video = videoOf(port);
   do {
     video.sendVramRecord(
-      characterSource(state.pictureCharacter(x)),
+      characterSource(uploadRecordWord(wram, 'sources', x)),
       FRAME_BUFFERS.pictureBytes,
-      slotAddress(mem, state.pictureSlot(x)),
+      slotAddress(mem, uploadRecordWord(wram, 'addresses', x)),
     );
     x = (x - 2) & WORD_MASK;
   } while (!(x & WORD_SIGN));
-  state.uploadIndex = x;
+  uploadIndex[0] = x;
 }
 
 // A portrait record's colours follow 3 bytes after it; a sent request is negative.
@@ -273,13 +276,13 @@ export function clearTextTiles(wram, port) {
 // game's sprite list (src/state/sprites.mjs) goes with it: the picture back end takes
 // the sprites in their OAM form (src/platform/sprite-buffer.mjs).
 export function uploadSprites(wram, port) {
-  const state = frameJobsState(wram);
-  if (!state.jobs) return;
+  const { jobs } = frameRequests(wram);
+  if (!jobs[0]) return;
   videoOf(port).sendOamBuffer(
     FRAME_BUFFERS.sprites,
     OAM_BYTES,
     OAMADDH_PRIORITY_ROTATION << BYTE_BITS,
     spriteTable(wram),
   );
-  state.jobs = 0;
+  jobs[0] = 0;
 }

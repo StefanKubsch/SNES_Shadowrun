@@ -6261,3 +6261,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   6.17 and 6.20 seconds, host CPU time 8.22 and 8.56 seconds, and retained
   managed heap 50,580,240 and 50,547,272 bytes. ArrayBuffer and external
   memory medians matched. See .cache/batch-613-616-resources.json.
+
+- In phase 5 step 617 on 2026-12-14, the picture and sprite jobs and the
+  camera gate read the same frame mailbox. Picture uploads read the index
+  from object work and follow the guarded source and slot lists in reverse
+  order. The index is written after all picture output and the mailbox
+  closes after sprite output. Tests cover a live source edit, an odd record
+  and failed picture and sprite output. Golden traces are unchanged.
+  Line ceiling 71,393. Focused check passed 116/116 in 58 seconds.
+  Edited-file ESLint passed. In three fresh processes per version, 80,000
+  jobs with eight picture records and one sprite publication each produced
+  matching checksums against 897a9e1. Median elapsed time was 138 and 141 ms.
+  The stub picture interface only accumulates transfer arguments.
