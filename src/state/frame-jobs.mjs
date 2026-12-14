@@ -1,17 +1,12 @@
-import { frameRequests } from '../platform/frame-requests.mjs';
 // Pending frame transfers over platform mailboxes and shared game fields.
 import { ownedField, ownedByte } from './named-fields.mjs';
 import { cameraMaps } from './camera-maps.mjs';
 import { combatState } from './combat.mjs';
-import { servicePointers } from './service-pointers.mjs';
 // Upload requests and their sizes in their owners: [owner, field, index].
 const OWNED = {
-  portraitPointer: [servicePointers, 'portraitOffset'],
-  portraitBank: [servicePointers, 'portraitBank'],
   mapHeld: [cameraMaps, 'uploadHeld'],
   gloveKind: [combatState, 'gloveKind'],
   glovePicture: [combatState, 'gloveLimitKind'],
-  portraitRequest: [frameRequests, 'portraitRequest'],
 };
 const states = new WeakMap();
 export function frameJobsState(wram) {
@@ -29,7 +24,6 @@ export function frameJobsState(wram) {
       // The glove's screen coordinates are the high bytes of its fixed-point position.
       gloveX: ownedByte(wram, combatState, 'gloveX', 0, 1),
       gloveY: ownedByte(wram, combatState, 'gloveY', 0, 1),
-      portraitColour: ownedByte(wram, frameRequests, 'portraitPaletteStart', 0, 0),
     },
   );
   states.set(wram, state);

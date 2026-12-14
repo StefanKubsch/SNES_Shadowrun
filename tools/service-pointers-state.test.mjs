@@ -15,9 +15,8 @@ import { SPRITE_BUFFER_FIELDS } from '../src/platform/sprite-buffer.mjs';
 import { SCRATCH_SLOT_FIELDS } from '../src/state/scratch-slots.mjs';
 import { UNPACKING_FIELDS } from '../src/state/unpacking-work.mjs';
 import { roomTransitionState } from '../src/state/room-transition.mjs';
-import { frameJobsState } from '../src/state/frame-jobs.mjs';
 import { sceneBuildingState } from '../src/state/scene-building.mjs';
-import { readStateByte } from '../src/state/objects.mjs';
+import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
 import { storageContract, blankMemory } from './state-storage-contract.mjs';
 
 test('service pointers import once and own bytes no other owner holds', () => {
@@ -37,7 +36,6 @@ test('service pointers import once and own bytes no other owner holds', () => {
 test('room cursors, portrait source, member record and depth mode share the owner', () => {
   const { wram } = blankMemory();
   const room = roomTransitionState(wram),
-    jobs = frameJobsState(wram),
     scene = sceneBuildingState(wram);
   room.points.offset = 0x1234;
   detachServicePointers(wram);
@@ -47,8 +45,9 @@ test('room cursors, portrait source, member record and depth mode share the owne
   room.points.bank = 0x8c;
   room.sight.offset = 0xfffe;
   room.sight.bank = 0x8d;
-  jobs.portraitPointer = 0x4321;
-  jobs.portraitBank = 0x9a;
+  writeStateByte(wram, 0xf6, 0x21);
+  writeStateByte(wram, 0xf7, 0x43);
+  writeStateByte(wram, 0xf8, 0x9a);
   scene.draw.graphicDepthMode = 0x8001;
   room.header.offset = 0xa000;
   room.header.bank = 0x8b;

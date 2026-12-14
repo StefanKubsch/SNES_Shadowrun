@@ -22,6 +22,7 @@
 // and waits until the NMI has run the transfer and set the request negative. With the
 // lag-free frame model the NMI arrives at the wait's branch 80:901F.
 import { frameRequests } from './frame-requests.mjs';
+import { servicePointers } from '../state/service-pointers.mjs';
 import { waitStatus } from '../system/wait-status.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
@@ -30,12 +31,7 @@ import { UNPACK_7F, unpackLong } from '../system/unpack.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { dialogContent } from '../content/dialogs.mjs';
 import { romAddress } from '../data/rom-bytes.mjs';
-import {
-  SPRITE_SIZE_TABLE,
-  PALETTE_UPLOAD_LIST_BYTES,
-  PORTRAIT_UPLOAD_REQUEST,
-  PORTRAIT_PALETTE_START,
-} from '../data/wram.mjs';
+import { SPRITE_SIZE_TABLE } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 
@@ -77,7 +73,6 @@ const TILE_BYTES = 0x1000,
   TILE_BANK = 0x7f,
   REQUEST_BRANCH = 0x80901f;
 
-const word = (wram, at) => readStateByte(wram, at) | (readStateByte(wram, at + 1) << BYTE_BITS);
 const setWord = (wram, at, value) => {
   writeStateByte(wram, at, value & BYTE_MASK);
   writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
@@ -101,7 +96,7 @@ export function shiftPortraitRowsInPlace(h) {
 export function* uploadFirstPortrait(h, events) {
   const { wram } = h.a.mem;
   yield () => {
-    setWord(wram, PORTRAIT_PALETTE_START, FIRST_PALETTE);
+    frameRequests(wram).portraitPaletteStart[0] = FIRST_PALETTE;
   };
   yield* transferPortraitTiles(h, events, 0);
   yield () => {
@@ -116,7 +111,7 @@ export function* uploadFirstPortrait(h, events) {
 export function* uploadSecondPortrait(h, events, mirrored = false) {
   const { wram } = h.a.mem;
   yield () => {
-    setWord(wram, PORTRAIT_PALETTE_START, SECOND_PORTRAIT_PALETTE);
+    frameRequests(wram).portraitPaletteStart[0] = SECOND_PORTRAIT_PALETTE;
   };
   yield* transferPortraitTiles(h, events, SECOND_PORTRAIT_VRAM);
   yield () => {
@@ -139,11 +134,11 @@ export function* transferPortraitTiles(h, events, vram) {
   const { wram, port } = sceneRuntime(h);
   yield () => {
     writePortraitTileChannel(port);
-    setWord(wram, PORTRAIT_UPLOAD_REQUEST, vram);
+    frameRequests(wram).portraitRequest[0] = vram;
   };
+  const { portraitRequest } = frameRequests(wram);
   // The wait's branch sees the request word's zero in 16-bit mode.
-  const done = (value) => (value & WORD_SIGN) !== 0;
-  for (let value; !done((value = word(wram, PORTRAIT_UPLOAD_REQUEST)));) {
+  for (let value; !((value = portraitRequest[0]) & WORD_SIGN);) {
     const status = waitStatus(
       h,
       events,
@@ -162,8 +157,9 @@ function* loadPortrait(h, portrait) {
     content = dialogContent(mem).portraits[portrait];
   let stream;
   yield () => {
-    setWord(wram, DP_PORTRAIT_POINTER, portrait + 1);
-    writeStateByte(wram, DP_PORTRAIT_BANK, romAddress(content.address) >>> WORD_BITS);
+    const { portraitOffset, portraitBank } = servicePointers(wram);
+    portraitOffset[0] = portrait + 1;
+    portraitBank[0] = romAddress(content.address) >>> WORD_BITS;
     const source = romAddress(content.stream);
     stream = [source & WORD_MASK, source >>> WORD_BITS];
   };
@@ -175,7 +171,7 @@ function* loadPortrait(h, portrait) {
 export function* showDialogPortraits(h, events, left, right, mirrored) {
   yield () => {
     videoOf(sceneRuntime(h).port).setObjectSelect(PORTRAIT_OBJSEL);
-    setWord(h.a.mem.wram, PALETTE_UPLOAD_LIST_BYTES, 0);
+    frameRequests(h.a.mem.wram).objectPaletteBytes[0] = 0;
   };
   yield* loadPortrait(h, left);
   yield* uploadFirstPortrait(h, events);
@@ -188,7 +184,7 @@ export function* showDialogPortraits(h, events, left, right, mirrored) {
 export function* showMemberPortrait(h, events, portrait) {
   yield () => {
     videoOf(sceneRuntime(h).port).setObjectSelect(PORTRAIT_OBJSEL);
-    setWord(h.a.mem.wram, PALETTE_UPLOAD_LIST_BYTES, 0);
+    frameRequests(h.a.mem.wram).objectPaletteBytes[0] = 0;
   };
   yield* loadPortrait(h, portrait);
   yield* uploadFirstPortrait(h, events);

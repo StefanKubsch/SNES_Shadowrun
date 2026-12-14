@@ -19,6 +19,7 @@ import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
 import { frameRequests } from './frame-requests.mjs';
 import { uploadRecordWord } from './transfer-buffers.mjs';
 import { objectWork } from '../state/object-work.mjs';
+import { servicePointers } from '../state/service-pointers.mjs';
 import { paletteBuffers } from './palette-buffers.mjs';
 import { paletteState } from './palette-state.mjs';
 import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
@@ -192,21 +193,24 @@ const GLOVE_CROSSHAIR_PICTURE = 0x8dfb78,
 // to the portrait palette: the pointer's loaded portrait (index from 1), else the record
 // at its address. The request is then marked as sent.
 export function uploadPortraitGraphics(mem, port, cycled = false) {
-  const state = frameJobsState(mem.wram);
+  const { wram } = mem;
   // A palette cycle replaces channel 0's setup. Restore it for a waiting
   // portrait before sampling the content and request, as in docs/BUGFIXES.md.
-  if (cycled && !(state.portraitRequest & WORD_SIGN)) writePortraitTileChannel(port);
+  const requests = cycled ? frameRequests(wram) : undefined;
+  if (requests && !(requests.portraitRequest[0] & WORD_SIGN)) writePortraitTileChannel(port);
   const portraits = mem.gameContent?.dialogContent?.portraits;
-  const request = state.portraitRequest;
+  const { portraitRequest, portraitPaletteStart } = requests ?? frameRequests(wram);
+  const request = portraitRequest[0];
   if (request & WORD_SIGN) return;
   videoOf(port).startVramTransfer(request);
-  const pointer = state.portraitPointer;
+  const { portraitOffset, portraitBank } = servicePointers(wram);
+  const pointer = portraitOffset[0];
   videoOf(port).sendPalette(
     portraits?.[pointer - 1]?.colours.token ??
-      (state.portraitBank << WORD_BITS) | ((pointer + PORTRAIT_COLOURS_OFFSET) & WORD_MASK),
-    state.portraitColour,
+      (portraitBank[0] << WORD_BITS) | ((pointer + PORTRAIT_COLOURS_OFFSET) & WORD_MASK),
+    portraitPaletteStart[0] & BYTE_MASK,
   );
-  state.portraitRequest = REQUEST_SENT;
+  portraitRequest[0] = REQUEST_SENT;
 }
 
 // 80:C06B: after a glove change the picture of the new kind (crosshair, spell or action

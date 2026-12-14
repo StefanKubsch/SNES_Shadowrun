@@ -3,6 +3,7 @@ import { clearPaletteSlots } from '../platform/object-palettes.mjs';
 import { resetObjectTileSlots } from '../platform/object-tile-slots.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
 import { frameJobsState } from '../state/frame-jobs.mjs';
+import { frameRequests } from '../platform/frame-requests.mjs';
 import { gloveState } from '../state/glove.mjs';
 import { cameraState } from '../state/camera.mjs';
 import { cameraScrollingState } from '../state/camera-scrolling.mjs';
@@ -100,7 +101,7 @@ export function setUpGameScreen(m, tasks) {
   port.write(NMITIMEN, 0, 1, NMI_OFF_SITE);
   prepareGameScreenLayers(wram, video);
   gameFrameState(wram).fade = 0;
-  frameJobsState(wram).portraitRequest = NONE;
+  frameRequests(wram).portraitRequest[0] = NONE;
   resetGlove(wram);
   resetCamera(wram, video);
   resetScenePalettes(wram, video);

@@ -6284,3 +6284,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Three fresh processes per version reproduced matching checksums against
   238a181 for 500,000 palette cycle calls alternating the two slots.
   Median elapsed time was 24.5 and 23.3 ms with a stub transfer interface.
+
+- In phase 5 step 619 on 2026-12-14, the portrait setup, wait and frame
+  job use the same request arrays. The source index and fallback bank
+  come from the service pointer owner. The tile channel is restored after
+  a palette collision, the palette operands are sampled after tile output,
+  and a failed palette leaves the request pending. The frame test also covers
+  the destination changing during tile output and the palette word's high byte.
+  Golden traces are unchanged. Line ceiling 71,379.
+  Focused check passed 242/242 in 57 seconds. Edited-file ESLint passed.
+  Three fresh processes per version reproduced matching checksums against
+  d4649af for 500,000 portrait requests that restored the channel each time.
+  Median elapsed time was 23.3 and 26.8 ms with a stub transfer interface.

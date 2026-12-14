@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: share the portrait request and source between setup, the wait and frame output. See HANDOFF.md.",
+  "next_step": "presentation-retirement: send glove graphics from shared combat state and retire the remaining frame-job view. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -244,7 +244,8 @@
           "615: The object palette job reads even offsets from the live upload list and its slot continuation. Odd and open offsets keep the original byte routing and stop. Count and per-entry sampling stay ordered. Golden references unchanged. Line ceiling 71,410.",
           "616: Text request waits, setup and frame service use the shared platform mailbox. Tile clears publish progress before output; the map, mask upload and readback acknowledge after output. Golden references unchanged. Line ceiling 71,403.",
           "617: Picture records, sprite output and the map edge gate read the shared frame mailbox directly. The record index advances after all picture output and sprite output closes the mailbox after success. Golden references unchanged. Line ceiling 71,393.",
-          "618: Palette cycle output reads the shared request and palette arrays. It keeps the common length word, checks the slot, and clears the pointer after output. Golden references unchanged. Line ceiling 71,384."
+          "618: Palette cycle output reads the shared request and palette arrays. It keeps the common length word, checks the slot, and clears the pointer after output. Golden references unchanged. Line ceiling 71,384.",
+          "619: Portrait setup, wait and frame output share the request arrays and the portrait source owner. Palette operands remain live after tile output, and a failed palette leaves the request pending. Golden references unchanged. Line ceiling 71,379."
         ]
       }
     ]

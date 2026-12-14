@@ -193,7 +193,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
   camera.speedX = 1;
   camera.speedY = 2;
   jobs.mapHeld = 1;
-  jobs.portraitRequest = 0x800;
+  frameRequests(wram).portraitRequest[0] = 0x800;
   room.request = 3;
   sound.music = 5;
   sound.loadedSoundSet = 6;
@@ -266,7 +266,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
         [0xffff, 0, 0, 0, 0],
       );
       assert.equal(jobs.mapHeld, 0);
-      assert.equal(jobs.portraitRequest, 0xffff);
+      assert.equal(frameRequests(wram).portraitRequest[0], 0xffff);
     },
   });
   assert.equal(enabled, true);

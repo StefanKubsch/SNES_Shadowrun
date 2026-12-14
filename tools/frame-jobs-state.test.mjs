@@ -4,6 +4,7 @@ import { frameJobsState } from '../src/state/frame-jobs.mjs';
 import { gameFrameState } from '../src/state/game-frame.mjs';
 import { screenShadow, setScreenShadow } from '../src/platform/screen-shadows.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
+import { writeStateByte } from '../src/state/objects.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
 import { detachSceneRoom, sceneRoomState } from '../src/state/scene-room.mjs';
@@ -12,6 +13,7 @@ import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachObjectWork, objectWork } from '../src/state/object-work.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
+import { servicePointers } from '../src/state/service-pointers.mjs';
 import { frameRequests } from '../src/platform/frame-requests.mjs';
 import { paletteBuffers } from '../src/platform/palette-buffers.mjs';
 import {
@@ -45,23 +47,33 @@ const fixture = () => {
 };
 test('portrait and glove output retain late reads and request acknowledgements', () => {
   const { wram, state, raw } = fixture();
-  state.portraitRequest = 0x800;
+  const { portraitRequest, portraitPaletteStart } = frameRequests(wram);
+  const { portraitOffset, portraitBank } = servicePointers(wram);
+  portraitRequest[0] = 0x800;
   raw.write16Bank0(W.PORTRAIT_PALETTE_START, 0xab91);
   const video = {
     startVramTransfer(address) {
       assert.equal(address, 0x800);
-      state.portraitPointer = 0xfffe;
-      state.portraitBank = 0x8d;
-      state.portraitColour = 0xa1;
-      state.portraitRequest = 2;
+      portraitOffset[0] = 0xfffe;
+      portraitBank[0] = 0x8d;
+      writeStateByte(wram, W.PORTRAIT_PALETTE_START, 0xa1);
+      portraitRequest[0] = 2;
     },
     sendPalette(source, colour) {
       assert.equal(source, 0x8d0001);
       assert.equal(colour, 0xa1);
+      throw Error('portrait palette output failed');
     },
   };
+  assert.throws(
+    () => uploadPortraitGraphics({ wram }, { video }),
+    /portrait palette output failed/,
+  );
+  assert.deepEqual([portraitRequest[0], portraitPaletteStart[0]], [2, 0xaba1]);
+  video.startVramTransfer = (address) => assert.equal(address, 2);
+  video.sendPalette = (source, colour) => assert.deepEqual([source, colour], [0x8d0001, 0xa1]);
   uploadPortraitGraphics({ wram }, { video });
-  assert.equal(state.portraitRequest, 0xffff);
+  assert.equal(portraitRequest[0], 0xffff);
   assert.equal(raw.read16Bank0(W.PORTRAIT_PALETTE_START), 0xaba1);
   state.glovePicture = 1;
   video.sendSplitPicture = () => {
@@ -76,47 +88,50 @@ test('portrait and glove output retain late reads and request acknowledgements',
   assert.equal(state.glovePicture, 0);
 });
 test('the portrait pointer selects loaded colours by index from 1', () => {
-  const { wram, state } = fixture(),
+  const { wram } = fixture(),
+    { portraitRequest } = frameRequests(wram),
+    { portraitOffset, portraitBank } = servicePointers(wram),
     portraits = [{ colours: { token: 0x8c1003 } }, { colours: { token: 0x8c2003 } }],
     mem = { wram, gameContent: { dialogContent: { portraits } } },
     sent = [];
   const video = { startVramTransfer() {}, sendPalette: (source) => sent.push(source) };
   for (const pointer of [2, 1, 3, 0x1000]) {
-    state.portraitRequest = 0;
-    state.portraitPointer = pointer;
-    state.portraitBank = 0x8c;
+    portraitRequest[0] = 0;
+    portraitOffset[0] = pointer;
+    portraitBank[0] = 0x8c;
     uploadPortraitGraphics(mem, { video });
   }
   // Past the loaded portraits the pointer is an original record address.
   assert.deepEqual(sent, [0x8c2003, 0x8c1003, 0x8c0006, 0x8c1003]);
 });
 test('a palette cycle restores a waiting portrait channel before sampling the upload', () => {
-  const { wram, state } = fixture(),
+  const { wram } = fixture(),
     mem = { wram },
-    { paletteRequestPointer } = frameRequests(wram),
+    { paletteRequestPointer, portraitRequest, portraitPaletteStart } = frameRequests(wram),
+    { portraitOffset } = servicePointers(wram),
     sent = [];
   paletteRequestPointer[0] = 0xfe10;
   paletteBuffers(wram).paletteBytes[0] = 2;
-  state.portraitRequest = 0xffff;
+  portraitRequest[0] = 0xffff;
   const video = {
     sendPaletteStep(source, bytes) {
       sent.push(['cycle', source, bytes]);
-      state.portraitRequest = 0;
+      portraitRequest[0] = 0;
     },
     setUpVramTransfer(source, bytes) {
       assert.equal(paletteRequestPointer[0], 0);
       sent.push(['setup', source, bytes]);
-      state.portraitRequest = 0x800;
+      portraitRequest[0] = 0x800;
       mem.gameContent = { dialogContent: { portraits: [{ colours: { token: 0x8c1234 } }] } };
     },
     startVramTransfer(address) {
       sent.push(['tiles', address]);
-      state.portraitPointer = 1;
-      state.portraitColour = 0xa1;
+      portraitOffset[0] = 1;
+      portraitPaletteStart[0] = 0xa1;
     },
     sendPalette(source, colour) {
       sent.push(['colours', source, colour]);
-      assert.equal(state.portraitRequest, 0x800);
+      assert.equal(portraitRequest[0], 0x800);
     },
     setDisplay() {},
     setMainLayers() {},
@@ -133,7 +148,7 @@ test('a palette cycle restores a waiting portrait channel before sampling the up
     ['tiles', 0x800],
     ['colours', 0x8c1234, 0xa1],
   ]);
-  assert.equal(state.portraitRequest, 0xffff);
+  assert.equal(portraitRequest[0], 0xffff);
 });
 test('palette cycle uses its slot but sends the shared length and acknowledges after output', () => {
   const { wram } = fixture(),
@@ -367,10 +382,10 @@ test('a failed text tile chunk leaves the next chunk ready at the wrapped tile',
   assert.deepEqual([tileUpload[0], tileBytes[0], clearTile[0]], [0, 3, 0x27e]);
 });
 test('frame display reads remain live after each output and input latch', () => {
-  const { wram, state } = fixture(),
+  const { wram } = fixture(),
     display = gameFrameState(wram),
     sent = [];
-  state.portraitRequest = 0xffff;
+  frameRequests(wram).portraitRequest[0] = 0xffff;
   const video = {
     hideFirstSprite() {},
     setDisplay(value) {
