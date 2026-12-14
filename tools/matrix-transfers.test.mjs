@@ -110,3 +110,17 @@ test(`Matrix transfer end alias keeps the captured cursor and publication order`
   assert.equal(state.memoryShown, 0x5678);
   assert.equal(state.memory, 0);
 });
+
+test('Matrix node palette is encoded only for display, keeping every tile and attribute', () => {
+  const mem = blankMemory();
+  for (const palette of [0, 4, 7])
+    for (const flags of [0, 0x2000, 0x4000, 0x8000, 0xe000])
+      for (const tile of [0, 0x40, 0x41, 0x42, 0x3ff]) {
+        matrixSceneState(mem).copyEnd = 0;
+        queueMapEdit(mem, mem.wram, 0, 0, tile | flags, palette);
+        assert.equal(
+          matrixBankWord(mem, MATRIX_PRESENTATION_BUFFERS.mapEdits),
+          matrixTileEntry(tile | flags | (palette << 10)),
+        );
+      }
+});

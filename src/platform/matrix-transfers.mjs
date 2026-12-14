@@ -33,7 +33,8 @@ const RECORD_LAYER = MATRIX_COPY_LAYER,
   RECORD_POSITION = MATRIX_COPY_POSITION,
   LAYER_CODES = Object.freeze({ near: 0, far: 1, text: 2 }),
   LAYER_NAMES = Object.freeze(['near', 'far', 'text']),
-  MAP_EDIT_BYTES = 2;
+  MAP_EDIT_BYTES = 2,
+  MAP_PALETTE_SHIFT = 10;
 
 const controls = new WeakMap();
 function queueControl(wram) {
@@ -98,9 +99,9 @@ export function queueLayerCopy(wram, bytes, source, layer, position) {
 }
 // Queue a changed map word (tile and attributes) for the near layer at word position: its
 // tile map word goes to the edit ring at the byte offset edit, which the copy reads.
-export function queueMapEdit(mem, wram, edit, position, value) {
+export function queueMapEdit(mem, wram, edit, position, value, palette = 0) {
   const source = MATRIX_PRESENTATION_BUFFERS.mapEdits + edit;
-  setMatrixBankWord(mem, source, matrixTileEntry(value));
+  setMatrixBankWord(mem, source, matrixTileEntry(value | (palette << MAP_PALETTE_SHIFT)));
   queueLayerCopy(wram, MAP_EDIT_BYTES, source, 'near', position);
 }
 // The queued copies one after another for the video interface's copyToVram, then an empty queue.

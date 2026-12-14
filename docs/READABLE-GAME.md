@@ -5521,3 +5521,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   slot byte swap, flip matching, reference counts and empty-chain back link are
   unchanged. Golden traces are not re-recorded. Line ceiling 72,913.
   Block check passed: 52/52 tests in 47 seconds; ESLint passed.
+
+- 2026-12-14, phase 5 step 562 (Matrix map entries): Matrix gameplay reads tile
+  identifiers through the platform and passes the node palette as slot 4. The
+  platform encodes that slot only in the queued display word; the gameplay map
+  still stores the bare changed node. Upload scanning retains the captured map
+  word across the video call, so a live map mutation cannot change node discovery.
+  No additional retained buffers or per-entry allocations. Line ceiling 72,911.
+  Block check passed: 60/60 tests in 36 seconds; ESLint passed.

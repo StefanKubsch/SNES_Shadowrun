@@ -16,6 +16,8 @@ import {
   hideMatrixSprites,
   setMatrixLayerTile,
   setMatrixSprite,
+  matrixMapTile,
+  matrixTileId,
 } from '../platform/matrix-video.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import {
@@ -24,15 +26,12 @@ import {
   APU_COMMAND_SOUND_VOICES,
   APU_COMMAND_SOUND_VOLUME,
 } from '../constants/sound-commands.mjs';
-import { SCREEN_MAP_BYTES } from '../constants/ppu.mjs';
 
-// The map: 32 x 32 words in the Matrix bank (state/matrix-bank.mjs); bits 0-9 are the tile, bits 10-15 its BG
-// attributes. Tile 59 marks the persona's start; tiles 21-27 are the nodes whose
-// column and row the upload records. Map edits show on the near layer.
+// The 32 x 32 Matrix map: tile 59 starts the persona; nodes 21-27 retain
+// their column and row. Map edits show on the near layer.
 const MAP_TILES = 0x20,
   MAP_ROW_BYTES = MAP_TILES * 2,
   MAP_ROW_SHIFT = 5,
-  TILE_NUMBER_MASK = 0x3ff,
   PERSONA_TILE = 0x59,
   MAP_ROW_OFFSET_MASK = 0xffc0,
   MAP_COLUMN_OFFSET_MASK = 0x3e,
@@ -72,7 +71,7 @@ const TILE_EDGE = 0,
   NODE_DATA_TAKEN = 0x40,
   NODE_GUARD_DOWN = 0x41,
   NODE_DOWNLOADED = 0x42,
-  NODE_PALETTE = 0x1000;
+  NODE_PALETTE = 4;
 
 // The control tables of bank 81 come by name from m.tables (src/matrix/matrix-tables.mjs);
 // tables by heading take the heading (0, 2,... 14) as entryOf(heading). There are four
@@ -171,7 +170,7 @@ export function uploadMap(m, map, layer) {
     for (let column = 0; column < MAP_TILES; column++, offset += 2) {
       const value = matrixBankWord(mem, map + offset);
       setMatrixLayerTile(video, layer, column, row, value);
-      const tile = value & TILE_NUMBER_MASK;
+      const tile = matrixTileId(value);
       if (tile >= FIRST_NODE_TILE && tile < NODE_TILE_END) {
         const node = (tile - FIRST_NODE_TILE) * 2;
         state.node(node).column = column;
@@ -185,8 +184,8 @@ export function placePersonaAtStart(m) {
   const { mem } = m,
     map = state.map;
   let offset = 0;
-  while (offset !== SCREEN_MAP_BYTES) {
-    if ((matrixBankWord(mem, map + offset) & TILE_NUMBER_MASK) === PERSONA_TILE) break;
+  while (offset !== MAP_TILES * MAP_ROW_BYTES) {
+    if (matrixMapTile(mem, map + offset) === PERSONA_TILE) break;
     offset += 2;
   }
   state.persona.y = (offset & MAP_ROW_OFFSET_MASK) >>> ROW_OFFSET_PIXEL_SHIFT;
@@ -201,8 +200,7 @@ function tileAddress(m, slot, offset) {
     index = (((row | column) << 1) & WORD_MASK) + ((offset + state.map) & WORD_MASK);
   return index & WORD_MASK;
 }
-const readTile = (m, slot, offset) =>
-  matrixBankWord(m.mem, tileAddress(m, slot, offset)) & TILE_NUMBER_MASK;
+const readTile = (m, slot, offset) => matrixMapTile(m.mem, tileAddress(m, slot, offset));
 const writeTile = (m, slot, offset, value) =>
   setMatrixBankWord(m.mem, tileAddress(m, slot, offset), value);
 // The tile beside node at a byte offset in the map.
@@ -211,11 +209,11 @@ function readNodeSideTile(m, node, offset) {
   const rows = (state.node(node).row << MAP_ROW_SHIFT) & WORD_MASK,
     index = (((rows + state.node(node).column) & WORD_MASK) << 1) & WORD_MASK,
     pointer = (index + ((offset + state.map) & WORD_MASK)) & WORD_MASK;
-  return matrixBankWord(m.mem, pointer) & TILE_NUMBER_MASK;
+  return matrixMapTile(m.mem, pointer);
 }
 // Show a changed map word under object slot plus a tile step (a word step in the map) on
 // the near layer: the next edit ring slot carries it to the NMI.
-function showMapEdit(m, slot, tileStep, value) {
+function showMapEdit(m, slot, tileStep, value, palette = 0) {
   const state = matrixWorldState(m.mem);
   let edit = (state.mapEdit + MAP_EDIT_BYTES) & WORD_MASK;
   if (edit >= MAP_EDIT_RING_BYTES) edit = 0;
@@ -223,7 +221,7 @@ function showMapEdit(m, slot, tileStep, value) {
   const column = ((state.object(slot).x + HALF_TILE) & WORD_MASK) >>> TILE_PIXEL_SHIFT,
     row = (((state.object(slot).y + HALF_TILE) & TILE_ROW_MASK) << 1) & WORD_MASK,
     position = ((row | column) + tileStep) & WORD_MASK;
-  queueMapEdit(m.mem, m.wram, edit, position, value);
+  queueMapEdit(m.mem, m.wram, edit, position, value, palette);
   state.copiesPending = 1;
 }
 
@@ -404,7 +402,7 @@ function dropRoomIcs(m) {
   let pointer = tileAddress(m, PERSONA, 0),
     x = state.persona.x,
     y = state.persona.y;
-  const tileAt = (offset) => matrixBankWord(mem, pointer + offset) & TILE_NUMBER_MASK,
+  const tileAt = (offset) => matrixMapTile(mem, pointer + offset),
     isEdge = () => tileAt(0) <= TILE_FAST_PATH;
   while (!isEdge()) {
     pointer = (pointer - 2) & WORD_MASK;
@@ -655,7 +653,7 @@ function changeNodeAhead(m, value) {
   const t = m.tables,
     direction = entryOf(state.persona.direction);
   writeTile(m, PERSONA, tableAt(t.mapSteps, direction), value);
-  showMapEdit(m, PERSONA, tableAt(t.tileSteps, direction), NODE_PALETTE | value);
+  showMapEdit(m, PERSONA, tableAt(t.tileSteps, direction), value, NODE_PALETTE);
 }
 // B: health cost on 07, gates at the CPU node, password check, IC combat or the
 // guard IC of a taken data node.

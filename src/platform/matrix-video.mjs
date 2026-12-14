@@ -32,7 +32,7 @@ import {
 } from '../constants/ppu.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { BG3SC, BG3VOFS } from '../constants/hardware-registers.mjs';
-import { matrixBankAddress, setMatrixBankByte } from '../state/matrix-bank.mjs';
+import { matrixBankAddress, matrixBankWord, setMatrixBankByte } from '../state/matrix-bank.mjs';
 
 // The BG3 map is cleared by DMA from the fixed word at 81:B258. The row cleared each
 // frame lies 232 lines (29 rows) below the text scroll, wrapping in the map; a map row
@@ -192,3 +192,8 @@ export function hideMatrixSprites(state, oam) {
 export function setMatrixTextTile(video, position, entry) {
   video.setVramWord(matrixLayerWord('text', position), entry);
 }
+
+// The gameplay tile identifier of a stored Matrix map word.
+const MAP_TILE_MASK = 0x3ff;
+export const matrixTileId = (value) => value & MAP_TILE_MASK;
+export const matrixMapTile = (mem, offset) => matrixTileId(matrixBankWord(mem, offset));
