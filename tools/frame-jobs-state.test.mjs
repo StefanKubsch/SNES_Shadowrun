@@ -13,11 +13,13 @@ import { detachObjectWork } from '../src/state/object-work.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
 import { frameRequests } from '../src/platform/frame-requests.mjs';
+import { paletteBuffers } from '../src/platform/palette-buffers.mjs';
 import {
   uploadPortraitGraphics,
   uploadGlove,
   uploadPictureRecords,
   uploadScenePalettes,
+  uploadObjectPalettes,
   clearTextTiles,
 } from '../src/platform/frame-uploads.mjs';
 import { updateGameFrame } from '../src/game/game-nmi.mjs';
@@ -203,6 +205,42 @@ test('scene palette count is captured and backdrop is read after output', () => 
     (error) => error.reason === 'state_index_open' && error.index === 8,
   );
   assert.equal(paletteUpload[0], 1);
+});
+test('object palette upload continues into live slots and preserves odd reads', () => {
+  const { wram } = fixture(),
+    { jobs, objectPaletteBytes } = frameRequests(wram),
+    { objectPaletteList, objectPaletteSlots } = paletteBuffers(wram),
+    sent = [];
+  jobs[0] = 1;
+  objectPaletteBytes[0] = 0x14;
+  objectPaletteList[7] = 0x2233;
+  objectPaletteSlots[1] = 0x1003;
+  const video = {
+    sendPalette(source, colour) {
+      sent.push([source, colour]);
+      objectPaletteBytes[0] = 0;
+      objectPaletteSlots[0] = 2;
+    },
+  };
+  uploadObjectPalettes(wram, { video });
+  assert.equal(sent.length, 10);
+  assert.deepEqual(sent.slice(0, 2), [
+    [0x8df1eb, 0x111],
+    [0x8df1da, 0x101],
+  ]);
+
+  sent.length = 0;
+  objectPaletteBytes[0] = 0x11;
+  uploadObjectPalettes(wram, { video });
+  assert.equal(sent.length, 8);
+  assert.deepEqual(sent[0], [0x8d13da, 0xf9]);
+
+  objectPaletteBytes[0] = 0x9d;
+  assert.throws(
+    () => uploadObjectPalettes(wram, { video }),
+    (error) => error.reason === 'continued_field_open' && error.offset === 0x9c,
+  );
+  assert.equal(objectPaletteBytes[0], 0x9d);
 });
 test('text frame requests remain live between outputs', () => {
   const { wram, state } = fixture(),

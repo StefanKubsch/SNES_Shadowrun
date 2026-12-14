@@ -18,6 +18,7 @@ import { writePortraitTileChannel } from './portrait-tiles.mjs';
 import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
 import { frameRequests } from './frame-requests.mjs';
 import { paletteBuffers } from './palette-buffers.mjs';
+import { paletteState } from './palette-state.mjs';
 import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
@@ -59,14 +60,20 @@ const paletteSource = (table, palette, shift) =>
 // carry into its additions: the source gets bit 12 of the palette number, the colour
 // bit 5 of the list index (0 for the game's lists).
 export function uploadObjectPalettes(wram, port) {
-  const state = frameJobsState(wram);
-  if (!state.jobs) return;
+  const { jobs, objectPaletteBytes } = frameRequests(wram);
+  if (!jobs[0]) return;
   const video = videoOf(port);
-  const bytes = state.objectPaletteBytes;
+  const bytes = objectPaletteBytes[0];
   if (!bytes) return;
+  const { objectPaletteList, objectPaletteSlots } = paletteBuffers(wram);
   let y = (bytes - 2) & WORD_MASK;
   do {
-    const palette = state.objectPalette(y);
+    const index = y >>> 1,
+      palette =
+        (y & 1
+          ? undefined
+          : (objectPaletteList[index] ?? objectPaletteSlots[index - objectPaletteList.length])) ??
+        paletteState(wram).readUpload(y);
     video.sendPalette(
       paletteSource(OBJECT_PALETTES, palette, PALETTE_SHIFT),
       (y << LIST_TO_COLOUR_SHIFT) + OBJ_FIRST_COLOUR + byteShiftCarry(y, LIST_TO_COLOUR_SHIFT),

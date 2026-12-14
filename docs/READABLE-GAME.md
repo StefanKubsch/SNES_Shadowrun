@@ -6234,3 +6234,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   the backdrop during output, then checks the stop for an invalid index.
   Golden traces are unchanged. Line ceiling 71,412.
   Focused check passed 102/102 in 53 seconds. Edited-file ESLint passed.
+
+- In phase 5 step 615 on 2026-12-14, the object palette job reads even
+  offsets directly from the upload list and the slots that follow it.
+  The shared byte reader handles odd offsets and preserves the boundary
+  stop. The test crosses the boundary in both alignments, modifies an
+  upcoming entry during output and checks the stop at the last byte.
+  Golden traces are unchanged. Line ceiling 71,410.
+  Focused check passed 103/103 in 54 seconds. Edited-file ESLint passed.

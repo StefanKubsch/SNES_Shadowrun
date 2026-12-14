@@ -17,7 +17,6 @@ const OWNED = {
   mapHeld: [cameraMaps, 'uploadHeld'],
   gloveKind: [combatState, 'gloveKind'],
   glovePicture: [combatState, 'gloveLimitKind'],
-  objectPaletteBytes: [frameRequests, 'objectPaletteBytes'],
   cyclePointer: [frameRequests, 'paletteRequestPointer'],
   cycleSlot: [frameRequests, 'paletteRequestSlot'],
   cycleBytes: [paletteBuffers, 'paletteBytes'],
@@ -38,8 +37,7 @@ export function frameJobsState(wram) {
   const palettes = paletteState(wram);
   state = Object.defineProperties(
     {
-      // Palette list entries and a cycle slot's direction word at word offsets.
-      objectPalette: (offset) => palettes.readUpload(offset),
+      // The cycle slot's direction word at its byte offset.
       cycleDirection: (offset) => palettes.readCycleDirection(offset),
       // A VRAM upload record at a word offset: the object character and the tile slot
       // position.
