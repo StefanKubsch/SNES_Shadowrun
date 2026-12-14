@@ -39,7 +39,6 @@ import {
   scrollTitleAcross,
   scrollTitleDown,
   sendPrologueMap,
-  sendTitleColours,
   sendTitleUpload,
   sendTitleSprites,
   setTitlePictureView,
@@ -93,10 +92,7 @@ const TITLE_PAN_WAIT = 0x34,
   TITLE_END_60HZ = 0x7800,
   // A PAL console ends the title 0200 positions earlier.
   PAL_POSITION_OFFSET = 0x200,
-  END_CHECK_SITE = 0x81d7da,
-  // Scrolls by a quarter or an eighth of the position.
-  QUARTER_SHIFT = 2,
-  EIGHTH_SHIFT = 3;
+  END_CHECK_SITE = 0x81d7da;
 // Loading passes with the NMI disabled, measured on the European cartridge at 50 Hz
 // (docs/VIDEO-STANDARD.md, "Pauses"): the prologue's setup and the intro screen's.
 const PROLOGUE_SETUP_MASTER_CLOCKS = 7964934,
@@ -115,16 +111,9 @@ const PICTURE_VIEWS = [0x9c, 0xbe, 0xdf],
   BLEND_FADE_FIRST = 0x12,
   BLEND_FADE_END = 0x18,
   BLEND_HOLD_FRAMES = 60;
-// The NMI callbacks: the prologue map; the pan speeds up by
-// PAN_ACCELERATION (saturating, 16.16 position with the fraction in
-// 'speedTarget') and scrolls the front layer by the position, the middle one by a quarter and the back one by
-// an eighth; the vertical scroll moves its speed by one toward the target, scrolls
-// the front layer by a quarter of the position and the middle one by an eighth until MIDDLE_SCROLL_END, from
-// then on it shows the title's scroll colours. Both show a map at the positions of their
-// upload tables (three words: position, source in bank 7E, VRAM word).
+// The pan accelerates with a saturated speed and a fractional position.
 const PAN_ACCELERATION = 0x7d0,
-  UPLOAD_ENTRY_WORDS = 3,
-  MIDDLE_SCROLL_END = 0x78;
+  UPLOAD_ENTRY_WORDS = 3;
 
 // The title tables of bank 81 by name (src/data/tables.mjs).
 
@@ -166,7 +155,7 @@ export function updateTitlePanFrame(h) {
     state.speedTarget = fraction;
     const next = (position + (fraction > WORD_MASK ? 1 : 0)) & WORD_MASK;
     state.position = next;
-    scrollTitleAcross(video, position, position >>> QUARTER_SHIFT, position >>> EIGHTH_SHIFT);
+    scrollTitleAcross(video, position);
     const t = m.mem.gameContent.frontendTables.title;
     for (let n = 0; !(tableAt(t.panUploads, n) & WORD_SIGN); n += UPLOAD_ENTRY_WORDS)
       if (tableAt(t.panUploads, n) === next) {
@@ -191,12 +180,7 @@ export function updateTitleScrollFrame(h) {
   }
   const position = (state.position + (speed >>> 2)) & WORD_MASK;
   state.position = position;
-  const middle = position >>> EIGHTH_SHIFT;
-  if (middle < MIDDLE_SCROLL_END) scrollTitleDown(video, position >>> QUARTER_SHIFT, middle);
-  else {
-    scrollTitleDown(video, position >>> QUARTER_SHIFT);
-    sendTitleColours(video);
-  }
+  scrollTitleDown(video, position);
   const t = m.mem.gameContent.frontendTables.title,
     upload = state.upload;
   if (upload & 1)

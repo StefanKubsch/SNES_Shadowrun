@@ -57,17 +57,22 @@ export function endTitleBlend(video) {
   video.setMainLayers(LAYER_BG1);
   video.setSubLayers(0);
 }
-// Scroll the front, middle and back layer across to their columns.
-export function scrollTitleAcross(video, front, middle, back) {
-  video.setHorizontalScroll(BG_1, front);
-  video.setHorizontalScroll(BG_2, middle);
-  video.setHorizontalScroll(BG_3, back);
+// Parallax positions share the title's captured position for the frame.
+const QUARTER_SHIFT = 2,
+  EIGHTH_SHIFT = 3,
+  MIDDLE_SCROLL_END = 0x78;
+
+export function scrollTitleAcross(video, position) {
+  video.setHorizontalScroll(BG_1, position);
+  video.setHorizontalScroll(BG_2, position >>> QUARTER_SHIFT);
+  video.setHorizontalScroll(BG_3, position >>> EIGHTH_SHIFT);
 }
-// Scroll the front layer down to its line; the middle layer too unless middle is
-// undefined.
-export function scrollTitleDown(video, front, middle) {
-  video.setVerticalScroll(BG_1, front);
-  if (middle !== undefined) video.setVerticalScroll(BG_2, middle);
+
+export function scrollTitleDown(video, position) {
+  const middle = position >>> EIGHTH_SHIFT;
+  video.setVerticalScroll(BG_1, position >>> QUARTER_SHIFT);
+  if (middle < MIDDLE_SCROLL_END) video.setVerticalScroll(BG_2, middle);
+  else sendTitleColours(video);
 }
 
 // The prologue map, with the text layer's vertical scroll set between the channel's
@@ -130,7 +135,7 @@ export function stopTitlePrograms(video, held) {
   else video.enableHdma(0);
 }
 // The title palette buffer's scroll colours.
-export function sendTitleColours(video) {
+function sendTitleColours(video) {
   video.transfer(
     0,
     {

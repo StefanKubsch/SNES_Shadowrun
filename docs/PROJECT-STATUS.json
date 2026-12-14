@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: move the title frame parallax scroll calculations into the platform, preserving live publication and upload boundaries. See HANDOFF.md.",
+  "next_step": "presentation-retirement: move title map upload scheduling into the platform, preserving guarded table reads and cursor publication. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -222,7 +222,8 @@
           "593: Cutscene sprite composition and portrait position encoding move into the platform. Live mirror sampling, descending writes and the portrait phase boundary remain intact. Golden references unchanged. Line ceiling 71,699.",
           "594: Credits row placement and centring move into the platform. Text stays live and page progression stays in the cutscene. Golden references unchanged. Line ceiling 71,663.",
           "595: The platform resets the cutscene text layer and owns the credits fade-line sequence. Page timer publication and ordered line writes remain intact. Golden references unchanged. Line ceiling 71,629.",
-          "596: The platform publishes the cutscene sprites and both layer scrolls as one frame operation. The speed, position, fade and input progression stay in the cutscene. Golden references unchanged. Line ceiling 71,623."
+          "596: The platform publishes the cutscene sprites and both layer scrolls as one frame operation. The speed, position, fade and input progression stay in the cutscene. Golden references unchanged. Line ceiling 71,623.",
+          "597: The platform derives title parallax positions and switches from middle-layer scroll to the palette send at the original threshold. Golden references unchanged. Line ceiling 71,607."
         ]
       }
     ]

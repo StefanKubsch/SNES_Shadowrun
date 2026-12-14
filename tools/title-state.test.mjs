@@ -10,7 +10,12 @@ import { TITLE_RESOURCES as R } from '../src/platform/title-buffers.mjs';
 import { drawPrologueLine, moveTitleWindow } from '../src/frontend/title.mjs';
 import { frontendBufferAddress } from '../src/platform/frontend-map-buffers.mjs';
 import { INTRO_WINDOW_ENTRY_BYTES } from '../src/platform/scene-window.mjs';
-import { clearTitleScrollColours, fadeTitleBlend } from '../src/platform/title-video.mjs';
+import {
+  clearTitleScrollColours,
+  fadeTitleBlend,
+  scrollTitleAcross,
+  scrollTitleDown,
+} from '../src/platform/title-video.mjs';
 const fixture = () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);
   detachObjectStorage(mem.wram);
@@ -109,4 +114,25 @@ test('title palette reads the mask and shift before writing colour words in desc
   events.length = 0;
   clearTitleScrollColours(mem);
   assert.deepEqual(events, writes);
+});
+
+test('title parallax replaces the middle scroll with the palette send at the threshold', () => {
+  const writes = [],
+    video = {
+      setHorizontalScroll: (layer, value) => writes.push(['horizontal', layer, value]),
+      setVerticalScroll: (layer, value) => writes.push(['vertical', layer, value]),
+      transfer: (_channel, record) => writes.push([record.to, record.address, record.bytes]),
+    };
+  scrollTitleAcross(video, 0x0401);
+  scrollTitleDown(video, 0x03bf);
+  scrollTitleDown(video, 0x03c0);
+  assert.deepEqual(writes, [
+    ['horizontal', 1, 0x401],
+    ['horizontal', 2, 0x100],
+    ['horizontal', 3, 0x80],
+    ['vertical', 1, 0xef],
+    ['vertical', 2, 0x77],
+    ['vertical', 1, 0xf0],
+    ['cgram', 0x10, 0x60],
+  ]);
 });

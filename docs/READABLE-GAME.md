@@ -6051,3 +6051,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   The batch adds no presentation buffers and changes no worker payload fields.
   The samples use a stub video interface and do not measure loading, worker
   cloning, rendering, or overall gameplay CPU and retained heap.
+
+- 2026-12-14, phase 5 step 597 (title parallax): the platform derives horizontal and
+  vertical layer positions from the frame position. The vertical path sends
+  the palette in place of the middle-layer write at the original threshold.
+  Tests cover the scroll ratios and both sides of the transition.
+  Golden traces are unchanged. Line ceiling 71,607; address comments 1,344.
+  Focused check passed 62/62 in 36 seconds; edited-file ESLint passed.
