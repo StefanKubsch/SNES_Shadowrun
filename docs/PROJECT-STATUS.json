@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: read pending map edges and scroll positions through the shared camera view in the platform. See HANDOFF.md.",
+  "next_step": "presentation-retirement: restore the portrait transfer channel and service its request together in the platform after the other frame uploads. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -236,7 +236,8 @@
           "607: The platform hides scene sprites through their position and size arrays and resets video. The clear colour is read after sprite output and cleared after palette output. Golden references unchanged. Line ceiling 71,473.",
           "608: The platform prepares the game layers, clears their shadows through one view, and forces blank in the shared display word. Playback clears the fade and retains interrupt order. Golden references unchanged. Line ceiling 71,463.",
           "609: The screen owner publishes all five final NMI settings through one live view. Each output samples its current low byte after the preceding output. Golden references unchanged. Line ceiling 71,463.",
-          "610: The platform steps the display shadow in place and preserves its high byte. Game frame and room state use the existing fade fields without a second display view. Golden references unchanged. Line ceiling 71,458."
+          "610: The platform steps the display shadow in place and preserves its high byte. Game frame and room state use the existing fade fields without a second display view. Golden references unchanged. Line ceiling 71,458.",
+          "611: The platform sends camera map edges through one live view and acknowledges each edge after both transfers. Column and row requests and horizontal and vertical positions retain their separate sampling points. Golden references unchanged. Line ceiling 71,450."
         ]
       }
     ]

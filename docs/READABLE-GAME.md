@@ -6189,3 +6189,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   still cover word wrapping and the ordering at room and screen setup.
   Golden traces are unchanged. Line ceiling 71,458.
   Focused check passed 235/235 in 71 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 611 (camera edge uploads): the platform reads
+  requests and positions from one live camera view. The column precedes the
+  row, and each edge is acknowledged after both layer transfers. Both
+  layers use the same sample on each axis, with vertical position sampled
+  after horizontal output. A failed low-layer transfer leaves its edge
+  pending for retry and preserves the earlier column acknowledgement.
+  Golden traces are unchanged. Line ceiling 71,450. Address comments 1,341.
+  Focused check passed 116/116 in 54 seconds. Edited-file ESLint passed.

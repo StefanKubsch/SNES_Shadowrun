@@ -24,7 +24,8 @@ import { OBJECT_FIELDS, OBJECT_SLOTS } from '../src/state/objects.mjs';
 import { toWram, restoreWram } from './to-wram.mjs';
 import { newPicture, setLiveChannels } from './picture-fixture.mjs';
 import { pictureState } from './lift-function-harness.mjs';
-import { updateTileBuffers, uploadMapEdges } from '../src/game/camera-scroll.mjs';
+import { updateTileBuffers } from '../src/game/camera-scroll.mjs';
+import { uploadMapEdges } from '../src/platform/map-edges.mjs';
 import {
   CAMERA_X,
   CAMERA_Y,
@@ -154,6 +155,44 @@ for (const [x, y, dx, dy] of [
         rawBefore.subarray(base, base + count * bytes),
       );
   });
+
+test('map output acknowledges completed edges and samples the next edge and axis live', () => {
+  const { wram } = memory(),
+    maps = cameraMaps(wram),
+    sent = [];
+  maps.columnPending[0] = 1;
+  maps.columnTile[0] = 5;
+  const video = {
+    transfer(channel, { address }) {
+      sent.push(address);
+      if (address === 0x7405) {
+        maps.rowPending[0] = 0x100;
+        maps.rowTile[0] = 9;
+      }
+      if (address === 0x7520) throw Error('low row failed');
+    },
+    setHorizontalScroll(layer, x) {
+      sent.push(['x', x]);
+      maps.x[0] = 0;
+      maps.y[0] = 0x448;
+    },
+    setVerticalScroll(layer, y) {
+      sent.push(['y', y]);
+      maps.y[0] = 0;
+    },
+  };
+  assert.throws(() => uploadMapEdges(wram, { video }), /low row failed/);
+  assert.deepEqual(sent, [0x7005, 0x7405, 0x7120, 0x7520]);
+  assert.equal(maps.columnPending[0], 0);
+  assert.equal(maps.rowPending[0], 0x100);
+
+  video.transfer = (channel, { address }) => sent.push(address);
+  maps.x[0] = 0x3fc;
+  sent.length = 0;
+  uploadMapEdges(wram, { video });
+  assert.equal(maps.rowPending[0], 0);
+  assert.deepEqual(sent, [0x7120, 0x7520, ['x', 255], ['x', 255], ['y', 18], ['y', 18]]);
+});
 
 test('fixtures and the live loop keep camera and tile maps resident', () => {
   const mem = memory();

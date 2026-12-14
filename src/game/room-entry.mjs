@@ -17,7 +17,8 @@ import { createGroupSequence, placeRoomActorsSequence } from './room-actors.mjs'
 import { clampToCameraBox } from './camera-box.mjs';
 import { buildCollisionGrid } from './collision-grid.mjs';
 import { uploadSceneTilesSequence } from '../platform/scene-tiles.mjs';
-import { updateTileBuffers, uploadMapEdges } from './camera-scroll.mjs';
+import { updateTileBuffers } from './camera-scroll.mjs';
+import { uploadMapEdges } from '../platform/map-edges.mjs';
 import { loadSceneSequence } from './scene-load.mjs';
 import { drawWindowListSequence } from './window-list.mjs';
 import { putGloveAwaySequence, releaseNoticeWindowsSequence } from './window-release.mjs';

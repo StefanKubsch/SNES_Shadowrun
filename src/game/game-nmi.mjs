@@ -5,21 +5,13 @@ import { gameFrameState } from '../state/game-frame.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
-import { uploadMapEdges } from './camera-scroll.mjs';
+import { uploadReadyMapEdges } from '../platform/map-edges.mjs';
 import { readJoypad } from '../system/joypad.mjs';
 import { writePortraitTileChannel } from '../platform/portrait-tiles.mjs';
 import * as uploads from '../platform/frame-uploads.mjs';
 import { stepGameBrightness, turnScreenOff } from '../platform/display.mjs';
 import { sendScreenShadows } from '../platform/screen-shadows.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-
-// 81:8949: unless the map upload is held, with open NMI job lists the marked map edges
-// and the scroll registers (81:8954, src/game/camera-scroll.mjs).
-export function uploadReadyMapEdges(wram, video) {
-  const state = frameJobsState(wram);
-  if (state.mapHeld || !state.jobs) return;
-  uploadMapEdges(wram, video);
-}
 
 // 81:B0D1: one step of a brightness fade. A nonzero fade word counts its frames down;
 // at zero a negative fade (out) darkens the screen by one level and reloads the frames

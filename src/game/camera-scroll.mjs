@@ -2,7 +2,6 @@
 // state. Map byte offsets and address arithmetic remain the presentation boundary.
 import { cameraScrollingState } from '../state/camera-scrolling.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-export { uploadMapEdges } from '../platform/map-edges.mjs';
 const CAMERA_X_MAX = 0x800,
   CAMERA_Y_MAX = 0x47c,
   SCENE_LAYER_ROW_BYTES = 0x80,
