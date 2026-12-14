@@ -6058,3 +6058,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Tests cover the scroll ratios and both sides of the transition.
   Golden traces are unchanged. Line ceiling 71,607; address comments 1,344.
   Focused check passed 62/62 in 36 seconds; edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 598 (title map uploads): horizontal and vertical title map
+  uploads use the platform scheduler. Tests pin signed termination, strict
+  vertical time comparison, the odd cursor guard and cursor publication before
+  the source and destination reads.
+  Golden traces are unchanged. Line ceiling 71,590; address comments 1,344.
+  Focused check passed 64/64 in 36 seconds; edited-file ESLint passed.

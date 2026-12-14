@@ -1,6 +1,5 @@
 import { narrowIntroWindow } from '../platform/scene-window.mjs';
 import { clearPrologueMap } from '../platform/frontend-map-buffers.mjs';
-import { tableAt } from '../content/table-value.mjs';
 // Title and prologue playback with their frame callbacks.
 // The prologue scrolls its text up over 980 frames while the title song fades in.
 // The title then shows the intro screen (src/intro), waits, pans the skyline right
@@ -15,7 +14,6 @@ import {
   endPackedTextEdit,
   PROLOGUE_EDIT,
 } from '../data/packed-text-edits.mjs';
-import { taskStop } from '../system/task-stop.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
@@ -39,7 +37,8 @@ import {
   scrollTitleAcross,
   scrollTitleDown,
   sendPrologueMap,
-  sendTitleUpload,
+  uploadTitlePanMap,
+  uploadTitleScrollMap,
   sendTitleSprites,
   setTitlePictureView,
   showTitleFrontLayer,
@@ -112,10 +111,7 @@ const PICTURE_VIEWS = [0x9c, 0xbe, 0xdf],
   BLEND_FADE_END = 0x18,
   BLEND_HOLD_FRAMES = 60;
 // The pan accelerates with a saturated speed and a fractional position.
-const PAN_ACCELERATION = 0x7d0,
-  UPLOAD_ENTRY_WORDS = 3;
-
-// The title tables of bank 81 by name (src/data/tables.mjs).
+const PAN_ACCELERATION = 0x7d0;
 
 export function drawPrologueLine(mem) {
   writePrologueLine(mem, titleState(mem.wram), PROLOGUE_END_DELAY);
@@ -156,12 +152,7 @@ export function updateTitlePanFrame(h) {
     const next = (position + (fraction > WORD_MASK ? 1 : 0)) & WORD_MASK;
     state.position = next;
     scrollTitleAcross(video, position);
-    const t = m.mem.gameContent.frontendTables.title;
-    for (let n = 0; !(tableAt(t.panUploads, n) & WORD_SIGN); n += UPLOAD_ENTRY_WORDS)
-      if (tableAt(t.panUploads, n) === next) {
-        sendTitleUpload(video, t.panUploads, n);
-        break;
-      }
+    uploadTitlePanMap(m.mem, video, next);
   }
   drawPanObjects(m, state.position);
 }
@@ -181,15 +172,7 @@ export function updateTitleScrollFrame(h) {
   const position = (state.position + (speed >>> 2)) & WORD_MASK;
   state.position = position;
   scrollTitleDown(video, position);
-  const t = m.mem.gameContent.frontendTables.title,
-    upload = state.upload;
-  if (upload & 1)
-    taskStop('title_table_index_frontier', { table: 'frontend_scroll_copies', upload });
-  const n = upload >>> 1;
-  if (tableAt(t.scrollUploads, n) < position) {
-    state.upload = upload + UPLOAD_ENTRY_WORDS * 2;
-    sendTitleUpload(video, t.scrollUploads, n);
-  }
+  uploadTitleScrollMap(m.mem, video, state, position);
   state.held = readJoypad(m.port);
 }
 

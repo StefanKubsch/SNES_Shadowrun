@@ -15,6 +15,8 @@ import {
   fadeTitleBlend,
   scrollTitleAcross,
   scrollTitleDown,
+  uploadTitlePanMap,
+  uploadTitleScrollMap,
 } from '../src/platform/title-video.mjs';
 const fixture = () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);
@@ -134,5 +136,51 @@ test('title parallax replaces the middle scroll with the palette send at the thr
     ['vertical', 2, 0x77],
     ['vertical', 1, 0xf0],
     ['cgram', 0x10, 0x60],
+  ]);
+});
+
+test('title pan stops at the signed time and reads map words only on a match', () => {
+  const events = [],
+    values = new Proxy([4, 0x4000, 0x0100, 5, 0x4800, 0x0200, 0x8000], {
+      get(words, index) {
+        events.push(Number(index));
+        return words[index];
+      },
+    }),
+    mem = { gameContent: { frontendTables: { title: { panUploads: { values } } } } },
+    video = { transfer: (_channel, map) => events.push([map.source, map.address]) };
+  uploadTitlePanMap(mem, video, 6);
+  assert.deepEqual(events, [0, 0, 3, 3, 6]);
+  events.length = 0;
+  uploadTitlePanMap(mem, video, 5);
+  assert.deepEqual(events, [0, 0, 3, 3, 4, 5, [0x7e4800, 0x0200]]);
+});
+
+test('title vertical map upload guards alignment and publishes its cursor before record reads', () => {
+  const state = { upload: 1 },
+    events = [],
+    values = new Proxy([8, 0x4000, 0x0100], {
+      get(words, index) {
+        events.push([Number(index), state.upload]);
+        return words[index];
+      },
+    }),
+    mem = { gameContent: { frontendTables: { title: { scrollUploads: { values } } } } },
+    video = { transfer: (_channel, map) => events.push([map.source, map.address]) };
+  assert.throws(() => uploadTitleScrollMap(mem, video, state, 9), {
+    reason: 'title_table_index_frontier',
+    upload: 1,
+  });
+  assert.deepEqual(events, []);
+  state.upload = 0;
+  uploadTitleScrollMap(mem, video, state, 8);
+  assert.equal(state.upload, 0);
+  uploadTitleScrollMap(mem, video, state, 9);
+  assert.deepEqual(events, [
+    [0, 0],
+    [0, 0],
+    [1, 6],
+    [2, 6],
+    [0x7e4000, 0x0100],
   ]);
 });

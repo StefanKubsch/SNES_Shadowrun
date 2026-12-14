@@ -16,13 +16,15 @@ import {
   LAYER_BG1,
   LAYER_BG2,
 } from '../constants/ppu.mjs';
-import { WORD_BITS } from '../constants/bits.mjs';
+import { WORD_BITS, WORD_SIGN } from '../constants/bits.mjs';
+import { taskStop } from '../system/task-stop.mjs';
 
 // The prologue map goes to VRAM word 1000; a title map of 800 bytes comes from bank 7E;
 // the scroll colours (96 bytes) go to CGRAM from colour 16.
 const PROLOGUE_MAP_VRAM = 0x1000,
   WRAM_SOURCE = (TITLE_RESOURCES.sourceBase >>> WORD_BITS) << WORD_BITS,
   MAP_BYTES = 0x800,
+  UPLOAD_ENTRY_WORDS = 3,
   SCROLL_FIRST_COLOUR = 0x10,
   COLOUR_BYTES = 2,
   SCROLL_COLOURS_BYTES = 0x60,
@@ -109,9 +111,32 @@ function sendTitleMap(video, source, vram) {
 // upload tables (frontend_pan_copies for the pan, frontend_scroll_copies for the scroll):
 // after the time word, its source word in bank 7E and its VRAM word, which follow the
 // title scene list's map and character bases.
-export function sendTitleUpload(video, table, entry) {
+function sendTitleUpload(video, table, entry) {
   sendTitleMap(video, tableAt(table, entry + 1), tableAt(table, entry + 2));
 }
+// The pan searches the time words through their signed terminator.
+export function uploadTitlePanMap(mem, video, next) {
+  const t = mem.gameContent.frontendTables.title;
+  for (let n = 0; !(tableAt(t.panUploads, n) & WORD_SIGN); n += UPLOAD_ENTRY_WORDS)
+    if (tableAt(t.panUploads, n) === next) {
+      sendTitleUpload(video, t.panUploads, n);
+      break;
+    }
+}
+
+// The vertical scroll publishes the next byte offset before reading the map record.
+export function uploadTitleScrollMap(mem, video, state, position) {
+  const t = mem.gameContent.frontendTables.title,
+    upload = state.upload;
+  if (upload & 1)
+    taskStop('title_table_index_frontier', { table: 'frontend_scroll_copies', upload });
+  const n = upload >>> 1;
+  if (tableAt(t.scrollUploads, n) < position) {
+    state.upload = upload + UPLOAD_ENTRY_WORDS * 2;
+    sendTitleUpload(video, t.scrollUploads, n);
+  }
+}
+
 // The scroll colours occupy the first 48 words. Write from the last colour down.
 function fillTitleScrollColours(mem, colour) {
   const palette = titleBuffer(mem, 'palette');
