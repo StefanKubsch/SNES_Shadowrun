@@ -1,3 +1,4 @@
+import { matrixPresentationState } from '../src/platform/matrix-presentation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
@@ -12,7 +13,8 @@ test(`matrix frame retains late cursor reads and byte aliases`, () => {
   detachObjectStorage(mem.wram);
   detachMatrix(mem.wram);
   detachSceneRoom(mem.wram);
-  const state = matrixSceneState(mem);
+  const state = matrixSceneState(mem),
+    presentation = matrixPresentationState(mem.wram);
   state.extraNodes = 0xabcd;
   state.system = 0x12;
   assert.equal(state.extraNodes, 0x12cd);
@@ -22,7 +24,7 @@ test(`matrix frame retains late cursor reads and byte aliases`, () => {
   state.scrollX = 0x123;
   state.scrollY = 0x345;
   state.randomState = 1;
-  state.textCursorShown = 0;
+  presentation.textCursorShown = 0;
   state.textCursor = 2;
   const calls = [];
   side.a.video.setVramWord = (address, value) => {
@@ -32,7 +34,7 @@ test(`matrix frame retains late cursor reads and byte aliases`, () => {
   updateMatrixFrame({ a: side.a });
   assert.equal(state.farScrollX, 0x91);
   assert.equal(state.farScrollY, 0x1a2);
-  assert.equal(state.textCursorShown, 0x66);
+  assert.equal(presentation.textCursorShown, 0x66);
   assert.deepEqual(calls.at(-1), [0x866, 0x2c02]);
   assert.equal(state.deckerDataBits, 0x34);
   assert.equal(state.deckerDownloadBits, 0x56);

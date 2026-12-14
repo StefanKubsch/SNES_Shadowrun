@@ -1,3 +1,4 @@
+import { matrixPresentationState } from '../src/platform/matrix-presentation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankMemory } from './state-storage-contract.mjs';
@@ -28,7 +29,7 @@ test('Matrix glyphs retain the text-row alias in the shared room geometry', () =
   setMatrixBankWord(mem, B.textRow, 0x123);
   selectMatrixTextPalette(mem, 2);
   writeMatrixTextCharacter(mem, 0xcd, 2);
-  assert.equal(matrixTextWindowState(mem).textPalette, 0x800);
+  assert.equal(matrixPresentationState(mem.wram).textPalette, 0x800);
   assert.equal(matrixBankWord(mem, B.textRow + 2), 0x2923);
   assert.equal(room.wallMap[(B.textRow + 2) / 2], 0x2923);
   assert.equal(mem.wram[0x10000 + B.textRow + 2], 0);

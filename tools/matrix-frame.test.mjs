@@ -1,3 +1,4 @@
+import { matrixPresentationState } from '../src/platform/matrix-presentation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSide } from './lift-function-harness.mjs';
@@ -17,7 +18,8 @@ function fixture() {
       'setVramWord',
     ].map((name) => [name, (...args) => calls.push([name, ...args])]),
   );
-  const state = matrixSceneState(a.mem);
+  const state = matrixSceneState(a.mem),
+    presentation = matrixPresentationState(a.mem.wram);
   state.copiesPending = 0;
   return {
     m: {
@@ -27,18 +29,19 @@ function fixture() {
       tables: { blinkColours: { values: [0x1234, 0x5678] } },
     },
     state,
+    presentation,
     calls,
   };
 }
 
 test('Matrix frame keeps both blink cadences and palette/cursor output order', () => {
-  const { m, state, calls } = fixture();
+  const { m, state, presentation, calls } = fixture();
   for (let frame = 0; frame < 32; frame++) {
     calls.length = 0;
     state.randomState = frame;
-    state.colourCycleA = 0;
-    state.colourCycleB = 2;
-    state.textCursorShown = 3;
+    presentation.colourCycleA = 0;
+    presentation.colourCycleB = 2;
+    presentation.textCursorShown = 3;
     state.textCursor = 9;
     presentMatrixFrame(m);
     assert.deepEqual(
@@ -50,8 +53,8 @@ test('Matrix frame keeps both blink cadences and palette/cursor output order', (
         ...(frame % 8 === 0 ? [['setColours', 13, 0x5678]] : []),
       ],
     );
-    assert.equal(state.colourCycleA, frame % 16 === 0 ? 2 : 0);
-    assert.equal(state.colourCycleB, frame % 8 === 0 ? 0 : 2);
+    assert.equal(presentation.colourCycleA, frame % 16 === 0 ? 2 : 0);
+    assert.equal(presentation.colourCycleB, frame % 8 === 0 ? 0 : 2);
     assert.deepEqual(calls.slice(-2), [
       ['setVramWord', 0x803, 0],
       ['setVramWord', 0x809, 0x2c02],
@@ -60,11 +63,11 @@ test('Matrix frame keeps both blink cadences and palette/cursor output order', (
 });
 
 test('Matrix frame acknowledges each blink only after successful output', () => {
-  const { m, state } = fixture(),
+  const { m, state, presentation } = fixture(),
     failure = new Error('colour output');
   state.randomState = 0;
-  state.colourCycleA = 0;
-  state.colourCycleB = 2;
+  presentation.colourCycleA = 0;
+  presentation.colourCycleB = 2;
   m.video.setColours = (index) => {
     if (index === 13) throw failure;
   };
@@ -72,15 +75,15 @@ test('Matrix frame acknowledges each blink only after successful output', () => 
     () => presentMatrixFrame(m),
     (error) => error === failure,
   );
-  assert.equal(state.colourCycleA, 2);
-  assert.equal(state.colourCycleB, 2);
+  assert.equal(presentation.colourCycleA, 2);
+  assert.equal(presentation.colourCycleB, 2);
 });
 
 test('Matrix frame reads the cursor after queued transfers and publishes before drawing', () => {
-  const { m, state } = fixture(),
+  const { m, state, presentation } = fixture(),
     failure = new Error('cursor output');
   state.randomState = 1;
-  state.textCursorShown = 3;
+  presentation.textCursorShown = 3;
   state.textCursor = 9;
   state.copiesPending = 1;
   m.video.copyToVram = () => {
@@ -89,7 +92,7 @@ test('Matrix frame reads the cursor after queued transfers and publishes before 
   m.video.setVramWord = (address, value) => {
     if (value) {
       assert.equal(state.copiesPending, 0);
-      assert.equal(state.textCursorShown, 0x66);
+      assert.equal(presentation.textCursorShown, 0x66);
       assert.equal(address, 0x866);
       throw failure;
     }

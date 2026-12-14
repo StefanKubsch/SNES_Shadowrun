@@ -4,14 +4,14 @@
 // row writes stay live, including exceptional indices and neighbouring aliases.
 import { MATRIX_PRESENTATION_BUFFERS } from './matrix-buffers.mjs';
 import { matrixBankWord, setMatrixBankWord } from '../state/matrix-bank.mjs';
-import { matrixTextWindowState } from '../state/matrix-text.mjs';
+import { matrixPresentationState } from './matrix-presentation.mjs';
 import { queueLayerCopy } from './matrix-transfers.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 import { TILE_H_FLIP, TILE_PALETTE_STEP, TILE_PRIORITY, TILE_SIZE } from '../constants/ppu.mjs';
 
 const FIRST_CHARACTER = 0x20;
 export function selectMatrixTextPalette(mem, palette) {
-  matrixTextWindowState(mem).textPalette = palette * TILE_PALETTE_STEP;
+  matrixPresentationState(mem.wram).textPalette = palette * TILE_PALETTE_STEP;
 }
 export function writeMatrixTextCharacter(mem, character, offset) {
   const tile =
@@ -20,7 +20,7 @@ export function writeMatrixTextCharacter(mem, character, offset) {
       MATRIX_PRESENTATION_BUFFERS.characterTiles + (character - FIRST_CHARACTER) * 2,
     ) |
     TILE_PRIORITY |
-    matrixTextWindowState(mem).textPalette;
+    matrixPresentationState(mem.wram).textPalette;
   setMatrixBankWord(mem, MATRIX_PRESENTATION_BUFFERS.textRow + offset, tile);
 }
 export function queueMatrixTextRow(wram, bytes, position) {

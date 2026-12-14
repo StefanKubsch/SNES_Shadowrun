@@ -1,3 +1,4 @@
+import { matrixPresentationState } from '../platform/matrix-presentation.mjs';
 // Matrix message ring, typed text window and gradually changing gauges.
 // Texts wait in a ring of eight entries and are typed one character per delay
 // into a text layer row that the NMI copies to the layer's map; edited language texts replace the
@@ -127,19 +128,15 @@ export function resetTextWindow(m) {
   const textState = matrixTextWindowState(m.mem);
   m.mem.matrixTextState = null;
   textState.textCursor = TEXT_HOME;
-  textState.textCursorShown = TEXT_HOME;
-  for (const name of [
-    'textLine',
-    'textScroll',
-    'textPalette',
-    'textCount',
-    'colourCycleA',
-    'colourCycleB',
-    'textQueueStart',
-    'textQueueEnd',
-    'textBusy',
-  ])
-    textState[name] = 0;
+  const presentation = matrixPresentationState(m.mem.wram);
+  presentation.textCursorShown = TEXT_HOME;
+  textState.textLine = 0;
+  textState.textScroll = 0;
+  presentation.textPalette = 0;
+  textState.textCount = 0;
+  presentation.colourCycleA = 0;
+  presentation.colourCycleB = 0;
+  for (const name of ['textQueueStart', 'textQueueEnd', 'textBusy']) textState[name] = 0;
   textState.textColumns = INTRO_TEXT_COLUMNS;
   textState.textLines = INTRO_TEXT_LINES;
 }

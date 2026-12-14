@@ -5908,3 +5908,18 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   or per-frame allocations are added; the existing blink tuple loop is retained.
   Golden references are unchanged. Line ceiling 71,979.
   Focused check passed 36/36 in 36 seconds; edited-file ESLint and hook scans passed.
+
+- 2026-12-14, phase 5 step 586 (Matrix presentation words): palette selection,
+  blink phases and the shown cursor move from the game adapters to the platform's
+  matrixPresentationState view. Their four layout constants leave data/wram and
+  the object overlay catalog; the existing object arrays remain the sole storage.
+  Byte writes, room-object aliases and golden projection still see the same words.
+  The platform caches the resolved arrays lazily rather than looking up their
+  owner on every access. Text reset preserves publication order. Tests pin odd
+  byte overlaps, word narrowing, direct object edits, projection and reset/selection.
+  No payload buffer or content/clone representation is added. Golden references
+  are unchanged. Line ceiling 71,957; address comments 1,351.
+  Initial focused check: 1,129/1,130 passed in 150 seconds; the remaining glyph
+  assertion still named the removed game palette accessor. The assertion now reads
+  the platform view and its file passed 3/3 through focused test:block. Other passing
+  checks remain valid; edited-file ESLint and hook scans passed.

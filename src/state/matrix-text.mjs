@@ -13,17 +13,13 @@ export const MATRIX_TEXT_CONTENT = Object.freeze({
   countTextEnd: W.MATRIX_IC_TEXT_END,
 });
 const MATRIX_WORDS = {
-  colourCycleA: 'colourCycleA',
-  colourCycleB: 'colourCycleB',
   textColumns: 'textColumns',
   textCount: 'textCount',
   textCursor: 'textCursor',
-  textCursorShown: 'textCursorShown',
   textDelay: 'textDelay',
   textFill: 'textFill',
   textLine: 'textLine',
   textLines: 'textLines',
-  textPalette: 'textPalette',
   textScroll: 'textScroll',
 };
 // Owner fields by name: [owner, field, index].

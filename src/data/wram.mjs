@@ -308,17 +308,13 @@ export const MATRIX_OBJECT_END = 0x42;
 // BG3 scroll, VRAM cursor (OBJECT_TASK outside the matrix) and the cursor the NMI last
 // marked, frames until the next character, and a ring of eight texts (pointer word, bank
 // word) with its read and write offsets.
-export const MATRIX_COLOUR_CYCLE_A = 0x133e; // colour steps of the matrix NMI 81:BEC3
-export const MATRIX_COLOUR_CYCLE_B = 0x1340;
 export const MATRIX_TEXT_COLUMNS = 0x1342;
 export const MATRIX_TEXT_COUNT = 0x1344;
-export const MATRIX_TEXT_PALETTE = 0x1346;
 export const MATRIX_TEXT_FILL = 0x1348;
 export const MATRIX_TEXT_LINE = 0x134a;
 export const MATRIX_TEXT_LINES = 0x134c;
 export const MATRIX_TEXT_SCROLL = 0x134e;
 export const MATRIX_TEXT_CURSOR = 0x1350;
-export const MATRIX_TEXT_CURSOR_SHOWN = 0x1352;
 export const MATRIX_TEXT_DELAY = 0x1354;
 export const MATRIX_TEXT_BUSY = 0x170e;
 export const MATRIX_TEXT_QUEUE_END = 0x1710;

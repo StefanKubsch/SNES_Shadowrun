@@ -1,3 +1,4 @@
+import { matrixPresentationState } from './matrix-presentation.mjs';
 // Matrix frame presentation, including blink cadence and the late cursor read.
 import { tableAt } from '../content/table-value.mjs';
 import { entryOf } from '../matrix/matrix-tables.mjs';
@@ -28,6 +29,7 @@ const GREEN_HALF = 0x01e0,
 
 export function presentMatrixFrame(m) {
   const state = matrixSceneState(m.mem),
+    presentation = matrixPresentationState(m.wram),
     { mem, wram, video } = m;
   sendMatrixSprites(video, wram);
   state.farScrollX = state.scrollX >>> 1;
@@ -49,14 +51,14 @@ export function presentMatrixFrame(m) {
     [BLINK_B_FRAMES_MASK, 'colourCycleB', BLINK_B_PALETTE],
   ]) {
     if (frame & mask) continue;
-    const step = state[cycle];
+    const step = presentation[cycle];
     setMatrixBlinkColour(video, palette, tableAt(m.tables.blinkColours, entryOf(step)));
-    state[cycle] = (step + 2) & BLINK_INDEX_MASK;
+    presentation[cycle] = (step + 2) & BLINK_INDEX_MASK;
   }
   clearMatrixTextRow(video, textScroll);
-  setMatrixTextTile(video, state.textCursorShown, 0);
+  setMatrixTextTile(video, presentation.textCursorShown, 0);
   sendLayerCopies(wram, video);
   const cursor = state.textCursor;
-  state.textCursorShown = cursor;
+  presentation.textCursorShown = cursor;
   setMatrixTextTile(video, cursor, CURSOR_TILE);
 }

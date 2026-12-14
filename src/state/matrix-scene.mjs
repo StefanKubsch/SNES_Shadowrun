@@ -19,13 +19,10 @@ const LOW_BYTES = {
   downloadBitsByte: 'downloadBits',
 };
 const MATRIX_WORDS = {
-  colourCycleA: 'colourCycleA',
-  colourCycleB: 'colourCycleB',
   direction: 'directions',
   objectType: 'objectKinds',
   textColumns: 'textColumns',
   textCursor: 'textCursor',
-  textCursorShown: 'textCursorShown',
   textLines: 'textLines',
   textScroll: 'textScroll',
 };
