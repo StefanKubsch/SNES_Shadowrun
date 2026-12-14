@@ -12,7 +12,7 @@ import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { setMusicMode } from '../apu/music-mode.mjs';
 import { APU_COMMAND_VOLUME_TARGET } from '../constants/sound-commands.mjs';
 import { resetObjectSlots } from './game-screen.mjs';
-import { resetFixedColour } from './fixed-colour.mjs';
+import { resetFixedColour } from '../platform/fixed-colour.mjs';
 import { createGroupSequence, placeRoomActorsSequence } from './room-actors.mjs';
 import { clampToCameraBox } from './camera-box.mjs';
 import { buildCollisionGrid } from './collision-grid.mjs';

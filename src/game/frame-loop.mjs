@@ -15,7 +15,7 @@ import { buildSpritesInPlace } from './sprite-list.mjs';
 import { updateTileBuffers } from './camera-scroll.mjs';
 import { followPlayerWithCamera } from './camera-follow.mjs';
 import { advancePaletteCycles } from '../platform/palette-cycles.mjs';
-import { applyColourEffect } from './fixed-colour.mjs';
+import { applyColourEffect } from '../platform/fixed-colour.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 
 import { waitForCounterWord } from '../system/frame-wait.mjs';

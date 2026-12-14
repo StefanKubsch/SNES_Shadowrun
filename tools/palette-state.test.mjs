@@ -14,7 +14,7 @@ import { SCENE_ROOM_FIELDS, detachSceneRoom } from '../src/state/scene-room.mjs'
 import { resetScenePalettes } from '../src/platform/scene-palettes.mjs';
 import { advancePaletteCycles } from '../src/platform/palette-cycles.mjs';
 import { paletteSlotInPlace, clearPaletteSlots } from '../src/platform/object-palettes.mjs';
-import { resetFixedColour, applyColourEffect } from '../src/game/fixed-colour.mjs';
+import { resetFixedColour, applyColourEffect } from '../src/platform/fixed-colour.mjs';
 import * as W from './original-wram.mjs';
 
 for (const fail of [false, true]) {

@@ -49,7 +49,7 @@ lift. The active phase-4 composition contracts supersede historical inner-frame
 requirements. [NATIVE-MODULES.md](NATIVE-MODULES.md) maps the other script natives;
 [SCRIPT-VM-LIFT.md](SCRIPT-VM-LIFT.md) describes their adapters.
 
-- **81:8877**: [fixed-colour.mjs](../src/game/fixed-colour.mjs). `applyColourEffect` (table entry `runColourEffect` in proof/caller/live-loop-routines.mjs)
+- **81:8877**: [fixed-colour.mjs](../src/platform/fixed-colour.mjs). `applyColourEffect` (table entry `runColourEffect` in proof/caller/live-loop-routines.mjs)
 - **81:8076**: [palette-cycles.mjs](../src/platform/palette-cycles.mjs). `advancePaletteCycles` (table entry `runPaletteCycles` in proof/caller/live-loop-routines.mjs)
 - **80:DE94**: [player-hit.mjs](../src/game/player-hit.mjs). `shakeHitPlayer` (table entry `runHitShake` in proof/caller/live-loop-routines.mjs)
 - **80:FF14**: [notice-timeout.mjs](../src/game/notice-timeout.mjs). `noticeTimeoutSequence` (RTS form `noticeTimeoutJsr` in tools/register-forms/jsr-forms.mjs)

@@ -5825,3 +5825,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   artifacts. AC sources stayed unchanged; syntax parsed 1,342 modules. Format, diff,
   staged diff and LFS passed. Passing logs removed; summary:
   .cache/release/last-summary.json.
+
+- 2026-12-14, phase 5 step 581 (fixed-colour execution): the complete effect
+  request/phase interpreter moves from game/ to platform/fixed-colour.mjs. Frame,
+  new-game and room-entry callers keep their original sequence points; the old
+  module is deleted and its incoming link is updated. Tests pin reset/flash/ramp
+  priority, callback mutations and output failures before request acknowledgement,
+  plus phase publication before a source failure. Hardware output helpers and their
+  recorded manual contracts are unchanged. No buffers, copies, per-frame allocations
+  or content/clone payloads are added. Golden references are unchanged. Line ceiling
+  72,058; address comments 1,354. Resource samples use six million mixed effect
+  requests/applications; the baseline loads the preceding committed implementation.
+  Focused check passed 107/107 in 39 seconds; edited-file ESLint and link scan passed.

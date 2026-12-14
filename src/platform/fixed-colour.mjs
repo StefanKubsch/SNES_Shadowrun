@@ -1,7 +1,7 @@
 // Apply requested flashes and colour ramps in the original priority order.
-import { paletteState } from '../platform/palette-state.mjs';
-import { colourRampLevel } from '../platform/colour-ramp.mjs';
-import { clearColourEffect, showColourFlash, showColourRamp } from '../platform/colour-effects.mjs';
+import { paletteState } from './palette-state.mjs';
+import { colourRampLevel } from './colour-ramp.mjs';
+import { clearColourEffect, showColourFlash, showColourRamp } from './colour-effects.mjs';
 
 const PHASE_START = 0x180;
 const REQUEST_RESET = 0x8000,

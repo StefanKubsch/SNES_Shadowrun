@@ -9,7 +9,7 @@ import { unpackStream } from '../system/unpack.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { unlockBulletproofVest } from './bugfixes.mjs';
 import { setUpGameScreen } from './game-screen.mjs';
-import { resetFixedColour } from './fixed-colour.mjs';
+import { resetFixedColour } from '../platform/fixed-colour.mjs';
 import { enterRoomSequence } from './room-entry.mjs';
 import { fourSaveSlots } from './bugfixes.mjs';
 import { readSaveSlot } from '../storage/srm.mjs';
