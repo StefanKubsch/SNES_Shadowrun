@@ -10,6 +10,8 @@ const words = Object.freeze({ count: LIST_WORDS, bytes: 2, stride: 2 });
 export const PALETTE_BUFFER_FIELDS = Object.freeze({
   paletteList: words,
   objectPaletteList: words,
+  colourRequest: Object.freeze({ count: 1, bytes: 2, stride: 2 }),
+  colourPhase: Object.freeze({ count: 1, bytes: 2, stride: 2 }),
   paletteEnd: Object.freeze({ count: 1, bytes: 2, stride: 2 }),
   paletteSlots: Object.freeze({ count: 74, bytes: 2, stride: 2 }),
   paletteStep: Object.freeze({ count: 2, bytes: 2, stride: 2 }),
@@ -24,6 +26,8 @@ export const PALETTE_BUFFER_FIELDS = Object.freeze({
 const PALETTE_LAYOUT = Object.freeze({
   paletteList: SCENE_LIST,
   objectPaletteList: OBJECT_LIST,
+  colourRequest: 0x1fdc,
+  colourPhase: 0x1fde,
   paletteEnd: 0x1cbc,
   paletteSlots: 0x1c980,
   paletteStep: 0x1cbe,

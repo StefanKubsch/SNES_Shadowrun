@@ -170,8 +170,6 @@ export const STATE_LAYOUT = Object.freeze({
     enteredObject: W.ENTERED_OBJECT,
     enteredFlags: W.ENTERED_OBJECT_FLAGS,
     backdrop: W.SCENE_BACKDROP,
-    colourRequest: W.COLOUR_REQUEST,
-    colourPhase: W.COLOUR_PHASE,
     saveHeader: W.SAVE_STATE_START,
     karma: W.KARMA,
     shapeGrid: W.SHAPE_GRID - W.WRAM,

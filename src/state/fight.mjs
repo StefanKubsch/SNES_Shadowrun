@@ -1,3 +1,4 @@
+import { PALETTE_BUFFER_OWNER as paletteOwner } from '../platform/palette-buffers.mjs';
 import { audioWork } from './audio-work.mjs';
 import { soundState } from './sound.mjs';
 // Fight lifecycle and list state over the shared combat/scene owners. List offsets
@@ -17,7 +18,8 @@ export const TARGET_FLAGS = Object.freeze({
   excluded: W.OBJECT_NO_TARGET,
 });
 const combat = (name) => [combatState, COMBAT_FIELDS, name],
-  scene = (name) => [sceneRoomState, SCENE_ROOM_FIELDS, name];
+  scene = (name) => [sceneRoomState, SCENE_ROOM_FIELDS, name],
+  palette = (name) => [paletteOwner.table, paletteOwner.schema, name];
 const FIGHT_LIST_SEGMENTS = [
   combat('fightObjects'),
   combat('fightMusic'),
@@ -29,8 +31,8 @@ const FIGHT_LIST_SEGMENTS = [
   [frontendState, FRONTEND_FIELDS, 'options'],
   scene('reload'),
   scene('exit'),
-  scene('colourRequest'),
-  scene('colourPhase'),
+  palette('colourRequest'),
+  palette('colourPhase'),
 ];
 const states = new WeakMap();
 export function fightState(mem) {

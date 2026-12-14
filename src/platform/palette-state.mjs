@@ -1,11 +1,10 @@
-import { FRAME_REQUEST_FIELDS, frameRequests } from './frame-requests.mjs';
+import { frameRequests } from './frame-requests.mjs';
 // Live palette presentation access over the platform buffers and frame requests.
-// Colour effects retain their game-state owner. Slot offsets outside their tables
-// stop the task, except the object palette upload list:
+// Slot offsets outside their tables stop the task, except the object palette upload
+// list:
 // the original assigns upload entries without a capacity check, so entries past its
 // eight words continue on the object palette slots laid out after it.
 import { PALETTE_BUFFER_FIELDS, paletteBuffers } from './palette-buffers.mjs';
-import { SCENE_ROOM_FIELDS, sceneRoomState } from '../state/scene-room.mjs';
 import { indexedField, ownedField } from '../state/named-fields.mjs';
 import { continuedWord } from '../state/continued-fields.mjs';
 import { objectWork } from '../state/object-work.mjs';
@@ -49,9 +48,7 @@ export function paletteState(wram) {
   const field = (name, index = 0) =>
       name in PALETTE_BUFFER_FIELDS
         ? indexedField(wram, PALETTE_BUFFER_FIELDS, paletteBuffers, name, index)
-        : name in FRAME_REQUEST_FIELDS
-          ? indexedField(wram, FRAME_REQUEST_FIELDS, frameRequests, name, index)
-          : indexedField(wram, SCENE_ROOM_FIELDS, sceneRoomState, name, index),
+        : ownedField(wram, frameRequests, name, index),
     cycles = new Map(),
     accesses = new Map(),
     end = ownedField(wram, paletteBuffers, 'paletteEnd');

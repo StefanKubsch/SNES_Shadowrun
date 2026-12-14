@@ -21,8 +21,6 @@ export const SCENE_ROOM_FIELDS = Object.freeze({
   enteredObject: field(),
   enteredFlags: field(),
   backdrop: field(),
-  colourRequest: field(),
-  colourPhase: field(),
   saveHeader: field(),
   karma: field(),
   shapeGrid: field(W.SHAPE_GRID_BYTES / 2),

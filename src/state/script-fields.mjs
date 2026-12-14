@@ -25,7 +25,7 @@ export const SCRIPT_FIELDS = Object.freeze(
     ['spells.target', 'combat', 'spellTarget', 0, 1],
     ['settings.options', 'frontend', 'options', 0, 2],
     ['room.reload', 'scene', 'reload', 0, 2],
-    ['screen.colourRequest', 'scene', 'colourRequest', 0, 2],
+    ['screen.colourRequest', 'palette', 'colourRequest', 0, 2],
     ['room.number', 'scene', 'room', 0, 2],
     ['party.lastIndex', 'combat', 'groupIndex', 0, 1],
     ['jake.magic', 'scene', 'leaderRecord', 1, 1],

@@ -1,4 +1,5 @@
 import { sceneMaps } from '../src/platform/scene-map-buffers.mjs';
+import { PALETTE_BUFFER_FIELDS } from '../src/platform/palette-buffers.mjs';
 import {
   DISPLAY_SHADOW,
   SCREEN_SHADOW_FIELDS,
@@ -34,6 +35,7 @@ test('frontend and shared script fields own independent disjoint bytes and resto
   storageContract(FRONTEND_FIELDS, detachFrontend, [
     COMBAT_FIELDS,
     SCENE_ROOM_FIELDS,
+    PALETTE_BUFFER_FIELDS,
     MATRIX_FIELDS,
   ]);
 });
@@ -150,6 +152,7 @@ test('all direct script operands and every saved byte have an independent owner'
     WINDOW_TEXT_FIELDS,
     COMBAT_FIELDS,
     SCENE_ROOM_FIELDS,
+    PALETTE_BUFFER_FIELDS,
     MATRIX_FIELDS,
     FRONTEND_FIELDS,
   ])

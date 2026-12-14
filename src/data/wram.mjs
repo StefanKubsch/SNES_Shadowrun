@@ -421,10 +421,6 @@ export const GROUP_LEADER_ONLY = 0x1d6b; // nonzero: only group index 0 takes pa
 export const SCRIPT_GLOVE_CHOICE = 0x1d6d; // FFFF while 9BB9 or 9C33 chooses an object
 export const SPELL_TARGET_OBJECT = 0x1fd2; // object slot chosen by the spell glove 9BD3
 
-// Colour request of 81:8877 (docs/reference/render-routines.md#8877): bit 15
-// resets, bit 0 flashes, bits 1 and 2 run the fast and slow ramp over 80:D3D1.
-export const COLOUR_REQUEST = 0x1fdc;
-export const COLOUR_PHASE = 0x1fde;
 // Spell choice list of 80:E1CF: header Exit, then the spell names.
 export const SPELL_CHOICE_HEADER = 0x1d73;
 

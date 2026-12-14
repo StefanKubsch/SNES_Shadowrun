@@ -46,3 +46,7 @@ export const SHAPE_GRID_HIDDEN_ROWS = 8;
 export const DP_PICTURE_UPLOAD_INDEX = 0x82;
 export const PALETTE_UPLOAD_LIST = 0x17d6;
 export const FRONTEND_RANDOM = 0x7f0000;
+
+// Fixed-colour state now belongs to the platform palette owner.
+export const COLOUR_REQUEST = 0x1fdc;
+export const COLOUR_PHASE = 0x1fde;

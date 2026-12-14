@@ -1,3 +1,4 @@
+import { PALETTE_BUFFER_OWNER as paletteOwner } from '../platform/palette-buffers.mjs';
 import { screenEffectRequests } from '../platform/colour-requests.mjs';
 // Script fields and screen-effect requests over the shared owners.
 import { STATE_LAYOUT } from './state-layout.mjs';
@@ -12,6 +13,7 @@ import { BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 // Each owner: its schema (shape), its table and its layout (state-layout.mjs), which only
 // the decompiler and its fixtures use to map original operands to named fields.
 export const SCRIPT_STATE_OWNERS = Object.freeze({
+  palette: [paletteOwner.schema, paletteOwner.table, paletteOwner.layout],
   frontend: [FRONTEND_FIELDS, frontendState, STATE_LAYOUT.frontend],
   scene: [SCENE_ROOM_FIELDS, sceneRoomState, STATE_LAYOUT.sceneRoom],
   combat: [COMBAT_FIELDS, combatState, STATE_LAYOUT.combat],

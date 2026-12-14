@@ -6,7 +6,9 @@ import { paletteState } from '../src/platform/palette-state.mjs';
 import { scriptStateWrite } from './script-state-fields.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
-import { COLOUR_REQUEST } from './original-wram.mjs';
+import { COLOUR_REQUEST, COLOUR_PHASE, FIGHT_LIST, WRAM } from './original-wram.mjs';
+import { fightState } from '../src/state/fight.mjs';
+import { paletteBuffers } from '../src/platform/palette-buffers.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 
 for (const [name, reads, expected] of [
@@ -67,4 +69,25 @@ test('generated scripts contain named screen requests while unknown writes stay 
     assert.doesNotMatch(readFileSync(new URL(file, root), 'utf8'), /screen\.colourRequest/);
   assert.equal(scriptStateWrite(COLOUR_REQUEST, 2, '1'), 'state.screen.flash();');
   assert.equal(scriptStateWrite(COLOUR_REQUEST, 2, '5'), 'state.screen.colourRequest = 5;');
+});
+
+test('script requests, fight overflows and byte edits share the platform effect fields', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null),
+    script = scriptState(mem),
+    fight = fightState(mem),
+    state = paletteState(mem.wram),
+    buffers = paletteBuffers(mem.wram),
+    requestOffset = COLOUR_REQUEST - FIGHT_LIST;
+  fight.writeObject(requestOffset, 0xa5a5);
+  script.screen.selectGreyRamp();
+  assert.equal(fight.readObject(requestOffset), 0xa5a6);
+  assert.equal(state.colourRequest, 0xa5a6);
+  fight.writeObject(requestOffset + 1, 0x1234);
+  assert.deepEqual([state.colourRequest, state.colourPhase], [0x34a6, 0x12]);
+  script.screen.resetEffect();
+  assert.equal(buffers.colourRequest[0], 0xb4a6);
+  mem.write16(WRAM + COLOUR_PHASE, 0xabcd);
+  assert.equal(state.colourPhase, 0xabcd);
+  assert.equal(mem.read16(WRAM + COLOUR_REQUEST), 0xb4a6);
+  assert.deepEqual([...mem.wram.slice(COLOUR_REQUEST, COLOUR_PHASE + 2)], [0, 0, 0, 0]);
 });

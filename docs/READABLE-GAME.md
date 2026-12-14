@@ -5854,3 +5854,20 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   is slower in this host workload; the batch summary records the cost without a
   whole-game performance claim.
   Focused check passed 52/52 in 49 seconds; edited-file ESLint and hook scans passed.
+
+- 2026-12-14, phase 5 step 583 (colour-effect storage): request and phase move
+  from sceneRoom to the existing platform paletteBuffers owner. The old schema/
+  layout entries and two src/data/wram constants are removed; tools retain the
+  constants for independent operand checks. Script field projection now names the
+  palette owner, and fight-list overflow segments point to the same fields. The
+  palette adapter no longer needs scene storage. Tests pin script method calls,
+  fight overflow, odd writes between request/phase, and direct byte edits sharing
+  one live store. Existing registry/snapshot storage contracts cover every byte.
+  The four payload bytes stay in two typed arrays; no duplicate or per-call storage
+  is added. Golden references are unchanged. Line ceiling 72,054; address comments
+  1,352. Content loading and worker clone payloads are unchanged in structure.
+  The initial block check passed 897/898 in 99 seconds and exposed an old explicit
+  script-owner inventory that omitted the platform owner. Both affected storage
+  lists are updated without changing assertions; the corrected file passed 13/13
+  through test:block in one second. Other passing results remain valid. Edited-file
+  ESLint and hook scans passed; the shared release covers the final batch state.
