@@ -1,6 +1,7 @@
 import { writeSceneWallCell } from '../platform/scene-wall-tiles.mjs';
 import { internStack, releaseTileStack } from '../platform/scene-tile-stacks.mjs';
 import {
+  readSceneCellStack,
   scenePaletteBits,
   selectSceneLayer,
   writeSceneLayerStack,
@@ -53,12 +54,7 @@ import {
   sceneStream,
   sceneTileset,
 } from '../content/scenes.mjs';
-import {
-  TILE_FLIP_BITS,
-  TILE_H_FLIP,
-  TILE_NAME_MASK,
-  TILE_PALETTE_BITS,
-} from '../constants/ppu.mjs';
+import { TILE_H_FLIP } from '../constants/ppu.mjs';
 import { WRAM_HIGH_BANK } from '../constants/memory-map.mjs';
 import {
   BYTE_BITS,
@@ -463,21 +459,9 @@ function placeInStack(wram, old) {
   const tiles = tileStacksState(wram);
   const state = sceneBuildingState(wram);
   const depth = state.draw.cellDepth,
-    base = state.draw.cellRecord,
-    stack = (old & TILE_NAME_MASK) << 1,
-    flip = old & TILE_FLIP_BITS;
-  state.draw.tilePalette = old & TILE_PALETTE_BITS;
-  if (flip) state.scratch = flip;
-  tiles.first = tiles.entry(stack).first ^ flip;
+    base = state.draw.cellRecord;
   let x = base,
-    y;
-  const second = tiles.entry(stack).second,
-    third = second ? tiles.entry(stack).third : 0;
-  tiles.second = second ? second ^ flip : 0;
-  tiles.third = third ? third ^ flip : 0;
-  if (!second) y = 1;
-  else if (!third) y = 2;
-  else y = STACK_WORDS;
+    y = readSceneCellStack(state, tiles, old);
   state.draw.stackFull = y === STACK_WORDS ? STACK_WORDS : 0;
   // Step through the stored heights while the cell depth lies below them.
   while (depth < state.walls.heights.read(x)) {

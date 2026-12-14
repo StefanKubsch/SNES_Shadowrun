@@ -5586,3 +5586,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Both projections hash to 1423092170. No CPU improvement is established.
   Golden traces were not re-recorded. Line ceiling 72,868.
   Block check passed: 52/52 tests in 49 seconds; ESLint passed.
+
+- 2026-12-14, phase 5 step 566 (occupied scene cell decoding): the platform
+  reads a layer cell's palette and common flip and populates the shared pending
+  triple. Stack length follows the stored words before applying the flip; an absent
+  second word ignores the third, and an unflipped cell retains the scratch word.
+  All depth comparisons, height shifts and insertion decisions remain game code.
+  No extra arrays, wrappers or per-cell allocations. Five isolated samples of
+  twelve scene builds measured median 50.511 to 49.327 ms, CPU 62 to 47 ms;
+  the projection hash remains 1423092170. These timings establish no overall CPU
+  gain. Golden traces were not re-recorded. Line ceiling 72,852.
+  Block check passed: 54/54 tests in 48 seconds; ESLint passed.
