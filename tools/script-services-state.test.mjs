@@ -8,7 +8,7 @@ import { partyResourcesState } from '../src/state/party-resources.mjs';
 import { scriptServiceState } from '../src/state/script-services.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
-import { frameJobsState } from '../src/state/frame-jobs.mjs';
+import { gloveState } from '../src/state/glove.mjs';
 import {
   scriptVariable,
   storeScriptVariable,
@@ -43,11 +43,11 @@ test(`script queries share live input, player, targets and frame coordinates`, (
     [state.held, state.pressed, state.player, state.targetTag, state.targetObject],
     [0x1234, 0x5678, 0xfffe, 0xabcd, 0x4321],
   );
-  const jobs = frameJobsState(mem.wram);
+  const glove = gloveState(mem.wram);
   mem.write16(W.WRAM + W.GLOVE_SCREEN_X, 0xab00);
   mem.write16(W.WRAM + W.GLOVE_SCREEN_Y, 0xcd00);
-  jobs.gloveX = 0x76;
-  jobs.gloveY = 0x98;
+  glove.pixelX = 0x76;
+  glove.pixelY = 0x98;
   assert.deepEqual(
     [state.gloveX, state.gloveY, gloveScreenX(mem), gloveScreenY(mem)],
     [0x76, 0x98, 0x76, 0x98],

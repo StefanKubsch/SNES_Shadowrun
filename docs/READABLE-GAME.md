@@ -6296,3 +6296,26 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   Three fresh processes per version reproduced matching checksums against
   d4649af for 500,000 portrait requests that restored the channel each time.
   Median elapsed time was 23.3 and 26.8 ms with a stub transfer interface.
+
+- In phase 5 step 620 on 2026-12-14, the platform reads the glove's picture
+  request and coordinates directly from combat state. It acknowledges the
+  picture after output, then samples the current kind and the high bytes
+  of the coordinates for sprite output. The camera reset uses the same
+  hold word as the map upload gate. This removes the remaining frame-job
+  view. The frame test covers a failed picture and live, hidden and visible
+  sprite positions. Golden traces are unchanged. Line ceiling 71,348.
+  Focused check passed 212/212 in 57 seconds. Edited-file ESLint passed.
+  Three fresh processes per version reproduced matching checksums against
+  230357d for 500,000 glove jobs alternating a
+  crosshair upload and a hidden sprite. Median elapsed time was 25.1 and
+  31.0 ms with a stub transfer interface.
+
+  Three alternating 6,000-NMI Node live runs per version reached gameplay.
+  Against 897a9e1, median elapsed time was 6.24 and 6.19 seconds, host CPU
+  time was 8.67 and 8.41 seconds, and retained managed heap was 50,574,792
+  and 50,513,256 bytes. ArrayBuffer and external memory medians matched.
+  The picture, portrait and glove stub workloads took longer after the
+  changes, while the palette cycle workload took less time. The live
+  samples cover the full Node workload, with rendering and audio.
+  See .cache/batch-617-620-resources.json and the four local workload
+  reports in .cache/.

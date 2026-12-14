@@ -1,6 +1,6 @@
-// The upload jobs of the game NMI handler 80:C152 on the SNES picture: each reads its request
-// (src/state/frame-jobs.mjs), sends it through the video interface and acknowledges it.
-import { frameJobsState } from '../state/frame-jobs.mjs';
+// The game NMI uploads for the SNES picture. Each job reads its live request,
+// sends it through the video interface and acknowledges it in source order.
+import { combatState } from '../state/combat.mjs';
 import { sceneRoomState } from '../state/scene-room.mjs';
 import * as W from '../data/wram.mjs';
 import { spriteTable } from '../state/sprites.mjs';
@@ -217,9 +217,9 @@ export function uploadPortraitGraphics(mem, port, cycled = false) {
 // glove) by DMA on channel 0, then the glove as OAM entry 0: its X, and its Y, tile 0
 // and priority 3, or the hidden Y without a glove.
 export function uploadGlove(wram, port) {
-  const state = frameJobsState(wram);
   const video = videoOf(port),
-    kind = state.glovePicture;
+    glove = combatState(wram),
+    kind = glove.gloveLimitKind[0];
   if (kind) {
     const picture =
       kind === GLOVE_KIND_CROSSHAIR
@@ -228,11 +228,11 @@ export function uploadGlove(wram, port) {
           ? GLOVE_SPELL_PICTURE
           : GLOVE_ACTION_PICTURE;
     video.sendSplitPicture(picture, GLOVE_HALF_BYTES, GLOVE_LOWER_VRAM);
-    state.glovePicture = 0;
+    glove.gloveLimitKind[0] = 0;
   }
-  const x = state.gloveX;
-  if (!state.gloveKind) video.hideFirstSprite(x, HIDDEN_Y);
-  else video.setFirstSprite(x, state.gloveY, 0, OAM_PRIORITY_3);
+  const x = glove.gloveX[0] >>> BYTE_BITS;
+  if (!glove.gloveKind[0]) video.hideFirstSprite(x, HIDDEN_Y);
+  else video.setFirstSprite(x, glove.gloveY[0] >>> BYTE_BITS, 0, OAM_PRIORITY_3);
 }
 
 // DMA channels 5 to 7 read the text mask back, clear text tiles from a zero byte,

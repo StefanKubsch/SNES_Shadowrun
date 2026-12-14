@@ -2,10 +2,10 @@ import { resetScenePalettes } from '../platform/scene-palettes.mjs';
 import { clearPaletteSlots } from '../platform/object-palettes.mjs';
 import { resetObjectTileSlots } from '../platform/object-tile-slots.mjs';
 import { gameFrameState } from '../state/game-frame.mjs';
-import { frameJobsState } from '../state/frame-jobs.mjs';
 import { frameRequests } from '../platform/frame-requests.mjs';
 import { gloveState } from '../state/glove.mjs';
 import { cameraState } from '../state/camera.mjs';
+import { cameraMaps } from '../state/camera-maps.mjs';
 import { cameraScrollingState } from '../state/camera-scrolling.mjs';
 import { animationState } from '../state/animation.mjs';
 import { cutsceneState } from '../state/cutscene.mjs';
@@ -68,7 +68,7 @@ function resetCamera(wram, video) {
   camera.speedY = 0;
   edges.columnEdge.pending = 0;
   edges.rowEdge.pending = 0;
-  frameJobsState(wram).mapHeld = 0;
+  cameraMaps(wram).uploadHeld[0] = 0;
   setUpMapChannel(video);
 }
 // The object and palette slots free, the OAM filled from 81:A7FB by DMA, the draw

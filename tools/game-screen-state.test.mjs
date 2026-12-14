@@ -11,7 +11,7 @@ import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { gameFrameState } from '../src/state/game-frame.mjs';
 import { screenShadow, setScreenShadow } from '../src/platform/screen-shadows.mjs';
-import { frameJobsState } from '../src/state/frame-jobs.mjs';
+import { cameraMaps } from '../src/state/camera-maps.mjs';
 import { frameRequests } from '../src/platform/frame-requests.mjs';
 import { animationState } from '../src/state/animation.mjs';
 import { gloveState } from '../src/state/glove.mjs';
@@ -172,7 +172,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
     wram = mem.wram,
     runtime = sceneRuntime(side.h),
     display = gameFrameState(wram),
-    jobs = frameJobsState(wram),
+    { uploadHeld } = cameraMaps(wram),
     glove = gloveState(mem.wram),
     camera = cameraState(wram),
     sound = cutsceneState(wram),
@@ -192,7 +192,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
   camera.y = 20;
   camera.speedX = 1;
   camera.speedY = 2;
-  jobs.mapHeld = 1;
+  uploadHeld[0] = 1;
   frameRequests(wram).portraitRequest[0] = 0x800;
   room.request = 3;
   sound.music = 5;
@@ -265,7 +265,7 @@ test('game screen setup preserves task, scene, sound and layer reset order', () 
         [camera.player, camera.x, camera.y, camera.speedX, camera.speedY],
         [0xffff, 0, 0, 0, 0],
       );
-      assert.equal(jobs.mapHeld, 0);
+      assert.equal(uploadHeld[0], 0);
       assert.equal(frameRequests(wram).portraitRequest[0], 0xffff);
     },
   });

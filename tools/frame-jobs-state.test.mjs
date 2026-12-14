@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frameJobsState } from '../src/state/frame-jobs.mjs';
+import { gloveState } from '../src/state/glove.mjs';
 import { gameFrameState } from '../src/state/game-frame.mjs';
 import { screenShadow, setScreenShadow } from '../src/platform/screen-shadows.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
@@ -43,10 +43,10 @@ const fixture = () => {
     detachMatrix,
   ])
     detach(wram);
-  return { wram, state: frameJobsState(wram), raw: workspaceMemory(wram) };
+  return { wram, raw: workspaceMemory(wram) };
 };
-test('portrait and glove output retain late reads and request acknowledgements', () => {
-  const { wram, state, raw } = fixture();
+test('portrait output reads palette operands late and acknowledges after palette output', () => {
+  const { wram, raw } = fixture();
   const { portraitRequest, portraitPaletteStart } = frameRequests(wram);
   const { portraitOffset, portraitBank } = servicePointers(wram);
   portraitRequest[0] = 0x800;
@@ -75,17 +75,38 @@ test('portrait and glove output retain late reads and request acknowledgements',
   uploadPortraitGraphics({ wram }, { video });
   assert.equal(portraitRequest[0], 0xffff);
   assert.equal(raw.read16Bank0(W.PORTRAIT_PALETTE_START), 0xaba1);
-  state.glovePicture = 1;
-  video.sendSplitPicture = () => {
-    state.gloveKind = 0;
-    state.gloveX = 33;
-    state.glovePicture = 2;
+});
+test('glove picture acknowledges before sampling the live sprite position', () => {
+  const { wram } = fixture(),
+    glove = gloveState(wram),
+    sprites = [];
+  glove.limitKind = 0xfffe;
+  glove.kind = 0xffff;
+  const video = {
+    sendSplitPicture() {
+      throw Error('glove output failed');
+    },
+    hideFirstSprite: (...args) => sprites.push(args),
+    setFirstSprite: (...args) => sprites.push(args),
   };
-  video.hideFirstSprite = (x, y) => {
-    assert.deepEqual([x, y], [33, 0xf0]);
+  assert.throws(() => uploadGlove(wram, { video }), /glove output failed/);
+  assert.equal(glove.limitKind, 0xfffe);
+  assert.deepEqual(sprites, []);
+  video.sendSplitPicture = (...args) => {
+    assert.deepEqual(args, [0x8dfb78, 0x40, 0x100]);
+    glove.kind = 0;
+    glove.x = 0x21ff;
+    glove.limitKind = 0xfffd;
   };
   uploadGlove(wram, { video });
-  assert.equal(state.glovePicture, 0);
+  assert.equal(glove.limitKind, 0);
+  glove.kind = 0xffff;
+  glove.y = 0x4321;
+  uploadGlove(wram, { video });
+  assert.deepEqual(sprites, [
+    [0x21, 0xf0],
+    [0x21, 0x43, 0, 0x30],
+  ]);
 });
 test('the portrait pointer selects loaded colours by index from 1', () => {
   const { wram } = fixture(),
