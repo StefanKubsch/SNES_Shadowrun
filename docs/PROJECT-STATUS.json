@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: move scene-list palette arguments into the platform and simplify the ordered byte copy. See HANDOFF.md.",
+  "next_step": "presentation-retirement: finish the scene screen's video reset in the platform, preserving hidden sprite fields and the live clear colour sample. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -231,7 +231,8 @@
           "602: Platform operations rebuild the menu map, draw and erase its arrow through the shared text argument, and highlight its active row. Cursor progression stays in menu playback. Golden references unchanged. Line ceiling 71,518.",
           "603: The platform lays out menu labels, credits and extra save slot digits. Save validation and settings stay in playback. Translation lookup stays live after the digit glyph read. Golden references unchanged. Line ceiling 71,499.",
           "604: The platform owns the two title animation streams and writes their stripe sources through one live view. Frames are sampled between stripe groups. Golden references unchanged. Line ceiling 71,497.",
-          "605: The platform reads the packed scene picture arguments and stages the upload through the high scene layer. A failed argument read leaves staging untouched. Golden references unchanged. Line ceiling 71,484."
+          "605: The platform reads the packed scene picture arguments and stages the upload through the high scene layer. A failed argument read leaves staging untouched. Golden references unchanged. Line ceiling 71,484.",
+          "606: The platform reads scene palette arguments and copies the live bytes through one loop. Each byte updates the shadow before the next read, including overlapping sources. Golden references unchanged. Line ceiling 71,475."
         ]
       }
     ]

@@ -8,12 +8,12 @@ import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import {
   SCENE_COMMAND_CALLBACK,
   SCENE_COMMAND_PACKED_PICTURE,
+  SCENE_COMMAND_PALETTE,
 } from '../src/data/scene-commands.mjs';
 import { runSceneList } from '../src/system/scene-list.mjs';
-import { copyPalette } from '../src/platform/scene-palette.mjs';
+import { copyPalette, PALETTE_SHADOW } from '../src/platform/scene-palette.mjs';
 import { heldPad } from '../src/game/credits.mjs';
 import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
-import { PALETTE_SHADOW } from '../src/platform/scene-palette.mjs';
 
 const fixture = () => {
   const mem = cartridgeMemory(undefined);
@@ -169,6 +169,49 @@ test('scene palettes fill the shadow before output and keep partial copies', () 
   input.padHeld = 0xabcd;
   assert.equal(heldPad(mem.wram), 0xabcd);
 });
+test('scene list palette reads the second source byte after the first shadow write', () => {
+  const { mem } = fixture(),
+    list = 0x7f8000,
+    source = 0x7e0000 + PALETTE_SHADOW - 1,
+    command = mem.gameContent.sceneDispatch.entries.findIndex(
+      (entry) => entry.operation === SCENE_COMMAND_PALETTE,
+    ),
+    read = mem.read8.bind(mem),
+    events = [];
+  assert.ok(command > 0);
+  [command, 1, 0, 0x7e, 0xab, source & 0xff, (source >>> 8) & 0xff, 0].forEach((value, i) =>
+    mem.write8(list + i, value),
+  );
+  mem.write8(source, 0x45);
+  mem.write8(source + 1, 0x67);
+  mem.read8 = (at) => {
+    events.push(at);
+    return read(at);
+  };
+  runSceneList(
+    mem,
+    {
+      video: {
+        setColourBytes(first, bytes) {
+          events.push('palette');
+          assert.equal(first, 0);
+          assert.deepEqual(bytes, [0x45, 0x45]);
+          assert.equal(read(source + 2), 0x45);
+        },
+      },
+    },
+    {},
+    list,
+  );
+  assert.deepEqual(events, [
+    ...Array.from({ length: 7 }, (_, i) => list + i),
+    source,
+    source + 1,
+    'palette',
+    list + 7,
+  ]);
+});
+
 test('zero palette count transfers every byte with distinct source and shadow wrapping', () => {
   const { mem } = fixture();
   let reads = 0;

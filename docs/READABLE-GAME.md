@@ -6138,3 +6138,10 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   length byte, then verifies the staged bytes and transfer order on success.
   Golden traces are unchanged. Line ceiling 71,484. WRAM imports 42.
   Focused check passed 120/120 in 42 seconds. Edited-file ESLint passed.
+
+- 2026-12-14, phase 5 step 606 (scene palette commands): the platform reads
+  their arguments and copies the bytes in one loop. The video publishes the
+  palette after the shadow copy completes. Coverage verifies a source that
+  overlaps the shadow, partial failures and the wrapped full-bank copy.
+  Golden traces are unchanged. Line ceiling 71,475.
+  Focused check passed 85/85 in 51 seconds. Edited-file ESLint passed.

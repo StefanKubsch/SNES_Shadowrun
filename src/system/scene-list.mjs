@@ -15,10 +15,10 @@ import {
   SCENE_COMMAND_REGISTER,
 } from '../data/scene-commands.mjs';
 import { sceneCommands } from '../content/scene-commands.mjs';
-import { copyPalette } from '../platform/scene-palette.mjs';
+import { copySceneListPalette } from '../platform/scene-palette.mjs';
 import { showPackedScenePicture, setSceneRegister } from '../platform/scene-screen-video.mjs';
 import { frameControlState } from '../state/frame-control.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // Run the scene command list at list (long address).
 export function runSceneList(mem, video, port, list) {
@@ -33,16 +33,7 @@ export function runSceneList(mem, video, port, list) {
         frameCallback(((bankWord & BYTE_MASK) << WORD_BITS) | offset) & WORD_MASK;
       state.callbackBankWord = bankWord;
     } else if (command.operation === SCENE_COMMAND_PALETTE) {
-      const colours = command.colours,
-        bank = command.bankWord,
-        address = command.sourceOffset;
-      copyPalette(
-        mem,
-        video,
-        ((bank & BYTE_MASK) << WORD_BITS) | address,
-        colours >>> BYTE_BITS,
-        colours & BYTE_MASK,
-      );
+      copySceneListPalette(mem, video, command);
     } else if (command.operation === SCENE_COMMAND_PACKED_PICTURE) {
       showPackedScenePicture(mem, video, command);
     } else if (command.operation === SCENE_COMMAND_REGISTER) {
