@@ -84,7 +84,6 @@ export function paletteState(wram) {
       writeSceneSlot: (offset, value) => entry('paletteSlots', offset).set(value),
       readSceneList: (offset) => entry('paletteList', offset).get(),
       writeSceneList: (offset, value) => entry('paletteList', offset).set(value),
-      readCycleDirection: (offset) => entry('paletteDirection', offset).get(),
       readObjectSlot: (offset) => entry('objectPaletteSlots', offset).get(),
       writeObjectSlot: (offset, value) => entry('objectPaletteSlots', offset).set(value),
       readUpload: (offset) => upload(offset).get(),

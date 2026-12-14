@@ -1,7 +1,5 @@
-import { paletteBuffers } from '../platform/palette-buffers.mjs';
 import { frameRequests } from '../platform/frame-requests.mjs';
 // Pending frame transfers over platform mailboxes and shared game fields.
-import { paletteState } from '../platform/palette-state.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
 import { cameraMaps } from './camera-maps.mjs';
 import { combatState } from './combat.mjs';
@@ -13,21 +11,14 @@ const OWNED = {
   mapHeld: [cameraMaps, 'uploadHeld'],
   gloveKind: [combatState, 'gloveKind'],
   glovePicture: [combatState, 'gloveLimitKind'],
-  cyclePointer: [frameRequests, 'paletteRequestPointer'],
-  cycleSlot: [frameRequests, 'paletteRequestSlot'],
-  cycleBytes: [paletteBuffers, 'paletteBytes'],
   portraitRequest: [frameRequests, 'portraitRequest'],
 };
 const states = new WeakMap();
 export function frameJobsState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const palettes = paletteState(wram);
   state = Object.defineProperties(
-    {
-      // The cycle slot's direction word at its byte offset.
-      cycleDirection: (offset) => palettes.readCycleDirection(offset),
-    },
+    {},
     {
       ...Object.fromEntries(
         Object.entries(OWNED).map(([name, [owner, field, index = 0]]) => [

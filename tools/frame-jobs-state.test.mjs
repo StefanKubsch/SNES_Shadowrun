@@ -21,6 +21,7 @@ import {
   uploadSprites,
   uploadScenePalettes,
   uploadObjectPalettes,
+  uploadPaletteCycleStep,
   clearTextTiles,
 } from '../src/platform/frame-uploads.mjs';
 import { updateGameFrame } from '../src/game/game-nmi.mjs';
@@ -92,9 +93,10 @@ test('the portrait pointer selects loaded colours by index from 1', () => {
 test('a palette cycle restores a waiting portrait channel before sampling the upload', () => {
   const { wram, state } = fixture(),
     mem = { wram },
+    { paletteRequestPointer } = frameRequests(wram),
     sent = [];
-  state.cyclePointer = 0xfe10;
-  state.cycleBytes = 2;
+  paletteRequestPointer[0] = 0xfe10;
+  paletteBuffers(wram).paletteBytes[0] = 2;
   state.portraitRequest = 0xffff;
   const video = {
     sendPaletteStep(source, bytes) {
@@ -102,7 +104,7 @@ test('a palette cycle restores a waiting portrait channel before sampling the up
       state.portraitRequest = 0;
     },
     setUpVramTransfer(source, bytes) {
-      assert.equal(state.cyclePointer, 0);
+      assert.equal(paletteRequestPointer[0], 0);
       sent.push(['setup', source, bytes]);
       state.portraitRequest = 0x800;
       mem.gameContent = { dialogContent: { portraits: [{ colours: { token: 0x8c1234 } }] } };
@@ -132,6 +134,40 @@ test('a palette cycle restores a waiting portrait channel before sampling the up
     ['colours', 0x8c1234, 0xa1],
   ]);
   assert.equal(state.portraitRequest, 0xffff);
+});
+test('palette cycle uses its slot but sends the shared length and acknowledges after output', () => {
+  const { wram } = fixture(),
+    { paletteRequestPointer, paletteRequestSlot } = frameRequests(wram),
+    { paletteBytes, paletteDirection } = paletteBuffers(wram),
+    mem = { wram };
+  assert.equal(uploadPaletteCycleStep(mem, {}), false);
+  paletteRequestPointer[0] = 0xfe10;
+  paletteRequestSlot[0] = 1;
+  assert.throws(() => uploadPaletteCycleStep(mem, { video: {} }), {
+    reason: 'state_index_open',
+    name: 'paletteDirection',
+    index: 0.5,
+  });
+  assert.equal(paletteRequestPointer[0], 0xfe10);
+  paletteRequestSlot[0] = 2;
+  paletteBytes.set([6, 8]);
+  paletteDirection[1] = 0xab23;
+  let sent;
+  const video = {
+    sendPaletteStep(...args) {
+      sent = args;
+      assert.equal(paletteRequestPointer[0], 0xfe10);
+      throw Error('cycle output failed');
+    },
+  };
+  assert.throws(() => uploadPaletteCycleStep(mem, { video }), /cycle output failed/);
+  assert.deepEqual(sent, [0x8bfe10, 6, 0x23]);
+  assert.equal(paletteRequestPointer[0], 0xfe10);
+  video.sendPaletteStep = () => {
+    paletteRequestPointer[0] = 0xfe12;
+  };
+  assert.equal(uploadPaletteCycleStep(mem, { video }), true);
+  assert.equal(paletteRequestPointer[0], 0);
 });
 test('frame queue retains reverse order and partial writes on failure', () => {
   const { wram, raw } = fixture(),

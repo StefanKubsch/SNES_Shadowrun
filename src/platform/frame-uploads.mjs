@@ -126,23 +126,29 @@ export function paletteCycleSource(mem, position) {
 // first colour in that palette in bits 0-3 (src/game/scene-load.mjs). In mode 1 the BG
 // palettes take 16 colours each from CGRAM colour 0 (Book I, book1_text.pdf PDF 212,
 // A-17), so its low byte is the CGRAM colour.
-const cycleCgramColour = (direction) => direction & BYTE_MASK;
+function cycleCgramColour(wram, slot) {
+  const index = slot / 2;
+  const direction = paletteBuffers(wram).paletteDirection[index];
+  if (direction === undefined) taskStop('state_index_open', { name: 'paletteDirection', index });
+  return direction & BYTE_MASK;
+}
 
 // 81:80C4: a requested palette cycle step by DMA on channel 0 from the source of its
 // colour position to its slot's first colour; the length is the single PALETTE_BYTES
 // word. The request is then cleared. Returns whether a step was sent (channel 0 then
 // holds the step's registers).
 export function uploadPaletteCycleStep(mem, port) {
-  const state = frameJobsState(mem.wram);
-  const position = state.cyclePointer;
+  const { wram } = mem;
+  const { paletteRequestPointer, paletteRequestSlot } = frameRequests(wram);
+  const position = paletteRequestPointer[0];
   if (!position) return false;
-  const slot = state.cycleSlot;
+  const slot = paletteRequestSlot[0];
   videoOf(port).sendPaletteStep(
     paletteCycleSource(mem, position),
-    state.cycleBytes,
-    cycleCgramColour(state.cycleDirection(slot)),
+    paletteBuffers(wram).paletteBytes[0],
+    cycleCgramColour(wram, slot),
   );
-  state.cyclePointer = 0;
+  paletteRequestPointer[0] = 0;
   return true;
 }
 

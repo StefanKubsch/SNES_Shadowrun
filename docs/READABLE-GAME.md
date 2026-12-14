@@ -6273,3 +6273,14 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   jobs with eight picture records and one sprite publication each produced
   matching checksums against 897a9e1. Median elapsed time was 138 and 141 ms.
   The stub picture interface only accumulates transfer arguments.
+
+- In phase 5 step 618 on 2026-12-14, palette cycle output reads the live
+  request and palette buffers. The selected slot supplies the direction,
+  and the first length word supplies the byte count for either slot.
+  The pointer clears after output. The frame test covers the odd slot
+  stop and a failed send leaving the request pending. Golden traces are
+  unchanged. Line ceiling 71,384. Focused check passed 130/130 in 52 seconds.
+  Edited-file ESLint passed.
+  Three fresh processes per version reproduced matching checksums against
+  238a181 for 500,000 palette cycle calls alternating the two slots.
+  Median elapsed time was 24.5 and 23.3 ms with a stub transfer interface.
