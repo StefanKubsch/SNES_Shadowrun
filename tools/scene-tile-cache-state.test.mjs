@@ -10,6 +10,34 @@ import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachCollisionStorage } from '../src/state/collision.mjs';
 import { uploadSceneTilesSequence } from '../src/game/scene-tiles.mjs';
 import * as W from '../src/data/wram.mjs';
+import { clearSceneTileCache, findSceneTile } from '../src/platform/scene-tile-cache.mjs';
+
+test('tile cache hits keep flip quarters and failed loads retain the published eviction', () => {
+  const mem = new VmMemory(cartridge.rom, undefined, null),
+    cache = sceneTileCacheState(mem.wram),
+    unavailable = {
+      read8() {
+        throw new Error('source unavailable');
+      },
+    };
+  clearSceneTileCache(mem.wram);
+  cache.entry(2).key = 4;
+  for (const flip of [0, 0x4000, 0x8000, 0xc000])
+    for (let quarter = 0; quarter < 4; quarter++) {
+      assert.equal(findSceneTile(mem.wram, unavailable, flip | 4 | quarter), 128 + quarter * 32);
+      assert.equal(cache.head, 2);
+      assert.equal(cache.entry(2).next, 0);
+      assert.equal(cache.entry(0).next, 4);
+    }
+  clearSceneTileCache(mem.wram);
+  assert.throws(() => findSceneTile(mem.wram, unavailable, 11), /source unavailable/);
+  assert.equal(cache.head, 126);
+  assert.equal(cache.entry(124).next, 0xffff);
+  assert.equal(cache.entry(126).next, 0);
+  assert.equal(cache.entry(126).key, 8);
+  assert.equal(cache.dataOffset, 8064);
+  assert.equal(cache.quarter, 96);
+});
 
 test(`scene tile cache keeps the adjacent terminator over the collision owner and stops outside it`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);

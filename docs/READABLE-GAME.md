@@ -5652,3 +5652,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   asset loading and worker cloning are unchanged. Golden traces are not re-recorded.
   Line ceiling 72,721.
   Focused check passed 54/54 in 47 seconds; ESLint and hook scan passed.
+- 2026-12-14, phase 5 step 570 (scene tile cache encoding): stream keys, quarter
+  offsets, encoded bank selection, LRU initialization and lookup now belong to
+  platform/scene-tile-cache.mjs. The game retains upload scheduling for the next
+  step. The old game-side cache implementation is deleted; collision storage,
+  live offset reads, key publication before unpacking and the damaged-list boundary
+  are unchanged. Cache tests cover flip-independent hits, quarter selection and the
+  published eviction prefix after a source failure. Five samples of twelve builds
+  and uploads give median elapsed 201.565 to 198.925 ms; CPU 218 to 265 ms. This
+  establishes no CPU gain. No buffers, copies or per-tile allocations are added;
+  retained fixture heap, loading and worker-clone payload are unchanged in structure.
+  Golden traces are not re-recorded. Line ceiling 72,652; address comments 1,377.
+  Final focused check passed 25/25 in 36 seconds; ESLint and hook scan passed.
