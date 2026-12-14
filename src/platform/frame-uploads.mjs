@@ -1,6 +1,7 @@
 // The upload jobs of the game NMI handler 80:C152 on the SNES picture: each reads its request
 // (src/state/frame-jobs.mjs), sends it through the video interface and acknowledges it.
 import { frameJobsState } from '../state/frame-jobs.mjs';
+import { sceneRoomState } from '../state/scene-room.mjs';
 import * as W from '../data/wram.mjs';
 import { spriteTable } from '../state/sprites.mjs';
 import { videoOf } from '../video/picture-video.mjs';
@@ -15,6 +16,8 @@ import { characterSource, slotAddress } from './object-tile-uploads.mjs';
 import { textTileWord } from './game-screen-video.mjs';
 import { writePortraitTileChannel } from './portrait-tiles.mjs';
 import { WINDOW_BUFFER_LAYOUT } from './window-buffers.mjs';
+import { frameRequests } from './frame-requests.mjs';
+import { paletteBuffers } from './palette-buffers.mjs';
 import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
@@ -78,22 +81,24 @@ export function uploadObjectPalettes(wram, port) {
 // cleared. The source gets the shifts' carry (bit 11 of the palette number); the slot's
 // first colour is the list index times 8 plus 1.
 export function uploadScenePalettes(wram, port) {
-  const state = frameJobsState(wram);
-  if (!state.sceneUpload) return;
+  const { paletteUpload, paletteCount } = frameRequests(wram);
+  if (!paletteUpload[0]) return;
   const video = videoOf(port);
-  const count = state.sceneCount;
+  const count = paletteCount[0];
   if (!count) return;
+  const { paletteList } = paletteBuffers(wram);
   let y = (count << 1) & WORD_MASK;
   do {
-    const palette = state.scenePalette(y);
+    const index = y >>> 1,
+      palette = paletteList[index] ?? taskStop('state_index_open', { name: 'paletteList', index });
     video.sendPalette(
       paletteSource(SCENE_PALETTES, palette, SCENE_PALETTE_SHIFT),
       (y << LIST_TO_COLOUR_SHIFT) + 1,
     );
     y = (y - 2) & WORD_MASK;
   } while (y);
-  video.setColour(0, state.backdrop);
-  state.sceneUpload = 0;
+  video.setColour(0, sceneRoomState(wram).backdrop[0]);
+  paletteUpload[0] = 0;
 }
 
 // The source of a palette cycle step at a colour position (src/data/palette-cycles.mjs):

@@ -9,7 +9,6 @@ import { objectWork } from './object-work.mjs';
 import { ownedField, ownedByte } from './named-fields.mjs';
 import { cameraMaps } from './camera-maps.mjs';
 import { combatState } from './combat.mjs';
-import { sceneRoomState } from './scene-room.mjs';
 import { servicePointers } from './service-pointers.mjs';
 // Upload requests and their sizes in their owners: [owner, field, index].
 const OWNED = {
@@ -18,9 +17,6 @@ const OWNED = {
   mapHeld: [cameraMaps, 'uploadHeld'],
   gloveKind: [combatState, 'gloveKind'],
   glovePicture: [combatState, 'gloveLimitKind'],
-  sceneUpload: [frameRequests, 'paletteUpload'],
-  sceneCount: [frameRequests, 'paletteCount'],
-  backdrop: [sceneRoomState, 'backdrop'],
   objectPaletteBytes: [frameRequests, 'objectPaletteBytes'],
   cyclePointer: [frameRequests, 'paletteRequestPointer'],
   cycleSlot: [frameRequests, 'paletteRequestSlot'],
@@ -44,7 +40,6 @@ export function frameJobsState(wram) {
     {
       // Palette list entries and a cycle slot's direction word at word offsets.
       objectPalette: (offset) => palettes.readUpload(offset),
-      scenePalette: (offset) => palettes.readSceneList(offset),
       cycleDirection: (offset) => palettes.readCycleDirection(offset),
       // A VRAM upload record at a word offset: the object character and the tile slot
       // position.

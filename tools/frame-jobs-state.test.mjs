@@ -6,12 +6,13 @@ import { screenShadow, setScreenShadow } from '../src/platform/screen-shadows.mj
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
-import { detachSceneRoom } from '../src/state/scene-room.mjs';
+import { detachSceneRoom, sceneRoomState } from '../src/state/scene-room.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { detachObjectWork } from '../src/state/object-work.mjs';
 import { detachScratchSlots } from '../src/state/scratch-slots.mjs';
 import { detachMatrix } from '../src/state/matrix.mjs';
+import { frameRequests } from '../src/platform/frame-requests.mjs';
 import {
   uploadPortraitGraphics,
   uploadGlove,
@@ -167,28 +168,41 @@ test('frame queue retains reverse order and partial writes on failure', () => {
   assert.equal(state.uploadIndex, 0x2000 - W.PICTURE_UPLOAD_SOURCES - 1);
 });
 test('scene palette count is captured and backdrop is read after output', () => {
-  const { wram, state, raw } = fixture(),
-    colours = [];
-  state.sceneUpload = 1;
+  const { wram, raw } = fixture(),
+    { paletteUpload, paletteCount } = frameRequests(wram),
+    sent = [];
+  paletteUpload[0] = 1;
   uploadScenePalettes(wram, { video: {} });
-  assert.equal(state.sceneUpload, 1);
-  state.sceneCount = 2;
+  assert.equal(paletteUpload[0], 1);
+  paletteCount[0] = 2;
   raw.write16Bank0(W.SCENE_PALETTE_LIST + 4, 2);
   raw.write16Bank0(W.SCENE_PALETTE_LIST + 2, 1);
   uploadScenePalettes(wram, {
     video: {
       sendPalette(source, colour) {
-        colours.push(colour);
-        state.sceneCount = 0;
-        state.backdrop = 0x1234;
+        sent.push([source, colour]);
+        paletteCount[0] = 0;
+        raw.write16Bank0(W.SCENE_PALETTE_LIST + 2, 3);
+        sceneRoomState(wram).backdrop[0] = 0x1234;
       },
       setColour(index, colour) {
         assert.deepEqual([index, colour], [0, 0x1234]);
       },
     },
   });
-  assert.deepEqual(colours, [33, 17]);
-  assert.equal(state.sceneUpload, 0);
+  assert.deepEqual(sent, [
+    [0x8cf664, 33],
+    [0x8cf684, 17],
+  ]);
+  assert.equal(paletteUpload[0], 0);
+
+  paletteUpload[0] = 1;
+  paletteCount[0] = 8;
+  assert.throws(
+    () => uploadScenePalettes(wram, { video: {} }),
+    (error) => error.reason === 'state_index_open' && error.index === 8,
+  );
+  assert.equal(paletteUpload[0], 1);
 });
 test('text frame requests remain live between outputs', () => {
   const { wram, state } = fixture(),

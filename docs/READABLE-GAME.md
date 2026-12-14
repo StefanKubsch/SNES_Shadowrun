@@ -6226,3 +6226,11 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   checks the exact 32-word output of both layers and the pending count.
   Golden traces are unchanged. Line ceiling 71,417.
   Focused check passed 60/60 in 52 seconds. Edited-file ESLint passed.
+
+- In phase 5 step 614 on 2026-12-14, the scene palette job takes the count
+  from the transfer mailbox and reads each descending entry from the
+  same live list. Backdrop output follows the palettes and the request
+  clears after the backdrop. A regression changes the next palette and
+  the backdrop during output, then checks the stop for an invalid index.
+  Golden traces are unchanged. Line ceiling 71,412.
+  Focused check passed 102/102 in 53 seconds. Edited-file ESLint passed.

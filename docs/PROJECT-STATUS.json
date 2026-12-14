@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: use the platform's live palette list and request for scene palette output, retaining the backdrop's late read. See HANDOFF.md.",
+  "next_step": "presentation-retirement: read object palettes through the platform owner, preserving list overflow and odd byte reads. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -239,7 +239,8 @@
           "610: The platform steps the display shadow in place and preserves its high byte. Game frame and room state use the existing fade fields without a second display view. Golden references unchanged. Line ceiling 71,458.",
           "611: The platform sends camera map edges through one live view and acknowledges each edge after both transfers. Column and row requests and horizontal and vertical positions retain their separate sampling points. Golden references unchanged. Line ceiling 71,450.",
           "612: The portrait job restores its transfer channel after a colliding palette cycle. Content and final request reads follow the channel setup, and acknowledgement follows the graphics and palette. Golden references unchanged. Line ceiling 71,440.",
-          "613: The platform fills wrapped camera edge buffers from live layer words. At the right boundary the reads continue through the low layer into the first tile stack list. Game playback publishes the pending edge after the copy. Golden references unchanged. Line ceiling 71,417."
+          "613: The platform fills wrapped camera edge buffers from live layer words. At the right boundary the reads continue through the low layer into the first tile stack list. Game playback publishes the pending edge after the copy. Golden references unchanged. Line ceiling 71,417.",
+          "614: The scene palette job reads one live request and list view. It captures the count, then reads each palette and the final backdrop in output order. Out-of-list indices retain their stop and leave the request pending. Golden references unchanged. Line ceiling 71,412."
         ]
       }
     ]
