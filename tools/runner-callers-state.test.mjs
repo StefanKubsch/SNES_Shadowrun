@@ -76,7 +76,7 @@ test('runner native raises capture inputs and publish aliased results only after
 });
 test('runner restoration keeps absent refill bytes and byte-only publication', () => {
   for (const present of [false, true]) {
-    const { mem, state, rows, raw, a } = fixture(),
+    const { mem, rows, raw, a } = fixture(),
       first = rows[0].object / 7;
     raw.write16Bank0(0x68, 0xabcd);
     // The runners' actor records through the loaded catalogue.
