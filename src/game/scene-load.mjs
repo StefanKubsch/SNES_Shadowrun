@@ -274,12 +274,6 @@ function resetTileStacksAscending(wram) {
 function clearSceneLayers(wram) {
   sceneBuildingState(wram).clearLayers();
 }
-// Empty the wall map (81:902D).
-function clearWallMap(wram) {
-  const state = sceneBuildingState(wram);
-  state.draw.wallNext = 0;
-  sceneBuildingState(wram).clearWallMap();
-}
 // Look palette up in the palette cycles (81:801A): a hit fills the next of the two
 // cycle slots for scene palette slot.
 function addPaletteCycle(mem, wram, palette, slot) {
@@ -719,7 +713,8 @@ export function* loadSceneSequence(h, scene) {
     resetScenePalettes(wram);
     clearSceneLayers(wram);
     phase('grid-blocks', () => placeGridBlocks(mem, wram));
-    clearWallMap(wram);
+    state.draw.wallNext = 0;
+    state.clearWallMap();
     // The object list cursor: the first list's index from 1 with loaded content, else
     // its address in the unpacked record (collision-grid.mjs).
     state.objects.offset = content ? 1 : state.record.offset;
@@ -732,7 +727,8 @@ export function* loadSceneSequence(h, scene) {
       state.count = count;
       selectSceneLayer(state, 'low');
       phase('objects', () => buildLayerTileStacks(mem, wram, content?.lists[0].entries));
-      clearWallMap(wram);
+      state.draw.wallNext = 0;
+      state.clearWallMap();
     }
     count = nextByte(content?.lists[1].entries.length);
     if (count) {

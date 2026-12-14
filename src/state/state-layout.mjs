@@ -180,7 +180,6 @@ export const STATE_LAYOUT = Object.freeze({
     record: W.SCENE_RECORD - W.WRAM,
     wallMap: W.WALL_MAP - W.WRAM,
     wallHeights: W.WALL_HEIGHTS - W.WRAM,
-    wallTiles: W.WALL_TILES - W.WRAM,
     paletteSlots: W.SCENE_PALETTE_SLOTS - W.WRAM,
     tileCompose: W.TILE_COMPOSE,
     occlusionMasks: W.OCCLUSION_MASKS,

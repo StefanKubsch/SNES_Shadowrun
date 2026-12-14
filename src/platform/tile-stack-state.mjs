@@ -1,9 +1,8 @@
 // Interned tile triples, reference counts, hash links and the free stack. Offsets are
 // byte offsets of the original tables; an offset outside a table stops the task, except
 // the back link of an empty chain (see EMPTY_CHAIN_LINK).
-import { STATE_LAYOUT } from '../state/state-layout.mjs';
+import { SCENE_WALL_LAYOUT, sceneWalls } from './scene-wall-buffers.mjs';
 import { SCENE_STACK_FIELDS, SCENE_STACK_LAYOUT, sceneStacks } from './scene-stack-buffers.mjs';
-import { sceneRoomState } from '../state/scene-room.mjs';
 import { ownedField } from '../state/named-fields.mjs';
 import { objectWork } from '../state/object-work.mjs';
 import { lowPageWord, scratchSlotField } from '../state/scratch-slots.mjs';
@@ -37,10 +36,10 @@ const BYTES_PER_WORD = 2;
 // tiles, the high byte of one wall tile word and the low byte of the next.
 const EMPTY_CHAIN_END = WORD_MASK,
   EMPTY_CHAIN_LINK =
-    SCENE_STACK_LAYOUT.stackPrevious + EMPTY_CHAIN_END - STATE_LAYOUT.sceneRoom.wallTiles,
+    SCENE_STACK_LAYOUT.stackPrevious + EMPTY_CHAIN_END - SCENE_WALL_LAYOUT.wallTiles,
   EMPTY_CHAIN_WORD = (EMPTY_CHAIN_LINK - 1) / BYTES_PER_WORD;
 function writeEmptyChainLink(wram, value) {
-  const tiles = sceneRoomState(wram).wallTiles;
+  const tiles = sceneWalls(wram).wallTiles;
   tiles[EMPTY_CHAIN_WORD] = (tiles[EMPTY_CHAIN_WORD] & BYTE_MASK) | (value << BYTE_BITS);
   tiles[EMPTY_CHAIN_WORD + 1] =
     (tiles[EMPTY_CHAIN_WORD + 1] & ~BYTE_MASK) | ((value & WORD_MASK) >>> BYTE_BITS);

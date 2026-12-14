@@ -1,3 +1,4 @@
+import { SCENE_WALL_FIELDS, sceneWalls } from '../platform/scene-wall-buffers.mjs';
 // Named scene-construction state over existing independent owners. Encoded cursors
 // remain compatibility bridges until the content migration. Buffer offsets stay byte
 // offsets; an offset outside its buffer stops the task (the scene audits find none in
@@ -155,7 +156,7 @@ export function sceneBuildingState(wram) {
       walls: {
         map: buffer(SCENE_ROOM_FIELDS, sceneRoomState, 'wallMap'),
         heights: buffer(SCENE_ROOM_FIELDS, sceneRoomState, 'wallHeights'),
-        tiles: buffer(SCENE_ROOM_FIELDS, sceneRoomState, 'wallTiles'),
+        tiles: buffer(SCENE_WALL_FIELDS, sceneWalls, 'wallTiles'),
       },
       selectLayer(name) {
         state.draw.layerBase = STATE_LAYOUT.cameraMaps[name === 'low' ? 'layerLow' : 'layerHigh'];

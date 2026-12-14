@@ -1,3 +1,4 @@
+import { detachSceneWalls } from '../src/platform/scene-wall-buffers.mjs';
 import { detachSceneStacks } from '../src/platform/scene-stack-buffers.mjs';
 import { detachSceneMaps } from '../src/platform/scene-map-buffers.mjs';
 import { withBases } from './state-layout-fields.mjs';
@@ -73,6 +74,7 @@ test('presentation buffers are registered by their platform owners', () => {
     ['mapEdges', detachMapEdges],
     ['sceneMaps', detachSceneMaps],
     ['sceneStacks', detachSceneStacks],
+    ['sceneWalls', detachSceneWalls],
     ['screenShadows', detachScreenShadows],
     ['windowEdges', detachWindowEdges],
     ['paletteBuffers', detachPaletteBuffers],

@@ -1,6 +1,7 @@
+import { readSceneWallTile } from '../platform/scene-wall-reads.mjs';
 // Per-object sprite projection and occlusion workspace over shared state owners:
-// the scene owner's occlusion buffers, wall map, heights and tiles and entered
-// object, and the sprite list. Each access runs in source order; an offset outside
+// the scene owner's occlusion buffers, wall map, heights and entered
+// object, the platform wall tiles and the sprite list. Each access runs in source order; an offset outside
 // its field stops the task, except for the wall tables (see wall below).
 import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
@@ -124,7 +125,7 @@ export function objectSpriteState(mem) {
       },
       wallMap: wall('wallMap'),
       wallHeight: wall('wallHeights'),
-      wallTile: wall('wallTiles'),
+      wallTile: (offset) => readSceneWallTile(wram, offset),
       sprites: spriteTable(wram),
     },
     {

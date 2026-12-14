@@ -5615,3 +5615,29 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   passing elevated in 31 seconds. The initial sandboxed browser batch stalled
   and was interrupted; its regular results remain valid. Initial block log:
   %TEMP%/snes-block-71ToMS. Only the browser file was rerun elevated.
+
+- 2026-12-14, phase 5 step 568 (shared wall tile storage): the platform owns the
+  wall tile array used by scene building, object occlusion and the odd back link
+  of an empty stack chain. The scene owner drops it; wall maps and heights stay
+  game state. Negative, odd and past-table reads keep their original-index overlap
+  into neighbouring owners, with the original upper boundary. Byte reads stay in
+  a separate platform reader to avoid a registry initialization cycle found by
+  the new direct test. Wall map clears use the caller's existing builder state.
+  One range replaces 24,000 retained byte descriptors. Three isolated startup
+  samples of ten LiveGame instances measured median heap 43,511,192 to 42,369,048
+  bytes, ArrayBuffers unchanged at 4,404,382 bytes, construction 9.073 to 8.813 ms.
+  The combined 567/568 reduction from 45,751,216 bytes is about 3.2 MiB.
+  Five samples of twelve scene builds measured median 46.982 to 47.451 ms,
+  CPU 47 to 47 ms; projection hash remains 1423092170. No whole-game CPU gain
+  is established. Golden traces were not re-recorded. Line ceiling 72,724;
+  address comments 1,380. Resource summary: .cache/batch-565-568-resources.json.
+  Block check passed elevated: 746/746 tests in 141 seconds, no skips; ESLint
+  passed. The browser batch completed in the same run. Temporary measurement
+  scripts and isolated comparison sources were removed.
+  Batch 565 to 568 shared incremental release passed: 1,341/1,341 tests in
+  334 files, 51 unchanged, no failures or skips. This includes 1,302 regular
+  tests and 39 browser tests; the test phase took 608 seconds. Both artifact
+  passes ran 30 generators, left 3 unchanged and confirmed the same 98 artifacts.
+  AC sources stayed unchanged; syntax parsed 1,335 modules. Format, diff, staged
+  diff and LFS checks passed. Passing logs were removed; summary:
+  .cache/release/last-summary.json.

@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-14",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: separate scene-load wall tile, stack flip and palette decoding from geometry and depth decisions. Preserve shared storage and live reads. See HANDOFF.md.",
+  "next_step": "presentation-retirement: separate object/part flips in scene-load, then scene-tiles cache/upload encoding. Preserve live reads and audit order. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -208,7 +208,11 @@
           "561: scene layer word encoding and presentation stack interning move into the platform. Geometry, depth insertion, resets and observer order stay game code. Golden traces unchanged; 52/52 block tests passed. Line ceiling 72,913.",
           "562: Matrix tile identifiers and node palette display encoding resolve in the platform. Gameplay map values and captured upload reads remain unchanged; 60/60 block tests passed. Line ceiling 72,911.",
           "563: sceneMaps is the platform owner of the two shared scene layers, including frontend aliases and camera edge overlap. Projection and byte routing use the same arrays. Final coverage 687 regular tests plus one elevated browser test; line ceiling 72,895.",
-          "564: Matrix sprite operations access platform storage directly, removing state wrappers while retaining write and table-read order. 63/63 block tests passed; golden traces unchanged. Line ceiling 72,886. The loading-screen observer context race is fixed with a blocked-boot regression; shared release passed 1,320/1,320 tests."
+          "564: Matrix sprite operations access platform storage directly, removing state wrappers while retaining write and table-read order. 63/63 block tests passed; golden traces unchanged. Line ceiling 72,886. The loading-screen observer context race is fixed with a blocked-boot regression; shared release passed 1,320/1,320 tests.",
+          "565: wall cell stack and flip decoding move to the platform; geometry, live pending reads after interning and untouched empty tails stay exact. 52/52 block tests passed. Line ceiling 72,868.",
+          "566: platform decoding populates occupied scene-cell stacks and palette; game code retains depth insertion. Scratch and stored-word stack length stay exact. 54/54 block tests passed. Line ceiling 72,852.",
+          "567: the platform owns eight scene stack/free/hash arrays through byte ranges, including camera carry and the odd back link. 737 regular tests plus one elevated browser test passed. Line ceiling 72,726; WRAM imports 44.",
+          "568: the platform owns wall tile storage shared by building, occlusion and empty-chain back links. Negative, odd and past-table reads stay live; wall map and heights remain game state. Line ceiling 72,724; 746/746 elevated block tests passed. Shared release passed 1,341/1,341 tests."
         ]
       }
     ]
