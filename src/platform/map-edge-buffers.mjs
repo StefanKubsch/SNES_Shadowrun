@@ -5,6 +5,8 @@
 // (src/state/state-owners.mjs), so the byte boundary and the diagnostic projection
 // (tools/to-wram.mjs) find their bytes at the original addresses.
 import { workOwner } from '../state/work-owner.mjs';
+import { WORD_MASK } from '../constants/bits.mjs';
+import { readSceneLayerWord, sceneMaps } from './scene-map-buffers.mjs';
 
 // One edge is a map line of 32 words; an edge offset wraps after it.
 export const MAP_LINE_BYTES = 0x40;
@@ -27,8 +29,29 @@ export const detachMapEdges = owner.detach;
 // The registry entry (src/state/state-owners.mjs).
 export const MAP_EDGE_OWNER = Object.freeze({ name: 'mapEdges', ...owner });
 
-// A word of an edge ('column' or 'row') of a layer ('High' or 'Low') at a byte offset
-// within its map line.
-export function writeMapEdgeWord(wram, edge, layer, offset, value) {
-  owner.table(wram)[edge + layer][offset / 2] = value;
+const COPY_LAYOUT = {
+  column: ['columnHigh', 'columnLow', 2],
+  row: ['rowHigh', 'rowLow', 0x80],
+};
+
+// Copy the two layers in source order. The destination wraps after a map line;
+// a layer overflow follows the original overlap into the next named buffer.
+export function stageMapEdge(wram, edge, from, start) {
+  const [high, low, step] = COPY_LAYOUT[edge],
+    buffers = owner.table(wram),
+    highEdge = buffers[high],
+    lowEdge = buffers[low],
+    { layerHigh, layerLow } = sceneMaps(wram),
+    first = start / 2;
+  let destination = first;
+  do {
+    const source = from / 2;
+    highEdge[destination] =
+      source < layerHigh.length ? layerHigh[source] : readSceneLayerWord(wram, 'layerHigh', from);
+    lowEdge[destination] =
+      source < layerLow.length ? layerLow[source] : readSceneLayerWord(wram, 'layerLow', from);
+    from = (from + step) & WORD_MASK;
+    destination++;
+    if (destination === highEdge.length) destination = 0;
+  } while (destination !== first);
 }

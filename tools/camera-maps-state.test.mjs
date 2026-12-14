@@ -26,6 +26,7 @@ import { newPicture, setLiveChannels } from './picture-fixture.mjs';
 import { pictureState } from './lift-function-harness.mjs';
 import { updateTileBuffers } from '../src/game/camera-scroll.mjs';
 import { uploadMapEdges } from '../src/platform/map-edges.mjs';
+import { detachMapEdges } from '../src/platform/map-edge-buffers.mjs';
 import {
   CAMERA_X,
   CAMERA_Y,
@@ -155,6 +156,27 @@ for (const [x, y, dx, dy] of [
         rawBefore.subarray(base, base + count * bytes),
       );
   });
+
+test('rightmost camera column wraps its output and reads through both source boundaries', () => {
+  const { wram } = memory(),
+    maps = cameraMaps(wram),
+    { layerLow } = sceneMaps(wram),
+    { stackFirst } = sceneStacks(wram),
+    edges = detachMapEdges(wram);
+  const low = Array.from({ length: 32 }, (_, i) => 0x1000 + i),
+    stacks = Array.from({ length: 32 }, (_, i) => 0x8000 + i);
+  layerLow.set(low, 2);
+  stackFirst.set(stacks, 2);
+  maps.x[0] = 0x7ff;
+  maps.y[0] = 0x20;
+  maps.speedX[0] = 4;
+  maps.columnPending[0] = 7;
+  updateTileBuffers(wram);
+  assert.equal(maps.columnTile[0], 0);
+  assert.equal(maps.columnPending[0], 8);
+  assert.deepEqual([...edges.columnHigh], [...low.slice(-2), ...low.slice(0, -2)]);
+  assert.deepEqual([...edges.columnLow], [...stacks.slice(-2), ...stacks.slice(0, -2)]);
+});
 
 test('map output acknowledges completed edges and samples the next edge and axis live', () => {
   const { wram } = memory(),

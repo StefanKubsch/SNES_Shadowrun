@@ -6217,3 +6217,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   managed heap 50,618,280 and 50,582,360 bytes. The two versions had matching
   ArrayBuffer and external memory medians. These samples cover the Node
   live workload and are stored in .cache/batch-609-612-resources.json.
+
+- In phase 5 step 613 on 2026-12-14, the platform copies both scene layers
+  into wrapped camera edge buffers. Normal reads use the two live layer
+  arrays. Overflow still follows the original overlap from the high layer
+  to the low layer and into the first tile stack list. The camera keeps
+  motion, scratch publication and the pending count. A right-edge fixture
+  checks the exact 32-word output of both layers and the pending count.
+  Golden traces are unchanged. Line ceiling 71,417.
+  Focused check passed 60/60 in 52 seconds. Edited-file ESLint passed.

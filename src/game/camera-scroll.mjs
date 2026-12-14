@@ -1,5 +1,5 @@
-// Move the camera and populate newly visible map rows and columns through named
-// state. Map byte offsets and address arithmetic remain the presentation boundary.
+// Move the camera and request the newly visible map rows and columns.
+import { stageMapEdge } from '../platform/map-edge-buffers.mjs';
 import { cameraScrollingState } from '../state/camera-scrolling.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 const CAMERA_X_MAX = 0x800,
@@ -29,19 +29,6 @@ function moveAxis(camera, position, speed, maximum) {
   }
   camera[position] = value;
   return before;
-}
-
-// Copy 32 words of both layers into the edge buffers, starting at layer offset from
-// and buffer offset start, which wraps after one map line.
-function copyEdge(state, from, step, start, edge) {
-  let at = start;
-  do {
-    edge.writeHigh(at, state.readHigh(from));
-    edge.writeLow(at, state.readLow(from));
-    from = (from + step) & WORD_MASK;
-    at += WORD_BYTES;
-    if (at === MAP_LINE_BYTES) at = 0;
-  } while (at !== start);
 }
 
 // Move the camera by its speeds and fill the edge buffers of a newly crossed tile
@@ -77,7 +64,7 @@ export function updateTileBuffers(wram) {
       (up ? 0 : WORD_BYTES);
     const start = ((row + (up ? 0 : 1)) & MAP_TILE_MASK) * WORD_BYTES;
     state.columnEnd = start;
-    copyEdge(state, from, WORD_BYTES, start, state.columnEdge);
+    stageMapEdge(wram, 'column', from, start);
     state.columnEdge.pending = state.columnEdge.pending + 1;
   }
   if (row !== state.oldRow) {
@@ -89,7 +76,7 @@ export function updateTileBuffers(wram) {
       (left ? 0 : SCENE_LAYER_ROW_BYTES);
     const start = ((column + (left ? 0 : 1)) & MAP_TILE_MASK) * WORD_BYTES;
     state.column = start;
-    copyEdge(state, from, SCENE_LAYER_ROW_BYTES, start, state.rowEdge);
+    stageMapEdge(wram, 'row', from, start);
     state.rowEdge.pending = state.rowEdge.pending + 1;
   }
 }
