@@ -1,4 +1,10 @@
 import {
+  sceneMaps,
+  detachSceneMaps,
+  SCENE_MAP_FIELDS,
+} from '../src/platform/scene-map-buffers.mjs';
+import { storageContract } from './state-storage-contract.mjs';
+import {
   frontendBufferByte,
   frontendBufferWord,
   setFrontendBufferByte,
@@ -81,18 +87,19 @@ test('frontend aliases, odd menu words and stack boundary words share the detach
     assert.equal(mem.read16(at), VALUE);
     assert.equal(mem.wram[at - WRAM], 0);
   }
-  assert.equal(table.layerHigh[0], VALUE);
+  const layers = sceneMaps(mem.wram);
+  assert.equal(layers.layerHigh[0], VALUE);
   const menuOffset = MENU_TILEMAP - WRAM - STATE_LAYOUT.cameraMaps.layerLow;
-  assert.equal(table.layerLow[menuOffset >>> 1], 0x3400);
-  assert.equal(table.layerLow[(menuOffset >>> 1) + 1], 0x12);
+  assert.equal(layers.layerLow[menuOffset >>> 1], 0x3400);
+  assert.equal(layers.layerLow[(menuOffset >>> 1) + 1], 0x12);
   mem.write16(WRAM + TILE_STACK_FIRST + TILE_STACK_LAST + 1, VALUE);
   assert.equal(table.stackFirst.at(-1), 0x3400);
   assert.equal(table.stackSecond[0], 0x12);
   assert.equal(writeStateByte(mem.wram, SCENE_LAYER_HIGH, 0x156), 0x156);
   assert.equal(readStateByte(mem.wram, SCENE_LAYER_HIGH), 0x56);
   fillStateBytes(mem.wram, 0, SCENE_LAYER_HIGH, SCENE_LAYER_HIGH + 2 * SCENE_LAYER_BYTES);
-  assert.ok(table.layerHigh.every((v) => v === 0));
-  assert.ok(table.layerLow.every((v) => v === 0));
+  assert.ok(layers.layerHigh.every((v) => v === 0));
+  assert.ok(layers.layerLow.every((v) => v === 0));
 });
 
 test('camera box is exactly three bytes and its odd high word crosses pointer and bank', () => {
@@ -173,4 +180,8 @@ test('frontend buffers use the scene layer storage and stop past the layer', () 
   const stop = { reason: 'state_index_open' };
   assert.throws(() => frontendBufferByte(mem.wram, 'introWindow', 0x1800), stop);
   assert.throws(() => setFrontendBufferByte(mem.wram, 'introMap', -1, 0), stop);
+});
+
+test('platform scene maps import, route, project and restore every shared layer word', () => {
+  storageContract(SCENE_MAP_FIELDS, detachSceneMaps);
 });

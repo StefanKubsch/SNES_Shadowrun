@@ -1,8 +1,8 @@
-// Camera and tile map storage, detached once for the normal live loop.
-// Frontend fonts, palettes, intro maps and menu maps alias these same fields.
+// Camera state and tile stack lists, detached once for the normal live loop.
+// Shared scene and frontend layer words live in platform/scene-map-buffers.mjs.
 // Wall data and shape construction remain part of the later scene subsystem.
 import { STATE_LAYOUT } from './state-layout.mjs';
-import { SCENE_LAYER_BYTES, TILE_STACK_LAST, TILE_STACK_HEAD_LAST } from '../data/wram.mjs';
+import { TILE_STACK_LAST, TILE_STACK_HEAD_LAST } from '../data/wram.mjs';
 import { workOwner } from './work-owner.mjs';
 
 const words = (count = 1) => Object.freeze({ count, bytes: 2 });
@@ -17,8 +17,6 @@ export const CAMERA_MAP_FIELDS = Object.freeze({
   uploadHeld: words(),
   columnTile: words(),
   rowTile: words(),
-  layerHigh: words(SCENE_LAYER_BYTES / 2),
-  layerLow: words(SCENE_LAYER_BYTES / 2),
   stackFirst: words((TILE_STACK_LAST + 2) / 2),
   stackSecond: words((TILE_STACK_LAST + 2) / 2),
   stackThird: words((TILE_STACK_LAST + 2) / 2),

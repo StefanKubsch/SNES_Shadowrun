@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankMemory } from './state-storage-contract.mjs';
-import { cameraMaps } from '../src/state/camera-maps.mjs';
+import { sceneMaps } from '../src/platform/scene-map-buffers.mjs';
 import { cutsceneCredits } from '../src/state/cutscene.mjs';
 import { cutsceneBuffer } from '../src/platform/cutscene-buffers.mjs';
 import { setFarScrollEntry, setTextLine } from '../src/platform/cutscene-programs.mjs';
@@ -10,7 +10,7 @@ import { toWram, restoreWram } from './to-wram.mjs';
 
 test('cutscene programs and picture maps share live geometry, including offsets past the high layer', () => {
   const mem = blankMemory(),
-    maps = cameraMaps(mem.wram);
+    maps = sceneMaps(mem.wram);
   setFarScrollEntry(mem, 0, 0x45, 0x1234);
   assert.equal(cutsceneBuffer(mem, 'picture').word(0), 0x3445);
   assert.equal(maps.layerHigh[0], 0x3445);

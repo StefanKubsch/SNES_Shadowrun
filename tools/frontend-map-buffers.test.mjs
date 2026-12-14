@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankMemory } from './state-storage-contract.mjs';
-import { cameraMaps } from '../src/state/camera-maps.mjs';
+import { sceneMaps } from '../src/platform/scene-map-buffers.mjs';
 import {
   frontendBufferAddress,
   frontendBufferWord,
@@ -14,7 +14,7 @@ import { toWram, restoreWram } from './to-wram.mjs';
 
 test('intro map priority and prologue clearing preserve both shared layer boundaries', () => {
   const mem = blankMemory(),
-    maps = cameraMaps(mem.wram);
+    maps = sceneMaps(mem.wram);
   maps.layerLow.fill(0x5234);
   maps.layerHigh.fill(0xabcd);
   prioritizeIntroMap(mem.wram);
@@ -35,7 +35,7 @@ test('intro map priority and prologue clearing preserve both shared layer bounda
 
 test('intro window narrowing preserves edge bytes and a boundary word retains its written prefix', () => {
   const mem = blankMemory(),
-    maps = cameraMaps(mem.wram);
+    maps = sceneMaps(mem.wram);
   maps.layerLow.fill(0xabcd);
   const first = 0x1800 / 2;
   maps.layerLow[first] = 0xab02;

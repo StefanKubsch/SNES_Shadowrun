@@ -1,3 +1,4 @@
+import { sceneMaps } from '../src/platform/scene-map-buffers.mjs';
 import {
   DISPLAY_SHADOW,
   SCREEN_SHADOW_FIELDS,
@@ -13,7 +14,7 @@ import { FRONTEND_FIELDS, frontendState, detachFrontend } from '../src/state/fro
 import { MATRIX_FIELDS } from '../src/state/matrix.mjs';
 import { COMBAT_FIELDS } from '../src/state/combat.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from '../src/state/scene-room.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from '../src/state/camera-maps.mjs';
+import { CAMERA_MAP_FIELDS } from '../src/state/camera-maps.mjs';
 import { COLLISION_FIELDS } from '../src/state/collision.mjs';
 import { WINDOW_TEXT_FIELDS, windowsText } from '../src/state/windows-text.mjs';
 import { OBJECT_FIELDS, OBJECT_SLOTS, objectTable } from '../src/state/objects.mjs';
@@ -54,7 +55,7 @@ test('intro, title and cutscene buffers keep their existing object, map and wall
   );
   mem.write16(W.TITLE_PALETTE, 0x1357);
   assert.equal(
-    cameraMaps(mem.wram).layerLow[(W.TITLE_PALETTE - WRAM - W.SCENE_LAYER_LOW) / 2],
+    sceneMaps(mem.wram).layerLow[(W.TITLE_PALETTE - WRAM - W.SCENE_LAYER_LOW) / 2],
     0x1357,
   );
   mem.write16(W.FRONTEND_RANDOM, 0x2468);

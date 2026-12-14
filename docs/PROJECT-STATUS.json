@@ -206,7 +206,8 @@
           "552: frontend map/window views move from camera state to the platform over the same layer arrays. Intro map priority, prologue map clearing and intro/title window-table narrowing are platform operations; setup order, byte wraps and boundaries remain unchanged. Intro presentation constants leave WRAM data. Line ceiling 73,133.",
           "553 to 556: title/menu buffer views and resources move to the platform; menu glyphs, highlight/clear operations, title animation stripe layout and prologue glyph/unpack encoding follow. Text, layout, timing and animation decisions remain game code. Live geometry aliases, ordered writes and golden traces are preserved. Line ceiling 73,033.",
           "561: scene layer word encoding and presentation stack interning move into the platform. Geometry, depth insertion, resets and observer order stay game code. Golden traces unchanged; 52/52 block tests passed. Line ceiling 72,913.",
-          "562: Matrix tile identifiers and node palette display encoding resolve in the platform. Gameplay map values and captured upload reads remain unchanged; 60/60 block tests passed. Line ceiling 72,911."
+          "562: Matrix tile identifiers and node palette display encoding resolve in the platform. Gameplay map values and captured upload reads remain unchanged; 60/60 block tests passed. Line ceiling 72,911.",
+          "563: sceneMaps is the platform owner of the two shared scene layers, including frontend aliases and camera edge overlap. Projection and byte routing use the same arrays. Final coverage 687 regular tests plus one elevated browser test; line ceiling 72,895."
         ]
       }
     ]

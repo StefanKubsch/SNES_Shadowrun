@@ -2,9 +2,9 @@
 // Offsets retain byte units until the map/presentation representation is migrated.
 import { serviceWords } from './service-words.mjs';
 import { cameraState } from './camera.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
+import { cameraMaps } from './camera-maps.mjs';
 import { ownedField } from './named-fields.mjs';
-import { taskStop } from '../system/task-stop.mjs';
+import { readSceneLayerWord } from '../platform/scene-map-buffers.mjs';
 import { writeMapEdgeWord } from '../platform/map-edge-buffers.mjs';
 const SCROLL_SCRATCH = {
   column: 0x0e,
@@ -16,22 +16,6 @@ const SCROLL_SCRATCH = {
   columnEnd: 0x20,
 };
 const scrollWords = serviceWords(SCROLL_SCRATCH);
-// A camera at the right map edge copies the column one past the last layer column
-// (and a row copy there reads its last word): the original reads on in memory, where
-// the low layer follows the high layer and the tile stacks' first ids follow the low
-// layer. The edge buffers keep those words, so the reads continue in this order.
-const LAYER_SEQUENCE = Object.freeze(['layerHigh', 'layerLow', 'stackFirst']);
-const BYTES_PER_WORD = 2;
-function layerWord(maps, name, offset) {
-  let index = offset / BYTES_PER_WORD;
-  for (let at = LAYER_SEQUENCE.indexOf(name); at < LAYER_SEQUENCE.length; at++) {
-    const field = LAYER_SEQUENCE[at],
-      { count } = CAMERA_MAP_FIELDS[field];
-    if (index < count) return maps[field][index];
-    index -= count;
-  }
-  return taskStop('camera_layer_read_open', { name, offset });
-}
 const states = new WeakMap();
 export function cameraScrollingState(wram) {
   let state = states.get(wram);
@@ -56,8 +40,8 @@ export function cameraScrollingState(wram) {
       camera: cameraState(wram),
       columnEdge: edge('column'),
       rowEdge: edge('row'),
-      readHigh: (offset) => layerWord(cameraMaps(wram), 'layerHigh', offset),
-      readLow: (offset) => layerWord(cameraMaps(wram), 'layerLow', offset),
+      readHigh: (offset) => readSceneLayerWord(wram, 'layerHigh', offset),
+      readLow: (offset) => readSceneLayerWord(wram, 'layerLow', offset),
     },
     descriptors,
   );

@@ -4,7 +4,7 @@
 // the original scenes).
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { SCENE_ROOM_FIELDS, sceneRoomState } from './scene-room.mjs';
-import { CAMERA_MAP_FIELDS, cameraMaps } from './camera-maps.mjs';
+import { SCENE_MAP_FIELDS, sceneMaps } from '../platform/scene-map-buffers.mjs';
 import { windowsText } from './windows-text.mjs';
 import { textPointerUpperWord } from './matrix.mjs';
 import { fillStateBytes } from './objects.mjs';
@@ -22,7 +22,7 @@ export const SHAPE_GEOMETRY = Object.freeze({
 });
 export const SCENE_RECORD_START = STATE_LAYOUT.sceneRoom.record & WORD_MASK;
 export const SCENE_GEOMETRY = Object.freeze({
-  layerBytes: CAMERA_MAP_FIELDS.layerHigh.count * 2,
+  layerBytes: SCENE_MAP_FIELDS.layerHigh.count * 2,
   layerRowBytes: 0x80,
   wallMapBytes: SCENE_ROOM_FIELDS.wallMap.count * 2,
   wallCellBytes: 6,
@@ -124,8 +124,8 @@ export function sceneBuildingState(wram) {
       bank: ownedField(wram, scratchSlots, 'tail16'),
       bankWord: lowPageWord(wram, BANK_WORD_16),
     }),
-    low = buffer(CAMERA_MAP_FIELDS, cameraMaps, 'layerLow'),
-    high = buffer(CAMERA_MAP_FIELDS, cameraMaps, 'layerHigh'),
+    low = buffer(SCENE_MAP_FIELDS, sceneMaps, 'layerLow'),
+    high = buffer(SCENE_MAP_FIELDS, sceneMaps, 'layerHigh'),
     layers = new Map([
       [STATE_LAYOUT.cameraMaps.layerLow, low],
       [STATE_LAYOUT.cameraMaps.layerHigh, high],
@@ -165,7 +165,7 @@ export function sceneBuildingState(wram) {
         if (!layer) {
           const name = ['layerLow', 'layerHigh'].find((n) => STATE_LAYOUT.cameraMaps[n] === base);
           if (!name) taskStop('scene_buffer_offset_open', { name: 'layer', offset: base });
-          layer = buffer(CAMERA_MAP_FIELDS, cameraMaps, name);
+          layer = buffer(SCENE_MAP_FIELDS, sceneMaps, name);
           layers.set(base, layer);
         }
         return layer;

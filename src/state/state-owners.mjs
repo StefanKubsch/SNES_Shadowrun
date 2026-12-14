@@ -1,3 +1,4 @@
+import { SCENE_MAP_OWNER } from '../platform/scene-map-buffers.mjs';
 // The registry of independent state owners over the old workspace layout. Each owner
 // holds named fields (schema: { count, bytes, stride }; bases in state-layout.mjs) in its own typed arrays
 // from the first access to a store on (work-owner.mjs). The byte boundary (objects.mjs)
@@ -129,6 +130,7 @@ export const STATE_OWNERS = Object.freeze([
   TRANSFER_BUFFER_OWNER,
   PALETTE_BUFFER_OWNER,
   WINDOW_BUFFER_OWNER, // the window map and text mask, a platform layout
+  SCENE_MAP_OWNER,
   MAP_EDGE_OWNER, // the camera's map edges, a platform layout
   SCREEN_SHADOW_OWNER, // the layer and program shadows, a platform layout
   WINDOW_EDGE_OWNER, // the dialog's window edge table, a platform layout

@@ -1,4 +1,4 @@
-import { cameraMaps } from '../state/camera-maps.mjs';
+import { sceneMaps } from './scene-map-buffers.mjs';
 import {
   SCENE_LAYER_HIGH,
   SCENE_LAYER_LOW,
@@ -30,11 +30,11 @@ function bufferAt(buffer, offset) {
 }
 export function frontendBufferByte(wram, buffer, offset) {
   const { layer, index, shift } = bufferAt(buffer, offset);
-  return (cameraMaps(wram)[layer][index] >>> shift) & BYTE_MASK;
+  return (sceneMaps(wram)[layer][index] >>> shift) & BYTE_MASK;
 }
 export function setFrontendBufferByte(wram, buffer, offset, value) {
   const { layer, index, shift } = bufferAt(buffer, offset),
-    words = cameraMaps(wram)[layer];
+    words = sceneMaps(wram)[layer];
   words[index] = (words[index] & ~(BYTE_MASK << shift)) | ((value & BYTE_MASK) << shift);
 }
 export const frontendBufferWord = (wram, buffer, offset) =>

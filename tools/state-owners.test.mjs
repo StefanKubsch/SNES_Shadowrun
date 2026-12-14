@@ -1,3 +1,4 @@
+import { detachSceneMaps } from '../src/platform/scene-map-buffers.mjs';
 import { withBases } from './state-layout-fields.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,6 +70,7 @@ test('presentation buffers are registered by their platform owners', () => {
     ['sprites', detachSpriteBuffer],
     ['windowBuffers', detachWindowBuffers],
     ['mapEdges', detachMapEdges],
+    ['sceneMaps', detachSceneMaps],
     ['screenShadows', detachScreenShadows],
     ['windowEdges', detachWindowEdges],
     ['paletteBuffers', detachPaletteBuffers],

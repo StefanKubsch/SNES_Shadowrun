@@ -5529,3 +5529,19 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   word across the video call, so a live map mutation cannot change node discovery.
   No additional retained buffers or per-entry allocations. Line ceiling 72,911.
   Block check passed: 60/60 tests in 36 seconds; ESLint passed.
+
+- 2026-12-14, phase 5 step 563 (shared scene map storage): platform sceneMaps
+  owns the high and low layer words once. Scene building, camera scrolling, intro
+  maps, fonts, palettes and window tables share those arrays. The state registry
+  routes bytes and the golden projection to the platform; camera reads still
+  continue high to low to stackFirst at the original right-edge overlap.
+  Two contiguous ranges replace 24,576 retained byte descriptors. Three fresh
+  Node processes, each retaining ten newly constructed LiveGame instances over
+  the same cartridge image, measured median heap 26,647,760 to 25,490,592 bytes
+  after explicit GC; ArrayBuffers stayed 5,057,181 bytes. Median construction
+  elapsed time was 8.747 to 8.511 ms for ten instances. This isolated startup
+  observation establishes no whole-game CPU improvement. Line ceiling 72,895.
+  Final block coverage: 687 regular tests and one elevated browser test passed.
+  Three stale-owner assertions were corrected; their two files passed 4/4. The
+  first browser run stalled without elevated local connection permission; only
+  the browser file was rerun elevated (1/1 in 31 seconds). ESLint passed.
