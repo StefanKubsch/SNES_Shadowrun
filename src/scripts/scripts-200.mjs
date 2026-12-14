@@ -106,20 +106,20 @@ export function* script205(state, arg0) {
           created = (yield* game.createObject(0xc4, t3, t2, t1, 0xa1)) & 0xff;
           yield* game.setObjectDirection(created, 0);
           yield* game.setObjectAnimation(created, 2);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+          state.screen.selectFlash();
           yield* game.wait(EVENT.TIMER, 0xa);
           yield* game.playSoundEffect(0xffff, 0xa, 0xff, 0xff);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+          state.screen.selectGreyRamp();
           yield* game.wait(EVENT.TIMER, 0xa);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+          state.screen.selectFlash();
           yield* game.wait(EVENT.TIMER, 0x1e);
           yield* game.playSoundEffect(0xffff, 0xa, 0xff, 0xff);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+          state.screen.selectGreyRamp();
           yield* game.wait(EVENT.TIMER, 0xa);
           yield* game.playSoundEffect(0xffff, 0xa, 0xff, 0xff);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+          state.screen.selectGreyRamp();
           yield* game.wait(EVENT.TIMER, 0xa);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+          state.screen.selectFlash();
           local3 = 255;
           for (;;) {
             const t4 = yield* game.getPreviousFightObject(signed(local3));
@@ -127,7 +127,7 @@ export function* script205(state, arg0) {
             if (t4 === 0xffff) {
               yield* game.removeObject(created);
               yield* game.wait(EVENT.TIMER, 0x14);
-              state.screen.colourRequest = state.screen.colourRequest | 0x8000;
+              state.screen.resetEffect();
               state.spells.spiritSummoned = 0;
               break block363;
             }
@@ -139,10 +139,10 @@ export function* script205(state, arg0) {
             }
             yield* game.wait(EVENT.TIMER, frames);
             yield* game.playSoundEffect(created, 0x5a, 0xc0, 0xff);
-            state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+            state.screen.selectGreyRamp();
             yield* game.wait(EVENT.TIMER, 5);
             yield* game.shootAtObject(created, signed(local3), 0xff, 0, multiply(local0, 6), 0);
-            state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+            state.screen.selectFlash();
           }
         } else {
           yield* game.addMagicPoints(word(8 + shiftLeft(local0, 1)));

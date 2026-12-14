@@ -1,5 +1,5 @@
-// Named, typed script fields over the same storage the game functions use: the
-// scripts access the owners' arrays directly.
+import { screenEffectRequests } from '../platform/colour-requests.mjs';
+// Script fields and screen-effect requests over the shared owners.
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { SCRIPT_FIELDS } from './script-fields.mjs';
 import { FRONTEND_FIELDS, frontendState } from './frontend.mjs';
@@ -23,7 +23,7 @@ const states = new WeakMap();
 export function scriptState(mem) {
   let state = states.get(mem);
   if (state) return state;
-  state = {};
+  state = { screen: Object.create(screenEffectRequests) };
   for (const [path, owner, field, index, bytes] of SCRIPT_FIELDS) {
     const table = SCRIPT_STATE_OWNERS[owner][1],
       mask = bytes === 1 ? BYTE_MASK : WORD_MASK,

@@ -1,3 +1,4 @@
+import { screenEffectRequests } from '../src/platform/colour-requests.mjs';
 // The decompiled scripts (src/scripts/, docs/READABLE-GAME.md phase 2) behave as the
 // bytecode interpreter does: for every script and several runs with different arguments,
 // native and script results and game state, both make the same calls with the same
@@ -132,7 +133,7 @@ function interpreterRun(id, args, seed) {
 // (which routes it to its owner), so that the fixture logs and steers every access as
 // it does for the interpreter. The game's own scriptState reads the owner tables directly.
 function boundaryScriptState(mem) {
-  const state = {};
+  const state = { screen: Object.create(screenEffectRequests) };
   for (const [path, owner, field, index, bytes] of SCRIPT_FIELDS) {
     const [schema, , bases] = SCRIPT_STATE_OWNERS[owner],
       layout = schema[field],

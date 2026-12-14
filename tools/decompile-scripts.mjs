@@ -18,7 +18,7 @@ import { decodeScript } from './script-codec.mjs';
 import { nativeTarget as nativeEntry } from '../src/script/natives.mjs';
 import { nativeTarget as targetFunction } from '../src/script/native-targets.mjs';
 import { NATIVE_POINTERS } from '../src/vm/layout.mjs';
-import { scriptStateField } from './script-state-fields.mjs';
+import { scriptStateField, scriptStateWrite } from './script-state-fields.mjs';
 import { SCRIPT_NAMES } from './script-names.mjs';
 
 const WORD_SUFFIX = '16';
@@ -683,9 +683,7 @@ class ScriptDecompiler {
         if (kept) stack.push(this.loadLocal(i.operand, 2, false));
       } else if (n === 'store_state_u8' || n === 'store_state_u16') {
         const v = pop();
-        statement(`${scriptStateField(i.operand, n.endsWith('16') ? 2 : 1)} = ${value(v).text};`, [
-          STATE,
-        ]);
+        statement(scriptStateWrite(i.operand, n.endsWith('16') ? 2 : 1, value(v).text), [STATE]);
       } else if (n === 'duplicate') {
         const v = pop(),
           next = block.body[index + 1];

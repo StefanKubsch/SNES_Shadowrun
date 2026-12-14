@@ -1124,9 +1124,9 @@ export function* script19F(state, arg0) {
         count3 = word(count3 - 1);
         if (count3 === 0) {
           yield* game.setObjectDirection(object, 7);
-          state.screen.colourRequest = 1;
+          state.screen.flash();
           yield* game.wait(EVENT.TIMER, 0x20);
-          state.screen.colourRequest = 2;
+          state.screen.greyRamp();
           yield* game.wait(EVENT.TIMER, 0x28);
           yield* game.resetObjectRecordProperty(object);
           yield* game.changeRoom(0x38);

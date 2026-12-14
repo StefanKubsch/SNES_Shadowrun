@@ -29,11 +29,11 @@ export function* script1E0(state, arg0) {
     if (local1 === 0x100) {
       yield* game.endDialog();
       yield* game.wait(EVENT.TIMER, 0x14);
-      state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+      state.screen.selectFlash();
       yield* game.wait(EVENT.TIMER, 5);
-      state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+      state.screen.selectGreyRamp();
       yield* game.wait(EVENT.TIMER, 0xa);
-      state.screen.colourRequest = state.screen.colourRequest | 0x8000;
+      state.screen.resetEffect();
       if ((yield* game.getCurrentRoomHeader()) === (yield* game.getRoomHeader(0x13d))) {
         yield* game.setActorStateFlagBits(0x188 /* "Vampire!" */, 0x80);
       }
@@ -759,20 +759,20 @@ export function* script1EC(state, arg0) {
           created = (yield* game.createObject(0xc4, t3, t2, t1, 0xa1)) & 0xff;
           yield* game.setObjectDirection(created, 0);
           yield* game.setObjectAnimation(created, 2);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+          state.screen.selectFlash();
           yield* game.wait(EVENT.TIMER, 0xa);
           yield* game.playSoundEffect(0xffff, 0xa, 0xff, 0xff);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+          state.screen.selectGreyRamp();
           yield* game.wait(EVENT.TIMER, 0xa);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+          state.screen.selectFlash();
           yield* game.wait(EVENT.TIMER, 0x1e);
           yield* game.playSoundEffect(0xffff, 0xa, 0xff, 0xff);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+          state.screen.selectGreyRamp();
           yield* game.wait(EVENT.TIMER, 0xa);
           yield* game.playSoundEffect(0xffff, 0xa, 0xff, 0xff);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+          state.screen.selectGreyRamp();
           yield* game.wait(EVENT.TIMER, 0xa);
-          state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+          state.screen.selectFlash();
           local3 = 255;
           for (;;) {
             const t4 = yield* game.getPreviousFightObject(signed(local3));
@@ -780,7 +780,7 @@ export function* script1EC(state, arg0) {
             if (t4 === 0xffff) {
               yield* game.removeObject(created);
               yield* game.wait(EVENT.TIMER, 0x14);
-              state.screen.colourRequest = state.screen.colourRequest | 0x8000;
+              state.screen.resetEffect();
               state.spells.effectBusy = 0;
               state.spells.spiritSummoned = 0;
               break block374;
@@ -793,10 +793,10 @@ export function* script1EC(state, arg0) {
             }
             yield* game.wait(EVENT.TIMER, frames);
             yield* game.playSoundEffect(created, 0x5a, 0xc0, 0xff);
-            state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 2;
+            state.screen.selectGreyRamp();
             yield* game.wait(EVENT.TIMER, 5);
             yield* game.shootAtObject(created, signed(local3), 0xff, 0, multiply(local0, 6), 0);
-            state.screen.colourRequest = (state.screen.colourRequest & 0xfffc) | 1;
+            state.screen.selectFlash();
           }
         } else {
           yield* game.addMagicPoints(word(8 + shiftLeft(local0, 1)));

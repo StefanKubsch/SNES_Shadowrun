@@ -52,7 +52,7 @@ export function* script042(state, arg0) {
   yield* game.clearObjectVelocity(object);
   yield* game.setObjectAnimation(object, 0);
   yield* game.turnObjectToPlayer(object);
-  state.screen.colourRequest = 1;
+  state.screen.flash();
   yield* game.notice(6, 5, 0x15, 3, 0x400, 0x25c /* "You have reached the end." */, 0x270f);
   yield* game.wait(EVENT.TIMER, 0xf0);
   yield* game.notice(

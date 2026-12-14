@@ -364,7 +364,7 @@ export function* rideToNextStop(state, arg0, arg1) {
     yield* game.notice(0xb, 0x13, 0xa, 3, 0x400, yield* game.getScriptVariable(0x30), 0x270f);
     if ((yield* game.getScriptVariable(0x30)) === 0x123) {
       yield* game.notice(9, 0x16, 0xe, 3, 0x400, 0x124 /* "Maximum Security" */, 0x270f);
-      state.screen.colourRequest = 4;
+      state.screen.redRamp();
     }
   }
   yield* sub7();

@@ -21,3 +21,21 @@ export function scriptStateField(address, bytes) {
     throw new Error(`unnamed script state field: ${address.toString(HEX_RADIX)} (${bytes})`);
   return `state.${path}`;
 }
+
+// Known colour-request writes become named platform operations. Unknown expressions
+// keep their exact field assignment rather than guessing an effect meaning.
+const SCREEN_REQUEST_WRITES = new Map([
+  ['1', 'flash'],
+  ['2', 'greyRamp'],
+  ['4', 'redRamp'],
+  ['(state.screen.colourRequest & 0xfffc) | 1', 'selectFlash'],
+  ['state.screen.colourRequest & 0xfffc | 1', 'selectFlash'],
+  ['(state.screen.colourRequest & 0xfffc) | 2', 'selectGreyRamp'],
+  ['state.screen.colourRequest & 0xfffc | 2', 'selectGreyRamp'],
+  ['state.screen.colourRequest | 0x8000', 'resetEffect'],
+]);
+export function scriptStateWrite(address, bytes, expression) {
+  const field = scriptStateField(address, bytes),
+    method = field === 'state.screen.colourRequest' && SCREEN_REQUEST_WRITES.get(expression);
+  return method ? `state.screen.${method}();` : `${field} = ${expression};`;
+}

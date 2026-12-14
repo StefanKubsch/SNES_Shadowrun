@@ -214,7 +214,7 @@ export function* script145(state, arg0) {
     yield* game.wait(EVENT.TIMER, 0x14);
     if (((yield* game.getActorStateFlags(0x1d96)) & 1) !== 0) {
       yield* game.setObjectActionAndDirection(object, 1, 5);
-      state.screen.colourRequest = 4;
+      state.screen.redRamp();
       yield* game.clearObjectTask(object);
       return null;
     }
@@ -301,7 +301,7 @@ export function* script148(state, arg0) {
     yield* game.wait(EVENT.TIMER, 0x14);
     if (((yield* game.getActorStateFlags(0x1d96)) & 2) !== 0) {
       yield* game.setObjectActionAndDirection(object, 1, 5);
-      state.screen.colourRequest = 4;
+      state.screen.redRamp();
       yield* game.clearObjectTask(object);
       return null;
     }
@@ -389,7 +389,7 @@ export function* script14F(state, arg0) {
     yield* game.wait(EVENT.TIMER, 0x14);
     if (((yield* game.getActorStateFlags(0x1d96)) & 4) !== 0) {
       yield* game.setObjectActionAndDirection(object, 1, 5);
-      state.screen.colourRequest = 4;
+      state.screen.redRamp();
       yield* game.clearObjectTask(object);
       return null;
     }
@@ -471,7 +471,7 @@ export function* script155(state, arg0) {
     yield* game.wait(EVENT.TIMER, 0x14);
     if (((yield* game.getActorStateFlags(0x1d96)) & 8) !== 0) {
       yield* game.setObjectActionAndDirection(object, 1, 5);
-      state.screen.colourRequest = 4;
+      state.screen.redRamp();
       yield* game.clearObjectTask(object);
       return null;
     }
@@ -730,9 +730,9 @@ export function* script15D(state, arg0) {
     if (t1 === 0) {
       if (((yield* game.getObjectRecordFlags(object)) & 1) === 0) {
         yield* game.setObjectRecordFlagBits(object, 1);
-        state.screen.colourRequest = 1;
+        state.screen.flash();
         yield* game.wait(EVENT.TIMER, 0x20);
-        state.screen.colourRequest = 2;
+        state.screen.greyRamp();
       }
       yield* game.clearObjectTask(object);
       return null;

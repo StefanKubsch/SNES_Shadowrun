@@ -5837,3 +5837,20 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   72,058; address comments 1,354. Resource samples use six million mixed effect
   requests/applications; the baseline loads the preceding committed implementation.
   Focused check passed 107/107 in 39 seconds; edited-file ESLint and link scan passed.
+
+- 2026-12-14, phase 5 step 582 (named script effect requests): the decompiler
+  emits flash, grey/red ramp, selection and reset calls through state.screen.
+  Its platform prototype owns the request masks. The same screen object and live
+  colourRequest accessor remain shared; one prototype and six functions are added
+  globally, with no methods or closures per script state and no per-call allocation.
+  Seven generated groups are regenerated, not edited by hand. Tests check every
+  request word and read/write count, shared prototypes, source emission and the
+  literal fallback for unknown expressions. The interpreter comparison fixture uses
+  the same API over its instrumented byte boundary; full script comparisons remain
+  binding. No content/clone payload change is introduced. Golden references are
+  unchanged; the line ceiling stays 72,058. Resource samples use equivalent inline
+  request methods for the earlier implementation and the shared prototype afterward;
+  all samples use six million requests/applications. The shared-prototype sample
+  is slower in this host workload; the batch summary records the cost without a
+  whole-game performance claim.
+  Focused check passed 52/52 in 49 seconds; edited-file ESLint and hook scans passed.
