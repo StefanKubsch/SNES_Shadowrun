@@ -83,6 +83,7 @@ test(
           fourSaveSlots: false,
           instantText: true,
           fluidControls: true,
+          autoOpenDoors: false,
           skipIntro: !enabled,
           aimReleaseFix: true,
         });
