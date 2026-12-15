@@ -1,10 +1,10 @@
 import { frameRequests } from '../platform/frame-requests.mjs';
-// Animation work pointers, tile-slot free list and queued picture uploads. Each
+// Animation work pointers and the tile-slot free list (queued picture uploads publish through
+// platform/transfer-buffers.mjs). Each
 // guarded access runs in source order; record creation performs no preflight.
 import { objectWork } from './object-work.mjs';
 import { scratchSlots } from './scratch-slots.mjs';
 import { textPointerUpperWord } from './matrix.mjs';
-import { uploadRecordWord, setUploadRecordWord } from '../platform/transfer-buffers.mjs';
 import { joinedWord, ownedByte, ownedField } from './named-fields.mjs';
 import { WORD_BITS } from '../constants/bits.mjs';
 import {
@@ -35,13 +35,10 @@ const BANK_WORD_HIGH = Object.freeze({
   stream: (wram) => ownedByte(wram, objectWork, 'reloadPictureOffset', 0, 0),
   reloadPicture: (wram) => ownedByte(wram, objectWork, 'reloadTiles', 0, 0),
 });
-// A queued picture upload record's words (platform/transfer-buffers.mjs).
-const JOB_FIELDS = { character: 'sources', slot: 'addresses' };
 const states = new WeakMap();
 export function animationState(wram) {
   let state = states.get(wram);
   if (state) return state;
-  const jobs = new Map();
   const guarded = (base, index) => {
     if (!tileEntryInLowMirror(base, index))
       taskStop('object_slot_required', { field: base, index });
@@ -78,28 +75,6 @@ export function animationState(wram) {
         objectListWordField(wram, guarded(OBJECT_LIST_FIELDS.nextTile, index)).get(),
       writeNext(index, value) {
         objectListWordField(wram, guarded(OBJECT_LIST_FIELDS.nextTile, index)).set(value);
-      },
-      job(index) {
-        let job = jobs.get(index);
-        if (!job) {
-          job = Object.defineProperties(
-            {},
-            Object.fromEntries(
-              Object.entries(JOB_FIELDS).map(([name, list]) => [
-                name,
-                {
-                  enumerable: true,
-                  get: () => uploadRecordWord(wram, list, index),
-                  set(value) {
-                    setUploadRecordWord(wram, list, index, value);
-                  },
-                },
-              ]),
-            ),
-          );
-          jobs.set(index, job);
-        }
-        return job;
       },
     },
     {

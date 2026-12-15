@@ -5,6 +5,7 @@ import { tableByteWord } from '../src/data/named-tables.mjs';
 import { highXBits, smallSpriteBits } from '../src/platform/sprite-high-bits.mjs';
 import { reversedBits } from '../src/platform/bit-reverse.mjs';
 import { queueTileUploads, slotAddress } from '../src/platform/object-tile-uploads.mjs';
+import { uploadRecordWord } from '../src/platform/transfer-buffers.mjs';
 
 test('all sprite patterns, mirrored bytes and tile slot targets use loaded values', () => {
   const raw = cartridgeMemory(),
@@ -21,15 +22,7 @@ test('all sprite patterns, mirrored bytes and tile slot targets use loaded value
     for (let n = 0; n < count; n++) assert.equal(query(mem, n), raw.read8(address + n));
   for (let offset = 0; offset < 272; offset += 2)
     assert.equal(tableByteWord(mem, 'motion_offsets', offset), raw.read16(0x80aeb4 + offset));
-  const jobs = new Map(),
-    state = {
-      job: (id) => {
-        const row = {};
-        jobs.set(id, row);
-        return row;
-      },
-      readNext: (slot) => slot + 2,
-    },
+  const state = { readNext: (slot) => slot + 2 },
     cursor = { offset: 0, address: 0 },
     pair = [
       { source: 64, bank: 142 },
@@ -40,8 +33,8 @@ test('all sprite patterns, mirrored bytes and tile slot targets use loaded value
   mem.gameContent = structuredClone(mem.gameContent);
   mem.gameContent.tables.find((t) => t.name === table.name).values[0] = 1234;
   assert.equal(queueTileUploads(mem, state, cursor, 0, 0, pair), 2);
-  assert.equal(slotAddress(mem, jobs.get(2).slot), 1234);
-  assert.equal(slotAddress(mem, jobs.get(4).slot), raw.read16(0x80aec4));
+  assert.equal(slotAddress(mem, uploadRecordWord(mem.wram, 'addresses', 2)), 1234);
+  assert.equal(slotAddress(mem, uploadRecordWord(mem.wram, 'addresses', 4)), raw.read16(0x80aec4));
   assert.equal(cursor.offset, 4);
 });
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { animationState } from '../src/state/animation.mjs';
+import { setUploadRecordWord } from '../src/platform/transfer-buffers.mjs';
 import {
   detachObjectStorage,
   setObjectWord,
@@ -55,15 +56,14 @@ test(`animation end and upload guard preserve live aliases and partial writes`, 
   assert.equal(objectWork(mem.wram).pictureBank[0], 0x9b);
   assert.equal(mem.wram[0x37], 0);
   // The last of the 64 upload records; the records use the Matrix owner's storage.
-  const job = state.job(126);
-  job.character = 0x1234;
-  job.slot = 0x56;
+  setUploadRecordWord(mem.wram, 'sources', 126, 0x1234);
+  setUploadRecordWord(mem.wram, 'addresses', 126, 0x56);
   assert.equal(mem.read16(W.WRAM + W.PICTURE_UPLOAD_SOURCES + 126), 0x1234);
   assert.equal(mem.read16(W.WRAM + W.PICTURE_UPLOAD_SLOTS + 126), 0x56);
   // Past the records, or at an odd offset, the task stops.
   const stop = { reason: 'state_index_open' };
-  assert.throws(() => (state.job(128).character = 1), stop);
-  assert.throws(() => (state.job(1).character = 1), stop);
+  assert.throws(() => setUploadRecordWord(mem.wram, 'sources', 128, 1), stop);
+  assert.throws(() => setUploadRecordWord(mem.wram, 'sources', 1, 1), stop);
 });
 
 test('picture reload draw reads carry the caller bank index into the named work RAM word', () => {

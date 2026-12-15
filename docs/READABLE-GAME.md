@@ -6338,3 +6338,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   two more bytes (106 in 22 runs); tools/original-bytes.test.mjs compares the
   read on the product view. The recording replays past the former fault with
   all WRAM checks equal.
+
+- In phase 5 step 625 on 2026-12-15 (presentation-retirement), object tile
+  uploads publish both halves through the guarded upload record interface
+  (setUploadRecordWord): per half the character, then the slot; the slot list
+  advances after the second half and the picture cursor after each half. The
+  per-record job views of the animation state are deleted, with their cache.
+  Tests now write real work memory and check that each half is published
+  before the next cursor read and the slot advance; an odd record stops before
+  the slot. Golden traces are unchanged. Line ceiling 71,291. Focused check
+  passed 88/88 in 39 seconds. Edited-file ESLint passed. In three fresh
+  processes per version, 200,000 tile uploads of a supplied pair produced the
+  same result against e83432c; median elapsed time fell from 152 to 69 ms.

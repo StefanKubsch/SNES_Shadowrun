@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cartridge, readAsset } from './cartridge-harness.mjs';
+import { cartridge, cartridgeMemory, readAsset } from './cartridge-harness.mjs';
 import { loadCartridge } from '../src/data/cartridge.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { objectPicture, pictureLayout } from '../src/content/pictures.mjs';
 import { characterSource, queueTileUploads } from '../src/platform/object-tile-uploads.mjs';
+import { uploadRecordWord } from '../src/platform/transfer-buffers.mjs';
 
 const noImage = (gameContent) => ({
   gameContent,
@@ -60,20 +61,26 @@ test('picture edits use loaded records and keep exact start and layout identitie
 });
 
 test('tile uploads traverse the supplied pair while publishing each job and advancing the cursor', () => {
-  const jobs = {},
-    reads = [],
+  const reads = [],
     cursor = { offset: 0x8001, address: 0x9b8001 },
     pair = [
       { source: 0x9000, bank: 0x8f },
       { source: 0xa040, bank: 0x90 },
     ],
-    state = { job: (n) => (jobs[n] ??= {}), readNext: (n) => n + 2 },
-    mem = { read8: (at) => reads.push(at) };
+    state = { readNext: (n) => n + 2 },
+    mem = { wram: cartridgeMemory().wram, read8: (at) => reads.push(at) };
   assert.equal(queueTileUploads(mem, state, cursor, 0, 0, pair), 2);
   // Object characters 640 and A81; the second half goes to slot position 10.
-  assert.deepEqual(jobs, { 2: { character: 0x640, slot: 0 }, 4: { character: 0xa81, slot: 0x10 } });
+  const word = (list, job) => uploadRecordWord(mem.wram, list, job);
   assert.deepEqual(
-    [jobs[2], jobs[4]].map(({ character }) => characterSource(character)),
+    [2, 4].map((job) => [word('sources', job), word('addresses', job)]),
+    [
+      [0x640, 0],
+      [0xa81, 0x10],
+    ],
+  );
+  assert.deepEqual(
+    [2, 4].map((job) => characterSource(word('sources', job))),
     pair.map(({ source, bank }) => (bank << 16) | source),
   );
   assert.equal(cursor.offset, 0x8005);

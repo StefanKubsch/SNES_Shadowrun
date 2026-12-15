@@ -4,6 +4,7 @@
 // (motion_offsets).
 import { tableByteWord } from '../data/named-tables.mjs';
 import { pictureRecordWord } from '../content/pictures.mjs';
+import { setUploadRecordWord } from './transfer-buffers.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // A tile word: the source offset (bits 6 to 15) and the bank above 8E (bits 0 to 5). An
@@ -28,19 +29,22 @@ export const characterSource = (character) =>
 // The VRAM word address of a tile slot position.
 export const slotAddress = (mem, slot) => tableByteWord(mem, 'motion_offsets', slot);
 
-// Queue the two upload jobs of one tile. The picture cursor advances per half; the
-// slot list advances after the second half. Every read and publication stays live
-// in source order, so a damaged list or cursor observes the earlier writes.
+// Queue the two upload jobs of one tile through the guarded upload records: per half the
+// character, then the slot. The picture cursor advances per half; the slot list advances
+// after the second half. Every read and publication stays live in source order, so a
+// damaged list or cursor observes the earlier writes.
 export function queueTileUploads(mem, state, cursor, job, tileSlot, pair) {
   for (let n = 0; n < SLOT_HALVES.length; n++) {
-    const half = SLOT_HALVES[n];
+    const half = SLOT_HALVES[n],
+      source = pair?.[n];
     job = (job + JOB_STEP) & WORD_MASK;
-    const source = pair?.[n],
-      upload = state.job(job);
-    upload.character = source
-      ? sourceCharacter(source)
-      : tileCharacter(pictureRecordWord(mem, cursor.address, 0));
-    upload.slot = half + tileSlot;
+    setUploadRecordWord(
+      mem.wram,
+      'sources',
+      job,
+      source ? sourceCharacter(source) : tileCharacter(pictureRecordWord(mem, cursor.address, 0)),
+    );
+    setUploadRecordWord(mem.wram, 'addresses', job, half + tileSlot);
     if (half === SLOT_HALVES[1]) tileSlot = state.readNext(tileSlot);
     cursor.offset = cursor.offset + TILE_STEP;
   }
