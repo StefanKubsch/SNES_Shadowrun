@@ -1,6 +1,7 @@
 import { readSceneWallTile } from '../platform/scene-wall-reads.mjs';
+import { SPRITE_OCCLUSION_FIELDS, spriteOcclusion } from '../platform/sprite-occlusion-buffers.mjs';
 // Per-object sprite projection and occlusion workspace over shared state owners:
-// the scene owner's occlusion buffers, wall map, heights and entered
+// the platform occlusion buffers, the scene owner's wall map, heights and entered
 // object, the platform wall tiles and the sprite list. Each access runs in source order; an offset outside
 // its field stops the task, except for the wall tables (see wall below).
 import { STATE_LAYOUT } from './state-layout.mjs';
@@ -75,17 +76,17 @@ export function objectSpriteState(mem) {
   let state = states.get(mem);
   if (state) return state;
   const { wram } = mem;
-  // A scene owner word field at a byte offset.
+  // An occlusion word at a byte offset (platform/sprite-occlusion-buffers.mjs).
   const word = (name, offset) => {
     const index = offset / 2;
-    if (!Number.isInteger(index) || index < 0 || index >= SCENE_ROOM_FIELDS[name].count)
+    if (!Number.isInteger(index) || index < 0 || index >= SPRITE_OCCLUSION_FIELDS[name].count)
       taskStop('state_index_open', { name, index: offset });
     return index;
   };
   const buffer = (name) => ({
-    read: (offset) => sceneRoomState(wram)[name][word(name, offset)],
+    read: (offset) => spriteOcclusion(wram)[name][word(name, offset)],
     write: (offset, value) => {
-      sceneRoomState(wram)[name][word(name, offset)] = value;
+      spriteOcclusion(wram)[name][word(name, offset)] = value;
     },
   });
   // A wall table word. The original reads it long in bank 7F at the table plus the

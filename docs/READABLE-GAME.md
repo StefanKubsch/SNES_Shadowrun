@@ -6350,3 +6350,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   passed 88/88 in 39 seconds. Edited-file ESLint passed. In three fresh
   processes per version, 200,000 tile uploads of a supplied pair produced the
   same result against e83432c; median elapsed time fell from 152 to 69 ms.
+
+- In phase 5 step 626 on 2026-12-15 (presentation-retirement, user decision to
+  move the occlusion and Matrix bank buffers before closing phase 5), the
+  object sprite pass's occlusion masks and tiles leave the sceneRoom game owner
+  for the platform owner spriteOcclusion (src/platform/sprite-occlusion-
+  buffers.mjs), a word-buffer layout like the wall tiles. The entered object and
+  its collected flags stay game state. Byte routing and golden projection come
+  from the registry; tools/sprite-occlusion-buffers.test.mjs covers the storage
+  contract and routing. Golden traces unchanged. Line ceiling 71,290. Focused
+  check passed 803/803 in 154 seconds. Three fresh processes per version, one
+  million mask and tile write/read rounds: same checksum against bdc6471,
+  median 109.6 and 103.1 ms.

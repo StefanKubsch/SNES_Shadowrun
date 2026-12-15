@@ -176,8 +176,6 @@ export const STATE_LAYOUT = Object.freeze({
     record: W.SCENE_RECORD - W.WRAM,
     wallMap: W.WALL_MAP - W.WRAM,
     wallHeights: W.WALL_HEIGHTS - W.WRAM,
-    occlusionMasks: W.OCCLUSION_MASKS,
-    occlusionTiles: W.OCCLUSION_TILES,
     actorRecords: W.GROUP_POSITIONS + W.GROUP_NUMBERS - W.GROUP_OBJECTS,
     scriptVariables: W.SCRIPT_VARIABLES,
     leaderRecord: W.JAKE_BODY,

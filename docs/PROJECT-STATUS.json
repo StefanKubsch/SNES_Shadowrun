@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-15",
   "focus": "Readable game, phase 5: presentation (phase5_completion, accepted 2026-12-11). Plan: docs/READABLE-GAME.md.",
-  "next_step": "presentation-retirement: find which presentation buffers in src/data/wram.mjs and the golden projection still lack a platform owner, and move them. See HANDOFF.md.",
+  "next_step": "presentation-retirement: move the Matrix bank screen buffers to a platform owner, then close phase 5 (verify:release:full). See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -247,7 +247,8 @@
           "618: Palette cycle output reads the shared request and palette arrays. It keeps the common length word, checks the slot, and clears the pointer after output. Golden references unchanged. Line ceiling 71,384.",
           "619: Portrait setup, wait and frame output share the request arrays and the portrait source owner. Palette operands remain live after tile output, and a failed palette leaves the request pending. Golden references unchanged. Line ceiling 71,379.",
           "620: Glove graphic and sprite output read the shared combat arrays. Picture output precedes acknowledgement and sprite sampling. Camera setup resets the hold in camera state, removing the last users of the frame-job view. Golden references unchanged. Line ceiling 71,348.",
-          "625: Object tile uploads publish both halves through the guarded upload records, character before slot, with the slot advance after the second half. The per-record job views of the animation state are deleted. Golden references unchanged; 200,000 uploads took 69 instead of 152 ms. Line ceiling 71,291."
+          "625: Object tile uploads publish both halves through the guarded upload records, character before slot, with the slot advance after the second half. The per-record job views of the animation state are deleted. Golden references unchanged; 200,000 uploads took 69 instead of 152 ms. Line ceiling 71,291.",
+          "626: The sprite pass occlusion masks and tiles move from the sceneRoom game owner to the platform owner spriteOcclusion; the entered object stays game state. Golden references unchanged. Line ceiling 71,290."
         ]
       }
     ]

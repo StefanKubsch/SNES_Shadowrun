@@ -27,8 +27,6 @@ export const SCENE_ROOM_FIELDS = Object.freeze({
   record: field(W.COLLISION_BOX_OBJECT - W.SCENE_RECORD, 1),
   wallMap: field(W.WALL_MAP_BYTES / 2),
   wallHeights: field((W.WALL_TILES - W.WALL_HEIGHTS) / 2),
-  occlusionMasks: field((W.OCCLUSION_TILES - W.OCCLUSION_MASKS) / 2),
-  occlusionTiles: field((W.ENTERED_OBJECT - W.OCCLUSION_TILES) / 2),
   actorRecords: field(
     W.SCRIPT_VARIABLES - (W.GROUP_POSITIONS + (W.GROUP_NUMBERS - W.GROUP_OBJECTS)),
     1,

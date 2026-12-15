@@ -44,7 +44,7 @@ const CEILINGS = Object.freeze({
 // The presentation-only audio buses moved to src/browser/ (2026-12-15, block 621).
 // Raised by 99 lines to 71,316 for the optional auto-open doors (block 622, feature requested
 // by the user 2026-12-15): the door probe ahead of the player and the option.
-const LINE_CEILING = 71291;
+const LINE_CEILING = 71290;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

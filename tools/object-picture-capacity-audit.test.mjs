@@ -1,13 +1,12 @@
 // Capacity audit of the per-frame object buffers over every object picture. The object
 // sprite pass (src/game/object-sprites.mjs) writes occlusion masks and tiles per cell
 // column, and object animation queues two VRAM upload records per tile
-// (src/game/object-animation.mjs). Both stop the task outside their scene or Matrix
-// owner fields (READABLE-GAME.md, steps 216 and 217), so these bounds must hold for
+// (src/game/object-animation.mjs). Both stop the task outside their platform owner fields (READABLE-GAME.md, steps 216 and 217), so these bounds must hold for
 // every picture: an edited picture beyond them would stop instead of overrunning.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCENE_ROOM_FIELDS } from '../src/state/scene-room.mjs';
+import { SPRITE_OCCLUSION_FIELDS } from '../src/platform/sprite-occlusion-buffers.mjs';
 import {
   OCCLUSION_COLUMN_BYTES,
   PICTURE_UPLOAD_BANKS,
@@ -35,7 +34,7 @@ test('every object picture fits the occlusion buffers and the upload records', (
   // The last occlusion word: the last cell column's start plus its rows.
   const lastWord = (cells(columns) - 1) * OCCLUSION_COLUMN_BYTES + (cells(rows) - 1) * 2;
   for (const name of ['occlusionMasks', 'occlusionTiles'])
-    assert.ok(lastWord < SCENE_ROOM_FIELDS[name].count * 2, `${name}: ${lastWord}`);
+    assert.ok(lastWord < SPRITE_OCCLUSION_FIELDS[name].count * 2, `${name}: ${lastWord}`);
   // A cell column's rows stay inside its column bytes.
   assert.ok(cells(rows) * 2 <= OCCLUSION_COLUMN_BYTES, `rows ${rows}`);
   assert.ok(Math.min(...tiles) >= 1, 'no picture counts its tiles down from 0');
