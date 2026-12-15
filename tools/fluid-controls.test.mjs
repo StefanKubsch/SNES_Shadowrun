@@ -6,7 +6,7 @@
 // hand in an action list and recordings without the key keep the original handling.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MouseControl } from '../src/browser/mouse-control.mjs';
+import { PointerControl } from '../src/game/pointer.mjs';
 import {
   DEFAULT_GAMEPLAY,
   ORIGINAL_GAMEPLAY,
@@ -32,8 +32,8 @@ function moveAfterShot(open, gameplay) {
   writeStateByte(wram, OPEN + 1, open >>> 8);
   writeStateByte(wram, TARGET, 0xff);
   writeStateByte(wram, TARGET + 1, 0xff);
-  const control = new MouseControl(game);
-  control.pad(100, { mouse: { seq: 1, x: 120, y: 90 } });
+  const control = new PointerControl(game);
+  control.pad(100, { pointer: { seq: 1, x: 120, y: 90 } });
   return [readStateByte(wram, GLOVE_X), readStateByte(wram, GLOVE_Y)];
 }
 

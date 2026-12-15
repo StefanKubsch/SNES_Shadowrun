@@ -46,7 +46,10 @@ const CEILINGS = Object.freeze({
 // by the user 2026-12-15): the door probe ahead of the player and the option.
 // Raised by 22 lines to 71,312 for the named buttons (phase 6 step 628): the button module
 // replaces the pad bit constants of src/data/wram.mjs, and a decompiled script's import wraps.
-const LINE_CEILING = 71287;
+// Raised by 239 lines to 71,526 for the pointer control (phase 6 step 630, user permission
+// 2026-12-15): the glove following and click meanings move from the exempt src/browser/ into
+// src/game/pointer.mjs, as the accepted phase 6 plan requires.
+const LINE_CEILING = 71526;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

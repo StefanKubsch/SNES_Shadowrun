@@ -17,9 +17,9 @@ deterministic for a given start. The recording
   `preventExploits`, `fourSaveSlots`, `instantText`, `fluidControls` and `autoOpenDoors`; [BUGFIXES.md](BUGFIXES.md),
   [SAVING.md](SAVING.md), [INSTANT-TEXT.md](INSTANT-TEXT.md) and [CONTROLS.md](CONTROLS.md)), fixed at session start,
 - the raw input of every pad read as a change list `[read, nmi, word, keys,
-mouse, buttons, wheel]`, packed like the worker's shared memory. The mouse
-  control ([mouse-control.mjs](../src/browser/mouse-control.mjs)) derives its
-  WRAM writes (glove position 01D0 to 01D6, offsets 01E0/01E2) from these
+mouse, buttons, wheel]`, packed like the worker's shared memory. The game's pointer
+  control ([pointer.mjs](../src/game/pointer.mjs)) derives its
+  glove state changes (glove position 01D0 to 01D6, offsets 01E0/01E2) from these
   inputs and the game state, so they need no own record,
 - page events that write the WRAM themselves as `[read, name]`, applied just
   before that pad read: `debug-room-warp` (the menu entry "Debug room",

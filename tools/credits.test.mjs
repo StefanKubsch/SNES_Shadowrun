@@ -7,7 +7,7 @@ import { LiveGame } from '../src/video/live-game.mjs';
 import { Apu } from '../src/apu/apu.mjs';
 import { SoundDriver } from '../src/apu/sound-driver.mjs';
 import { counterBytes } from '../src/vm/frame-events.mjs';
-import { MouseControl } from '../src/browser/mouse-control.mjs';
+import { PointerControl } from '../src/game/pointer.mjs';
 import { unpackInput } from '../src/browser/recording.mjs';
 import { SONG_TABLE, PARAM_LOW } from '../src/apu/sound-driver-memory.mjs';
 import { GAME_SONG_TABLE, TITLE_SONG_TABLE } from '../src/constants/sound-commands.mjs';
@@ -173,7 +173,7 @@ test('credits after the whole title play music and preserve subsequent wheel sou
       return control.pad(nmi, unpackInput(word, 0, 0, 0, wheel));
     },
   });
-  control = new MouseControl(game);
+  control = new PointerControl(game);
   apu.enableOutput(1);
   while (game.nmis < 6400) {
     game.step();

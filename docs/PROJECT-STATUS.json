@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-15",
   "focus": "Readable game, phase 6: input (phase6_completion, accepted 2026-12-15). Plan: docs/READABLE-GAME.md.",
-  "next_step": "pointer: the browser delivers pointer position and clicks; move glove following, snapping, action choice and task events into src/game. See HANDOFF.md.",
+  "next_step": "input-retirement: remaining input constants in src/data/wram.mjs, the golden projection of the pad state and the ratchet ceilings (phase6_completion). See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -98,14 +98,16 @@
       },
       {
         "id": "pointer",
-        "status": "in_progress",
+        "status": "done",
         "scope": "The mouse control: glove following and snapping, action choice, injected keys and task events, fluidControls.",
         "completion": "The browser delivers pointer position and clicks only; it writes no game state and sends no task events. Recordings keep replaying with equal state checks.",
-        "delivered": []
+        "delivered": [
+          "630: src/game/pointer.mjs (PointerControl, useEvent) replaces src/browser/mouse-control.mjs. LiveGame owns it as game.pointer and takes the platform's neutral input per pad read (input option: held, keyDirections, keyButtons, pointer, pointerButtons, clicks, back, wheel); the worker and the replay only unpack the page's input words and write no game state. Recordings replay unchanged; golden references unchanged. Line ceiling raised by 239 to 71,526 (user permission 2026-12-15)."
+        ]
       },
       {
         "id": "input-retirement",
-        "status": "planned",
+        "status": "in_progress",
         "scope": "Remaining input constants in src/data/wram.mjs, the golden projection of the pad state, ratchet ceilings.",
         "completion": "The pad state is named game state projected byte-identically; no input bit layout remains outside the platform.",
         "delivered": []

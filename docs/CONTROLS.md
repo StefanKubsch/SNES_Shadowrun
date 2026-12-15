@@ -1,8 +1,8 @@
 # Controls in the browser
 
 As of 2026-10-30. Code: [controls.mjs](../src/browser/controls.mjs) (bindings),
-[mouse-control.mjs](../src/browser/mouse-control.mjs) (mouse, back key,
-glove), [start.mjs](../src/browser/start.mjs) and
+[pointer.mjs](../src/game/pointer.mjs) (pointer, back key,
+glove; game code since phase 6, 2026-12-15), [start.mjs](../src/browser/start.mjs) and
 [game-worker.mjs](../src/browser/game-worker.mjs). Tests:
 [browser-controls.test.mjs](../tools/browser-controls.test.mjs),
 [live-mouse.test.mjs](../tools/live-mouse.test.mjs),

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { counterBytes } from '../src/vm/frame-events.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { MouseControl } from '../src/browser/mouse-control.mjs';
+import { PointerControl } from '../src/game/pointer.mjs';
 import {
   Recorder,
   parseRecording,
@@ -41,7 +41,7 @@ test('fixed sessions replay their own settings; legacy recordings retain origina
     },
     onFrame: (f) => recorder.frame(f.nmi, game.memory.wram),
   });
-  control = new MouseControl(game);
+  control = new PointerControl(game);
   while (game.nmis < 5000) game.step();
   assert.equal(game.memory.read16(0x7e381e), 0, 'the real new game used the vest fix');
   const encoded = JSON.parse(JSON.stringify(recorder));
@@ -109,7 +109,7 @@ function session() {
     },
     onFrame: (f) => recorder.frame(f.nmi, game.memory.wram),
   });
-  control = new MouseControl(game);
+  control = new PointerControl(game);
   while (game.nmis < UNTIL) game.step();
   return { game, warped, recording: JSON.stringify(recorder) };
 }

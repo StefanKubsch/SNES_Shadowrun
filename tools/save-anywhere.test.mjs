@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { loadSave } from './mesen-plans.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { MouseControl } from '../src/browser/mouse-control.mjs';
+import { PointerControl } from '../src/game/pointer.mjs';
 import {
   Recorder,
   parseRecording,
@@ -101,7 +101,7 @@ test('a recorded save anywhere replays to the same SRAM', { timeout: 900000 }, (
     },
     onFrame: (f) => recorder.frame(f.nmi, game.memory.wram),
   });
-  control = new MouseControl(game);
+  control = new PointerControl(game);
   while (game.nmis < 4400) game.step();
   assert.ok(saved);
   const replay = replayRecording(cartridge, parseRecording(JSON.stringify(recorder)));

@@ -14,7 +14,6 @@ import { LiveGame } from '../video/live-game.mjs';
 import { createSessionApu, sessionMusic } from './soundtrack-session.mjs';
 import { BusApu } from './mix-buses.mjs';
 import { counterBytes } from '../vm/frame-events.mjs';
-import { MouseControl } from './mouse-control.mjs';
 import { SaveWatch, saveHash } from './save-file.mjs';
 import { Recorder, unpackInput } from './recording.mjs';
 import { DEBUG_ROOM_EVENT, debugRoomReachable, warpToDebugRoom } from './debug-room.mjs';
@@ -54,7 +53,6 @@ const LEAD = 2,
 // The cartridge this worker loaded for its session (command "load", start.mjs).
 let cartridge = null,
   game = null,
-  control = null,
   watch = null,
   preview = null,
   recorder = null,
@@ -101,7 +99,7 @@ function sendPicture(pixels, nmi) {
       audio,
       effects,
       ...sessionMusic(game.apu),
-      glove: control.open,
+      glove: game.pointer.open,
       debugRoomAvailable: debugRoomReachable(game),
     },
     transfer,
@@ -162,11 +160,11 @@ self.onmessage = ({ data }) => {
       shared = data.shared ? new Int32Array(data.shared) : null;
       // Each session draws its own start value for the H/V counter substitute.
       const seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
-      // Mouse and back key (mouse-control.mjs) add their buttons and the glove position at the pad read.
+      // The page's pad, keys, mouse and back key go to the game as neutral input (src/game/pointer.mjs).
       // The raw input of each read goes to the session recording (recording.mjs) first.
       // A requested debug room warp (debug-room.mjs) happens at the next pad read and is recorded there,
       // provided Jake can move freely then; otherwise the page gets a refusal.
-      const padAt = (k) => {
+      const inputAt = (k) => {
         const mask = shared ? cheatMask(Atomics.load(shared, SHARED_CHEATS)) : cheats;
         if (mask !== (game.vm.cheats ?? 0)) {
           recorder.event(CHEAT_EVENTS[mask]);
@@ -204,7 +202,7 @@ self.onmessage = ({ data }) => {
           ? INPUT_WORDS.map((i) => Atomics.load(shared, i))
           : [pad, keys, mouse, buttons, wheel];
         recorder.input(k, values);
-        return control.pad(k, unpackInput(...values));
+        return unpackInput(...values);
       };
       recorder = new Recorder(
         seed,
@@ -236,7 +234,7 @@ self.onmessage = ({ data }) => {
             }
             pendingVideo = null;
           },
-          pad: padAt,
+          input: inputAt,
           sharedPictures: true,
           counter: counterBytes(seed),
           sram: data.sram ? new Uint8Array(data.sram) : null,
@@ -272,7 +270,6 @@ self.onmessage = ({ data }) => {
           },
         },
       );
-      control = new MouseControl(game);
       watch = new SaveWatch(game.memory.sram);
       game.memory.onSaveSlot = (slot) => {
         watch.request(slot);

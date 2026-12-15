@@ -5,7 +5,7 @@ import { loadSave } from './mesen-plans.mjs';
 import { livePlanDriver } from './live-plan-driver.mjs';
 import { BADGE_BUY_LIVE_PLAN } from './live-plans.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { MouseControl, useEvent } from '../src/browser/mouse-control.mjs';
+import { PointerControl, useEvent } from '../src/game/pointer.mjs';
 import { DEFAULT_BINDINGS, bitsFor } from '../src/browser/controls.mjs';
 
 // Glove actions with the mouse (user decision 2026-10-30, as few intermediate steps as
@@ -42,12 +42,12 @@ const guest =
   ) + 2;
 function clickAt(end, button) {
   const input = {
-      word: 0,
+      held: 0,
       keyDirections: 0,
       keyButtons: 0,
-      mouse: { seq: 0, x: 0, y: 0 },
-      mouseBits: 0,
-      buttons: 0,
+      pointer: { seq: 0, x: 0, y: 0 },
+      pointerButtons: 0,
+      clicks: 0,
       back: false,
       wheel: 0,
     },
@@ -65,7 +65,7 @@ function clickAt(end, button) {
       return word;
     },
   });
-  control = new MouseControl(game);
+  control = new PointerControl(game);
   const wram = game.memory.wram,
     word = (a) => game.memory.read16(0x7e0000 + a),
     after = (n) => {
@@ -82,10 +82,10 @@ function clickAt(end, button) {
   };
   // The page sends the mouse button as its bound pad bits (start.mjs) plus the left/right state.
   if (button >= 0) {
-    input.mouseBits = input.word = bitsFor(DEFAULT_BINDINGS, [`mouse:${button}`]);
-    input.buttons = button === 0 ? 1 : button === 2 ? 2 : 0;
+    input.pointerButtons = input.held = bitsFor(DEFAULT_BINDINGS, [`mouse:${button}`]);
+    input.clicks = button === 0 ? 1 : button === 2 ? 2 : 0;
     after(5);
-    input.mouseBits = input.word = input.buttons = 0;
+    input.pointerButtons = input.held = input.clicks = 0;
     after(10);
   }
   const sent = out.reduce((bits, w) => bits | w, 0) & (B | L | R);
@@ -111,7 +111,7 @@ test(
     assert.ok(item.before.use, 'the Beretta has a use event');
     assert.equal(item.sent, R, 'right button gives R');
     item.after(60);
-    item.input.mouse = { seq: 1, x: item.before.x, y: item.before.y };
+    item.input.pointer = { seq: 1, x: item.before.x, y: item.before.y };
     item.after(8);
     assert.notEqual(item.word(TARGET), item.before.object, 'the Beretta is gone from the street');
     // Club patron: no use event, the right button opens his action list (B).
@@ -134,20 +134,20 @@ test(
     person.input.wheel = 1;
     person.after(12);
     assert.equal(person.word(0x1d97), cursor + 2, 'wheel moves the list cursor');
-    person.input.mouse = { seq: 1, x: 30, y: 30 };
+    person.input.pointer = { seq: 1, x: 30, y: 30 };
     person.after(6);
     assert.deepEqual(
       [person.word(0x01d4) >> 8, person.word(0x01d6) >> 8],
       [person.before.x, person.before.y],
       'the hand stays on him',
     );
-    person.input.buttons = 1;
-    person.input.mouseBits = bitsFor(DEFAULT_BINDINGS, ['mouse:0']);
+    person.input.clicks = 1;
+    person.input.pointerButtons = bitsFor(DEFAULT_BINDINGS, ['mouse:0']);
     person.after(5);
     // The dialog shows its greeting and waits 61 frames before its menu (80:936C), so the
     // menu replaces the list cursor about 63 NMIs after the button; the lifted dialog's
     // waits end their live steps at the NMI, so the test no longer overshoots by a long step.
-    person.input.buttons = person.input.mouseBits = 0;
+    person.input.clicks = person.input.pointerButtons = 0;
     person.after(90);
     assert.notEqual(
       person.word(0x1d97),
@@ -168,7 +168,7 @@ test('in a glove target selection the mouse still leads the glove', { timeout: 9
     [0xffff, true],
     'target selection with the hand open',
   );
-  run.input.mouse = { seq: 1, x: 91, y: 107 };
+  run.input.pointer = { seq: 1, x: 91, y: 107 };
   run.after(6);
   assert.deepEqual(
     [run.word(0x01d4) >> 8, run.word(0x01d6) >> 8],

@@ -27,6 +27,7 @@ import { Apu } from '../apu/apu.mjs';
 import { videoStandard } from '../constants/video-standard.mjs';
 import { gameplaySettings, ORIGINAL_GAMEPLAY } from '../game/bugfixes.mjs';
 import { serviceTextWait } from '../game/instant-text.mjs';
+import { PointerControl } from '../game/pointer.mjs';
 import { runFrameJobs } from '../system/live-frame-jobs.mjs';
 // Player control 80:E014 runs every frame while the player steers freely.
 const PLAYER_CONTROL = 0x80e014;
@@ -59,8 +60,10 @@ const VRAM_INPUT = 1;
 const keepCopy = (copy, a) =>
   copy?.constructor === a.constructor && copy.length === a.length ? (copy.set(a), copy) : a.slice();
 export class LiveGame {
-  // pad(k) returns the pad word for NMI k, onFrame({nmi,pixels,changed}) the
-  // picture at NMI entry (only from the first write to 2100; before that the picture
+  // pad(k) returns the held buttons for NMI k; input(k), when given, returns the
+  // platform's neutral input for NMI k instead (held buttons and pointer,
+  // src/game/pointer.mjs), which the game's pointer control turns into held buttons.
+  // onFrame({nmi,pixels,changed}) receives the picture at NMI entry (only from the first write to 2100; before that the picture
   // is not defined), changed if drawn since the last frame; a new copy, or with
   // sharedPictures the kept picture itself. counter replaces the H/V counter bytes.
   // cartridge: the data package {rom, textEdits, gameContent} (src/data/cartridge.mjs); rom
@@ -71,6 +74,7 @@ export class LiveGame {
     cartridge,
     {
       pad = () => 0,
+      input = null,
       onFrame = null,
       // Called at every picture (NMI entry) before its audio time passes.
       onPicture = null,
@@ -117,8 +121,11 @@ export class LiveGame {
     const picture = (this.picture = new PictureVideo(this.memory));
     let framed = 0; // pictures drawn up to the last frame
     this.bus = picture;
+    // The pointer control (src/game/pointer.mjs) owns the glove following and the
+    // pointer's button meanings.
+    const pointer = (this.pointer = new PointerControl(this));
     const frames = (this.frames = new LagFreeFrames({
-      pad,
+      pad: input ? (k) => pointer.pad(k, input(k)) : pad,
       apu: this.apu,
       // The screen shows the current picture state (forced blank while loading).
       onIdle: onIdlePicture
@@ -149,7 +156,7 @@ export class LiveGame {
     });
     this.loop = gameLoop(this);
     // controlNmi: number of NMIs at the last call of the player control 80:E014
-    // (runs every frame while the player steers freely; src/browser/mouse-control.mjs).
+    // (runs every frame while the player steers freely; src/game/pointer.mjs).
     // choosing: a target choice with the glove (9BC6 and relatives, special natives
     // D8 and so on) has begun and E014 has not run since; otherwise an open hand
     // without player control is an action list (99EB) and thus a menu.

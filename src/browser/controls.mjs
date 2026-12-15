@@ -24,11 +24,11 @@ export const BUTTONS = [
   ['L', 0x0020],
   ['R', 0x0010],
 ];
-// Back is no SNES button: Select in menus; in free play it closes the glove (mouse-control.mjs).
+// Back is no SNES button: Select in menus; in free play it closes the glove (src/game/pointer.mjs).
 export const BACK = 'Back';
 export const BINDABLE = [...BUTTONS.map(([name]) => name), BACK];
 // User default 2026-10-30; Esc is Back. Mouse in the game: left L (examine),
-// right R, which acts by context over an object (mouse-control.mjs: Use where
+// right R, which acts by context over an object (src/game/pointer.mjs: Use where
 // it has an effect, otherwise the action list B, as with people), middle B.
 export const DEFAULT_BINDINGS = {
   B: ['key:b', 'mouse:1'],

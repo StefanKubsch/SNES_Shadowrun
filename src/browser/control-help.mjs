@@ -5,7 +5,7 @@ export const CONTROL_MOUSE_HELP = {
   de: 'Bewege die Maus über das Bild, um Hand oder Fadenkreuz zu positionieren. Mit {L} untersuchst du, mit {R} öffnest oder benutzt du. Ist die rechte Maustaste mit Öffnen / Benutzen belegt, benutzt sie das Ziel oder öffnet seine Aktionsliste. In Menüs bewegt das Mausrad die Auswahl und links bestätigt; rechts geht nach Spielbeginn zurück. Beim Zielen mit Waffe oder Zauber löst links die Aktion aus und rechts schließt den Zeiger. Diese Menü- und Zielklicks sind fest, auch wenn du Maustasten neu belegst. Ein Standard-Gamepad funktioniert ohne Einrichtung.',
 };
 
-// SNES functions follow the handbook; browser exceptions follow mouse-control.mjs.
+// SNES functions follow the handbook; browser exceptions follow src/game/pointer.mjs.
 export const CONTROL_ACTIONS = {
   B: {
     en: 'Open the action glove / action list; confirm a choice or target. Matrix: attack IC or a CPU.',

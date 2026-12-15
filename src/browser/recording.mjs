@@ -1,7 +1,7 @@
 // Recording of a browser session for replay (docs/STRATEGY.md, recording for the user's test
 // run). The live game is deterministic for a given start: the seed of the H/V counter substitute,
-// the start SRAM and the raw inputs at each pad read (the mouse control in mouse-control.mjs
-// derives its WRAM writes from them and from the game state). So the recording holds those raw
+// the start SRAM and the raw inputs at each pad read (the game's pointer control in
+// src/game/pointer.mjs derives its state changes from them and from the game state). So the recording holds those raw
 // inputs as a change list per pad read, plus a WRAM hash every CHECK_EVERY NMIs, so that a
 // replay finds the first point where it differs.
 //
@@ -10,7 +10,6 @@
 // and wheel (sum of the wheel steps); the same packing as the shared memory (shared-input.mjs).
 import { LiveGame } from '../video/live-game.mjs';
 import { counterBytes } from '../vm/frame-events.mjs';
-import { MouseControl } from './mouse-control.mjs';
 import { PAD_BIT, DIRECTIONS } from './controls.mjs';
 import {
   BACK_HELD,
@@ -79,17 +78,18 @@ const RECORDING_FORMAT = 'shadowrun-recording-6',
     'shadowrun-recording-5',
   ]),
   CHECK_EVERY = 1000;
+// The neutral input the game's pointer control reads (src/game/pointer.mjs).
 export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
-  word,
+  held: word,
   keyDirections: keys & DIRECTIONS,
   keyButtons: keys & (PAD_BIT.A | PAD_BIT.X),
-  mouse: {
+  pointer: {
     seq: mouse >>> MOUSE_COUNTER_SHIFT,
     x: mouse & BYTE_MASK,
     y: (mouse >> MOUSE_Y_SHIFT) & BYTE_MASK,
   },
-  mouseBits: buttons & WORD_MASK,
-  buttons: (buttons >> MOUSE_BUTTON_SHIFT) & MOUSE_BUTTONS_MASK, // MOUSE_LEFT and MOUSE_RIGHT as bits 0 and 1
+  pointerButtons: buttons & WORD_MASK,
+  clicks: (buttons >> MOUSE_BUTTON_SHIFT) & MOUSE_BUTTONS_MASK, // MOUSE_LEFT and MOUSE_RIGHT as bits 0 and 1
   back: !!(buttons & BACK_HELD),
   wheel,
 });
@@ -205,7 +205,6 @@ export function replayRecording(
     next = 0,
     nextEvent = 0,
     values = [0, 0, 0, 0, 0],
-    control = null,
     game = null,
     mismatch = null,
     offPath = null;
@@ -219,7 +218,7 @@ export function replayRecording(
     },
     counter: counterBytes(recording.seed),
     sram: recording.sram ? recording.sram.slice() : null,
-    pad: (k) => {
+    input: (k) => {
       while (nextEvent < events.length && events[nextEvent][0] <= read)
         EVENTS.get(events[nextEvent++][1])(game);
       applyCheats(game);
@@ -230,7 +229,7 @@ export function replayRecording(
         next++;
       }
       read++;
-      return control.pad(k, unpackInput(...values));
+      return unpackInput(...values);
     },
     onFrame: (f) => {
       const expected = checks.get(f.nmi);
@@ -241,7 +240,6 @@ export function replayRecording(
       onFrame?.(f);
     },
   });
-  control = new MouseControl(game);
   while (game.nmis < until && !(stop && mismatch)) game.step();
   return { game, nmis: game.nmis, mismatch, offPath };
 }

@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { MouseControl } from '../src/browser/mouse-control.mjs';
+import { PointerControl } from '../src/game/pointer.mjs';
 
-// Mouse and back key (src/browser/mouse-control.mjs, ROM evidence in
+// Mouse and back key (src/game/pointer.mjs, ROM evidence in
 // docs/CONTROLS.md) live from the title into the morgue. Menus: the wheel moves
 // the cursor, a left click confirms with B (title menu 81:E14A takes only B or
 // Start), Esc gives Select (status screen EA6E) but nothing in the title menu. Free play: a mouse move opens
@@ -17,11 +17,11 @@ const START = 0x1000,
   OPEN = 0x01d8;
 test('mouse and back key drive menus and the glove', { timeout: 900000 }, () => {
   const input = {
-      word: 0,
+      held: 0,
       keyDirections: 0,
-      mouse: { seq: 0, x: 0, y: 0 },
-      mouseBits: 0,
-      buttons: 0,
+      pointer: { seq: 0, x: 0, y: 0 },
+      pointerButtons: 0,
+      clicks: 0,
       back: false,
       wheel: 0,
     },
@@ -29,11 +29,11 @@ test('mouse and back key drive menus and the glove', { timeout: 900000 }, () => 
   const game = new LiveGame(cartridge, {
     pad: (k) => {
       const out = control.pad(k, input);
-      if (out !== input.word) added.push({ k, menu: control.menu, bits: out ^ input.word });
+      if (out !== input.held) added.push({ k, menu: control.menu, bits: out ^ input.held });
       return out;
     },
   });
-  const control = new MouseControl(game),
+  const control = new PointerControl(game),
     word = (a) => game.memory.read16(0x7e0000 + a);
   // One step can cover many NMIs (synchronous sections); phases wait for conditions.
   const run = (n) => {
@@ -58,10 +58,10 @@ test('mouse and back key drive menus and the glove', { timeout: 900000 }, () => 
   // before the first player control; Select would move the cursor down); wheel down
   // and up, then a click starts a new game.
   run(3000);
-  press('word', START);
+  press('held', START);
   run(3200);
   press('back', true);
-  press('buttons', 2);
+  press('clicks', 2);
   assert.deepEqual(
     added.filter((a) => a.bits !== START),
     [],
@@ -76,7 +76,7 @@ test('mouse and back key drive menus and the glove', { timeout: 900000 }, () => 
     [0x0400, 0x0400, 0x0800, 0x0800],
     'one wheel step is two frames of a direction',
   );
-  press('buttons', 1);
+  press('clicks', 1);
   until(playing, 'player control after the click', 3000);
   assert.ok(
     added.some((a) => a.menu && a.bits === 0x8000),
@@ -88,7 +88,7 @@ test('mouse and back key drive menus and the glove', { timeout: 900000 }, () => 
   // tools/mesen-live-room.test.mjs); the lifted screen takes them one step each.
   added.length = 0;
   const pressed = game.nmis;
-  press('word', START);
+  press('held', START);
   until(() => !playing(), 'status screen');
   run(pressed + 130);
   const cursor = word(0x1d97);
@@ -113,38 +113,38 @@ test('mouse and back key drive menus and the glove', { timeout: 900000 }, () => 
   input.wheel = 3;
   after(10);
   assert.equal(added.length, 0, 'no wheel steps in free play');
-  input.mouse = { seq: 1, x: 60, y: 150 };
+  input.pointer = { seq: 1, x: 60, y: 150 };
   after(3);
   assert.equal(word(OPEN), 0xffff, 'hand glove open');
   assert.deepEqual([word(0x01d4), word(0x01d6)], [60 << 8, 150 << 8], 'glove under the mouse');
-  input.mouse = { seq: 2, x: 250, y: 1 };
+  input.pointer = { seq: 2, x: 250, y: 1 };
   after(3);
   assert.deepEqual([word(0x01d4), word(0x01d6)], [239 << 8, 3 << 8], 'clamped like 80:BE6D');
   // Over an object (01DA) the glove follows the mouse inside it instead of snapping to the entry point.
-  input.mouse = { seq: 3, x: 18, y: 28 };
+  input.pointer = { seq: 3, x: 18, y: 28 };
   after(3);
   assert.equal(word(0x01da), 0x21, 'object under the glove');
-  input.mouse = { seq: 4, x: 30, y: 30 };
+  input.pointer = { seq: 4, x: 30, y: 30 };
   after(3);
   assert.deepEqual(
     [word(0x01d4), word(0x01d6), word(0x01da)],
     [30 << 8, 30 << 8, 0x21],
     'glove moves inside the object',
   );
-  input.mouse = { seq: 5, x: 120, y: 60 };
+  input.pointer = { seq: 5, x: 120, y: 60 };
   after(3);
   assert.ok(word(0x01da) & 0x8000, 'object released outside');
   const jake = toWram(game.memory).slice(0x0e00, 0x1000);
-  input.word = input.keyDirections = R;
+  input.held = input.keyDirections = R;
   after(4);
   assert.equal(word(OPEN), 0, 'closed by the keyboard direction');
   after(40);
-  input.word = input.keyDirections = 0;
+  input.held = input.keyDirections = 0;
   after(10);
   assert.notDeepEqual(toWram(game.memory).slice(0x0e00, 0x1000), jake, 'Jake moved');
   assert.equal(word(OPEN), 0, 'no reopening without a new mouse move');
   // Esc closes an open glove in free play.
-  input.mouse = { seq: 6, x: 100, y: 100 };
+  input.pointer = { seq: 6, x: 100, y: 100 };
   after(3);
   assert.equal(word(OPEN), 0xffff);
   press('back', true);
