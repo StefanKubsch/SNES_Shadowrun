@@ -6329,3 +6329,12 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   now compares every code up to MATRIX_END - 1 without image reads. The
   recording replays past the former fault with all WRAM checks equal.
   Focused check passed 73/73 in 51 seconds; golden traces unchanged.
+
+- On 2026-12-15 (block 624, user recording), learning a spell stopped with
+  rom_byte_absent at 8E:B01F. Script 1F7 asks for the state property of actor
+  FFFF, the no-actor value, and ORs the answer away; the original still reads
+  the record word one entry past the actor table. tools/extract-original-bytes.mjs
+  names that word as a contract range, so assets/vm-original-bytes.json holds
+  two more bytes (106 in 22 runs); tools/original-bytes.test.mjs compares the
+  read on the product view. The recording replays past the former fault with
+  all WRAM checks equal.

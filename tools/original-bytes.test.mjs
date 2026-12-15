@@ -8,6 +8,7 @@ import { VmMemory } from '../src/vm/memory.mjs';
 import { ORIGINAL_BYTES_FILE } from '../src/data/original-bytes.mjs';
 import { romOffset, requireRomAddress } from '../src/data/rom-bytes.mjs';
 import { defaultEquipment, runnerNameForObject } from '../src/content/runners.mjs';
+import { actorRecordReference } from '../src/content/actors.mjs';
 
 const asset = JSON.parse(new TextDecoder().decode(await readAsset(ORIGINAL_BYTES_FILE)));
 
@@ -47,4 +48,12 @@ test('a runner glove name without a matching row stays absent, as in the full pa
     mem.gameContent = cartridge.gameContent;
     assert.throws(() => runnerNameForObject(mem, 0xfffe), /rom_byte_absent/);
   }
+});
+
+test('the no-actor record word of spell learning reads its original bytes on the product view', () => {
+  // Script 1F7 asks for the state property of actor FFFF (user recording 2026-12-15).
+  const product = new VmMemory(productCartridge.rom, undefined, null),
+    full = new VmMemory(cartridge.rom, undefined, null);
+  product.gameContent = full.gameContent = cartridge.gameContent;
+  assert.equal(actorRecordReference(product, 0xffff), actorRecordReference(full, 0xffff));
 });

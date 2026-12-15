@@ -85,6 +85,10 @@
     {
       "address": "8C:FFFE",
       "hex": "0A0E"
+    },
+    {
+      "address": "8E:B01F",
+      "hex": "7870"
     }
   ]
 }

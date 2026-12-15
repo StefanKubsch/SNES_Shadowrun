@@ -35,6 +35,9 @@ const isCartridgeByte = (address) => {
 // place (src/data/original-bytes.mjs): an object graphic at 81:FFF2, the script bytecode
 // at 82:D7B8, the first object type at 8A:883E, two portrait bytes at 87:FFB4 and
 // 89:C1AA, seven palette bytes and the filler byte 8A:FFFB (docs/READABLE-GAME.md, step 450).
+// Script 1F7 (learning a spell) asks for the state property of actor FFFF, the no-actor
+// value, and ORs the answer away; the original reads its record word at 8E:B01F, one entry
+// past the actor table (user recording 2026-12-15).
 const CONTRACT_RANGES = [
   [0x809811, 8],
   [0x81ff1a, 1],
@@ -50,6 +53,7 @@ const CONTRACT_RANGES = [
   [0x89e04e, 1],
   [0x8a883e, 1],
   [0x8afffb, 1],
+  [0x8eb01f, 2],
 ];
 const read = VmMemory.prototype.read8,
   seen = new Map();
