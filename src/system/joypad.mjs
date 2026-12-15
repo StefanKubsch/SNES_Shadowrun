@@ -1,27 +1,14 @@
 import { gameFrameState } from '../state/game-frame.mjs';
-// The joypad (lifted from 80:9E0B and 80:9E1A; long forms 80:F290 and 80:F298,
-// register-level versions in proof/system/main-scene-wait.mjs and
-// proof/system/native-input-apu.mjs). The NMI stores the held buttons; the game
-// loop derives the newly pressed ones.
-import { BUTTON } from '../constants/buttons.mjs';
+// The newly pressed buttons (lifted from 80:9E1A; long form 80:F298). The platform
+// reads the held buttons (src/platform/controller.mjs); the game loop derives the newly
+// pressed ones, resets on Select, Start, L and R and drops invalid words.
 import { taskStop } from './task-stop.mjs';
-import { HVBJOY, STDCNTRL1L } from '../constants/hardware-registers.mjs';
+import { BUTTON, CONTROLLER_BUTTONS } from '../constants/buttons.mjs';
 
-const AUTO_READ_BUSY = 1,
-  // Original instructions, the sites of the device model.
-  STATUS_SITE = 0x809e0b,
-  PAD_SITE = 0x809e13,
-  // Select, Start, L and R together reset the game (80:9E2F selects 80:9E3D); the
-  // low four bits are never set by a standard controller and void the word.
-  SOFT_RESET_BUTTONS = BUTTON.select | BUTTON.start | BUTTON.l | BUTTON.r,
-  INVALID_PAD_BITS = 0x000f;
+// Select, Start, L and R together reset the game (80:9E2F selects 80:9E3D); bits outside
+// the twelve buttons are never set by a standard controller and void the word.
+const SOFT_RESET_BUTTONS = BUTTON.select | BUTTON.start | BUTTON.l | BUTTON.r;
 
-// The buttons held on controller 1 (PAD_* bits in src/data/wram.mjs): wait while
-// HVBJOY bit 0 reports the automatic read, then take the word.
-export function readJoypad(port) {
-  while (port.read(HVBJOY, 2, STATUS_SITE) & AUTO_READ_BUSY);
-  return port.read(STDCNTRL1L, 2, PAD_SITE);
-}
 // The newly pressed buttons from the held ones (80:9E1A). The soft reset stops at
 // the frontier of the reset entry, as the register-level version does.
 export function takePadPresses(wram) {
@@ -35,7 +22,7 @@ export function takePadPresses(wram) {
       target: 0x809e3d,
       startupTarget: 0x80e382,
     });
-  if (held & INVALID_PAD_BITS) {
+  if (held & ~CONTROLLER_BUTTONS) {
     state.padHeld = 0;
     state.padPressed = 0;
   }

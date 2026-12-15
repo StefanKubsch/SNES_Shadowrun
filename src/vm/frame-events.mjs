@@ -11,9 +11,11 @@
 //   00:C118 LDA $4210 (WORD)  value dead, TSC at C11B overwrites A and N/Z
 //   80:9E0B LDA $4212 (WORD)  AND #$0001 at 9E0E; bit 0 = 0, pad read done
 //   80:9E13 LDA $4218 (WORD)  input pad word latched once per NMI
+// The two controller reads are answered by src/platform/controller.mjs.
 // Book I PDF 140 (2-28-1) NMITIMEN, 145 (2-28-6) RDNMI, 146 (2-28-7) HVBJOY,
 // 148 (2-28-9) pad bits. All other reads remain observation limits.
 import { taskStop } from '../system/task-stop.mjs';
+import { controllerRead } from '../platform/controller.mjs';
 import { VmFault } from './memory.mjs';
 import { WORD_BITS, WORD_MASK, BYTE_MASK, BYTE_BITS } from '../constants/bits.mjs';
 import { FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
@@ -27,7 +29,6 @@ import {
   MPYH,
   MPYL,
   NMITIMEN,
-  NMITIMEN_AUTO_JOYPAD,
   NMITIMEN_NMI_ENABLE,
   OPHCT,
   OPVCT,
@@ -36,12 +37,8 @@ import {
   SLHV,
   STAT77,
   STAT78_PAL,
-  STDCNTRL1L,
 } from '../constants/hardware-registers.mjs';
 
-// The three pinned NMI reads of the header comment.
-const PAD_STATUS_PC = 0x809e0b,
-  PAD_READ_PC = 0x809e13;
 // Is the address in a bank with the system area (registers)?
 const inSystemArea = (address) => !((address >>> WORD_BITS) & BANK_WITHOUT_IO);
 
@@ -75,9 +72,6 @@ export const BLOCKING_BRANCHES = new Map([
 // original polls without an interrupt until the driver answers; the CPU work
 // itself stays timeless as in the rest of the model.
 const APU_WAITS = new Set([0x81e1bb, 0x81e515, 0x81d6bd, 0x81d785, 0x81d7a1, 0x81d7ba, 0x81d7fa]);
-// Standard pad: only the twelve buttons named in PDF 148. The manual does not name
-// the lower four bits; 9E1A discards input with these bits set.
-export const PAD_BUTTONS = 0xfff0;
 // NMITIMEN after a device write (BYTE or WORD across 4200).
 export function nmitimenAfterWrite(current, address, value, width) {
   if (!inSystemArea(address)) return current;
@@ -173,17 +167,8 @@ export class LagFreeFrames {
     if (!this.inNmi || width !== 2) return undefined;
     const offset = address & WORD_MASK;
     if (offset === RDNMI && pc === NMI_MARK_PC) return 0;
-    if (offset === HVBJOY && pc === PAD_STATUS_PC) return 0;
-    if (offset !== STDCNTRL1L || pc !== PAD_READ_PC) return undefined;
-    if (this.nmitimen === undefined || !(this.nmitimen & NMITIMEN_AUTO_JOYPAD))
-      taskStop('frame_joypad_disabled', { pc });
-    if (this.latched === undefined) {
-      const word = this.pad(this.nmis - 1);
-      if (!Number.isInteger(word) || word < 0 || word > WORD_MASK || word & ~PAD_BUTTONS)
-        throw new VmFault('frame_pad_word_required', address, { pc, word });
-      this.latched = word;
-    }
-    return this.latched;
+    // The controller reads (src/platform/controller.mjs).
+    return controllerRead(this, address, pc);
   }
   write(address, value, width) {
     this.nmitimen = nmitimenAfterWrite(this.nmitimen, address, value, width);

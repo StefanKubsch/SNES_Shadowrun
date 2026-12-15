@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFrameState } from '../src/state/game-frame.mjs';
 import { detachFrontend, frontendState } from '../src/state/frontend.mjs';
-import { readJoypad, takePadPresses } from '../src/system/joypad.mjs';
+import { takePadPresses } from '../src/system/joypad.mjs';
+import { readHeldButtons } from '../src/platform/controller.mjs';
 test('input edges retain held, previous, invalid and reset boundaries', () => {
   const wram = new Uint8Array(0x20000);
   detachFrontend(wram);
@@ -52,6 +53,6 @@ test('controller sampling retains word-wide busy polls and returns the full latc
         return address === 0x4212 ? statuses.shift() : 0x3030;
       },
     };
-  assert.equal(readJoypad(port), 0x3030);
+  assert.equal(readHeldButtons(port), 0x3030);
   assert.deepEqual(reads, [...Array(3).fill([0x4212, 2, 0x809e0b]), [0x4218, 2, 0x809e13]]);
 });

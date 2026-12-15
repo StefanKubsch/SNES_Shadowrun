@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-15",
   "focus": "Readable game, phase 6: input (phase6_completion, accepted 2026-12-15). Plan: docs/READABLE-GAME.md.",
-  "next_step": "pad-read: the platform delivers the held buttons per frame; move the joypad register read and the pad injection out of game code. See HANDOFF.md.",
+  "next_step": "pointer: the browser delivers pointer position and clicks; move glove following, snapping, action choice and task events into src/game. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -89,14 +89,16 @@
       },
       {
         "id": "pad-read",
-        "status": "in_progress",
+        "status": "done",
         "scope": "The joypad read (HVBJOY, STDCNTRL1L), the press derivation, soft reset and invalid words, the device model pad injection at the original read site.",
         "completion": "The platform delivers the held buttons per frame through a neutral call; no module outside src/platform/ imports input registers.",
-        "delivered": []
+        "delivered": [
+          "629: src/platform/controller.mjs reads the held buttons (readHeldButtons) and answers the device model's two controller reads at their original sites; seven game callers use it and src/system/joypad.mjs keeps only the press derivation, soft reset and invalid words. NMITIMEN auto-joypad and the HVBJOY VBlank poll stay system. Golden references unchanged. Line ceiling 71,287."
+        ]
       },
       {
         "id": "pointer",
-        "status": "planned",
+        "status": "in_progress",
         "scope": "The mouse control: glove following and snapping, action choice, injected keys and task events, fluidControls.",
         "completion": "The browser delivers pointer position and clicks only; it writes no game state and sends no task events. Recordings keep replaying with equal state checks.",
         "delivered": []

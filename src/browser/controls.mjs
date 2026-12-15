@@ -6,7 +6,7 @@
 //   code:<KeyboardEvent.code>  key by its position (WASD, arrows, Escape)
 //   key:<letter>               key by its label (Y on QWERTZ is code KeyZ)
 //   mouse:<button>             mouse button on the game picture (0 left, 1 middle, 2 right)
-import { PAD_BUTTONS as PAD_BUTTON_BITS } from '../vm/frame-events.mjs';
+import { CONTROLLER_BUTTONS as PAD_BUTTON_BITS } from '../platform/controller.mjs';
 
 // An analogue button (trigger) counts as pressed above half travel.
 const ANALOG_PRESS = 0.5;

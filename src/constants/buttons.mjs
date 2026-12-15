@@ -15,8 +15,10 @@ export const BUTTON = Object.freeze({
   l: 0x0020,
   r: 0x0010,
 });
-// The four directions, and every other button (the scripts' "any button" test).
-export const DIRECTION_BUTTONS = BUTTON.up | BUTTON.down | BUTTON.left | BUTTON.right,
-  ACTION_BUTTONS = Object.values(BUTTON).reduce((all, bit) => all | bit) & ~DIRECTION_BUTTONS;
+// All twelve buttons, the four directions, and every other button (the scripts' "any
+// button" test).
+export const CONTROLLER_BUTTONS = Object.values(BUTTON).reduce((all, bit) => all | bit),
+  DIRECTION_BUTTONS = BUTTON.up | BUTTON.down | BUTTON.left | BUTTON.right,
+  ACTION_BUTTONS = CONTROLLER_BUTTONS & ~DIRECTION_BUTTONS;
 // The held directions as a number from 0 to 15: up, down, left and right from bit 3 to 0.
 export const directionIndex = (held) => (held & DIRECTION_BUTTONS) >>> 8; // magic-number-ok: the high byte

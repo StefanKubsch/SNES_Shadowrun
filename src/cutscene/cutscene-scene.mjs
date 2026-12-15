@@ -15,7 +15,7 @@ import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
 import { unpackStream } from '../system/unpack.mjs';
-import { readJoypad } from '../system/joypad.mjs';
+import { readHeldButtons } from '../platform/controller.mjs';
 import { loadSampleSet, setMusicMode, startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import {
@@ -189,5 +189,5 @@ export function updateCutsceneFrame(h) {
   showBrightness(video, brightness);
   if (brightness !== goal)
     state.brightness = (brightness + (brightness > goal ? -1 : 1)) & BYTE_MASK;
-  state.held = readJoypad(m.port);
+  state.held = readHeldButtons(m.port);
 }

@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
-  romLiterals: 889,
+  romLiterals: 885,
   wramImports: 35,
-  hardwareImports: 20,
+  hardwareImports: 19,
   directPageNames: 18,
-  addressComments: 1339,
+  addressComments: 1337,
 });
 
 // Code lines of src/ outside src/browser/, src/crt/ and src/platform/ (user decision
@@ -46,7 +46,7 @@ const CEILINGS = Object.freeze({
 // by the user 2026-12-15): the door probe ahead of the player and the option.
 // Raised by 22 lines to 71,312 for the named buttons (phase 6 step 628): the button module
 // replaces the pad bit constants of src/data/wram.mjs, and a decompiled script's import wraps.
-const LINE_CEILING = 71312;
+const LINE_CEILING = 71287;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

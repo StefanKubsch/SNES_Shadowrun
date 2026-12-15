@@ -6426,3 +6426,18 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   WRAM imports fall from 42 to 35. The line ceiling rises by 22 to 71,312: the
   module replaces the constants and one decompiled import wraps. Focused check
   passed 921/921 in 100 seconds. Edited-file ESLint passed.
+
+- In phase 6 step 629 on 2026-12-15 (pad-read), src/platform/controller.mjs
+  owns the SNES controller: readHeldButtons waits for the automatic read
+  (HVBJOY) and takes controller I (STDCNTRL1L) at the original sites, and
+  controllerRead answers those two reads in the live device model, which
+  LagFreeFrames now delegates to. The seven game callers (game NMI, title,
+  start menu, intro, cutscene and Matrix) read through it;
+  src/system/joypad.mjs keeps only the press derivation, the soft reset and
+  invalid words, with CONTROLLER_BUTTONS from src/constants/buttons.mjs.
+  NMITIMEN's auto-joypad bit and the HVBJOY VBlank poll are system timing and
+  stay for the system group. Golden traces unchanged. ROM literals 889 to 885,
+  hardware imports 20 to 19, address comments 1,339 to 1,337, line ceiling
+  71,287. Focused check passed 721/721 in 129 seconds. Three fresh processes
+  per version, two million NMIs with three controller reads each: same
+  checksum, median 47.7 and 51.0 ms (noisy; about 2 ns per frame).

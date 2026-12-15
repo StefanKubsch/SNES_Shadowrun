@@ -17,7 +17,7 @@ import {
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
-import { readJoypad } from '../system/joypad.mjs';
+import { readHeldButtons } from '../platform/controller.mjs';
 import { startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut, isPalPicture } from '../platform/display.mjs';
@@ -127,7 +127,7 @@ export function updatePrologueFrame(h) {
   const { wram, video, port } = sceneRuntime(h),
     state = titleState(wram);
   sendPrologueMap(video, state.prologueScroll);
-  state.held = readJoypad(port);
+  state.held = readHeldButtons(port);
 }
 // Frame jobs return directly; the compatibility entry above owns the original RTL.
 export function updateTitleObjectsFrame(h) {
@@ -173,7 +173,7 @@ export function updateTitleScrollFrame(h) {
   state.position = position;
   scrollTitleDown(video, position);
   uploadTitleScrollMap(m.mem, video, state, position);
-  state.held = readJoypad(m.port);
+  state.held = readHeldButtons(m.port);
 }
 
 // Ordinary scene playback returns whether input ended the title early.

@@ -4,7 +4,8 @@
 // and matrix-text.mjs. Shared frame waits, unpacking, fades, sound and input
 // compose directly; frame waits come from the scene frame interface.
 import { sceneFrames } from '../system/scene-frames.mjs';
-import { readJoypad, takePadPresses } from '../system/joypad.mjs';
+import { takePadPresses } from '../system/joypad.mjs';
+import { readHeldButtons } from '../platform/controller.mjs';
 import { matrixRuntime } from './matrix-runtime.mjs';
 import { matrixIcTemplateWord } from '../content/matrix.mjs';
 import { presentMatrixFrame } from '../platform/matrix-frame.mjs';
@@ -222,5 +223,5 @@ export function updateMatrixFrame(h) {
   const m = matrixRuntime(h),
     state = matrixSceneState(m.mem);
   presentMatrixFrame(m);
-  state.padHeld = readJoypad(m.port);
+  state.padHeld = readHeldButtons(m.port);
 }

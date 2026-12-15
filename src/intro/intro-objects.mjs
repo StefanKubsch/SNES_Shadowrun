@@ -1,7 +1,7 @@
 import { tableAt } from '../content/table-value.mjs';
 // Intro/title object allocation, animation, sprite grids and timed spawn lists.
 import { taskStop } from '../system/task-stop.mjs';
-import { readJoypad } from '../system/joypad.mjs';
+import { readHeldButtons } from '../platform/controller.mjs';
 import { introObjectState } from '../state/intro-objects.mjs';
 import {
   hideIntroSprites,
@@ -151,7 +151,7 @@ export function drawIntroObjects(m) {
   }
   state.frame = state.frame + 1;
   hideIntroSprites(m.wram, at);
-  state.held = readJoypad(m.port);
+  state.held = readHeldButtons(m.port);
 }
 
 // One frame of the intro loop.
@@ -277,5 +277,5 @@ export function drawPanObjects(m, position) {
   );
   runPanEvents(m, t.farEvents, 'farEvent', (x, y) => startFarObject(m, x, y + FAR_Y_BIAS));
   state.frame = state.frame + 1;
-  state.held = readJoypad(m.port);
+  state.held = readHeldButtons(m.port);
 }

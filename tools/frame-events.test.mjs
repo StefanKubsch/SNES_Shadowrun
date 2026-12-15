@@ -4,12 +4,8 @@ import assert from 'node:assert/strict';
 // boundaries, recorded device streams and the PPU multiplier. The cases that ran the
 // register-level wait loops, game NMI and random routine went with proof/ (user
 // decision 2026-11-27).
-import {
-  LagFreeFrames,
-  LiveDevices,
-  BLOCKING_BRANCHES,
-  PAD_BUTTONS,
-} from '../src/vm/frame-events.mjs';
+import { LagFreeFrames, LiveDevices, BLOCKING_BRANCHES } from '../src/vm/frame-events.mjs';
+import { CONTROLLER_BUTTONS } from '../src/platform/controller.mjs';
 import { TaskAccessor } from './register-forms/task-accessor.mjs';
 import { dialogAccess } from './register-forms/native-dialog-support.mjs';
 import { DialogTestMemory, rom } from './task-native-dialog-harness.mjs';
@@ -90,7 +86,7 @@ test('every blocking branch is the original backward branch onto its read, with 
     [...Array(10)].map((_, n) => romAt(0x809e0b + n)),
     [0xad, 0x12, 0x42, 0x29, 0x01, 0x00, 0xd0, 0xf8, 0xad, 0x18],
   );
-  assert.equal(PAD_BUTTONS, 0xfff0);
+  assert.equal(CONTROLLER_BUTTONS, 0xfff0);
 });
 
 test('NMITIMEN, pad words and nested NMIs are boundaries, never assumptions', () => {

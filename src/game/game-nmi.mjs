@@ -5,7 +5,7 @@ import { accessorPort } from '../system/hardware-port.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { uploadReadyMapEdges } from '../platform/map-edges.mjs';
-import { readJoypad } from '../system/joypad.mjs';
+import { readHeldButtons } from '../platform/controller.mjs';
 import * as uploads from '../platform/frame-uploads.mjs';
 import { stepGameBrightness, turnScreenOff } from '../platform/display.mjs';
 import { sendScreenShadows } from '../platform/screen-shadows.mjs';
@@ -41,7 +41,7 @@ export function updateGameFrame(h) {
   uploads.uploadPictureRecords(h.a.mem, video);
   uploads.uploadSprites(wram, video);
   uploads.uploadPortraitGraphics(h.a.mem, video, cycled);
-  gameFrameState(wram).padHeld = readJoypad(port);
+  gameFrameState(wram).padHeld = readHeldButtons(port);
   uploads.uploadGlove(wram, video);
   stepBrightnessFade(wram);
   sendScreenShadows(wram, video);

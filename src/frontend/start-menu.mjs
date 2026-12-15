@@ -28,7 +28,7 @@ import { creditsRequested, markStartMenu, requestCredits } from '../game/credits
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
-import { readJoypad } from '../system/joypad.mjs';
+import { readHeldButtons } from '../platform/controller.mjs';
 import { startSong } from '../apu/music-mode.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut } from '../platform/display.mjs';
@@ -222,7 +222,7 @@ export function updateStartMenuFrame(h, carry) {
       }
     }
   }
-  state.held = readJoypad(m.port);
+  state.held = readHeldButtons(m.port);
 }
 
 // The title objects : four large objects, the animations at their first
