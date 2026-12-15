@@ -2,7 +2,7 @@ import { soundtrackCopy } from './soundtrack-ui.mjs';
 import { createOverlayDialog } from './overlay-dialog.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from './audio-profiles.mjs';
 import { createAudioFrequencyChart } from './audio-frequency-chart.mjs';
-import { VOLUME_CONTROLS, VOLUME_MIN_DB, volumeDb } from './audio-volume.mjs';
+import { VOLUME_CONTROLS, VOLUME_MIN_DB, volumeDb, volumeText } from './audio-volume.mjs';
 
 const NANOFARADS_PER_FARAD = 1e9,
   OHMS_PER_KILOOHM = 1000,
@@ -233,9 +233,7 @@ export function createAudioSettings({
       text.textContent = `${copy[name]}:`;
       value.htmlFor = slider.id;
       const show = () => {
-        const db = volume[name];
-        value.value =
-          db <= VOLUME_MIN_DB ? copy.off : `${db > 0 ? '+' : db < 0 ? '−' : ''}${Math.abs(db)} dB`;
+        value.value = volumeText(volume[name], copy.off);
       };
       show();
       slider.addEventListener('input', () => {

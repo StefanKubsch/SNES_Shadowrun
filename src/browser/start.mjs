@@ -585,6 +585,9 @@ const overlayOpen = () =>
   gameSettings.isOpen ||
   savesSettings.isOpen ||
   recordingSettings.isOpen;
+// The audio overlay keeps the game and its sound running, so that volume and filter
+// changes can be heard at once; like every overlay it still blocks game input.
+const pausingOverlayOpen = () => overlayOpen() && !audioSettings.isOpen;
 // The asset of a language, loaded once; a failed load may be retried.
 const languageAsset = (code) =>
   code === ENGLISH
@@ -1066,7 +1069,7 @@ function clearGameInput() {
 // resumes a game that was running before it opened, including a late worker ready.
 function updatePauseState() {
   if (!live) return;
-  const paused = live.paused || overlayOpen();
+  const paused = live.paused || pausingOverlayOpen();
   canvas.dataset.paused = String(paused);
   status.textContent = paused ? 'Paused (P resumes).' : '';
   if (!paused) live.pacer.reset(performance.now(), live.shown);
@@ -1395,7 +1398,7 @@ function tick(now) {
   if (!live) return;
   live.raf = requestAnimationFrame(tick);
   pollGamepads();
-  if (live.paused || overlayOpen()) return;
+  if (live.paused || pausingOverlayOpen()) return;
   let due = live.pacer.due(now, live.shown);
   if (live.pacer.multiple !== live.lock) showPaceLock();
   // Waiting with an empty buffer counts once per stall (data-stalls, after the first frame).

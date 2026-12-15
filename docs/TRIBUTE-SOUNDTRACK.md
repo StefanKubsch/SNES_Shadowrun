@@ -3,8 +3,12 @@
 **Options → Audio** selects Tribute (the default) or Original. An explicit
 saved Original choice is retained. The choice
 is saved in `shadowrun.soundtrack.1` and applies to a running game. Tribute
-volume has its own 0-100% slider, starts at 25%, and is saved separately in
-`shadowrun.soundtrack.volume.1`. This lowers the mastered album relative to
+volume has its own slider in whole dB from -40 dB (mute) to 0 dB, starts at
+-12 dB, and is saved separately in `shadowrun.soundtrack.volume.2`. A level
+saved earlier as a linear factor in `shadowrun.soundtrack.volume.1` is taken
+over in whole dB (25 % becomes -12 dB). The display matches the master, music
+and effects sliders ([AUDIO-OUTPUT.md](AUDIO-OUTPUT.md), "Volume controls").
+This lowers the mastered album relative to
 the unchanged native SFX and can be adjusted live. Soundtrack choice and volume
 share the modal Audio overlay with the analog filter and explained audio profiles.
 When Original is selected, the Tribute volume label and slider remain visible

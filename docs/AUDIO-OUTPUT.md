@@ -877,6 +877,11 @@ mutes; 0 dB is the default and reproduces the previous output exactly. The
 levels are stored as `shadowrun.audio.volume.master.1`, `.music.1` and
 `.effects.1` and reach the worklet as linear gains in `processorOptions.volume`
 and `volume` messages ([audio-volume.mjs](../src/browser/audio-volume.mjs)).
+Unlike the other overlays, the Audio overlay does not pause the game: game
+and sound keep running so that level and filter changes can be heard at once
+(user request 2026-12-15). Game input stays blocked while it is open, and a P
+pause made before opening it remains. The Tribute slider uses the same whole-dB
+scale (-40 to 0 dB, see [TRIBUTE-SOUNDTRACK.md](TRIBUTE-SOUNDTRACK.md)).
 User decisions of 2026-12-15: every control is an ideal amplifier that changes
 level only, never tone; music and effects may rise by up to 12 dB, sized by the
 programme peak survey above; the master control only lowers; a limiter protects

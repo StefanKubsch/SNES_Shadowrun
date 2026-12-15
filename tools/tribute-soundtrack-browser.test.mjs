@@ -250,10 +250,11 @@ test(
         await evalJs("document.querySelector('#soundtrack').textContent"),
         'Soundtrack: Tribute',
       );
-      assert.equal(await evalJs("document.querySelector('#tribute-volume').value"), '25');
+      assert.equal(await evalJs("document.querySelector('#tribute-volume').value"), '-12');
       await evalJs(`(()=>{const slider=document.querySelector('#tribute-volume');
-        slider.value='35';slider.dispatchEvent(new Event('input'));})()`);
-      assert.equal(await evalJs("localStorage.getItem('shadowrun.soundtrack.volume.1')"), '0.35');
+        slider.value='-9';slider.dispatchEvent(new Event('input'));})()`);
+      assert.equal(await evalJs("localStorage.getItem('shadowrun.soundtrack.volume.2')"), '-9');
+      assert.equal(await evalJs("document.querySelector('#tribute-volume-value').value"), '−9 dB');
       await evalJs("document.querySelector('#menu-toggle').click()");
       await evalJs("document.querySelector('#audio-settings-open').click()");
       const sliderVisible =
@@ -275,7 +276,7 @@ test(
         await evalJs("document.querySelector('#soundtrack').getAttribute('aria-pressed')"),
         'true',
       );
-      assert.equal(await evalJs("document.querySelector('#tribute-volume').value"), '35');
+      assert.equal(await evalJs("document.querySelector('#tribute-volume').value"), '-9');
       await evalJs(
         `(()=>{const NativeAudio=window.Audio;window.tributeMedia=[];
         window.Audio=function(...args){const media=new NativeAudio(...args);tributeMedia.push(media);return media;};
@@ -318,8 +319,8 @@ test(
       assert.ok(Number(last.nmi) >= Number(first.nmi));
       assert.equal(last.audioError, undefined);
       await evalJs(`(()=>{const slider=document.querySelector('#tribute-volume');
-        slider.value='10';slider.dispatchEvent(new Event('input'));})()`);
-      assert.equal(await evalJs("localStorage.getItem('shadowrun.soundtrack.volume.1')"), '0.1');
+        slider.value='-20';slider.dispatchEvent(new Event('input'));})()`);
+      assert.equal(await evalJs("localStorage.getItem('shadowrun.soundtrack.volume.2')"), '-20');
       await wait("data.tributeActive==='true'&&window.menuFrames>=180");
       const menu = await evalJs(
         '({effects:window.menuEffectsPeak,original:window.menuOriginalPeak})',

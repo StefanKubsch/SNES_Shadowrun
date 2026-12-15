@@ -1,5 +1,12 @@
-import { TributePlayer, tributeVolume } from './tribute-player.mjs';
+import { TributePlayer } from './tribute-player.mjs';
 import { TributeCache } from './tribute-cache.mjs';
+import {
+  TRIBUTE_VOLUME_KEY,
+  TRIBUTE_VOLUME_LEGACY_KEY,
+  tributeVolumeDb,
+  volumeGain,
+  volumeText,
+} from './audio-volume.mjs';
 
 export const soundtrackCopy = {
   en: {
@@ -11,6 +18,7 @@ export const soundtrackCopy = {
     tribute: 'Tribute',
     original: 'Original',
     volume: 'Tribute volume:',
+    off: 'off',
     musicPaused: 'Paused.',
     musicOriginal: 'Original music (no tribute version).',
     musicLoading: 'Loading tribute…',
@@ -27,6 +35,7 @@ export const soundtrackCopy = {
     tribute: 'Tribute',
     original: 'Original',
     volume: 'Tribute-Lautstärke:',
+    off: 'aus',
     musicPaused: 'Pausiert.',
     musicOriginal: 'Originalmusik (keine Tribute-Version).',
     musicLoading: 'Tribute-Musik wird geladen…',
@@ -37,9 +46,7 @@ export const soundtrackCopy = {
 };
 
 export function createSoundtrack({ canvas, t, readStored, writeStored }) {
-  const PERCENT = 100;
   const SOUNDTRACK_KEY = 'shadowrun.soundtrack.1',
-    TRIBUTE_VOLUME_KEY = 'shadowrun.soundtrack.volume.1',
     soundtrackButton = document.querySelector('#soundtrack'),
     tributeVolumeSlider = document.querySelector('#tribute-volume'),
     tributeVolumeControls = document.querySelector('#tribute-volume-controls'),
@@ -48,13 +55,19 @@ export function createSoundtrack({ canvas, t, readStored, writeStored }) {
   let player, trackState;
   let tributeEnabled = readStored(SOUNDTRACK_KEY) !== 'original';
   const tributeCache = new TributeCache();
-  let musicVolume = tributeVolume(readStored(TRIBUTE_VOLUME_KEY));
+  // The slider holds whole dB (audio-volume.mjs); the player takes the linear gain.
+  let musicDb = tributeVolumeDb(
+    readStored(TRIBUTE_VOLUME_KEY),
+    readStored(TRIBUTE_VOLUME_LEGACY_KEY),
+  );
+  const musicVolume = () => volumeGain(musicDb);
   function refresh() {
     tributeVolumeControls.disabled = !tributeEnabled;
     soundtrackButton.setAttribute('aria-pressed', String(tributeEnabled));
     soundtrackButton.textContent = t('soundtrack', {
       name: t(tributeEnabled ? 'tribute' : 'original'),
     });
+    showTributeVolume();
     showSoundtrackStatus();
   }
   function showSoundtrackStatus() {
@@ -83,14 +96,14 @@ export function createSoundtrack({ canvas, t, readStored, writeStored }) {
   });
   refresh();
   function showTributeVolume() {
-    tributeVolumeSlider.value = String(Math.round(musicVolume * PERCENT));
-    tributeVolumeValue.value = tributeVolumeSlider.value + '%';
+    tributeVolumeSlider.value = String(musicDb);
+    tributeVolumeValue.value = volumeText(musicDb, t('off'));
   }
   tributeVolumeSlider.addEventListener('input', () => {
     if (!tributeEnabled) return;
-    musicVolume = Number(tributeVolumeSlider.value) / PERCENT;
-    writeStored(TRIBUTE_VOLUME_KEY, String(musicVolume));
-    player?.setVolume(musicVolume);
+    musicDb = tributeVolumeDb(tributeVolumeSlider.value);
+    writeStored(TRIBUTE_VOLUME_KEY, String(musicDb));
+    player?.setVolume(musicVolume());
     showTributeVolume();
   });
   showTributeVolume();
@@ -107,7 +120,7 @@ export function createSoundtrack({ canvas, t, readStored, writeStored }) {
       player = new TributePlayer(sound.context, {
         enabled: tributeEnabled,
         sourceFor: (file) => tributeCache.source(file),
-        volume: musicVolume,
+        volume: musicVolume(),
         destination: sound.tributeInput,
         onChange: ({ active, replaceMusic, error, track, playing, paused }) => {
           if (!isCurrent()) return;

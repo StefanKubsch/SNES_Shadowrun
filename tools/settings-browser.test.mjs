@@ -176,7 +176,7 @@ test(
       await click(`input[value="${profile}"]`);
       await click('#analog-audio');
       await evalJs(
-        `(()=>{const slider=document.querySelector('#tribute-volume');slider.value=35;slider.dispatchEvent(new Event('input'));})()`,
+        `(()=>{const slider=document.querySelector('#tribute-volume');slider.value=-6;slider.dispatchEvent(new Event('input'));})()`,
       );
       await click('#soundtrack');
       assert.equal(
@@ -186,9 +186,9 @@ test(
       assert.deepEqual(
         await evalJs(`[
         localStorage.getItem('shadowrun.audio.analog.1'),localStorage.getItem('shadowrun.audio.profile.1'),
-        localStorage.getItem('shadowrun.soundtrack.1'),localStorage.getItem('shadowrun.soundtrack.volume.1')
+        localStorage.getItem('shadowrun.soundtrack.1'),localStorage.getItem('shadowrun.soundtrack.volume.2')
       ]`),
-        ['off', profile, 'original', '0.35'],
+        ['off', profile, 'original', '-6'],
       );
       await press('Escape');
       await evalJs(
@@ -322,7 +322,7 @@ test(
         await evalJs("document.querySelector('#analog-audio').getAttribute('aria-pressed')"),
         'false',
       );
-      assert.equal(await evalJs("document.querySelector('#tribute-volume').value"), '35');
+      assert.equal(await evalJs("document.querySelector('#tribute-volume').value"), '-6');
       assert.equal(
         await evalJs("document.querySelector('#tribute-volume').matches(':disabled')"),
         true,
@@ -339,12 +339,22 @@ test(
         await press('KeyW', 'w');
         await press('KeyP', 'p');
         await new Promise((resolve) => setTimeout(resolve, 160));
-        assert.deepEqual(
-          await evalJs(
-            `(()=>{const d=document.querySelector('#screen').dataset;return [d.nmi,d.pad,d.paused];})()`,
-          ),
-          [before, '0', 'true'],
-        );
+        // The audio overlay keeps the game and its sound running; input stays blocked.
+        if (name === 'audio') {
+          await evalJs(waitFor(`data.nmi!==${JSON.stringify(before)}`));
+          assert.deepEqual(
+            await evalJs(
+              `(()=>{const d=document.querySelector('#screen').dataset;return [d.pad,d.paused];})()`,
+            ),
+            ['0', 'false'],
+          );
+        } else
+          assert.deepEqual(
+            await evalJs(
+              `(()=>{const d=document.querySelector('#screen').dataset;return [d.nmi,d.pad,d.paused];})()`,
+            ),
+            [before, '0', 'true'],
+          );
         if (name === 'controls') {
           assert.equal(
             await evalJs("getComputedStyle(document.querySelector('#bindings small')).display"),

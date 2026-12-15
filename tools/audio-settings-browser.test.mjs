@@ -110,7 +110,7 @@ test(
       assert.equal(initial.profileOpacity, '1');
       await evalJs(`(() => {
         const volume=document.querySelector('#tribute-volume');
-        volume.value='35'; volume.dispatchEvent(new Event('input'));
+        volume.value='-9'; volume.dispatchEvent(new Event('input'));
         document.querySelector('#soundtrack').click();
       })()`);
       const volumeState = () =>
@@ -122,7 +122,7 @@ test(
       assert.deepEqual(await volumeState(), {
         disabled: true,
         visible: true,
-        value: '35',
+        value: '-9',
         opacity: '0.4',
         filter: 'grayscale(1)',
       });
@@ -174,7 +174,7 @@ test(
       assert.deepEqual(await volumeState(), {
         disabled: true,
         visible: true,
-        value: '35',
+        value: '-9',
         opacity: '0.4',
         filter: 'grayscale(1)',
       });
@@ -182,7 +182,7 @@ test(
       assert.deepEqual(await volumeState(), {
         disabled: false,
         visible: true,
-        value: '35',
+        value: '-9',
         opacity: '1',
         filter: 'none',
       });

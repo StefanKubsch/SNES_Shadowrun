@@ -8,6 +8,9 @@ import {
   volumeDb,
   volumeGain,
   volumeGains,
+  volumeText,
+  tributeVolumeDb,
+  TRIBUTE_VOLUME_DEFAULT_DB,
 } from '../src/browser/audio-volume.mjs';
 import { BusMix, GainGlide } from '../src/browser/audio-mix.mjs';
 import { PeakLimiter } from '../src/browser/audio-limiter.mjs';
@@ -75,6 +78,23 @@ function busRender({ music, effects, tribute = false, change = null }) {
   }
   return { out, expected };
 }
+
+test('the Tribute level is in dB, defaults to -12 dB and takes over a stored linear factor', () => {
+  assert.equal(tributeVolumeDb(null), TRIBUTE_VOLUME_DEFAULT_DB);
+  assert.equal(tributeVolumeDb(null, '0.25'), -12);
+  assert.equal(tributeVolumeDb(null, '1'), 0);
+  assert.equal(tributeVolumeDb(null, '0.1'), -20);
+  assert.equal(tributeVolumeDb(null, '0'), VOLUME_MIN_DB);
+  assert.equal(tributeVolumeDb(null, '0.001'), VOLUME_MIN_DB);
+  assert.equal(tributeVolumeDb(null, '7'), TRIBUTE_VOLUME_DEFAULT_DB);
+  assert.equal(tributeVolumeDb('-9', '0.5'), -9, 'a dB level wins over the legacy factor');
+  assert.equal(tributeVolumeDb('6'), 0, 'the Tribute control only lowers');
+  assert.equal(tributeVolumeDb('x'), TRIBUTE_VOLUME_DEFAULT_DB);
+  assert.equal(volumeText(6, 'off'), '+6 dB');
+  assert.equal(volumeText(0, 'off'), '0 dB');
+  assert.equal(volumeText(-12, 'off'), '−12 dB');
+  assert.equal(volumeText(VOLUME_MIN_DB, 'aus'), 'aus');
+});
 
 test('unity bus gains reproduce the full original mix bit for bit', () => {
   const { out, expected } = busRender({ music: 1, effects: 1 });

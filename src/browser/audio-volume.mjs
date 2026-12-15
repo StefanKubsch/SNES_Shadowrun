@@ -15,12 +15,37 @@ export const VOLUME_CONTROLS = Object.freeze({
   effects: Object.freeze({ max: BUS_MAX_DB, key: 'shadowrun.audio.volume.effects.1' }),
 });
 
-// A stored or chosen level in whole dB, clamped to the control's range; 0 dB by default.
-export function volumeDb(name, value) {
-  const n = value === null || value === undefined || value === '' ? 0 : Number(value);
-  if (!Number.isFinite(n)) return 0;
-  return Math.min(VOLUME_CONTROLS[name].max, Math.max(VOLUME_MIN_DB, Math.round(n)));
+// A stored or chosen level in whole dB, clamped to [VOLUME_MIN_DB, max]; fallback
+// when missing or invalid.
+function levelDb(value, max, fallback) {
+  const n = value === null || value === undefined || value === '' ? fallback : Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(VOLUME_MIN_DB, Math.round(n)));
 }
+// The level of a named control; 0 dB by default.
+export const volumeDb = (name, value) => levelDb(value, VOLUME_CONTROLS[name].max, 0);
+
+// The Tribute recordings (preview edition) have their own control from -40 to 0 dB.
+// The album is mastered much louder than the game's effects, so it starts at -12 dB
+// (the former default of 25 %). A level stored before 2026-12-15 as a linear factor
+// from 0 to 1 (legacy) is taken over in whole dB.
+export const TRIBUTE_VOLUME_DEFAULT_DB = -12,
+  TRIBUTE_VOLUME_KEY = 'shadowrun.soundtrack.volume.2',
+  TRIBUTE_VOLUME_LEGACY_KEY = 'shadowrun.soundtrack.volume.1';
+export function tributeVolumeDb(stored, legacy = null) {
+  if (stored === null || stored === undefined || stored === '') {
+    const factor = legacy === null || legacy === undefined || legacy === '' ? NaN : Number(legacy);
+    if (!(factor >= 0 && factor <= 1)) return TRIBUTE_VOLUME_DEFAULT_DB;
+    return factor === 0
+      ? VOLUME_MIN_DB
+      : levelDb(DB_PER_DECADE * Math.log10(factor), 0, TRIBUTE_VOLUME_DEFAULT_DB);
+  }
+  return levelDb(stored, 0, TRIBUTE_VOLUME_DEFAULT_DB);
+}
+
+// A level as shown beside its slider: "+6 dB", "0 dB", "−12 dB" or the mute text.
+export const volumeText = (db, off) =>
+  db <= VOLUME_MIN_DB ? off : `${db > 0 ? '+' : db < 0 ? '−' : ''}${Math.abs(db)} dB`;
 
 // The linear gain of a level: the lowest position mutes, 0 dB is exactly 1.
 export const volumeGain = (db) =>

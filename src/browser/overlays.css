@@ -251,9 +251,6 @@
 #audio-settings .audio-profile-list > p {
   margin: 0;
 }
-.audio-volume-card h3 {
-  margin: 0 0 4px;
-}
 #audio-settings .audio-volume-card label {
   display: grid;
   grid-template-columns: 9em minmax(0, 1fr) 3.5em;
@@ -267,9 +264,6 @@
   gap: var(--overlay-gap);
   align-content: start;
   min-width: 0;
-}
-.audio-volume-card p {
-  margin: 6px 0 0;
 }
 @media (max-width: 760px) {
   #audio-settings .settings-content {
