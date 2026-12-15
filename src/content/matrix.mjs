@@ -48,14 +48,13 @@ export function matrixTextAddress(mem, long) {
   const text = cursorText(mem, long);
   return text ? text.start + (long & POSITION_MASK) : long;
 }
-// The code word at a published cursor: inside a loaded text from its codes, else (a word
-// across a text's end, the IC count text) from the bytes at its address (step 481).
-export function matrixCursorWord(mem, long) {
+// The code at a published cursor: from a loaded text's codes, else (the IC count text) from
+// its address. The original keeps the low byte of a word; the high byte after the last text
+// (MATRIX_END) is absent from the product (2026-12-15).
+export function matrixCursorCode(mem, long) {
   const text = cursorText(mem, long),
     at = long & POSITION_MASK;
-  return text && at + 1 < text.codes.length
-    ? text.codes[at] | (text.codes[at + 1] << BYTE_BITS)
-    : word(mem, matrixTextAddress(mem, long));
+  return text && at < text.codes.length ? text.codes[at] : byte(mem, matrixTextAddress(mem, long));
 }
 // The cursor one code on: within a loaded text its position steps.
 export function matrixNextCursor(mem, long) {

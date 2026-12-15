@@ -6319,3 +6319,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   samples cover the full Node workload, with rendering and audio.
   See .cache/batch-617-620-resources.json and the four local workload
   reports in .cache/.
+
+- On 2026-12-15 (block 623, user recording of the German Matrix intro in the
+  docks office), typing reads one code at the text pointer instead of a code
+  word. The original loads a word and keeps its low byte; at the last code of
+  the last text the word's high byte lay at MATRIX_END (81:CDB2), which the
+  product does not hold, so the session stopped with rom_byte_absent.
+  matrixCursorCode replaces matrixCursorWord; tools/matrix-content.test.mjs
+  now compares every code up to MATRIX_END - 1 without image reads. The
+  recording replays past the former fault with all WRAM checks equal.
+  Focused check passed 73/73 in 51 seconds; golden traces unchanged.

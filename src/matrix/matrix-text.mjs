@@ -8,7 +8,7 @@ import { VmFault } from '../vm/memory.mjs';
 import { MATRIX_COUNT_TEXT } from '../data/matrix-text-edits.mjs';
 import { MATRIX_POSITION_BITS, MATRIX_TEXTS } from '../data/matrix-texts.mjs';
 import {
-  matrixCursorWord,
+  matrixCursorCode,
   matrixMessages,
   matrixNextCursor,
   matrixTextAddress,
@@ -21,7 +21,7 @@ import {
   drawMatrixGauge,
 } from '../platform/matrix-text-video.mjs';
 import { matrixTextWindowState, MATRIX_TEXT_CONTENT } from '../state/matrix-text.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 // Text ring: eight entries of four bytes (text cursor word, bank word). The current
 // text pointer stays in shared state between frames.
@@ -93,14 +93,15 @@ function captureEdit(mem, pointer) {
   // An unedited text in the slot also discards the edit queued there before.
   mem.matrixTextState.slots[slot] = stream;
 }
+// The code at the text pointer (the original's word load keeps only its low byte).
 function readText(mem) {
   const textState = matrixTextWindowState(mem);
   const active = mem.matrixTextState?.active;
   if (!active) {
-    return matrixCursorWord(mem, (textState.pointerBank << WORD_BITS) | textState.pointer);
+    return matrixCursorCode(mem, (textState.pointerBank << WORD_BITS) | textState.pointer);
   }
-  if (active.position >= active.bytes.length - 1) throw new VmFault('matrix_edit_stream_required');
-  return active.bytes[active.position] | (active.bytes[active.position + 1] << BYTE_BITS);
+  if (active.position >= active.bytes.length) throw new VmFault('matrix_edit_stream_required');
+  return active.bytes[active.position];
 }
 function advanceText(mem) {
   const textState = matrixTextWindowState(mem);
@@ -204,7 +205,7 @@ function runTextCommand(m, command) {
     }
     textState.textDelay = NEW_LINE_DELAY;
   } else if (command === COMMAND_PAUSE) {
-    const frames = readText(mem) & BYTE_MASK;
+    const frames = readText(mem);
     advanceText(mem);
     textState.textDelay = frames;
   } else if (command === COMMAND_BACK) {
@@ -231,7 +232,7 @@ export function typeText(m) {
   textState.textCount = 0;
   let columns = textState.textColumns;
   for (;;) {
-    const character = readText(mem) & BYTE_MASK;
+    const character = readText(mem);
     if (character === 0) {
       textState.textBusy = 0;
       finishText(mem);

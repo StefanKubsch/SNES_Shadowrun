@@ -11,14 +11,15 @@ import {
   matrixMessages,
   matrixTextAddress,
   matrixTextCursor,
-  matrixCursorWord,
+  matrixCursorCode,
   matrixNextCursor,
 } from '../src/content/matrix.mjs';
 import { MATRIX_TEXT, MATRIX_TEXTS, MATRIX_END } from '../src/data/matrix-texts.mjs';
 
-// Step 481: words are read through the published cursor of an address.
-const matrixTextWord = (mem, at) =>
-  matrixCursorWord(mem, (at & 0xff0000) | matrixTextCursor(mem, at));
+// Step 481: codes are read through the published cursor of an address; since 2026-12-15 a
+// code is a byte, so the last code needs no byte after MATRIX_END.
+const matrixTextCode = (mem, at) =>
+  matrixCursorCode(mem, (at & 0xff0000) | matrixTextCursor(mem, at));
 // Step 484: list entries name their text by cursor; the image entries hold addresses.
 const cursors = (mem, entries) =>
   [...entries].map(({ text, bankWord }) => ({
@@ -35,12 +36,12 @@ const recorder = () => {
   return { reads, mem: { read8: (at) => (reads.push(at), at & 0xff) } };
 };
 
-test('every Matrix text word, template word and message list matches without image reads', () => {
+test('every Matrix text code, template word and message list matches without image reads', () => {
   const raw = memory(),
     mem = memory(structuredClone(cartridge.gameContent));
   mem.read8 = () => assert.fail('Matrix image read');
-  for (let at = MATRIX_TEXTS; at < MATRIX_END - 1; at++)
-    assert.equal(matrixTextWord(mem, at), raw.read16(at), at.toString(16));
+  for (let at = MATRIX_TEXTS; at < MATRIX_END; at++)
+    assert.equal(matrixTextCode(mem, at), raw.read8(at), at.toString(16));
   for (let n = 0; n < 16; n += 2)
     assert.equal(matrixIcTemplateWord(mem, n), matrixIcTemplateWord(raw, n));
   for (let n = 0; n < 6; n++)
@@ -50,9 +51,9 @@ test('every Matrix text word, template word and message list matches without ima
 test('cursors outside the loaded texts and indices past the lists read the original places', () => {
   const { reads, mem } = recorder();
   mem.gameContent = cartridge.gameContent;
-  matrixTextWord(mem, MATRIX_END - 1);
-  matrixTextWord(mem, 0x7f0140);
-  assert.deepEqual(reads, [MATRIX_END, 0x7f0140, 0x7f0141]);
+  matrixTextCode(mem, MATRIX_END - 1);
+  matrixTextCode(mem, 0x7f0140);
+  assert.deepEqual(reads, [0x7f0140]);
   reads.length = 0;
   const entries = matrixMessages(mem, 6);
   entries.next();
@@ -62,11 +63,11 @@ test('cursors outside the loaded texts and indices past the lists read the origi
   );
 });
 
-test('without loaded texts the readers keep the original word reads and carry', () => {
+test('without loaded texts the readers keep the original reads and carry', () => {
   const { reads, mem } = recorder();
   matrixIcTemplateWord(mem, 2);
-  matrixTextWord(mem, 0x81ffff);
-  assert.deepEqual(reads, [0x81c60f, 0x81c610, 0x81ffff, 0x820000]);
+  matrixTextCode(mem, 0x81ffff);
+  assert.deepEqual(reads, [0x81c60f, 0x81c610, 0x81ffff]);
 });
 
 test('loading compiles edited Matrix text and queue references before worker cloning', async () => {
@@ -83,15 +84,16 @@ test('loading compiles edited Matrix text and queue references before worker clo
   assert.equal(mem.gameContent.matrixTexts, undefined);
   assert.notDeepEqual(mem.gameContent.matrixContent, cartridge.gameContent.matrixContent);
   mem.read8 = () => assert.fail('compiled Matrix image read');
-  for (let at = MATRIX_TEXTS; at < MATRIX_END - 1; at++)
-    assert.equal(matrixTextWord(mem, at), raw.read16(at));
+  for (let at = MATRIX_TEXTS; at < MATRIX_END; at++)
+    assert.equal(matrixTextCode(mem, at), raw.read8(at));
   for (let n = 0; n < 6; n++)
     assert.deepEqual([...matrixMessages(mem, n)], cursors(mem, matrixMessages(raw, n)));
   // Direct decoded edits reach the consumer without running the source encoder.
   const row = mem.gameContent.matrixContent.texts[0];
   row.codes[0] = 0;
   row.codes[1] = 255;
-  assert.equal(matrixTextWord(mem, row.start), 0xff00);
+  assert.equal(matrixTextCode(mem, row.start), 0);
+  assert.equal(matrixTextCode(mem, row.start + 1), 255);
 });
 
 test('text cursors name a loaded text and position and round-trip every address', () => {
