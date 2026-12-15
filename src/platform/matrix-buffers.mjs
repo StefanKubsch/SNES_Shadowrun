@@ -1,5 +1,8 @@
 // Presentation views over the Matrix bank's shared room-geometry storage.
 // All byte and word access still crosses the bus; these offsets add no storage.
+// Accepted exception (user decision 2026-12-15, phase 5 close): the bytes stay with the
+// room's wall map owner (sceneRoom), which they time-share; owners may not overlap, and the
+// Matrix maps from 0216 on are game data the node search reads as well.
 export const MATRIX_PRESENTATION_BUFFERS = Object.freeze({
   // The BG3 tile word of each character from 20 on; the gauge tiles are characters
   // 80 to 89 of this table.

@@ -6362,3 +6362,15 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   check passed 803/803 in 154 seconds. Three fresh processes per version, one
   million mask and tile write/read rounds: same checksum against bdc6471,
   median 109.6 and 103.1 ms.
+
+- 2026-12-15, phase 5 closed: presentation-retirement closes after an inventory
+  following step 626. Outside src/platform/ and src/video/ the video terms left
+  are comments, state-layout registry entries and neutral game flags (object on
+  screen); the remaining register imports are system, reset, input or audio,
+  which the 2026-12-11 decision keeps out of phase 5. The Matrix bank screen
+  buffers (7F:0000 to 0215: character tiles, scroll table, text row, map edit
+  ring, gauges) time-share the room's wall map and stay with its sceneRoom
+  owner as an accepted exception (user decision 2026-12-15), like the shared
+  upload record bytes of step 543; the Matrix maps from 7F:0216 on are game
+  data that the node search reads. All seven phase 5 groups are complete; no
+  code changed. Phase 6 (input) is next.
