@@ -33,10 +33,10 @@ import {
   WALK_ACTION,
   WEAPON_NOTICE,
 } from '../data/native-player-control.mjs';
-import { PAD_A, PAD_DIRECTIONS, PAD_SELECT, PAD_START, PAD_X, PAD_Y } from '../data/wram.mjs';
+import { BUTTON, directionIndex } from '../constants/buttons.mjs';
 import { fitListWindow } from '../data/menu-layout.mjs';
 import { aimReleaseFixed } from './bugfixes.mjs';
-import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord, setObjectWord } from '../state/objects.mjs';
 
 // The callees and their call sites.
@@ -60,8 +60,7 @@ function* walkByPadSequence(h, player) {
     state = playerControlState(mem);
   let direction, idle;
   yield () => {
-    const pressed = state.glove.held & PAD_DIRECTIONS,
-      entry = padDirection(mem, pressed >>> BYTE_BITS);
+    const entry = padDirection(mem, directionIndex(state.glove.held));
     direction = entry;
     if (entry < NO_DIRECTION) {
       const rotation = readSaveSettings(mem.sram).controlMusicWord,
@@ -180,7 +179,7 @@ function aimResult(h) {
     state = playerControlState(mem),
     pressed = (mask) => state.glove.pressed & mask;
   // Both buttons: the held A or the newly pressed X.
-  const both = () => pressed(PAD_X) | (state.glove.held & PAD_A);
+  const both = () => pressed(BUTTON.x) | (state.glove.held & BUTTON.a);
   if (state.aimingSpell && state.spellScript === SUMMON_SPIRIT_SCRIPT) return both();
   if (!negative(state.glove.targetTag)) {
     const target = state.glove.targetObject;
@@ -190,7 +189,7 @@ function aimResult(h) {
       return pressed(AIM_BUTTONS);
     }
   }
-  return pressed(PAD_A);
+  return pressed(BUTTON.a);
 }
 
 // 80:E014: one frame of the player's control (see above). A sequence that ends with the
@@ -207,9 +206,9 @@ export function* controlPlayerSequence(h, events, renderBuffer = drawTextBuffer)
     player = state.glove.player;
     state.actorArgument = player;
     const test = (mask) => (pressed & mask) !== 0;
-    if (test(PAD_SELECT)) path = 'party';
-    else if (test(PAD_START)) path = 'status';
-    else if (test(PAD_Y)) path = 'items';
+    if (test(BUTTON.select)) path = 'party';
+    else if (test(BUTTON.start)) path = 'status';
+    else if (test(BUTTON.y)) path = 'items';
     else path = state.glove.kind ? 'glove' : 'free';
   };
   if (path === 'party') {
@@ -244,7 +243,7 @@ function* freeSequence(h, events, finish, renderBuffer, player) {
     setObjectWord(mem, 'velocityX', player, 0);
     setObjectWord(mem, 'velocityY', player, 0);
   };
-  if (test(PAD_A)) {
+  if (test(BUTTON.a)) {
     let armed;
     yield () => {
       armed = !negative(runnerState(mem, 0).weapon.object);
@@ -263,7 +262,7 @@ function* freeSequence(h, events, finish, renderBuffer, player) {
     yield* segmentSequence(() => selectObjectAnimation(h.a.mem, h.a.mem.wram));
     return yield* finish();
   }
-  if (test(PAD_X)) {
+  if (test(BUTTON.x)) {
     let selected;
     yield () => {
       selected = state.spellScript !== 0;

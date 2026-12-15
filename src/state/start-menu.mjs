@@ -3,6 +3,7 @@
 // words lie in the scene owner's wall map. The four title animation frames use the
 // object table while the title has no objects: the last frame count word and the
 // first three picture change words, named as one list across those fields.
+import { BUTTON } from '../constants/buttons.mjs';
 import { STATE_LAYOUT } from './state-layout.mjs';
 import * as W from '../data/wram.mjs';
 import { continuedWord } from './continued-fields.mjs';
@@ -20,11 +21,11 @@ import { ownedField } from './named-fields.mjs';
 import { frontendState } from './frontend.mjs';
 import { startMenuRandomWord } from './scene-room.mjs';
 export const START_MENU_RULES = Object.freeze({
-  buttonB: W.PAD_B,
-  down: W.PAD_DOWN,
-  select: W.PAD_SELECT,
-  start: W.PAD_START,
-  up: W.PAD_UP,
+  buttonB: BUTTON.b,
+  down: BUTTON.down,
+  select: BUTTON.select,
+  start: BUTTON.start,
+  up: BUTTON.up,
   controlA: W.SETTINGS_CONTROL_TYPE_A,
   musicEvent: W.SETTINGS_MUSIC_EVENT,
   musicFull: W.SETTINGS_MUSIC_FULL,

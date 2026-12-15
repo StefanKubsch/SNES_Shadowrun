@@ -20,6 +20,7 @@ import { nativeTarget as targetFunction } from '../src/script/native-targets.mjs
 import { NATIVE_POINTERS } from '../src/vm/layout.mjs';
 import { scriptStateField, scriptStateWrite } from './script-state-fields.mjs';
 import { SCRIPT_NAMES } from './script-names.mjs';
+import { ACTION_BUTTONS, BUTTON, DIRECTION_BUTTONS } from '../src/constants/buttons.mjs';
 
 const WORD_SUFFIX = '16';
 const ROOT = new URL('../', import.meta.url);
@@ -193,6 +194,24 @@ function eventNames(mask) {
   if (rest) parts.push(`0x${rest.toString(HEX)}`);
   return parts;
 }
+// A button mask tested against the held buttons (src/constants/buttons.mjs), by name.
+const HELD_BUTTONS = 'state.input.held';
+function buttons(e) {
+  if (e.constant === null || e.constant === undefined || e.constant === 0) return e;
+  const parts = [];
+  let rest = e.constant;
+  for (const [mask, name] of [
+    [ACTION_BUTTONS, 'ACTION_BUTTONS'],
+    [DIRECTION_BUTTONS, 'DIRECTION_BUTTONS'],
+    ...Object.entries(BUTTON).map(([name, bit]) => [bit, `BUTTON.${name}`]),
+  ])
+    if ((rest & mask) === mask) {
+      parts.push(name);
+      rest &= ~mask;
+    }
+  if (rest) parts.push(`0x${rest.toString(HEX)}`);
+  return { ...e, text: parts.join(' | '), prec: parts.length > 1 ? BIT_OR : ATOM };
+}
 function events(e) {
   if (e.constant === null || e.constant === undefined || e.constant === 0) return e;
   const parts = eventNames(e.constant);
@@ -207,7 +226,13 @@ const BINARY = {
   multiply_us_handler: (l, r) => call('multiplySignedRight', l, r),
   multiply_ss_handler: (l, r) => call('multiplySigned', l, r),
   // The events of a wait's result read by name.
-  bit_and: (l, r) => logical('&&', LOGICAL_AND, '&', BIT_AND)(l, l.waits ? events(r) : r),
+  bit_and: (l, r) =>
+    logical(
+      '&&',
+      LOGICAL_AND,
+      '&',
+      BIT_AND,
+    )(l, l.waits ? events(r) : l.text === HELD_BUTTONS ? buttons(r) : r),
   bit_or: logical('||', LOGICAL_OR, '|', BIT_OR),
   bit_xor: (l, r) => binary('^', BIT_XOR, l, r),
   shift_left: (l, r) => call('shiftLeft', l, r),
@@ -1165,6 +1190,9 @@ export async function decompileAll(mem) {
       imports = [
         ...HELPERS.filter((h) => new RegExp(`\\b${h}\\(`).test(text)),
         ...(/\bEVENT\./.test(text) ? ['EVENT'] : []),
+        ...['ACTION_BUTTONS', 'BUTTON', 'DIRECTION_BUTTONS'].filter((name) =>
+          new RegExp(`\\b${name}\\b`).test(text),
+        ),
       ].sort();
     const head = [
       `// Scripts ${hex(first)} to ${hex(first + group.length - 1)}, decompiled from the original`,

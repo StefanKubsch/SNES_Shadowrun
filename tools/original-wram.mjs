@@ -1,6 +1,7 @@
 // Original constants of src/data/wram.mjs that only tools use (user decision 2026-11-27:
 // src keeps no original addresses it does not need). Re-exports the src module.
 export * from '../src/data/wram.mjs';
+import { BUTTON, DIRECTION_BUTTONS } from '../src/constants/buttons.mjs';
 export { PROGRAMS_SHADOW, WINDOW_LAYERS_SHADOW } from '../src/platform/screen-shadows.mjs';
 export { PORTRAIT_WINDOW_EDGES } from '../src/platform/window-edges.mjs';
 export const DP_SELECTION_POINTER = 0xa2;
@@ -50,3 +51,17 @@ export const FRONTEND_RANDOM = 0x7f0000;
 // Fixed-colour state now belongs to the platform palette owner.
 export const COLOUR_REQUEST = 0x1fdc;
 export const COLOUR_PHASE = 0x1fde;
+
+// Pad button bits by their original names, for tests that drive the pad words (phase 6:
+// product code names them in src/constants/buttons.mjs).
+export const PAD_B = BUTTON.b,
+  PAD_Y = BUTTON.y,
+  PAD_SELECT = BUTTON.select,
+  PAD_START = BUTTON.start,
+  PAD_DIRECTIONS = DIRECTION_BUTTONS,
+  PAD_UP = BUTTON.up,
+  PAD_DOWN = BUTTON.down,
+  PAD_A = BUTTON.a,
+  PAD_X = BUTTON.x,
+  PAD_L = BUTTON.l,
+  PAD_R = BUTTON.r;

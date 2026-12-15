@@ -7,7 +7,7 @@ import { confirmationState } from '../src/state/confirmation.mjs';
 import { windowState } from '../src/state/windows.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 for (const [name, inputs, expected] of [
   ['yes', [W.PAD_B], 0xffff],

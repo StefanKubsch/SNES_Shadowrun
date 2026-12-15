@@ -7,12 +7,12 @@ import { putGloveAwaySequence } from './window-release.mjs';
 import { showNotice } from './notice-show.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';
-import { PAD_B, PAD_L, PAD_R } from '../data/wram.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 import { sendEvents, tasksOf, waitingTask } from '../script/task-api.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { lowObjectWord, objectWordIn } from '../state/objects.mjs';
 
-const GLOVE_BUTTONS = PAD_B | PAD_L | PAD_R,
+const GLOVE_BUTTONS = BUTTON.b | BUTTON.l | BUTTON.r,
   OFFER_WAIT_BITS = 0x6002,
   OFFERED_ACTIONS = 0x6682,
   ACCEPTED_ACTIONS = 0x67f2,
@@ -60,7 +60,7 @@ export function* gloveActionSequence(h, events, renderBuffer = drawTextBuffer) {
     if (task & WORD_SIGN) return;
     glove.actionScratch = buttons;
     const offer = tasks.wait(waitingTask(tasks, task));
-    if (buttons === PAD_B && offer & OFFER_WAIT_BITS)
+    if (buttons === BUTTON.b && offer & OFFER_WAIT_BITS)
       glove.actionOverride = offer & OFFERED_ACTIONS;
     const { dx, near } = reach(wram, glove.player, object);
     glove.actionScratch = dx;
@@ -82,14 +82,14 @@ export function* gloveActionSequence(h, events, renderBuffer = drawTextBuffer) {
     accepted = tasks.wait(waitingTask(tasks, again)) & ACCEPTED_ACTIONS;
     if (!accepted) return;
     const pressed = glove.pressed;
-    if (pressed & PAD_B) {
+    if (pressed & BUTTON.b) {
       // The original keeps the object slot on the stack over the menu and the dialog;
       // that word lies only in free stack bytes, and object stays in its local.
       path = 'menu';
       return;
     }
     path = 'pass';
-    if (pressed & PAD_L) action = accepted & L_ACTIONS;
+    if (pressed & BUTTON.l) action = accepted & L_ACTIONS;
     else {
       const bits = accepted & R_ACTIONS;
       action = bits === R_NO_ACTION ? 0 : bits;

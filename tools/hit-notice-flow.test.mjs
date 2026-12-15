@@ -4,7 +4,7 @@ import { hitObject } from '../src/game/object-hit.mjs';
 import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { WAIT_PAUSED } from '../src/system/native-wait-continuation.mjs';
 import { textWindowSide } from './text-window-caller-harness.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 for (const hits of [3, 7])
   for (const counter of [0, 0xffff])

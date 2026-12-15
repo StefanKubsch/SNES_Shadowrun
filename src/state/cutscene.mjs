@@ -1,5 +1,6 @@
 // Cutscene motion, animation and credits content over live state owners.
 // Encoded picture and program buffers are platform views over shared geometry.
+import { BUTTON } from '../constants/buttons.mjs';
 import * as W from '../data/wram.mjs';
 import { frontendWorkByte, frontendWorkWord } from './objects.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -14,7 +15,7 @@ const credits = namedBuffers({
   credits: CUTSCENE_RESOURCES.sourceBase + CUTSCENE_RESOURCES.creditsOffset,
 });
 export const cutsceneCredits = (mem) => credits.buffer(mem, 'credits');
-export const CUTSCENE_SKIP_BUTTONS = W.PAD_B | W.PAD_START;
+export const CUTSCENE_SKIP_BUTTONS = BUTTON.b | BUTTON.start;
 const // Scene words of the frontend work in the object owner, and their low bytes; the
   // brightness target and brightness are the frame counter's two bytes.
   SCENE_WORDS = {

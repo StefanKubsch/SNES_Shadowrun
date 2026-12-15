@@ -7,6 +7,8 @@
 // resumes the script with the result. The game state the scripts read and write is
 // reached by name through `state`.
 import { BYTE_BITS, BYTE_MASK, BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+// Button names for the scripts' input tests.
+export { ACTION_BUTTONS, BUTTON, DIRECTION_BUTTONS } from '../constants/buttons.mjs';
 
 export const TRUE = WORD_MASK;
 

@@ -8,7 +8,7 @@ import { runnerState } from './runners.mjs';
 import { argumentWord } from './object-work.mjs';
 import { windowManagerState } from './windows.mjs';
 import { runnerMetadata } from '../content/runners.mjs';
-import { PAD_SELECT } from '../data/wram.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const states = new WeakMap();
@@ -51,7 +51,7 @@ export function memberMenuState(mem) {
     player: ownedField(mem.wram, sceneRoomState, 'playerObject'),
     storyStage: ownedField(mem.wram, sceneRoomState, 'storyStage'),
     hasNotices: { get: () => notices.some((notice) => !(notice.get() & WORD_SIGN)) },
-    selectPressed: { get: () => (pressed.get() & PAD_SELECT) !== 0 },
+    selectPressed: { get: () => (pressed.get() & BUTTON.select) !== 0 },
     details: { get: () => runnerMetadata(mem, state.runnerIndex) },
     stats: {
       get: () =>

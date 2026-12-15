@@ -1,15 +1,15 @@
 import { frameRequests } from '../platform/frame-requests.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 import { matrixState } from './matrix.mjs';
 import { frontendState } from './frontend.mjs';
 import { ownedField, ownedByte, joinedWord } from './named-fields.mjs';
 // Matrix scene lifecycle, scrolling and frame callback state.
 // Byte-only decker/results and the extra-node word retain their original widths.
-import * as W from '../data/wram.mjs';
 import { matrixWorkWord } from './objects.mjs';
 import { matrixObjectListWord } from './matrix-world.mjs';
 import { setMatrixCountTextWord } from './scene-room.mjs';
 export const MATRIX_SCENE = Object.freeze({
-  jackOutButton: W.PAD_X,
+  jackOutButton: BUTTON.x,
 });
 // Low bytes of Matrix owner words.
 const LOW_BYTES = {

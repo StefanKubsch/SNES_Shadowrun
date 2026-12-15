@@ -5,12 +5,13 @@ import { navigationState } from '../state/menu.mjs';
 // B, Y, Select, A or X is pressed. Game state only (user decision 2026-11-17): the
 // confirming buttons the original leaves in A are not kept; no caller reads them, and
 // the script interpreter loads its next opcode into A after the native.
+import { BUTTON } from '../constants/buttons.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';
 import { takePad } from '../system/live-input-calls.mjs';
 import { waitForCounterWord } from '../system/frame-wait.mjs';
 
 // B, Y and Select in the high byte, A and X in the low byte.
-const CONFIRM_BUTTONS = 0xe0c0;
+const CONFIRM_BUTTONS = BUTTON.b | BUTTON.y | BUTTON.select | BUTTON.a | BUTTON.x;
 
 // 80:F953 composes the live word wait through its frame and reads the pad directly.
 export function* waitForConfirmKey(h, events) {

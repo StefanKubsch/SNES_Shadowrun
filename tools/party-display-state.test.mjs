@@ -14,7 +14,7 @@ import { detachWindowsText } from '../src/state/windows-text.mjs';
 import { detachCombat } from '../src/state/combat.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
 import { detachObjectStorage, setObjectWord } from '../src/state/objects.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 for (const mode of ['party', 'leader', 'wrapped cursor'])
   test(`party display keeps live maximum and member cursor (${mode})`, () => {

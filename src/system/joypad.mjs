@@ -3,6 +3,7 @@ import { gameFrameState } from '../state/game-frame.mjs';
 // register-level versions in proof/system/main-scene-wait.mjs and
 // proof/system/native-input-apu.mjs). The NMI stores the held buttons; the game
 // loop derives the newly pressed ones.
+import { BUTTON } from '../constants/buttons.mjs';
 import { taskStop } from './task-stop.mjs';
 import { HVBJOY, STDCNTRL1L } from '../constants/hardware-registers.mjs';
 
@@ -12,7 +13,7 @@ const AUTO_READ_BUSY = 1,
   PAD_SITE = 0x809e13,
   // Select, Start, L and R together reset the game (80:9E2F selects 80:9E3D); the
   // low four bits are never set by a standard controller and void the word.
-  SOFT_RESET_BUTTONS = 0x3030,
+  SOFT_RESET_BUTTONS = BUTTON.select | BUTTON.start | BUTTON.l | BUTTON.r,
   INVALID_PAD_BITS = 0x000f;
 
 // The buttons held on controller 1 (PAD_* bits in src/data/wram.mjs): wait while

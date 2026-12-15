@@ -3,8 +3,8 @@ import { gloveState } from '../state/glove.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { objectSearch } from './object-search.mjs';
 import { releaseGloveNameWindowSequence } from './window-release.mjs';
-import { PAD_DIRECTIONS } from '../data/wram.mjs';
-import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BUTTON, DIRECTION_BUTTONS } from '../constants/buttons.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const ACCELERATION = 0x30,
   MAX_SPEED = 0x300,
@@ -12,11 +12,6 @@ const ACCELERATION = 0x30,
   POSITION_MIN = 0x300,
   LIMIT_X = 0xef00,
   LIMIT_Y = 0xce00;
-// The pad's direction bits after the byte swap: right, left, down, up.
-const RIGHT = 1,
-  LEFT = 2,
-  DOWN = 4,
-  UP = 8;
 
 // The speed on one axis: forward (right or down) up to 300, back down to -300, or none.
 function axisSpeed(speed, forward, back) {
@@ -40,10 +35,10 @@ export function* gloveMove(h, events, renderBuffer = drawTextBuffer) {
   let next = 'return';
   yield () => {
     if (!glove.kind) return;
-    const directions = () => (glove.held & PAD_DIRECTIONS) >>> BYTE_BITS,
+    const directions = () => glove.held & DIRECTION_BUTTONS,
       held = directions();
-    glove.speedX = axisSpeed(glove.speedX, held & RIGHT, held & LEFT);
-    glove.speedY = axisSpeed(glove.speedY, held & DOWN, held & UP);
+    glove.speedX = axisSpeed(glove.speedX, held & BUTTON.right, held & BUTTON.left);
+    glove.speedY = axisSpeed(glove.speedY, held & BUTTON.down, held & BUTTON.up);
     glove.x = axisPosition(glove.x, glove.speedX, LIMIT_X);
     glove.y = axisPosition(glove.y, glove.speedY, LIMIT_Y);
     // The directions are read again, as the original does.

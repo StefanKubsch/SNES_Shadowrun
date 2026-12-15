@@ -20,18 +20,7 @@ export const DP_MATRIX_TEXT_POINTER_BANK = 0x36;
 export const PAD_HELD = 0x01ca; // joypad bits currently held
 export const PAD_PREVIOUS = 0x01cc; // previous held word used to compute newly pressed bits
 export const PAD_PRESSED = 0x01ce; // joypad bits newly pressed this frame
-// Button bits of these words (src/browser/controls.mjs BUTTONS).
-export const PAD_B = 0x8000;
-export const PAD_Y = 0x4000;
-export const PAD_SELECT = 0x2000;
-export const PAD_START = 0x1000;
-export const PAD_DIRECTIONS = 0x0f00; // up, down, left, right
-export const PAD_UP = 0x0800;
-export const PAD_DOWN = 0x0400;
-export const PAD_A = 0x0080;
-export const PAD_X = 0x0040;
-export const PAD_L = 0x0020;
-export const PAD_R = 0x0010;
+// Their button bits: BUTTON in src/constants/buttons.mjs.
 
 // Interrupt setup (81:EB7B/EB89, 80:C109) and native NMI handler (00:C112).
 export const NMITIMEN_SHADOW = 0x0030; // saved value written to NMITIMEN

@@ -10,7 +10,7 @@ import { saveGame, saveSlotValid } from '../src/game/save-slots.mjs';
 import { inspectSaveSlot } from '../src/storage/srm.mjs';
 import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { textWindowSide } from './text-window-caller-harness.mjs';
-import * as W from '../src/data/wram.mjs';
+import * as W from './original-wram.mjs';
 
 test(`save diagnostics retain adjacent high bytes and notify unchanged saves`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, new Uint8Array(0x4000));

@@ -1,7 +1,16 @@
 // Scripts 020 to 03F, decompiled from the original
 // bytecode by tools/decompile-scripts.mjs (docs/READABLE-GAME.md, phase 2). Generated:
 // edit the decompiler, not this file.
-import { EVENT, less, multiply, shiftLeft, signed, truth, word } from './runtime.mjs';
+import {
+  ACTION_BUTTONS,
+  EVENT,
+  less,
+  multiply,
+  shiftLeft,
+  signed,
+  truth,
+  word,
+} from './runtime.mjs';
 import { game } from './natives.mjs';
 import { run } from './started.mjs';
 
@@ -277,7 +286,7 @@ export function* rideToNextStop(state, arg0, arg1) {
       const t3 = yield* game.getPlayerObjectCopy();
       yield* game.setObjectVelocity(t3, t2, t1, 0);
       yield* game.wait(EVENT.TIMER, 1);
-      if ((state.input.held & 0xf0f0) === 0) {
+      if ((state.input.held & ACTION_BUTTONS) === 0) {
         if (count === 0) {
           return 0;
         }

@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-15",
   "focus": "Readable game, phase 6: input (phase6_completion, accepted 2026-12-15). Plan: docs/READABLE-GAME.md.",
-  "next_step": "buttons: name the pad buttons and button groups in game and script code. See HANDOFF.md.",
+  "next_step": "pad-read: the platform delivers the held buttons per frame; move the joypad register read and the pad injection out of game code. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -80,14 +80,16 @@
     "groups": [
       {
         "id": "buttons",
-        "status": "in_progress",
+        "status": "done",
         "scope": "PAD_ constants and raw button masks in game, state, Matrix, cutscene and script code; the decompiler output for script masks.",
         "completion": "Game code names buttons and button groups (physical names, user decision 2026-12-15); no game module or decompiled script uses a numeric button word.",
-        "delivered": []
+        "delivered": [
+          "628: src/constants/buttons.mjs names the twelve buttons, the direction and action groups and the direction index. Game, state, Matrix and menu code and the soft reset use them; the decompiler names the scripts' held-button mask ACTION_BUTTONS. The PAD_ button bits leave src/data/wram.mjs (tests keep them in tools/original-wram.mjs). Golden references unchanged. WRAM imports 42 to 35; line ceiling 71,312."
+        ]
       },
       {
         "id": "pad-read",
-        "status": "planned",
+        "status": "in_progress",
         "scope": "The joypad read (HVBJOY, STDCNTRL1L), the press derivation, soft reset and invalid words, the device model pad injection at the original read site.",
         "completion": "The platform delivers the held buttons per frame through a neutral call; no module outside src/platform/ imports input registers.",
         "delivered": []

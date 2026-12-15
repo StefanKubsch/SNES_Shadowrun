@@ -1,4 +1,5 @@
 import { FRAME_REQUEST_FIELDS, frameRequests } from '../platform/frame-requests.mjs';
+import { BUTTON, DIRECTION_BUTTONS } from '../constants/buttons.mjs';
 import { STATE_LAYOUT } from './state-layout.mjs';
 import { ownedField } from './named-fields.mjs';
 import { MATRIX_FIELDS, matrixState } from './matrix.mjs';
@@ -19,9 +20,9 @@ export const MATRIX_RULES = Object.freeze({
   hit: W.MATRIX_STATE_HIT,
   turnLeft: W.MATRIX_STATE_TURN_LEFT,
   turnRight: W.MATRIX_STATE_TURN_RIGHT,
-  buttonA: W.PAD_A,
-  buttonB: W.PAD_B,
-  directions: W.PAD_DIRECTIONS,
+  buttonA: BUTTON.a,
+  buttonB: BUTTON.b,
+  directions: DIRECTION_BUTTONS,
 });
 export const MATRIX_WORLD_CONTENT = Object.freeze({ countText: W.MATRIX_IC_TEXT_BUFFER });
 // World fields in their owners: [owner, field].

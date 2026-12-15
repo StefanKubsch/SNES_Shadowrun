@@ -1,7 +1,7 @@
 // Scripts 180 to 19F, decompiled from the original
 // bytecode by tools/decompile-scripts.mjs (docs/READABLE-GAME.md, phase 2). Generated:
 // edit the decompiler, not this file.
-import { EVENT, less, shiftRight, signed, truth, word } from './runtime.mjs';
+import { ACTION_BUTTONS, EVENT, less, shiftRight, signed, truth, word } from './runtime.mjs';
 import { game } from './natives.mjs';
 import { run } from './started.mjs';
 
@@ -131,7 +131,7 @@ export function* script189(state, arg0) {
     count = in0;
     for (;;) {
       yield* game.wait(EVENT.TIMER, 1);
-      if ((state.input.held & 0xf0f0) !== 0) {
+      if ((state.input.held & ACTION_BUTTONS) !== 0) {
         state.room.reload = 0xffff;
       }
       count = word(count - 1);

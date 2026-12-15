@@ -13,13 +13,13 @@ import { takePad } from '../system/live-input-calls.mjs';
 import { waitForCounterWord } from '../system/frame-wait.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';
 import { GLOVE_LIMITS, GLOVE_OVER_PLAYER } from '../script/native-glove-crosshair-limits.mjs';
-import { PAD_A, PAD_B, PAD_X, PAD_Y } from '../data/wram.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 import { GLOVE_REACH, OUT_OF_REACH_NOTICE } from '../data/native-glove-target.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord, setObjectWordIn } from '../state/objects.mjs';
 
 // The choice ends on a newly pressed A, B, X or Y.
-const CHOICE_BUTTONS = PAD_A | PAD_B | PAD_X | PAD_Y;
+const CHOICE_BUTTONS = BUTTON.a | BUTTON.b | BUTTON.x | BUTTON.y;
 // The result word without a choice.
 export const NO_CHOICE = WORD_MASK;
 // The glove positions keep the screen pixel in the high byte: the projected value is

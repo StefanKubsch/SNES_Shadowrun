@@ -6413,3 +6413,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   upload record bytes of step 543; the Matrix maps from 7F:0216 on are game
   data that the node search reads. All seven phase 5 groups are complete; no
   code changed. Phase 6 (input) is next.
+
+- In phase 6 step 628 on 2026-12-15 (buttons), src/constants/buttons.mjs names
+  the twelve controller buttons by their physical names, the direction and
+  action groups and the direction index (user decision 2026-12-15). Player
+  control, glove movement, action and target, the menu choice and confirm key,
+  the start, member, cutscene and Matrix rules and the soft reset use the names;
+  the decompiler names the scripts' held-button mask ACTION_BUTTONS (0xf0f0).
+  The PAD_ button bits leave src/data/wram.mjs; tests that build pad words take
+  them from tools/original-wram.mjs. The button values are unchanged, so golden
+  traces are unchanged and no hot path changes (glove movement drops a shift).
+  WRAM imports fall from 42 to 35. The line ceiling rises by 22 to 71,312: the
+  module replaces the constants and one decompiled import wraps. Focused check
+  passed 921/921 in 100 seconds. Edited-file ESLint passed.

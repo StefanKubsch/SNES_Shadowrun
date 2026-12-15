@@ -1,5 +1,5 @@
 import { NATIVE_TEXT } from './native-texts.mjs';
-import { PAD_A, PAD_B, PAD_X, PAD_L, PAD_R } from './wram.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 
 // DEC7: the pad directions index pad_directions 80:DF4B (10: none), turned by the camera
 // rotation word in SRAM and masked to the even directions, then walk_step_x/y DF27/DF39
@@ -37,9 +37,9 @@ export const FACING_DIRECTIONS = Object.freeze({
 export const SUMMON_SPIRIT_SCRIPT = 0x01ec;
 
 // E014 buttons.
-export const GLOVE_BUTTONS = PAD_B | PAD_A | PAD_X | PAD_L | PAD_R,
-  RELEASE_BUTTONS = PAD_B | PAD_L | PAD_R,
-  AIM_BUTTONS = PAD_A | PAD_X;
+export const GLOVE_BUTTONS = BUTTON.b | BUTTON.a | BUTTON.x | BUTTON.l | BUTTON.r,
+  RELEASE_BUTTONS = BUTTON.b | BUTTON.l | BUTTON.r,
+  AIM_BUTTONS = BUTTON.a | BUTTON.x;
 
 // E014 notices 02/17 with three rows: "You are not armed yet!" and "No spell selected!".
 export const NOTICE_WINDOW = Object.freeze({ left: 2, top: 0x17, rows: 3 }),

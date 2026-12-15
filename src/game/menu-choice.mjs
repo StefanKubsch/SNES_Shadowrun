@@ -1,4 +1,5 @@
 import { navigationState } from '../state/menu.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 import { soundState } from '../state/sound.mjs';
 // Menu choices share named navigation and drawing state. Repeat, paging, hotkeys
 // and confirmation retain their existing input and sound behaviour.
@@ -23,15 +24,15 @@ const NONE = WORD_MASK,
   MOVE_SOUND = 0x4a,
   REPEAT_DELAY = 0x14,
   REPEAT_AGAIN = 0x13,
-  // The pad bits (src/system/joypad.mjs): down, up, both, Y, the confirming B, A, X
-  // and Start, and R and L.
-  DOWN = 0x400,
-  UP = 0x800,
-  VERTICAL = 0xc00,
-  CANCEL = 0x2000,
-  CONFIRM = 0xd0c0,
-  PAGE_BACK = 0x20,
-  PAGE_FORWARD = 0x10;
+  // The menu buttons: down, up, both, Select cancels, B, Y, Start, A and X confirm, L
+  // and R turn the page.
+  DOWN = BUTTON.down,
+  UP = BUTTON.up,
+  VERTICAL = BUTTON.up | BUTTON.down,
+  CANCEL = BUTTON.select,
+  CONFIRM = BUTTON.b | BUTTON.y | BUTTON.start | BUTTON.a | BUTTON.x,
+  PAGE_BACK = BUTTON.l,
+  PAGE_FORWARD = BUTTON.r;
 // Two additions of the visible rows with the carry chained (CLC, ADC, ADC).
 const addRowsTwice = (start, rows) => {
   const first = start + rows;

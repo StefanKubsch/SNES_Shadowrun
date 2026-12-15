@@ -1,7 +1,7 @@
 // Scripts 2E0 to 2FF, decompiled from the original
 // bytecode by tools/decompile-scripts.mjs (docs/READABLE-GAME.md, phase 2). Generated:
 // edit the decompiler, not this file.
-import { EVENT, less, shiftRight, signed, truth, word } from './runtime.mjs';
+import { ACTION_BUTTONS, EVENT, less, shiftRight, signed, truth, word } from './runtime.mjs';
 import { game } from './natives.mjs';
 import { run } from './started.mjs';
 
@@ -531,7 +531,7 @@ export function* script2F6(state, arg0) {
   for (;;) {
     yield* game.wait(EVENT.TIMER, 1);
     count = word(count - 1);
-    if (count === 0 || (state.input.held & 0xf0f0) !== 0) {
+    if (count === 0 || (state.input.held & ACTION_BUTTONS) !== 0) {
       yield* game.markTopic(0x17 /* "HitMen" */);
       yield* game.markTopic(0x1f /* "Maria" */);
       yield* game.markTopic(0x1d /* "Lone Star" */);

@@ -9,7 +9,7 @@ import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
   romLiterals: 889,
-  wramImports: 42,
+  wramImports: 35,
   hardwareImports: 20,
   directPageNames: 18,
   addressComments: 1339,
@@ -44,7 +44,9 @@ const CEILINGS = Object.freeze({
 // The presentation-only audio buses moved to src/browser/ (2026-12-15, block 621).
 // Raised by 99 lines to 71,316 for the optional auto-open doors (block 622, feature requested
 // by the user 2026-12-15): the door probe ahead of the player and the option.
-const LINE_CEILING = 71290;
+// Raised by 22 lines to 71,312 for the named buttons (phase 6 step 628): the button module
+// replaces the pad bit constants of src/data/wram.mjs, and a decompiled script's import wraps.
+const LINE_CEILING = 71312;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();
