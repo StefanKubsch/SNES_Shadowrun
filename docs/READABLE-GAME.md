@@ -243,6 +243,45 @@ Rules for the blocks:
 5. **Lean runtime** applies: the neutral calls must not add per-frame allocations or
    copies compared with the current path; measure the changed workloads per block.
 
+### Phase 6 completion
+
+Accepted by the user on 2026-12-15. The completion groups and their exit criteria are
+maintained only in `phase6_completion` in [PROJECT-STATUS.json](PROJECT-STATUS.json);
+this section states the approach.
+
+Phase 6 applies decision 6 (platform boundary) to input. Game code reads named
+buttons and a neutral pointer; the platform layer (`src/platform/` and the browser)
+reads the controller, keyboard, gamepad and mouse and turns them into those terms.
+Another system would bring its own input layer.
+
+Starting point (2026-12-15, c4239bb): 13 `PAD_` constants in `src/data/wram.mjs`
+with 48 references in 15 files outside `src/browser/`; 8 raw button mask literals in 6
+files, 5 of them in decompiled scripts (`held & 0xf0f0`); the joypad read through
+`HVBJOY` and `STDCNTRL1L` in `src/system/joypad.mjs` and the device model's pad
+injection at the original read site in `src/vm/frame-events.mjs`; the mouse control
+(`src/browser/mouse-control.mjs`) writes glove state, injects pad keys and sends
+task events itself.
+
+Rules for the blocks:
+
+1. **Physical button names** (user decision 2026-12-15): B, Y, Select, Start, up,
+   down, left, right, A, X, L and R, plus named groups (directions, the action
+   buttons of `0xf0f0`). Meanings such as confirm or cancel belong to the platform's
+   bindings, because the original gives one button different meanings per screen.
+   Decompiled scripts change through the decompiler, not by hand.
+2. **The game owns the pad state, the platform owns the read.** Held, previous and
+   newly pressed buttons stay named game state; the golden projection writes them
+   back byte-identically, so no golden trace is re-recorded for the renaming.
+3. **The pointer is game input** (user decision 2026-12-15): the browser delivers
+   pointer position and clicks; following, snapping to objects, choosing actions and
+   sending task events move into `src/game`. `fluidControls` stays an option.
+4. **Recordings stay compatible.** They keep raw inputs per pad read; older
+   recordings must still replay with equal state checks.
+5. Replace and delete in the same block, the line ratchet and the lean runtime rules
+   of phases 4 and 5 apply. System registers (`NMITIMEN`, `WRIO`, reset code) stay
+   with the system group after phase 6; key bindings and gamepad detection are
+   already platform.
+
 ## Open decisions
 
 - None.

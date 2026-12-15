@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-15",
-  "focus": "Readable game: phase 5 (presentation) closed 2026-12-15. Phase 6 (input) is next. Plan: docs/READABLE-GAME.md.",
-  "next_step": "Agree the phase 6 (input) plan with the user. See HANDOFF.md.",
+  "focus": "Readable game, phase 6: input (phase6_completion, accepted 2026-12-15). Plan: docs/READABLE-GAME.md.",
+  "next_step": "buttons: name the pad buttons and button groups in game and script code. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -64,6 +64,50 @@
     "docs/HIT-SCENE-COMPOSITION.md",
     "docs/DIALOG-SERVICE-COMPOSITION.md"
   ],
+  "phase6_completion": {
+    "baseline_commit": "c4239bb",
+    "baseline_date": "2026-12-15",
+    "status": "accepted",
+    "interpretation": "Groups define input ownership and closure criteria, not commit counts. Game code reads named buttons and a neutral pointer; the platform reads controller, keyboard, gamepad and mouse. Approach and block rules: docs/READABLE-GAME.md, 'Phase 6 completion'.",
+    "measurements": {
+      "pad_constants": 13,
+      "pad_constant_references_outside_browser": 48,
+      "files_with_pad_constants_outside_browser": 15,
+      "raw_button_mask_literals": 8,
+      "files_with_raw_button_masks": 6
+    },
+    "measurement_limits": "PAD_ references are counted lexically in src/ outside src/browser/ and src/data/wram.mjs; mask literals are the SNES button words near held, pressed or pad names.",
+    "groups": [
+      {
+        "id": "buttons",
+        "status": "in_progress",
+        "scope": "PAD_ constants and raw button masks in game, state, Matrix, cutscene and script code; the decompiler output for script masks.",
+        "completion": "Game code names buttons and button groups (physical names, user decision 2026-12-15); no game module or decompiled script uses a numeric button word.",
+        "delivered": []
+      },
+      {
+        "id": "pad-read",
+        "status": "planned",
+        "scope": "The joypad read (HVBJOY, STDCNTRL1L), the press derivation, soft reset and invalid words, the device model pad injection at the original read site.",
+        "completion": "The platform delivers the held buttons per frame through a neutral call; no module outside src/platform/ imports input registers.",
+        "delivered": []
+      },
+      {
+        "id": "pointer",
+        "status": "planned",
+        "scope": "The mouse control: glove following and snapping, action choice, injected keys and task events, fluidControls.",
+        "completion": "The browser delivers pointer position and clicks only; it writes no game state and sends no task events. Recordings keep replaying with equal state checks.",
+        "delivered": []
+      },
+      {
+        "id": "input-retirement",
+        "status": "planned",
+        "scope": "Remaining input constants in src/data/wram.mjs, the golden projection of the pad state, ratchet ceilings.",
+        "completion": "The pad state is named game state projected byte-identically; no input bit layout remains outside the platform.",
+        "delivered": []
+      }
+    ]
+  },
   "phase5_completion": {
     "baseline_commit": "3afda62",
     "baseline_date": "2026-12-11",

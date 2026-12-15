@@ -104,12 +104,19 @@ test('CLI loads the current status file and keeps the real historical view bound
   const recorded = JSON.parse(
     readFileSync(new URL('../docs/PROJECT-STATUS.json', import.meta.url), 'utf8'),
   );
-  const { phase3_completion, phase4_completion, phase5_completion, ...recordedSummary } = recorded;
+  const {
+    phase3_completion,
+    phase4_completion,
+    phase5_completion,
+    phase6_completion,
+    ...recordedSummary
+  } = recorded;
   assert.deepEqual(JSON.parse(current).current_work, recordedSummary);
   for (const [name, plan] of Object.entries({
     phase3_completion,
     phase4_completion,
     phase5_completion,
+    phase6_completion,
   })) {
     assert.ok(plan.groups.length > 0, `${name}: the detailed plan remains in the status file`);
     assert.equal(Object.hasOwn(JSON.parse(current).current_work, name), false);
