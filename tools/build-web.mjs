@@ -22,7 +22,7 @@ const LFS_POINTER = 'version https://git-lfs.github.com/spec/';
 const SOURCES = ['index.html', 'src', 'assets'];
 const EDITIONS = ['production', 'preview'];
 const PREVIEW_ONLY =
-  /^\/(?:assets\/tribute\/|src\/browser\/tribute[-.]|src\/apu\/soundtrack-apu\.mjs$)/;
+  /^\/(?:assets\/tribute\/|src\/browser\/tribute[-.]|src\/browser\/soundtrack-apu\.mjs$)/;
 const PREVIEW_HTML =
   /^[ \t]*<!-- preview-only -->\r?\n[\s\S]*?^[ \t]*<!-- \/preview-only -->\r?\n/gm;
 const SOUNDTRACK_MODULES = new Set(['soundtrack-ui.mjs', 'soundtrack-session.mjs']);

@@ -1,4 +1,4 @@
-import { SoundtrackApu } from '../apu/soundtrack-apu.mjs';
+import { SoundtrackApu } from './soundtrack-apu.mjs';
 
 export const createSessionApu = () => new SoundtrackApu();
 

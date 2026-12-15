@@ -4,8 +4,8 @@ import { readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { testTempDir } from './temp-dir.mjs';
-import { SoundtrackApu } from '../src/apu/soundtrack-apu.mjs';
-import { BusDsp } from '../src/apu/mix-buses.mjs';
+import { SoundtrackApu } from '../src/browser/soundtrack-apu.mjs';
+import { BusDsp } from '../src/browser/mix-buses.mjs';
 import { Apu, CoupledDsp } from '../src/apu/apu.mjs';
 import { SONG_VOICES, ACTIVE_TRACKS } from '../src/apu/sound-driver-memory.mjs';
 import {

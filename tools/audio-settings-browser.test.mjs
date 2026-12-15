@@ -20,7 +20,7 @@ test(
           '/assets/tribute/01-main-theme.ogg',
           '/src/browser/tribute-player.mjs',
           '/src/browser/tribute.css',
-          '/src/apu/soundtrack-apu.mjs'
+          '/src/browser/soundtrack-apu.mjs'
         ].map(async path => (await fetch(path)).status))`),
         [404, 404, 404, 404],
       );

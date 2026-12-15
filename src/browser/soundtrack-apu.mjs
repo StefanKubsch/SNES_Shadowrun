@@ -2,8 +2,8 @@
 // buses come from mix-buses.mjs; this module adds the song state that the Tribute
 // player follows. The original DSP, driver and ARAM still run unchanged.
 import { BusApu, BusDriver } from './mix-buses.mjs';
-import { SONG, SONG_FLAGS, SONG_TABLE } from './sound-driver-memory.mjs';
-import { FLG, FLG_MUTE, MVOL_L, MVOL_R } from './dsp-registers.mjs';
+import { SONG, SONG_FLAGS, SONG_TABLE } from '../apu/sound-driver-memory.mjs';
+import { FLG, FLG_MUTE, MVOL_L, MVOL_R } from '../apu/dsp-registers.mjs';
 import { BYTE_BITS } from '../constants/bits.mjs';
 
 const SIGNED_VOLUME_MAX = 0x7f,

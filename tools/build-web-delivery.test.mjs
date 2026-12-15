@@ -68,7 +68,7 @@ test('production uses the original audio adapters and excludes directly requesta
     track,
     '/src/browser/tribute-player.mjs',
     '/src/browser/tribute.css',
-    '/src/apu/soundtrack-apu.mjs',
+    '/src/browser/soundtrack-apu.mjs',
   ];
   const fixture = {
     '/index.html':

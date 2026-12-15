@@ -1,5 +1,5 @@
 // Bus mix of the AudioWorklet (docs/AUDIO-OUTPUT.md, "Volume controls"). The worker
-// sends the full original mix and its effects bus (src/apu/mix-buses.mjs). The music
+// sends the full original mix and its effects bus (mix-buses.mjs). The music
 // bus is the full mix minus the effects bus, so with music gain m and effects gain e
 //   out = m * full + (e - m) * effects,
 // which at m = e = 1 is the full original mix exactly and at m = e a pure gain of it.

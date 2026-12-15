@@ -86,7 +86,7 @@ the archive. The same evidence includes the supplied OGG hashes and byte counts.
 
 ## Audio contract
 
-[soundtrack-apu.mjs](../src/apu/soundtrack-apu.mjs) runs the original native
+[soundtrack-apu.mjs](../src/browser/soundtrack-apu.mjs) runs the original native
 driver and coupled DSP. The full original PCM, DSP registers, ARAM echo buffer,
 music beat replies and voice allocation remain available. Music replacement
 does not send different commands to the game or alter sequencer timing.
@@ -96,7 +96,7 @@ their natural end does not stop a tribute arrangement of a different length.
 
 The original driver marks song-note voices in `$6E` (`SONG_VOICES`): `$07A0`
 sets a started voice's bit and `$0717` clears it for command/sequence effects.
-The output-only SFX mixer ([mix-buses.mjs](../src/apu/mix-buses.mjs), shared
+The output-only SFX mixer ([mix-buses.mjs](../src/browser/mix-buses.mjs), shared
 with the volume controls of both web editions) excludes these song voices at the
 volume mix. It
 reuses the established DSP echo steps, signed volumes, FIR and feedback with

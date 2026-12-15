@@ -12,7 +12,7 @@
 // (inputs in sections then act up to about three seconds later).
 import { LiveGame } from '../video/live-game.mjs';
 import { createSessionApu, sessionMusic } from './soundtrack-session.mjs';
-import { BusApu } from '../apu/mix-buses.mjs';
+import { BusApu } from './mix-buses.mjs';
 import { counterBytes } from '../vm/frame-events.mjs';
 import { MouseControl } from './mouse-control.mjs';
 import { SaveWatch, saveHash } from './save-file.mjs';

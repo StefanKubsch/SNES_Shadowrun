@@ -891,7 +891,7 @@ Signal path in the worklet ([audio-worklet.mjs](../src/browser/audio-worklet.mjs
 
 1. Buses ([audio-mix.mjs](../src/browser/audio-mix.mjs)). The worker sends, in
    both web editions, the full original mix and an effects bus
-   ([mix-buses.mjs](../src/apu/mix-buses.mjs)). The effects bus is a second
+   ([mix-buses.mjs](../src/browser/mix-buses.mjs)). The effects bus is a second
    output mix of the same DSP that receives only voices not owned by song notes,
    with its own echo RAM over the shared echo equations. The title menu's
    pitched accents count as music. The music bus is the full mix minus the
