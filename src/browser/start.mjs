@@ -51,6 +51,7 @@ import { createStartScreen } from './start-screen.mjs';
 import { createManual } from './manual.mjs';
 import { createCheats } from './cheats.mjs';
 import { createAudioSettings } from './audio-settings.mjs';
+import { VOLUME_CONTROLS, volumeDb, volumeGains } from './audio-volume.mjs';
 import { createOverlayDialog } from './overlay-dialog.mjs';
 import { controlName, menuText, translateMenu } from './ui-language.mjs';
 import {
@@ -472,6 +473,17 @@ const audioSettings = createAudioSettings({
   soundtrackControls: soundtrack?.controls,
   enabled: readStored(ANALOG_AUDIO_KEY) !== 'off',
   profile: readStored(AUDIO_PROFILE_KEY),
+  volume: Object.fromEntries(
+    Object.entries(VOLUME_CONTROLS).map(([name, { key }]) => [
+      name,
+      volumeDb(name, readStored(key)),
+    ]),
+  ),
+  onVolume(volume) {
+    for (const [name, { key }] of Object.entries(VOLUME_CONTROLS))
+      writeStored(key, String(volume[name]));
+    audio?.node?.port.postMessage({ command: 'volume', ...volumeGains(volume) });
+  },
   onOpen() {
     closeMenu();
     clearGameInput();
@@ -1282,22 +1294,28 @@ function startAudio() {
     canvas.dataset.audioError = error.message;
     return;
   }
+  // The Tribute recordings enter the worklet's input (audio-worklet.mjs).
+  sound.tributeInput = sound.context.createGain();
   soundtrack?.start(sound, () => audio === sound);
   sound.context.audioWorklet
     .addModule(new URL('./audio-worklet.mjs', import.meta.url))
     .then(() => {
       if (audio !== sound) return;
       sound.node = new AudioWorkletNode(sound.context, 'snes-audio', {
-        numberOfInputs: 0,
+        numberOfInputs: 1,
+        channelCount: 2,
+        channelCountMode: 'explicit',
         outputChannelCount: [2],
         processorOptions: {
           analogEnabled: audioSettings.enabled,
           audioProfile: audioSettings.profile,
+          volume: volumeGains(audioSettings.volume),
         },
       });
       sound.node.onprocessorerror = () => {
         if (audio === sound) canvas.dataset.audioError = 'Audio output processor failed';
       };
+      sound.tributeInput.connect(sound.node);
       sound.node.connect(sound.context.destination);
       soundtrack?.connect(sound);
       sound.node.port.postMessage({ command: 'rate-control', enabled: (live?.lock ?? 0) > 0 });
@@ -1309,6 +1327,7 @@ function startAudio() {
         canvas.dataset.audioPrebuffer = String(data.prebuffer);
         canvas.dataset.audioRate = String(data.rate);
         canvas.dataset.audioAnalog = String(data.analogEnabled);
+        canvas.dataset.audioLimited = String(data.limited);
         canvas.dataset.audioProfile = data.audioProfile;
         canvas.dataset.audioState = sound.context.state;
         soundtrack?.report(data);
@@ -1329,6 +1348,7 @@ function stopAudio() {
     'audioSilent',
     'audioDropped',
     'audioAnalog',
+    'audioLimited',
     'audioProfile',
     'audioState',
     'audioError',
@@ -1346,7 +1366,12 @@ function playAudio(frame) {
   audio.pairs += samples.length >> 1;
   canvas.dataset.audioPairs = String(audio.pairs);
   canvas.dataset.audioHash = String(h);
-  if (!soundtrack?.send(audio, frame)) audio.node?.port.postMessage(samples, [samples.buffer]);
+  soundtrack?.update(frame.music);
+  if (frame.effects)
+    audio.node?.port.postMessage({ original: samples, effects: frame.effects }, [
+      samples.buffer,
+      frame.effects.buffer,
+    ]);
 }
 // Schedule (frame-pacing.mjs), shown here for 50 Hz; with the 50/60 Hz switch the
 // picture period is 16.64 ms and 60 Hz displays lock. On a display at a whole multiple of 50 Hz each picture

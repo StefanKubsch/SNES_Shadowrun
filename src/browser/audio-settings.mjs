@@ -2,6 +2,7 @@ import { soundtrackCopy } from './soundtrack-ui.mjs';
 import { createOverlayDialog } from './overlay-dialog.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from './audio-profiles.mjs';
 import { createAudioFrequencyChart } from './audio-frequency-chart.mjs';
+import { VOLUME_CONTROLS, VOLUME_MIN_DB, volumeDb } from './audio-volume.mjs';
 
 const NANOFARADS_PER_FARAD = 1e9,
   OHMS_PER_KILOOHM = 1000,
@@ -10,6 +11,12 @@ const NANOFARADS_PER_FARAD = 1e9,
 const COPY = {
   en: {
     title: 'Audio',
+    volume: 'Volume',
+    master: 'Master',
+    music: 'Original music',
+    effects: 'Sound effects',
+    volumeHelp:
+      'Music and effects can rise up to 12 dB above the original level. Master only lowers the whole output and leaves the sound unchanged. A limiter catches rare peaks above full scale.',
     filter: 'Analog audio filter',
     on: 'on',
     off: 'off',
@@ -46,6 +53,12 @@ const COPY = {
   },
   de: {
     title: 'Audio',
+    volume: 'Lautstärke',
+    master: 'Gesamt',
+    music: 'Originalmusik',
+    effects: 'Soundeffekte',
+    volumeHelp:
+      'Musik und Effekte lassen sich bis 12 dB über den Originalpegel anheben. Gesamt senkt nur die ganze Ausgabe ab und lässt den Klang unverändert. Ein Limiter fängt seltene Spitzen über Vollaussteuerung ab.',
     filter: 'Analoger Audiofilter',
     on: 'ein',
     off: 'aus',
@@ -88,10 +101,15 @@ export function createAudioSettings({
   soundtrackControls,
   enabled,
   profile,
+  volume = {},
   onOpen,
   onClose,
   onChange,
+  onVolume = () => {},
 }) {
+  volume = Object.fromEntries(
+    Object.keys(VOLUME_CONTROLS).map((name) => [name, volumeDb(name, volume[name])]),
+  );
   const content = document.createElement('div');
   let language = 'en';
   if (!Object.hasOwn(AUDIO_PROFILES, profile)) profile = DEFAULT_AUDIO_PROFILE;
@@ -141,6 +159,7 @@ export function createAudioSettings({
     filterHelp.textContent = copy.filterHelp + (soundtrackCopy[language]?.filterNote ?? '');
     filter.setAttribute('aria-describedby', filterHelp.id);
     filterCard.append(filter, filterHelp);
+    const volumeCard = volumeControls(copy);
     profiles.className = 'audio-profile-list';
     legend.textContent = copy.profiles;
     help.id = 'audio-profiles-help';
@@ -177,12 +196,58 @@ export function createAudioSettings({
       card.append(label, description);
       profiles.append(card);
     }
-    content.replaceChildren(
-      ...(soundtrackControls ? [soundtrackControls] : []),
-      filterCard,
-      profiles,
-      ...(chart ? [chart.element] : []),
-    );
+    const chartElements = chart ? [chart.element] : [];
+    // Two columns: volume beside the soundtrack card, then the profiles beside the
+    // filter switch above its frequency chart. Without the soundtrack card (production)
+    // the filter switch takes its place beside the volume.
+    if (soundtrackControls) {
+      const output = document.createElement('div');
+      output.className = 'audio-output-column';
+      output.append(filterCard, ...chartElements);
+      content.replaceChildren(volumeCard, soundtrackControls, profiles, output);
+    } else content.replaceChildren(volumeCard, filterCard, profiles, ...chartElements);
+  }
+  // One slider per control in whole dB; its lowest position mutes.
+  function volumeControls(copy) {
+    const card = document.createElement('section'),
+      heading = document.createElement('h3'),
+      help = document.createElement('p');
+    card.className = 'overlay-card audio-volume-card';
+    heading.textContent = copy.volume;
+    help.id = 'audio-volume-help';
+    help.textContent = copy.volumeHelp;
+    card.append(heading);
+    for (const [name, { max }] of Object.entries(VOLUME_CONTROLS)) {
+      const label = document.createElement('label'),
+        text = document.createElement('span'),
+        value = document.createElement('output'),
+        slider = document.createElement('input');
+      slider.id = `audio-volume-${name}`;
+      slider.type = 'range';
+      slider.min = String(VOLUME_MIN_DB);
+      slider.max = String(max);
+      slider.step = '1';
+      slider.value = String(volume[name]);
+      slider.setAttribute('aria-describedby', help.id);
+      label.htmlFor = slider.id;
+      text.textContent = `${copy[name]}:`;
+      value.htmlFor = slider.id;
+      const show = () => {
+        const db = volume[name];
+        value.value =
+          db <= VOLUME_MIN_DB ? copy.off : `${db > 0 ? '+' : db < 0 ? '−' : ''}${Math.abs(db)} dB`;
+      };
+      show();
+      slider.addEventListener('input', () => {
+        volume = { ...volume, [name]: volumeDb(name, slider.value) };
+        show();
+        onVolume(volume);
+      });
+      label.append(text, slider, value);
+      card.append(label);
+    }
+    card.append(help);
+    return card;
   }
   render();
   return {
@@ -194,6 +259,9 @@ export function createAudioSettings({
     },
     get profile() {
       return profile;
+    },
+    get volume() {
+      return volume;
     },
     setLanguage(code) {
       language = code === 'de' ? 'de' : 'en';

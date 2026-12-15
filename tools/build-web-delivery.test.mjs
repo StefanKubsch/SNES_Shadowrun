@@ -63,7 +63,7 @@ test('production uses the original audio adapters and excludes directly requesta
   const preview = join(root, 'dist/preview'),
     production = join(root, 'dist/production');
   const track = `/assets/tribute/${TRIBUTE_MAIN_THEME.file}`;
-  const adapters = ['soundtrack-ui.mjs', 'soundtrack-mix.mjs', 'soundtrack-session.mjs'];
+  const adapters = ['soundtrack-ui.mjs', 'soundtrack-session.mjs'];
   const previewFiles = [
     track,
     '/src/browser/tribute-player.mjs',

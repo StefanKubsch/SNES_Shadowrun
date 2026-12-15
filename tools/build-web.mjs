@@ -25,11 +25,7 @@ const PREVIEW_ONLY =
   /^\/(?:assets\/tribute\/|src\/browser\/tribute[-.]|src\/apu\/soundtrack-apu\.mjs$)/;
 const PREVIEW_HTML =
   /^[ \t]*<!-- preview-only -->\r?\n[\s\S]*?^[ \t]*<!-- \/preview-only -->\r?\n/gm;
-const SOUNDTRACK_MODULES = new Set([
-  'soundtrack-ui.mjs',
-  'soundtrack-mix.mjs',
-  'soundtrack-session.mjs',
-]);
+const SOUNDTRACK_MODULES = new Set(['soundtrack-ui.mjs', 'soundtrack-session.mjs']);
 // Package BMPs that get a gzip copy, and the strongest gzip level.
 const PACKED = /^\/assets\/vm-[a-z0-9-]+\.bmp$/;
 const GZIP_LEVEL = 9;

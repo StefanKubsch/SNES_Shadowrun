@@ -629,8 +629,9 @@ and `presentationGain` with its existing counters. **Options → Audio** exposes
 the five profiles with bilingual listening descriptions and explicit labels
 for comparisons and experiments. The nominal profile remains the default.
 The selected ID is stored as `shadowrun.audio.profile.1`; unknown stored IDs
-fall back to the nominal profile. The same overlay contains the analog filter
-switch, Original/Tribute soundtrack choice and Tribute volume slider.
+fall back to the nominal profile. The same overlay contains the volume
+controls (see "Volume controls" below), the analog filter switch and, in the
+preview edition, the Original/Tribute soundtrack choice and Tribute volume slider.
 
 An `audio-profile` control message changes the output circuit without restarting
 the game or clearing either PCM queue. Unknown message IDs are ignored.
@@ -833,6 +834,99 @@ the rate as `data-audio-rate`.
 simulates ten minutes at +0.2 %, -0.3 % and +0.01 % display drift without
 underrun or drop, shows that the same drift runs empty without control, and
 checks pitch, level and continuity of a resampled tone.
+
+### Programme peak survey
+
+The fixed presentation gain is a worst-case bound for adversarial full-scale
+input. Real programme material stays far below it. On 2026-12-15 the user
+decided that original music and sound effects may become louder than the
+current level, with a peak limiter as protection at the output ceiling. To size
+that range, [audio-peak-survey.mjs](../tools/audio-peak-survey.mjs) boots the
+game to the first room and plays its own material through the game's routines:
+all twelve game songs and both title songs (150 s each), all 27 entries of the
+sound effect table 80:C4B3 at level FF at the centre and at both pan extremes,
+and a stress case that fires every effect at a pan extreme every 0.5 s over the
+three loudest songs. Every render passes through the playback output as in the
+worklet (default nominal profile, presentation gain 0.48, filter enabled and
+bypassed). The run takes about 70 seconds:
+`node tools/audio-peak-survey.mjs [--seconds 150] [--json file]`.
+
+Results of the 150-second run, peaks after the presentation gain:
+
+| Material                      | Loudest case                | Output peak | Headroom to 0 dBFS |
+| ----------------------------- | --------------------------- | ----------- | ------------------ |
+| Songs alone (14)              | Game song 7                 | -15.4 dBFS  | 15.4 dB            |
+| Quietest song peak            | Game song 8                 | -23.2 dBFS  | 23.2 dB            |
+| Sound effects alone (27 x 3)  | Effect offset 22, hard left | -9.7 dBFS   | 9.7 dB             |
+| Every effect over a loud song | Game song 7                 | -7.6 dBFS   | 7.6 dB             |
+
+A pan extreme carries about twice the centre level on one channel (weights 127
+and 0 instead of 63 and 64 in 80:C416), so panned effects set the effect peaks.
+The DSP RMS level of the songs lies between about -26.5 and -39 dBFS before
+presentation gain. The circuit changes the peaks by less than 1 dB against
+bypass. Limits: sample peaks only, no inter-sample peaks after the browser's
+resampling to the device rate. Matrix sounds, title menu accents (command 07)
+and other routes that do not use the effect table are not included. The 150
+seconds cover each song's loop only where the loop is shorter.
+
+### Volume controls
+
+**Options → Audio** has three sliders in whole decibels: master (-40 to 0 dB),
+original music and sound effects (each -40 to +12 dB). The lowest position
+mutes; 0 dB is the default and reproduces the previous output exactly. The
+levels are stored as `shadowrun.audio.volume.master.1`, `.music.1` and
+`.effects.1` and reach the worklet as linear gains in `processorOptions.volume`
+and `volume` messages ([audio-volume.mjs](../src/browser/audio-volume.mjs)).
+User decisions of 2026-12-15: every control is an ideal amplifier that changes
+level only, never tone; music and effects may rise by up to 12 dB, sized by the
+programme peak survey above; the master control only lowers; a limiter protects
+the output ceiling.
+
+Signal path in the worklet ([audio-worklet.mjs](../src/browser/audio-worklet.mjs)):
+
+1. Buses ([audio-mix.mjs](../src/browser/audio-mix.mjs)). The worker sends, in
+   both web editions, the full original mix and an effects bus
+   ([mix-buses.mjs](../src/apu/mix-buses.mjs)). The effects bus is a second
+   output mix of the same DSP that receives only voices not owned by song notes,
+   with its own echo RAM over the shared echo equations. The title menu's
+   pitched accents count as music. The music bus is the full mix minus the
+   effects bus, so the worklet computes `m * full + (e - m) * effects`. At
+   m = e = 1 this is the full original mix bit for bit, and at m = e a pure gain
+   of it, so the original DSP clamping and shared echo remain exactly as
+   produced. Only differing bus gains rely on the separation, whose remainder
+   is the DSP's 16-bit clamping and rounding of the summed voices. A voice that
+   an effect takes from the music stays silent in both buses, as on the console.
+   While the Tribute soundtrack replaces the music, m fades to 0 over 20 ms.
+2. The PAL circuit model and its fixed presentation gain, unchanged.
+3. The Tribute recordings join here from the node's input; they bypass the
+   circuit as before.
+4. Master volume: one multiplication per sample.
+5. Output limiter ([audio-limiter.mjs](../src/browser/audio-limiter.mjs)):
+   stereo-linked look-ahead peak limiter at -1 dBFS with 2 ms look-ahead (64
+   pairs at 32 kHz; it delays the output by 63 pairs) and 80 ms release. Each
+   pair's required gain (ceiling over its larger channel) is held over the
+   look-ahead, released exponentially and averaged over the look-ahead, so a
+   peak always lies inside the averaging window and never leaves above the
+   ceiling. Below the ceiling the output equals the delayed input exactly. The
+   worklet reports the count of reduced pairs as `data-audio-limited`.
+
+A released gain within 0.0001 dB of unity snaps to it, about 0.9 s after
+the last reduction, so pass-through becomes exact again.
+
+Gain changes glide with a 10 ms time constant (a turned potentiometer, no
+zipper noise) and snap to their target, so 0 dB stays exact. Multiplication in
+32-bit float keeps the level change free of audible quantization; nothing else
+in the path depends on the slider positions. With the survey's peaks, songs
+reach at most -3.4 dBFS at +12 dB and are never limited; the loudest panned
+effects are reduced by up to about 3.3 dB at +12 dB, the stress case by up to
+about 5.4 dB.
+
+[audio-volume.test.mjs](../tools/audio-volume.test.mjs) checks the dB ranges and
+exact unity, that unity bus gains reproduce the full mix bit for bit, equal and
+differing bus gains, the Tribute fade with raised effects, gain glides that
+settle exactly, the limiter as an exact delay below its ceiling, and under
+bursts and a full-scale spike its ceiling, stereo link and return to exact
+pass-through. The worklet browser tests account for the limiter delay.
 
 ### Verification scope
 

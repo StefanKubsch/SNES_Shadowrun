@@ -21,9 +21,12 @@ export class TributePlayer {
       createMedia = () => new Audio(),
       sourceFor = tributeUrl,
       onChange = () => {},
+      // The worklet's input, so master volume and limiter cover the recordings.
+      destination = context.destination,
     } = {},
   ) {
     this.context = context;
+    this.destination = destination;
     this.createMedia = createMedia;
     this.sourceFor = sourceFor;
     this.onChange = onChange;
@@ -116,7 +119,7 @@ export class TributePlayer {
         source = this.context.createMediaElementSource(media);
       gain.gain.value = 0;
       source.connect(gain);
-      gain.connect(this.context.destination);
+      gain.connect(this.destination);
       const entry = (this.entry = {
         media,
         gain,

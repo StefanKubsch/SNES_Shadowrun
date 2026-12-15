@@ -6,7 +6,7 @@ export const soundtrackCopy = {
     tributeCredit: 'Tribute soundtrack arranged, performed and produced by Julian Daniels',
     soundtrackSettings: 'Soundtrack',
     soundtrackHelp:
-      'Choose the original SNES music or the Tribute recordings. The volume slider adjusts Tribute music only; original music and sound effects keep their level.',
+      'Choose the original SNES music or the Tribute recordings. This slider adjusts Tribute music; original music and sound effects have their own volume controls.',
     soundtrack: 'Soundtrack: {name}',
     tribute: 'Tribute',
     original: 'Original',
@@ -22,7 +22,7 @@ export const soundtrackCopy = {
     tributeCredit: 'Tribute Soundtrack arrangiert, eingespielt und produziert von Julian Daniels',
     soundtrackSettings: 'Musik',
     soundtrackHelp:
-      'Wähle die originale SNES-Musik oder die Tribute-Aufnahmen. Der Lautstärkeregler verändert nur die Tribute-Musik; Originalmusik und Spieleffekte behalten ihre Lautstärke.',
+      'Wähle die originale SNES-Musik oder die Tribute-Aufnahmen. Dieser Regler verändert die Tribute-Musik; Originalmusik und Soundeffekte haben eigene Lautstärkeregler.',
     soundtrack: 'Musik: {name}',
     tribute: 'Tribute',
     original: 'Original',
@@ -108,6 +108,7 @@ export function createSoundtrack({ canvas, t, readStored, writeStored }) {
         enabled: tributeEnabled,
         sourceFor: (file) => tributeCache.source(file),
         volume: musicVolume,
+        destination: sound.tributeInput,
         onChange: ({ active, replaceMusic, error, track, playing, paused }) => {
           if (!isCurrent()) return;
           sound.replaceMusic = replaceMusic;
@@ -131,11 +132,8 @@ export function createSoundtrack({ canvas, t, readStored, writeStored }) {
     pause(paused) {
       player?.setPaused(paused);
     },
-    send(sound, { audio, effects, music }) {
+    update(music) {
       player?.update(music);
-      if (!effects) return false;
-      sound.node?.port.postMessage({ original: audio, effects }, [audio.buffer, effects.buffer]);
-      return true;
     },
     stop() {
       player?.close();

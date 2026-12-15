@@ -94,10 +94,10 @@ export const MANUAL_EXTRA_ARTICLES = [
     title: { en: 'In-game sound options', de: 'Tonoptionen im Spiel' },
     text: {
       en:
-        'The in-game sound menu offers Stereo or Mono. Background Music has three modes: Full plays music throughout, Event limits it to important events and certain conversations, and Off turns it off. Exit returns to the title screen. Options → Audio separately provides the analog audio filter and explained audio profiles.' +
+        'The in-game sound menu offers Stereo or Mono. Background Music has three modes: Full plays music throughout, Event limits it to important events and certain conversations, and Off turns it off. Exit returns to the title screen. Options → Audio separately provides volume controls for the whole output, original music and sound effects, the analog audio filter and explained audio profiles.' +
         (soundtrackCopy.en?.manualNote ?? ''),
       de:
-        'Das Tonmenü im Spiel bietet Stereo oder Mono. Für die Hintergrundmusik gibt es drei Modi: Full spielt durchgehend Musik, Event beschränkt sie auf wichtige Ereignisse und bestimmte Gespräche, Off schaltet sie ab. Exit führt zum Titelbild zurück. Unter Optionen → Audio findest du zusätzlich den analogen Audiofilter und die Audioprofile mit Erklärungen.' +
+        'Das Tonmenü im Spiel bietet Stereo oder Mono. Für die Hintergrundmusik gibt es drei Modi: Full spielt durchgehend Musik, Event beschränkt sie auf wichtige Ereignisse und bestimmte Gespräche, Off schaltet sie ab. Exit führt zum Titelbild zurück. Unter Optionen → Audio findest du zusätzlich Lautstärkeregler für die gesamte Ausgabe, die Originalmusik und die Soundeffekte, den analogen Audiofilter und die Audioprofile mit Erklärungen.' +
         (soundtrackCopy.de?.manualNote ?? ''),
     },
   },

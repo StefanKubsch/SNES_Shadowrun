@@ -7,6 +7,10 @@ import {
   DSP_SAMPLE_RATE,
   PalAudioOutput,
 } from '../src/browser/audio-output.mjs';
+import { PeakLimiter } from '../src/browser/audio-limiter.mjs';
+
+// The worker sends the full mix with its effects bus; the output limiter delays both.
+const DELAY = new PeakLimiter(DSP_SAMPLE_RATE).delay;
 
 const edge = findEdge();
 test(
@@ -61,7 +65,8 @@ test(
             ...(audioProfile && !changeProfile ? {audioProfile} : {}),
             fixtureChunks:[
               ...(changeProfile ? [{command:'audio-profile',profile:audioProfile},{command:'audio-profile',profile:'__proto__'}] : []),
-              new Int16Array(0), samples, new Int16Array(0)]
+              ...[new Int16Array(0), samples, new Int16Array(0)].map(original =>
+                ({original, effects:new Int16Array(original.length)}))]
           }
         });
         node.connect(context.destination);
@@ -85,18 +90,18 @@ test(
       [left, result.paths[0].left],
       [right, result.paths[0].right],
     ])
-      for (let i = 0; i < expected.length; i++)
+      for (let i = 0; i < expected.length - DELAY; i++)
         assert.ok(
-          Math.abs(expected[i] * AUDIO_HEADROOM - actual[i]) < 2e-7,
+          Math.abs(expected[i] * AUDIO_HEADROOM - actual[i + DELAY]) < 2e-7,
           `sample ${i}, ${result.logDir}`,
         );
     assert.ok(
       result.paths[0].left.slice(2048).some((value) => Math.abs(value) > 1e-8),
       'underflow tail is audible-path state',
     );
-    assert.equal(result.paths[1].left[64 + 32], (16000 / 32768) * AUDIO_HEADROOM);
-    assert.equal(result.paths[1].right[128 + 32], (-8000 / 32768) * AUDIO_HEADROOM);
-    assert.ok(result.paths[1].left.every((value, i) => i === 96 || value === 0));
+    assert.equal(result.paths[1].left[64 + 32 + DELAY], (16000 / 32768) * AUDIO_HEADROOM);
+    assert.equal(result.paths[1].right[128 + 32 + DELAY], (-8000 / 32768) * AUDIO_HEADROOM);
+    assert.ok(result.paths[1].left.every((value, i) => i === 96 + DELAY || value === 0));
     for (const path of result.paths.slice(2)) {
       const expectedLeft = new Float32Array(4096),
         expectedRight = new Float32Array(4096),
@@ -108,9 +113,9 @@ test(
         playback.presentationGain < AUDIO_HEADROOM,
         'experimental profile needs its own gain',
       );
-      for (let i = 0; i < expectedLeft.length; i++) {
-        assert.ok(Math.abs(path.left[i] - expectedLeft[i]) < 2e-7);
-        assert.ok(Math.abs(path.right[i] - expectedRight[i]) < 2e-7);
+      for (let i = 0; i < expectedLeft.length - DELAY; i++) {
+        assert.ok(Math.abs(path.left[i + DELAY] - expectedLeft[i]) < 2e-7);
+        assert.ok(Math.abs(path.right[i + DELAY] - expectedRight[i]) < 2e-7);
       }
     }
     console.log(JSON.stringify({ samples: left.length, logDir: result.logDir }));
@@ -144,6 +149,14 @@ test(
         visible: true,
       });
       await evalJs("document.querySelector('#analog-audio').click()");
+      const volume = await evalJs(`(()=>{
+      const slider=document.querySelector('#audio-volume-music');
+      slider.value='6';slider.dispatchEvent(new Event('input'));
+      const master=document.querySelector('#audio-volume-master');
+      return {max:master.max,musicMax:slider.max,shown:slider.labels[0].querySelector('output').value,
+        stored:localStorage.getItem('shadowrun.audio.volume.music.1')};
+    })()`);
+      assert.deepEqual(volume, { max: '0', musicMax: '12', shown: '+6 dB', stored: '6' });
       await evalJs("document.querySelector('#audio-settings-close').click()");
       assert.equal(await evalJs("localStorage.getItem('shadowrun.audio.analog.1')"), 'off');
       await cdp.call('Page.reload');
@@ -157,6 +170,7 @@ test(
         await evalJs("document.querySelector('#analog-audio').getAttribute('aria-pressed')"),
         'false',
       );
+      assert.equal(await evalJs("document.querySelector('#audio-volume-music').value"), '6');
       await evalJs("document.querySelector('#start').click()");
       const waitForAudio = (enabled) =>
         evalJs(`new Promise((resolve,reject)=>{const end=Date.now()+15000;const check=()=>{
@@ -198,7 +212,7 @@ test(
           "const original=globalThis.registerProcessor;globalThis.registerProcessor=(name,Processor)=>{"+
           "class Fixture extends Processor{constructor(options){super(options);"+
           "this.port.onmessage({data:{command:'rate-control',enabled:options.processorOptions.rateControl}});"+
-          "this.port.onmessage({data:Int16Array.from({length:16384},(_,i)=>i>>1)});}}"+
+          "this.port.onmessage({data:{original:Int16Array.from({length:16384},(_,i)=>i>>1),effects:new Int16Array(16384)}});}}"+
           "original(name,Fixture);globalThis.registerProcessor=original;};"
         ],{type:'text/javascript'}));
         await context.audioWorklet.addModule(prelude);URL.revokeObjectURL(prelude);

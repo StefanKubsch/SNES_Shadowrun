@@ -261,7 +261,7 @@ export class Dsp {
     this.out = null;
     this.outCount = 0;
     // An output-only DSP that repeats each echo step E22-E30 without a voice decoder
-    // (the soundtrack's effects mix, soundtrack-apu.mjs); null = none.
+    // (the effects bus, mix-buses.mjs); null = none.
     this.effects = null;
   }
   read(address) {

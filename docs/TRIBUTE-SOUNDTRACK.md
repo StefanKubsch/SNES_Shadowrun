@@ -92,7 +92,9 @@ their natural end does not stop a tribute arrangement of a different length.
 
 The original driver marks song-note voices in `$6E` (`SONG_VOICES`): `$07A0`
 sets a started voice's bit and `$0717` clears it for command/sequence effects.
-The output-only SFX mixer excludes these song voices at the volume mix. It
+The output-only SFX mixer ([mix-buses.mjs](../src/apu/mix-buses.mjs), shared
+with the volume controls of both web editions) excludes these song voices at the
+volume mix. It
 reuses the established DSP echo steps, signed volumes, FIR and feedback with
 private echo RAM/history so that music echo cannot leak into the SFX output.
 Echo-header reset clears that private history. It never supplies values back
@@ -128,7 +130,9 @@ OGG through a media element and a gain node in the same AudioContext. Native
 SFX still use the optional PAL analogue filter; the modern recording bypasses
 that SNES filter. Tribute volume follows the original DSP master fade,
 multiplied by its own volume slider and the existing `AUDIO_HEADROOM` factor
-(0.48) as presentation headroom. This is
+(0.48) as presentation headroom. The gain node feeds the audio worklet's input,
+so the master volume and the output limiter also cover the recordings
+([AUDIO-OUTPUT.md](AUDIO-OUTPUT.md), "Volume controls"). This is
 not an acoustic loudness match between arrangements. The browser resamples
 the supplied recording to the AudioContext rate.
 

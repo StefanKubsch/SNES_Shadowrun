@@ -4,7 +4,8 @@ import { readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { testTempDir } from './temp-dir.mjs';
-import { SoundtrackDsp, SoundtrackApu } from '../src/apu/soundtrack-apu.mjs';
+import { SoundtrackApu } from '../src/apu/soundtrack-apu.mjs';
+import { BusDsp } from '../src/apu/mix-buses.mjs';
 import { Apu, CoupledDsp } from '../src/apu/apu.mjs';
 import { SONG_VOICES, ACTIVE_TRACKS } from '../src/apu/sound-driver-memory.mjs';
 import {
@@ -169,7 +170,7 @@ class EffectsReference extends CoupledDsp {
 }
 test('separating song voices preserves the original DSP and SFX, including their private echo', () => {
   for (const mask of [0, 1, 2, 3]) {
-    const split = dspFixture(SoundtrackDsp, mask),
+    const split = dspFixture(BusDsp, mask),
       original = dspFixture(CoupledDsp, mask),
       effects = dspFixture(EffectsReference, mask);
     for (let i = 0; i < 8192; i++) {

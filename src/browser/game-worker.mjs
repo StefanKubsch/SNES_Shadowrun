@@ -12,6 +12,7 @@
 // (inputs in sections then act up to about three seconds later).
 import { LiveGame } from '../video/live-game.mjs';
 import { createSessionApu, sessionMusic } from './soundtrack-session.mjs';
+import { BusApu } from '../apu/mix-buses.mjs';
 import { counterBytes } from '../vm/frame-events.mjs';
 import { MouseControl } from './mouse-control.mjs';
 import { SaveWatch, saveHash } from './save-file.mjs';
@@ -85,8 +86,12 @@ const shown = () => (shared ? Atomics.load(shared, SHARED_SHOWN) : consumed);
 // the page repeats the last picture), then wait until the page has shown enough
 // (paused: until it continues).
 function sendPicture(pixels, nmi) {
-  const audio = game.apu.takeOutput();
-  const transfer = pixels ? [pixels.buffer, audio.buffer] : [audio.buffer];
+  // The full original mix and its effects bus (mix-buses.mjs) for the volume controls.
+  const audio = game.apu.takeOutput(),
+    effects = game.apu.takeEffectsOutput();
+  const transfer = pixels
+    ? [pixels.buffer, audio.buffer, effects.buffer]
+    : [audio.buffer, effects.buffer];
   produced++;
   self.postMessage(
     {
@@ -94,7 +99,8 @@ function sendPicture(pixels, nmi) {
       pixels,
       nmi,
       audio,
-      ...sessionMusic(game.apu, transfer),
+      effects,
+      ...sessionMusic(game.apu),
       glove: control.open,
       debugRoomAvailable: debugRoomReachable(game),
     },
@@ -219,7 +225,7 @@ self.onmessage = ({ data }) => {
           gameplay,
           languages,
           language,
-          apu: createSessionApu(),
+          apu: createSessionApu() ?? new BusApu(),
           video,
           // 50/60 Hz switch: applied at the next picture, before its audio time, and
           // recorded with that picture (the game may read no pad for seconds).
