@@ -25,3 +25,13 @@ export const kindValue = (mem, kind) =>
   record(mem, kind)?.value ?? mem.read16(address(kind, KIND_VALUE_OFFSET));
 export const kindFlags = (mem, kind) =>
   record(mem, kind)?.flags ?? mem.read16(address(kind, KIND_FLAGS_OFFSET));
+
+// Door kinds. Their flags match those of devices, so they are listed by name from
+// assets/vm-kinds.json and assets/vm-texts.json: Wooden Door (18, 23), Automatic Door
+// (19, 4B), Crypt Door (1A), Fridge Door (1B), Glass doors (62), Door (76, 92), Elevator
+// Doors (87), Elevator Door (93, 94), Glass Door (BA). tools/object-markers.test.mjs
+// checks the list against the names. Object markers leave them out; auto-open doors
+// (src/game/auto-open-doors.mjs) opens only them.
+export const DOOR_KINDS = new Set([
+  0x18, 0x19, 0x1a, 0x1b, 0x23, 0x4b, 0x62, 0x76, 0x87, 0x92, 0x93, 0x94, 0xba,
+]);

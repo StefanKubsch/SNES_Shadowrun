@@ -208,6 +208,28 @@ original handling, stored browser settings without it get the default.
   where the original pulls the crosshair along with its marked target while the mouse
   rests. Test: [fluid-controls.test.mjs](../tools/fluid-controls.test.mjs).
 
+## Open doors by walking (2026-12-15)
+
+User decision 2026-12-15: an optional quality-of-life setting, off by default. Gameplay
+key `autoOpenDoors` ([bugfixes.mjs](../src/game/bugfixes.mjs)); recordings and stored
+browser settings without the key keep it off. Options menu: "Open doors by walking".
+
+- Trigger: Jake walks against a closed door. After movement each frame,
+  [auto-open-doors.mjs](../src/game/auto-open-doors.mjs) looks at the player's blocked
+  flag and the boxes his box would overlap one step ahead along each moving axis
+  (`ownersAhead` in [object-collision.mjs](../src/game/object-collision.mjs)). After
+  eight blocked frames in a row against the same door it sends the Open event that the
+  glove's Open action sends; the door's own script then opens it as after the manual
+  action, with its sound, animation, collision test and story effects. One push sends
+  Open once; the next needs Jake to stop pushing first, so a door that answers with a
+  notice does not repeat it.
+- Which objects: a door kind (`DOOR_KINDS` in [kinds.mjs](../src/content/kinds.mjs))
+  whose task waits for Open alone. Locked doors wait for Examine and Open and keep the
+  manual action, like cabinets, containers and every other object. Reaching a door by
+  proximity alone is deliberately not a trigger (user decision 2026-12-15).
+- Test: [auto-open-doors.test.mjs](../tools/auto-open-doors.test.mjs) pushes against the
+  morgue's Wooden Door in a new game with the option on (opens) and off (stays closed).
+
 ## Limits
 
 - Spell (X on the open hand) not checked natively: Jake has no spell in the

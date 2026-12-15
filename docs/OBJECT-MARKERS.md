@@ -46,7 +46,7 @@ and vampire farming prevention. It keeps its independent live preference.
   flags for other purposes (1458, EA6E).
 - Doors share their flags with devices, so they are left out by an explicit
   list of kinds whose name ends in "Door" or "doors" (DOOR_KINDS in
-  [object-markers.mjs](../src/video/object-markers.mjs)): Wooden Door,
+  [kinds.mjs](../src/content/kinds.mjs)): Wooden Door,
   Automatic Door, Crypt Door, Fridge Door, Glass doors, Door, Elevator
   Doors, Elevator Door and Glass Door. A test checks the list against the
   names in assets/vm-kinds.json and assets/vm-texts.json. The Door Key and

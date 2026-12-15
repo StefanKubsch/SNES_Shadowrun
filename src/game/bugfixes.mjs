@@ -41,6 +41,9 @@ const VAMPIRE_OBJECT = 0x0188,
 // the spell pointer while the original's player control pauses (after a shot).
 // Recordings without the key keep the original handling; stored browser settings
 // without it get the default.
+// autoOpenDoors (controls, docs/CONTROLS.md, 2026-12-15): walking against a closed door
+// for a few frames opens it (src/game/auto-open-doors.mjs). Off by default; recordings and
+// stored settings without the key keep it off.
 // skipIntro (quality of life, docs/INTRO-SKIP.md, 2026-12-01): the cold start runs the
 // boot screens' settings and sound driver work without showing the two copyright
 // screens, and the first title cycle opens the start menu without the prologue and
@@ -56,6 +59,7 @@ export const DEFAULT_GAMEPLAY = Object.freeze({
   fourSaveSlots: false,
   instantText: true,
   fluidControls: true,
+  autoOpenDoors: false,
   skipIntro: false,
   aimReleaseFix: true,
 });
@@ -66,6 +70,7 @@ export const ORIGINAL_GAMEPLAY = Object.freeze({
   fourSaveSlots: false,
   instantText: false,
   fluidControls: false,
+  autoOpenDoors: false,
   skipIntro: false,
   aimReleaseFix: false,
 });
@@ -79,6 +84,7 @@ export function gameplaySettings(value = DEFAULT_GAMEPLAY) {
     !['boolean', 'undefined'].includes(typeof value.fourSaveSlots) ||
     !['boolean', 'undefined'].includes(typeof value.instantText) ||
     !['boolean', 'undefined'].includes(typeof value.fluidControls) ||
+    !['boolean', 'undefined'].includes(typeof value.autoOpenDoors) ||
     !['boolean', 'undefined'].includes(typeof value.skipIntro) ||
     !['boolean', 'undefined'].includes(typeof value.aimReleaseFix)
   )
@@ -90,6 +96,7 @@ export function gameplaySettings(value = DEFAULT_GAMEPLAY) {
     fourSaveSlots: value.fourSaveSlots === true,
     instantText: value.instantText === true,
     fluidControls: value.fluidControls === true,
+    autoOpenDoors: value.autoOpenDoors === true,
     skipIntro: value.skipIntro === true,
     aimReleaseFix: value.aimReleaseFix === true,
   });

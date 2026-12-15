@@ -14,7 +14,7 @@ deterministic for a given start. The recording
   [game-worker.mjs](../src/browser/game-worker.mjs)),
 - the start SRAM (the save game the page passed in, or none),
 - the versioned gameplay settings (`gameplay`: `version`, `bugfixes`,
-  `preventExploits`, `fourSaveSlots`, `instantText` and `fluidControls`; [BUGFIXES.md](BUGFIXES.md),
+  `preventExploits`, `fourSaveSlots`, `instantText`, `fluidControls` and `autoOpenDoors`; [BUGFIXES.md](BUGFIXES.md),
   [SAVING.md](SAVING.md), [INSTANT-TEXT.md](INSTANT-TEXT.md) and [CONTROLS.md](CONTROLS.md)), fixed at session start,
 - the raw input of every pad read as a change list `[read, nmi, word, keys,
 mouse, buttons, wheel]`, packed like the worker's shared memory. The mouse

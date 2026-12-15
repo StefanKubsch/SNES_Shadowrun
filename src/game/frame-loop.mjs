@@ -7,6 +7,7 @@ import { sceneRequestSequence } from './scene-request.mjs';
 import { shakeHitPlayer } from './player-hit.mjs';
 import { recordFormationStep } from './formation-trail.mjs';
 import { moveAndAnimateInPlace } from './object-motion.mjs';
+import { autoOpenDoor } from './auto-open-doors.mjs';
 import { noticeTimeoutSequence } from './notice-timeout.mjs';
 import { timeLimitSequence } from './time-limit.mjs';
 import { gloveActionSequence } from './glove-action.mjs';
@@ -30,7 +31,10 @@ export function* update(h, events) {
   yield* sceneRequestSequence(h, events, request);
   if (request.taken) return null;
   yield () => shakeHitPlayer(wram);
-  yield () => moveAndAnimateInPlace(h);
+  yield () => {
+    moveAndAnimateInPlace(h);
+    autoOpenDoor(h.a);
+  };
   yield () => recordFormationStep(h.a.mem);
   yield () => followPlayerWithCamera(h.a.mem, wram);
   yield () => updateTileBuffers(wram);

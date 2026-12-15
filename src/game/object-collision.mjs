@@ -72,11 +72,11 @@ function searchCell(test, cell) {
   return test.result === 0;
 }
 
-// The box of an object in quarter units: lowest and highest x and y, bottom and top,
-// and the grid cells of its four corners.
-function objectBox(objects, i) {
-  const x = objects.x[i] >>> POSITION_SHIFT,
-    y = objects.y[i] >>> POSITION_SHIFT,
+// The box of an object in quarter units, moved by dx and dy position units: lowest and
+// highest x and y, bottom and top, and the grid cells of its four corners.
+function objectBox(objects, i, dx = 0, dy = 0) {
+  const x = ((objects.x[i] + dx) & WORD_MASK) >>> POSITION_SHIFT,
+    y = ((objects.y[i] + dy) & WORD_MASK) >>> POSITION_SHIFT,
     bottom = objects.height[i] >>> POSITION_SHIFT,
     add = (a, b) => (a + b) & WORD_MASK,
     column = (v) => (v & MOTION_COLLISION.coordinateMask) >>> COLUMN_SHIFT,
@@ -130,6 +130,25 @@ export const lowerXEdge = (wram, slot) => edgeTest(wram, slot, 'cellX0Y1', 'cell
 export const upperYEdge = (wram, slot) => edgeTest(wram, slot, 'cellX1Y1', 'cellX0Y1');
 // Lower y edge: the cells of the lowest y.
 export const lowerYEdge = (wram, slot) => edgeTest(wram, slot, 'cellX1Y0', 'cellX0Y0');
+
+// The owners of the static and moving boxes that the object's box, moved by dx and dy
+// position units, overlaps (auto-open doors, src/game/auto-open-doors.mjs).
+export function ownersAhead(wram, slot, dx, dy) {
+  const state = motionCollisionState(wram),
+    own = objectBox(objectTable(wram), objectIndex(slot), dx, dy),
+    owners = new Set();
+  for (const cell of new Set([own.cellX0Y0, own.cellX1Y0, own.cellX0Y1, own.cellX1Y1]))
+    for (const head of [state.staticHead(cell), state.movingHead(cell)])
+      for (let node = head; !(node & WORD_SIGN); node = state.node(node).next) {
+        const box = state.node(node).boxOffset,
+          other = state.box(box),
+          owner = state.owner(box);
+        if (!owner || owner === slot || own.x1 < other.x0 || other.x1 < own.x0) continue;
+        if (own.y1 < other.y0 || other.y1 < own.y0) continue;
+        if (own.top >= other.bottom && other.top >= own.bottom) owners.add(owner);
+      }
+  return owners;
+}
 
 // Height test: the four corner cells, each distinct one once, until a cell
 // offers a height.

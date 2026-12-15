@@ -390,6 +390,7 @@ const GAMEPLAY_KEY = 'shadowrun.gameplay.1',
   slotsButton = document.querySelector('#four-save-slots'),
   instantTextButton = document.querySelector('#instant-text'),
   fluidControlsButton = document.querySelector('#fluid-controls'),
+  autoOpenDoorsButton = document.querySelector('#auto-open-doors'),
   skipIntroButton = document.querySelector('#skip-intro');
 let gameplay = storedGameplay(readStored(GAMEPLAY_KEY));
 function showGameplay(locked = false) {
@@ -399,6 +400,7 @@ function showGameplay(locked = false) {
     [slotsButton, 'fourSaveSlots', t('fourSaveSlots')],
     [instantTextButton, 'instantText', t('instantText')],
     [fluidControlsButton, 'fluidControls', t('fluidControls')],
+    [autoOpenDoorsButton, 'autoOpenDoors', t('autoOpenDoors')],
     [skipIntroButton, 'skipIntro', t('skipIntro')],
   ]) {
     button.disabled = locked;
@@ -412,6 +414,7 @@ for (const [button, key] of [
   [slotsButton, 'fourSaveSlots'],
   [instantTextButton, 'instantText'],
   [fluidControlsButton, 'fluidControls'],
+  [autoOpenDoorsButton, 'autoOpenDoors'],
   [skipIntroButton, 'skipIntro'],
 ])
   button.addEventListener('click', () => {

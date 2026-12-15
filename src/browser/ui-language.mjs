@@ -36,6 +36,9 @@ export const MENU_COPY = {
     fluidControls: 'Fluid controls',
     fluidControlsHelp:
       'The mouse keeps moving the crosshair and the spell pointer while Jake recovers from a shot, instead of the original pause.',
+    autoOpenDoors: 'Open doors by walking',
+    autoOpenDoorsHelp:
+      'A closed door opens when Jake keeps walking against it. Locked doors, cabinets and other objects still need the Open action.',
     skipIntro: 'Skip intro',
     skipIntroHelp:
       'Start Game leads straight to the main menu, without the two copyright screens, the prologue and the title.',
@@ -146,6 +149,9 @@ export const MENU_COPY = {
     fluidControls: 'Flüssige Steuerung',
     fluidControlsHelp:
       'Die Maus bewegt Fadenkreuz und Zauberzeiger weiter, während Jake sich von einem Schuss erholt, statt wie im Original kurz zu stocken.',
+    autoOpenDoors: 'Türen durch Gehen öffnen',
+    autoOpenDoorsHelp:
+      'Eine geschlossene Tür öffnet sich, wenn Jake weiter gegen sie läuft. Verschlossene Türen, Schränke und andere Objekte brauchen weiterhin die Aktion Öffnen.',
     skipIntro: 'Intro überspringen',
     skipIntroHelp:
       'Start Game führt direkt ins Hauptmenü, ohne die beiden Copyright-Bildschirme, den Prolog und den Titel.',

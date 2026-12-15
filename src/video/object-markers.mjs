@@ -19,7 +19,7 @@ import { objectWordIn } from '../state/objects.mjs';
 import { cameraMaps } from '../state/camera-maps.mjs';
 import { combatState } from '../state/combat.mjs';
 import { objectDrawList, drawIndexField } from '../state/object-lists.mjs';
-import { kindFlags, kindName } from '../content/kinds.mjs';
+import { DOOR_KINDS, kindFlags, kindName } from '../content/kinds.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 import { RGBA_BYTES, SCREEN_HEIGHT, SCREEN_WIDTH } from '../constants/ppu.mjs';
 
@@ -51,17 +51,9 @@ const COLOUR = [255, 236, 140];
 const m16 = (v) => v & WORD_MASK,
   negative = (v) => (v & SIGN_BIT) !== 0;
 
-// Door kinds (user decision 2026-11-05: doors are not highlighted). Their
-// flags match those of devices, so they are listed by name from
-// assets/vm-kinds.json and assets/vm-texts.json: Wooden Door (18, 23),
-// Automatic Door (19, 4B), Crypt Door (1A), Fridge Door (1B), Glass doors (62),
-// Door (76, 92), Elevator Doors (87), Elevator Door (93, 94), Glass Door (BA).
-// tools/object-markers.test.mjs checks the list against the names.
-export const DOOR_KINDS = new Set([
-  0x18, 0x19, 0x1a, 0x1b, 0x23, 0x4b, 0x62, 0x76, 0x87, 0x92, 0x93, 0x94, 0xba,
-]);
+// A kind the glove names that is not a person, creature or door (DOOR_KINDS,
+// user decision 2026-11-05: doors are not highlighted).
 
-// A kind the glove names that is not a person, creature or door (see above).
 export function usableKind(memory, kind) {
   return (
     kindName(memory, kind) !== NO_NAME &&

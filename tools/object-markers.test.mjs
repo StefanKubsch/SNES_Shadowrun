@@ -7,9 +7,9 @@ import { loadSave } from './mesen-plans.mjs';
 import { livePlanDriver } from './live-plan-driver.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
+import { DOOR_KINDS } from '../src/content/kinds.mjs';
 import {
   drawObjectMarkers,
-  DOOR_KINDS,
   markerPulse,
   markersAllowed,
   usableKind,
