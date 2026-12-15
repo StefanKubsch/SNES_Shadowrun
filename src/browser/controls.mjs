@@ -7,23 +7,16 @@
 //   key:<letter>               key by its label (Y on QWERTZ is code KeyZ)
 //   mouse:<button>             mouse button on the game picture (0 left, 1 middle, 2 right)
 import { CONTROLLER_BUTTONS as PAD_BUTTON_BITS } from '../platform/controller.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 
 // An analogue button (trigger) counts as pressed above half travel.
 const ANALOG_PRESS = 0.5;
-export const BUTTONS = [
-  ['B', 0x8000],
-  ['Y', 0x4000],
-  ['Select', 0x2000],
-  ['Start', 0x1000],
-  ['Up', 0x0800],
-  ['Down', 0x0400],
-  ['Left', 0x0200],
-  ['Right', 0x0100],
-  ['A', 0x0080],
-  ['X', 0x0040],
-  ['L', 0x0020],
-  ['R', 0x0010],
-];
+// The twelve buttons by their display names (B, Y, Select, ..., R) with their bits from
+// src/constants/buttons.mjs, in the controller's order.
+export const BUTTONS = Object.entries(BUTTON).map(([name, bit]) => [
+  name[0].toUpperCase() + name.slice(1),
+  bit,
+]);
 // Back is no SNES button: Select in menus; in free play it closes the glove (src/game/pointer.mjs).
 export const BACK = 'Back';
 export const BINDABLE = [...BUTTONS.map(([name]) => name), BACK];

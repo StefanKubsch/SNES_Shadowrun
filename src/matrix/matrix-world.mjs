@@ -20,6 +20,7 @@ import {
   matrixTileId,
 } from '../platform/matrix-video.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
+import { BUTTON } from '../constants/buttons.mjs';
 import {
   APU_COMMAND_SOUND,
   APU_COMMAND_SOUND_LEVEL,
@@ -131,14 +132,13 @@ const DIRECTION_UP = 0,
   DIRECTION_TURN_STEP = 2,
   DIRECTION_HALF_TURN = 8,
   TURN_STEP_FRAMES = 5;
-// The pad nibble (up 8, down 4, left 2, right 1): one direction moves, anything else stops.
-const PAD_NIBBLE_SHIFT = 8,
-  PAD_HEADINGS = new Map([
-    [1, DIRECTION_RIGHT],
-    [2, DIRECTION_LEFT],
-    [4, DIRECTION_DOWN],
-    [8, DIRECTION_UP],
-  ]);
+// The held directions: one direction moves, anything else stops.
+const HEADINGS = new Map([
+  [BUTTON.right, DIRECTION_RIGHT],
+  [BUTTON.left, DIRECTION_LEFT],
+  [BUTTON.down, DIRECTION_DOWN],
+  [BUTTON.up, DIRECTION_UP],
+]);
 // COMBAT.EXE wins when a draw of 0-6 lies below the Computer skill; an IC strike
 // blinks the persona 15 times. Memory holds at most 40; the CPU nodes cost 0A.
 const COMBAT_RANGE = 7,
@@ -546,7 +546,7 @@ function controlPersona(m) {
   const state = matrixWorldState(m.mem);
   if (!onGrid(state)) return;
   announceNearbyIcs(m);
-  const heading = PAD_HEADINGS.get((state.held & MATRIX_RULES.directions) >>> PAD_NIBBLE_SHIFT);
+  const heading = HEADINGS.get(state.held & MATRIX_RULES.directions);
   if (heading === undefined) stopPersona(m);
   else movePersona(m, heading);
 }

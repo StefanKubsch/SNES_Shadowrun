@@ -12,7 +12,7 @@ const CEILINGS = Object.freeze({
   wramImports: 35,
   hardwareImports: 19,
   directPageNames: 18,
-  addressComments: 1337,
+  addressComments: 1332,
 });
 
 // Code lines of src/ outside src/browser/, src/crt/ and src/platform/ (user decision

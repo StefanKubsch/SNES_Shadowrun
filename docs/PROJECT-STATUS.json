@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-15",
-  "focus": "Readable game, phase 6: input (phase6_completion, accepted 2026-12-15). Plan: docs/READABLE-GAME.md.",
-  "next_step": "input-retirement: remaining input constants in src/data/wram.mjs, the golden projection of the pad state and the ratchet ceilings (phase6_completion). See HANDOFF.md.",
+  "focus": "Readable game: phase 6 (input) closed 2026-12-15. Next: the system group. Plan: docs/READABLE-GAME.md.",
+  "next_step": "system group: plan system registers (NMITIMEN, WRIO, reset) and VM/script register hits; present it to the user. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -67,7 +67,7 @@
   "phase6_completion": {
     "baseline_commit": "c4239bb",
     "baseline_date": "2026-12-15",
-    "status": "accepted",
+    "status": "done",
     "interpretation": "Groups define input ownership and closure criteria, not commit counts. Game code reads named buttons and a neutral pointer; the platform reads controller, keyboard, gamepad and mouse. Approach and block rules: docs/READABLE-GAME.md, 'Phase 6 completion'.",
     "measurements": {
       "pad_constants": 13,
@@ -107,12 +107,21 @@
       },
       {
         "id": "input-retirement",
-        "status": "in_progress",
+        "status": "done",
         "scope": "Remaining input constants in src/data/wram.mjs, the golden projection of the pad state, ratchet ceilings.",
         "completion": "The pad state is named game state projected byte-identically; no input bit layout remains outside the platform.",
-        "delivered": []
+        "delivered": [
+          "631: the button bits are defined once, in src/constants/buttons.mjs (the controller order of Book I PDF 148, so the pad state projects byte-identically); the browser bindings derive their table from it, and the Matrix persona steers by named direction buttons instead of shifting the pad word. The three pad fields stay named frontend state whose layout entries (src/state/state-layout.mjs) place them like every other owner. No PAD_ button constant or numeric button mask remains outside src/constants/buttons.mjs and the platform. Address comment ceiling 1,337 to 1,332; line ceiling unchanged at 71,526."
+        ]
       }
-    ]
+    ],
+    "closing_measurements": {
+      "pad_button_constants": 0,
+      "pad_layout_fields": 3,
+      "raw_button_mask_literals": 0,
+      "line_ceiling": 71526,
+      "address_comment_ceiling": 1332
+    }
   },
   "phase5_completion": {
     "baseline_commit": "3afda62",
