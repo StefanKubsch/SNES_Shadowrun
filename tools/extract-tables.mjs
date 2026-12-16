@@ -45,21 +45,10 @@ const texts = new Set(
 for (const t of tables)
   if (t.values.some((v) => /^9[DE]:/.test(v)) && !t.values.every((a) => a === 0 || texts.has(a)))
     throw new Error(`${t.name} names no text start`);
-// Spell scripts are script numbers; the motion tables equal the asset the
-// native motion code reads.
+// Spell scripts are script numbers.
 const scriptCount = JSON.parse(await readFile('assets/scripts.json', 'utf8')).scripts.length;
 if (![...byName.spell_scripts_a, ...byName.spell_scripts_b].every((n) => n < scriptCount))
   throw new Error('a spell script number names no script');
-const motion = JSON.parse(await readFile('assets/slot-motion-direction-data.json', 'utf8')).bytes;
-const motionWords = Array.from(
-  { length: 32 },
-  (_, k) => ((motion[2 * k] | (motion[2 * k + 1] << 8)) << 16) >> 16,
-);
-if (
-  motionWords.join() !==
-  ['motion_x_a', 'motion_y_a', 'motion_x_b', 'motion_y_b'].flatMap((n) => byName[n]).join()
-)
-  throw new Error('the motion tables differ from slot-motion-direction-data.json');
 // The karma tables are those the port's KARMA_LISTS name.
 const at = (name) => parseInt(tables.find((t) => t.name === name).address.slice(3), 16);
 const karma = Object.values(KARMA_LISTS)

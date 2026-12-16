@@ -122,8 +122,7 @@
 //   moves by direction 0 to 8 (to 7E:0D20/0D78), and the direction DEC7
 //   takes for each pad nibble of 7E:01CB (10: none),
 // - motion_x/y_a 80:C7CC/C7DC and motion_x/y_b 80:C7EC/C7FC: the eight
-//   direction steps of proof/replay/main-motion-target.mjs (b when its test is
-//   zero), also in assets/slot-motion-direction-data.json,
+//   direction steps of the motion target (b when its test is zero),
 // - intro_spawns 81:DC78: entries of three words (frame offset - 3C, X and Y
 //   twice their value) DC43 puts in the intro slots, ending with FFFF,
 // - frontend_pan_copies 81:DC92: entries of three words (the screen

@@ -36,9 +36,12 @@ include the order.
 ## Rebuild and versioning
 
 `npm run rebuild:artifacts` ([rebuild-artifacts.mjs](../tools/rebuild-artifacts.mjs))
-recreates every generated file under `analysis/` and `assets/` from the ROM: the
-catalogued producers outside the graph in `package.json` order, the catalogued tools
-without an npm script and then the release generators.
+recreates every generated file under `analysis/` and `assets/` from the ROM by running
+the release generators in `package.json` order. Since 2026-12-16 `analysis/` holds only
+the ROM map `vm-rom-map.json` and the three retained inputs of
+[GENERATOR-INPUT-SOURCES.json](GENERATOR-INPUT-SOURCES.json); `npm run analyze` and
+`npm run decode:scripts` are lookup tools outside the release check that write ROM
+listings there on demand.
 `--clean` deletes the generated files first; it never deletes the retained inputs
 (the Mesen-dependent coverage and read records, `rom-palettes.json`) or hand-made
 versioned files such as `vm-text-edits.json` and the tribute recordings. A rebuild in

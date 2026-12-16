@@ -126,13 +126,9 @@ objects, events or other open). The JavaScript runtime matches an
 independently transcribed set for all word values (a semantic proof from the
 code, no hardware trace).
 
-```powershell
-npm run decode:scripts
-node tools/run-script.mjs 197 08B2
-node tools/run-script.mjs 197 0000
-```
-
-The commands read only `assets/scripts.json`, no ROM file.
+`npm run decode:scripts` writes readable script listings from the ROM into `analysis/`
+(`script-decoding.json`, `event-scripts.txt`). It is a lookup tool outside the release
+check; the game runs the decompiled scripts in `src/scripts/`.
 
 ## Runtime limits
 

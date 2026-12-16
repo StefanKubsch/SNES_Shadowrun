@@ -1,72 +1,7 @@
 {
   "schema_version": 1,
-  "scope": "Source-reviewed classification of the 58 producer gaps remaining after Script52 declarations. This is not a complete output manifest, an observed write record or a bootstrap plan. Prerequisites name ROM or recording requirements, not an exhaustive dependency list.",
+  "scope": "Source-reviewed classification of the release generators' inputs that no generator produces: the recorded native ROM reads and the two retained reports. Prerequisites name ROM or recording requirements, not an exhaustive dependency list.",
   "groups": [
-    {
-      "kind": "generated-outside-graph",
-      "tool": "tools/analyze-rom.mjs",
-      "npm_command": "analyze",
-      "command": "node tools/analyze-rom.mjs",
-      "prerequisites": ["Shadowrun (E).smc"],
-      "outputs": [
-        "analysis/reset.asm.txt",
-        "analysis/main-entry.asm.txt",
-        "analysis/main-first-callee.asm.txt",
-        "analysis/nmi-after-rep.asm.txt",
-        "analysis/default-interrupt.asm.txt",
-        "analysis/script-allocation-tables.asm.txt",
-        "analysis/script-return-table.asm.txt",
-        "analysis/native-argument-table.asm.txt",
-        "analysis/native-pointer-table.asm.txt",
-        "analysis/native-return-table.asm.txt",
-        "analysis/native-dispatch.asm.txt",
-        "analysis/nmi-dispatch.asm.txt",
-        "analysis/script-opcode-dispatch.asm.txt",
-        "analysis/script-push-zero.asm.txt",
-        "analysis/script-push-u8.asm.txt",
-        "analysis/script-push-u16.asm.txt",
-        "analysis/script-drop.asm.txt"
-      ],
-      "evidence": [
-        "reset",
-        "main-entry",
-        "main-first-callee",
-        "nmi-after-rep",
-        "default-interrupt",
-        "script-allocation-tables",
-        "script-return-table",
-        "native-argument-table",
-        "native-pointer-table",
-        "native-return-table",
-        "native-dispatch",
-        "nmi-dispatch",
-        "script-opcode-dispatch",
-        "script-push-zero",
-        "script-push-u8",
-        "script-push-u16",
-        "script-drop",
-        "`${name}.asm.txt`",
-        "await writeFile(resolve(out,"
-      ]
-    },
-    {
-      "kind": "generated-outside-graph",
-      "tool": "tools/decode-scripts.mjs",
-      "npm_command": "decode:scripts",
-      "command": "node tools/decode-scripts.mjs",
-      "prerequisites": ["Shadowrun (E).smc"],
-      "outputs": ["analysis/opcode-handlers.asm.txt", "assets/scripts.json"],
-      "evidence": ["opcode-handlers.asm.txt", "scripts.json"]
-    },
-    {
-      "kind": "generated-outside-graph",
-      "tool": "tools/analyze-motion-helper-c9e0.mjs",
-      "npm_command": null,
-      "command": "node tools/analyze-motion-helper-c9e0.mjs",
-      "prerequisites": ["Shadowrun (E).smc"],
-      "outputs": ["analysis/motion-helper-c9e0.asm.txt"],
-      "evidence": ["motion-helper-c9e0.asm.txt"]
-    },
     {
       "kind": "recording-dependent",
       "tool": "tools/rom-reads.mjs",

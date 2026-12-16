@@ -18,12 +18,20 @@ test('Rebuild runs outside producers before the release generators and ends with
   );
   for (const group of catalogue.groups.filter((group) => group.kind === 'generated-outside-graph'))
     assert.ok(names.indexOf(group.npm_command ?? group.command) < firstRelease, group.command);
+  // A catalogued producer outside the graph must exist and be a plain node command.
+  const outside = {
+    groups: [
+      ...catalogue.groups,
+      { kind: 'generated-outside-graph', npm_command: 'decode:scripts', outputs: [] },
+    ],
+  };
+  assert.ok(rebuildSequence(scripts, outside)[0].name === 'decode:scripts');
   assert.throws(
-    () => rebuildSequence({ ...scripts, 'decode:scripts': undefined }, catalogue),
+    () => rebuildSequence({ ...scripts, 'decode:scripts': undefined }, outside),
     /Missing producer/,
   );
   assert.throws(
-    () => rebuildSequence({ ...scripts, 'decode:scripts': 'node a.mjs && rm x' }, catalogue),
+    () => rebuildSequence({ ...scripts, 'decode:scripts': 'node a.mjs && rm x' }, outside),
     /Unsupported command/,
   );
 });

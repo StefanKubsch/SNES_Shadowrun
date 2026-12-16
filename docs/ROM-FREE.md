@@ -558,8 +558,7 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
   - Spell menu, walk steps and frontend lists (added 2026-10-31): the spell
     tables 80:E7C8 to E833 of E693 (36 level names, two script number
     columns, six spell names), the walk steps 80:DF27/DF39 of E014 and the
-    pad directions 80:DF4B of DEC7, the motion steps 80:C7CC to C80B (the
-    generator checks them against assets/slot-motion-direction-data.json),
+    pad directions 80:DF4B of DEC7, the motion steps 80:C7CC to C80B,
     the intro spawns 81:DC78 of DC43 and the frontend VRAM copies 81:DC92.
     292 bytes; the raw part has 23.211 bytes, `unknown` 1.990.
   - Status screen, shots and frontend tables (added 2026-10-31, new kind 4,
