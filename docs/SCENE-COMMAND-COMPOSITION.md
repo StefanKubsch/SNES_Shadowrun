@@ -13,12 +13,12 @@ allowed instruction addresses for each command. Resolution is cached once per
 loaded image, as before; command lists and their arguments are never cached.
 
 `The former caller` (removed) retains the original
-address-based selection independently. [Composition tests](../tools/scene-command-composition.test.mjs)
+address-based selection independently. `Composition tests` (removed)
 compare complete WRAM, source reads, ordered video/port writes and frontier
 details for every supported target, edited aliases, mixed commands, a palette
 crossing a bank boundary, a zero palette count, packed graphics with a bank word,
 and unknown or absent table entries. The existing `runSceneList 81:EC16` random
-comparison in [scene-shared-lift-functions.test.mjs](../tools/scene-shared-lift-functions.test.mjs)
+comparison in `scene-shared-lift-functions.test.mjs` (removed)
 retains the register-level original comparison.
 
 The callback bank remains a full word at this wide-register entry. A zero

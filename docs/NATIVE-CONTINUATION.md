@@ -217,7 +217,7 @@ handshakes stay synchronous.
 
 ## Window cleanup and render request
 
-[BCB2/BE5B](../src/system/native-dialog-portrait.mjs) and
+`BCB2/BE5B` (removed) and
 `FF79` (removed) keep their own JSR frames, and PHX
 frames where present, across the whole chain
 `FA3E/AD92` (removed) down to ACB5/ACAF. The

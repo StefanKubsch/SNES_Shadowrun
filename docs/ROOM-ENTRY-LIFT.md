@@ -208,7 +208,7 @@ PCs remain diagnostic metadata.
 
 ## What is compared
 
-[tools/room-entry-lift-functions.test.mjs](../tools/room-entry-lift-functions.test.mjs)
+`tools/room-entry-lift-functions.test.mjs` (removed)
 runs 80:A4BF against the reference on 200 random states with the game's stack
 (7E:1EF0), with the unpacker's direct page state 00DB to 00F2 compared: rooms of the table and any word (which reads past the table and so
 reaches the carry of room \* 9 and the camera row borrow), both music branches.
@@ -296,7 +296,7 @@ status the wait leaves at the NMI: the handler saves them on the stack, which li
 at 0137 to 0138 there, inside the scratch 0100 to 01CA that the comparison leaves
 out.
 
-[tools/game-start-lift-functions.test.mjs](../tools/game-start-lift-functions.test.mjs)
+`tools/game-start-lift-functions.test.mjs` (removed)
 now runs the room start with the reference entry and stubs for its frame callees.
 
 `tools/main-transition.test.mjs` (removed) keeps

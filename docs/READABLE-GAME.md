@@ -3069,7 +3069,7 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   bus. They are classified (state boundaries; the game screen with its phase 5
   transfer setup) until those factories take the state store directly. Original
   out-of-range aliases through the data bank are an open decision: permanent
-  compatibility contracts or phase 3 work.
+  compatibility contracts or phase 3 work (closed in step 249: permanent contracts).
 
 - 2026-12-03, phase 3 step 246 (hit and spell state over the store): hitState and
   learnedSpellState used only the memory's state store, so they now take the store

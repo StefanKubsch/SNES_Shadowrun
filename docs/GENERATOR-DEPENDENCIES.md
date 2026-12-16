@@ -590,8 +590,7 @@ consumers. It reads the inventory written by `generator-dependencies.mjs`
 and uses the observed edges plus the declared Script52 outputs, whose
 owners write only changed bytes and therefore record no outputs. The order
 is a stable topological sort: among ready generators the earlier position
-wins. Other npm scripts and the two fixed final commands, `plan:dialog` and
-`docs:progress`, keep their positions. `node tools/order-generators.mjs`
+wins. Other npm scripts keep their positions. `node tools/order-generators.mjs`
 reports the result; `--write` applies it.
 
 Applied once, it moved ten script lines: `analyze:render-audio` before
@@ -643,8 +642,7 @@ under `analysis/` are no longer versioned; `.gitignore` excludes
 `analysis/` except the five recorded or retained inputs there. Generated
 runtime data in `assets/` stays versioned for now, because `npm start`
 loads it directly and a fresh checkout should stay playable without a
-rebuild; removing it is an open user decision. `docs:progress` validates the
-historical JSON evidence inventory without writing a Markdown duplicate.
+rebuild; removing it is an open user decision.
 [rebuild-artifacts.test.mjs](../tools/rebuild-artifacts.test.mjs) checks
 the command sequence, the retained list against the input catalogue and
 the ignore rules.

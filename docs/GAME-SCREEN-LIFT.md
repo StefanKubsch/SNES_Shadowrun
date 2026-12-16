@@ -59,7 +59,7 @@ reference table).
 
 ## What is compared
 
-[tools/game-screen-lift-functions.test.mjs](../tools/game-screen-lift-functions.test.mjs)
+`tools/game-screen-lift-functions.test.mjs` (removed)
 runs 80:9629 against the reference on 60 random states with the game's stack
 (7E:1EF0; the harness's own stack lies on the screen shadows) and Jake's state
 bar absent, empty or drawn (maxima with and without remainder and below 20, values

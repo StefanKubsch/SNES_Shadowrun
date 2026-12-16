@@ -52,7 +52,7 @@ Recorded drivers and function comparisons import the retained callers in proof;
 the retained release also imports the retained list, so it cannot silently follow
 future changes to live drawing.
 
-[window-caller.test.mjs](../tools/window-caller.test.mjs) compares map upload,
+`window-caller.test.mjs` (removed) compares map upload,
 drawing and list reset against the former composition on 40 deterministic window
 states, with budgets one and seven and request words 0, FFFE and FFFF. The last
 request wraps to zero without waiting. Zero budget has no memory effects. A
@@ -118,7 +118,7 @@ live frame/input entries in
 the register entry points for existing consumers. No input, sound, save or frame
 policy changes. Other caller tables and register/NMI interfaces remain.
 
-[menu-caller.test.mjs](../tools/menu-caller.test.mjs) compares all four live menu
+`menu-caller.test.mjs` (removed) compares all four live menu
 variants against the retained dispatched caller, at budgets one and seven:
 navigation and held-button repeat followed by confirmation or cancellation, and
 hotkey confirmation. The direct side receives a table containing only the text

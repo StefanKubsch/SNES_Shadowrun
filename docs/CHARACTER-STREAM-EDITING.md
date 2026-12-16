@@ -41,7 +41,7 @@ observations. The static groups overlap:
   spreads the rows and `80:8FF5` sends the characters to VRAM. A pixel edit
   to one source affects every portrait record naming it. Palettes belong
   to each record separately. See [portraits.mjs](../src/data/portraits.mjs)
-  and [native-dialog-portrait.mjs](../src/system/native-dialog-portrait.mjs).
+  and `native-dialog-portrait.mjs` (removed).
 - `80:FF98` supplies the window style characters. `81:AA9C` reads the
   pointer table `80:FFAD`, unpacks through `80:9F49` into `7E:23A0` and
   uses the unpacked length for DMA; see

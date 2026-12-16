@@ -6,7 +6,7 @@ The original call sites 80:87AF and 80:87F5 no longer create internal JSL frames
 The counter word, pad chronology, window uploads, hit count, result and karma
 retain the existing contracts. The script/native outer adapters remain separate.
 
-[hit-notice-caller.test.mjs](../tools/hit-notice-caller.test.mjs) compares both
+`hit-notice-caller.test.mjs` (removed) compares both
 notices against the frozen caller across counts, karma limits, upload wrap,
 confirmation keys and budgets. Its delay classifier uses the thirty counter
 changes before the first pad read, without reading CPU return words.

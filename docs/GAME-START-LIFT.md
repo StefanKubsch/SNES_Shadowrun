@@ -20,14 +20,14 @@ tests and recorded replays.
 
 ## Modules
 
-| Module                                                  | Content                                                                                                                  |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [game-start.mjs](../src/game/game-start.mjs)            | The main start 80:9688, the room start 80:9699, the new game 80:960D and its state 80:98E9, the save load 81:B198.       |
-| main-start.mjs (removed)                                | Register-level entry (`runMainStart`, `mainStartContinuation`) for caller tests; the live owner enters the lifted start. |
-| retained live caller (removed)                          | Former address-dispatched live entry for independent comparisons.                                                        |
-| `replay main-start.mjs` (removed) | Address-dispatched entry for recorded observations and register-level references.                                        |
-| [fixed-colour.mjs](../src/game/fixed-colour.mjs)        | The fixed colour reset 81:8861 with its tail 81:886A (fixed colour black, colour math off).                              |
-| main-frontend.mjs (removed)                             | The attract game's rounds 80:9699: the lifted room start, then the main loop's rounds (driver glue).                     |
+| Module                                               | Content                                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [game-start.mjs](../src/game/game-start.mjs)         | The main start 80:9688, the room start 80:9699, the new game 80:960D and its state 80:98E9, the save load 81:B198.       |
+| main-start.mjs (removed)                             | Register-level entry (`runMainStart`, `mainStartContinuation`) for caller tests; the live owner enters the lifted start. |
+| retained live caller (removed)                       | Former address-dispatched live entry for independent comparisons.                                                        |
+| `replay main-start.mjs` (removed)                    | Address-dispatched entry for recorded observations and register-level references.                                        |
+| [fixed-colour.mjs](../src/platform/fixed-colour.mjs) | The fixed colour reset 81:8861 with its tail 81:886A (fixed colour black, colour math off).                              |
+| main-frontend.mjs (removed)                          | The attract game's rounds 80:9699: the lifted room start, then the main loop's rounds (driver glue).                     |
 
 ## Boundaries
 
@@ -39,7 +39,7 @@ tests and recorded replays.
 - The room start calls the lifted game screen set-up 80:9629
   (src/game/game-screen.mjs), room entry 80:A4BF (src/game/room-entry.mjs,
   [ROOM-ENTRY-LIFT.md](ROOM-ENTRY-LIFT.md)) and fixed colour reset 81:8861
-  (src/game/fixed-colour.mjs) directly,
+  (src/platform/fixed-colour.mjs) directly,
   clears the main loop's reload and exit words and ends before the main loop's
   first call at 80:96AB.
 - The new game state unpacks 8B:FBD2 with the lifted unpacker
@@ -65,7 +65,7 @@ new game, saved game and attract game sessions of
 tools/live-title-cycle-plan.mjs (removed); every
 NMI must be equal. A planted difference (Jake's Computer skill) fails it.
 
-[tools/game-start-lift-functions.test.mjs](../tools/game-start-lift-functions.test.mjs)
+`tools/game-start-lift-functions.test.mjs` (removed)
 runs 98E9, 960D, B198 (both slots, random status and data bank) and 9688 (both
 choices) against the reference on random states on the game's stack (7E:1EF0),
 using the former game-start and room-entry composition in proof/caller/,

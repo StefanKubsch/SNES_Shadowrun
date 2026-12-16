@@ -108,7 +108,7 @@ after the complete group, following AGENTS.md.
   `createTask(mem, id, args)` takes the arguments in the order the caller pulled them;
   `finishCall(mem, task, result)` pushes a call's result when the tables 82:D970 (native)
   or 82:E623 (script) say it has one (80:F509, 80:F495).
-- [src/script/interpreter.mjs](../src/script/interpreter.mjs): `runTask(mem, task,
+- `src/script/interpreter.mjs` (removed): `runTask(mem, task,
 budget)` runs opcodes until END (`{kind: 'end', result}`), a native or script call
   (`{kind, id, args}`, args in pull order, as the original passes them in the words 00..)
   or the budget. State words are reached through `mem` in bank 7E.
@@ -130,7 +130,7 @@ budget)` runs opcodes until END (`{kind: 'end', result}`), a native or script ca
     `ll*rl + ((ll*rh + lh*rh) << 8)` in 16 bits (for example 12Ch x 12Ch = 3490h, not
     5F90h). The JS interpreter reproduces it; the signed variants multiply the
     magnitudes and negate for one negative factor.
-- [tools/script-interpreter.test.mjs](../tools/script-interpreter.test.mjs) runs all 937
+- `tools/script-interpreter.test.mjs` (removed) runs all 937
   scripts from two random states each on both interpreters, with random native and
   script results so the runs go deep (up to 1000 opcodes), and compares PC, operand
   stack, local returns and written locals after every opcode and the game WRAM at the
@@ -169,7 +169,7 @@ budget)` runs opcodes until END (`{kind: 'end', result}`), a native or script ca
   wait mask has bit 7 set, for example while slot 0 waits for a child: 80:C224 reads the
   word at 7E:0BA1 past the wait table and jumps through stale table words) and
   `task_wait_arguments`.
-- [tools/script-scheduler.test.mjs](../tools/script-scheduler.test.mjs): 300 scenarios
+- `tools/script-scheduler.test.mjs` (removed): 300 scenarios
   from random WRAM with one to four ROM scripts, twelve rounds each, on the register-level
   scheduler and on the JS scheduler loaded through the conversion layer. Natives return
   the same random result on both sides and may append a task and visit it at once, send
@@ -252,7 +252,7 @@ budget)` runs opcodes until END (`{kind: 'end', result}`), a native or script ca
   scheduler's when one is attached (`a.tasks`), else the WRAM tables;
   `appendScriptCall(a, script)` is C34A as lifted callers call it with JSR on either,
   leaving no registers; the register-level call form `appendScriptTaskCall(a)` lives in
-  [tools/register-forms/task-append-call.mjs](../tools/register-forms/task-append-call.mjs).
+  `tools/register-forms/task-append-call.mjs` (removed).
 - Game code on the API: the halt natives (object-halt.mjs), object hits, the glove
   action, the object animation and motion target (events), the task bind 80:A926, the
   Akimi bug fix (the current task's script), the game screen and room entry (reset), the
@@ -351,7 +351,7 @@ registerLevelLoop})`); the observed rooms and boot replays keep the driver direc
   A differential checks both complete call sequences against the register-level
   references across single-work-unit pauses and resource amount boundaries.
 - Live and reference tables can coexist in a test process. Their registration adapter
-  [continuations.mjs](../tools/register-forms/continuations.mjs) preserves both factories by
+  `continuations.mjs` (removed) preserves both factories by
   function identity when they share a ROM target. This avoids replacing a live
   continuation with a different reference function and accidentally running a
   title wait synchronously. The lift comparison discovers tables in both source

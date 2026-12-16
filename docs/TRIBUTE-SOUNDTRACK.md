@@ -86,7 +86,7 @@ the archive. The same evidence includes the supplied OGG hashes and byte counts.
 
 ## Audio contract
 
-[soundtrack-apu.mjs](../src/browser/soundtrack-apu.mjs) runs the original native
+`soundtrack-apu.mjs` (removed) runs the original native
 driver and coupled DSP. The full original PCM, DSP registers, ARAM echo buffer,
 music beat replies and voice allocation remain available. Music replacement
 does not send different commands to the game or alter sequencer timing.

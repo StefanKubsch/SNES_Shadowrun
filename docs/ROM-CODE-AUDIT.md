@@ -101,7 +101,7 @@ leader's action entry pointer that a turn left in DP 00 before `80:E1AA`
 actions, so the pointer is `88C6` plus twice the action and the reads cover
 `80:98FE` to `990F` and `80:9A5E` to `9A6F`. All 28 missing bytes were
 recorded natively with tools/rom-reads-hook.mjs and are guarded by
-[player-control-caller.test.mjs](../tools/player-control-caller.test.mjs).
+`player-control-caller.test.mjs` (removed).
 The kind word that A985 then reads from WRAM at the same index depends on
 the game state; its further action-table reads stay in decoded data or the
 open bus.

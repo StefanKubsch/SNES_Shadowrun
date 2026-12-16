@@ -91,7 +91,7 @@ reference table).
 
 ## What is compared
 
-[tools/audio-routines-lift-functions.test.mjs](../tools/audio-routines-lift-functions.test.mjs)
+`tools/audio-routines-lift-functions.test.mjs` (removed)
 runs F007 (both accumulator widths) and EF47 (with the cartridge's sound
 directory) against the reference on random states: WRAM outside the scratch,
 device writes and A, X, P, S, PC and the program bank must be equal. C46E runs

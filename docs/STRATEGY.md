@@ -283,7 +283,7 @@ code in `proof` is frozen. Plan, phases and cadence:
 The interpreter route blocks none of these, it rather makes them easier:
 
 - **Control (WASD/mouse):** the game reads a SNES joypad word (native input
-  building blocks such as `proof/render/input-9e0b.mjs`). A keyboard and mouse
+  building blocks). A keyboard and mouse
   mapping in front of it is independent of the interpreter.
 - **Save anywhere / state outside the game:** the whole state exists as
   explicit JS data (WRAM image, tasks, heap). A snapshot as in an emulator is a

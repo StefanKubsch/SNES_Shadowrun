@@ -28,12 +28,12 @@ interfaces, saves, frame policy, shape editing and S-MIX remain outside this wor
 than a dispatch table. Without an injected renderer it composes
 [text-draw.mjs](../src/game/text-draw.mjs) directly. The original call frame and
 bank restoration remain around the renderer, including cooperative pauses.
-[text-renderer.mjs](../tools/register-forms/text-renderer.mjs) adapts callers that still
+`text-renderer.mjs` (removed) adapts callers that still
 supply tables, preserving function-identity continuation lookup and the missing
 helper frontier. Table lookup happens when the renderer is reached.
 
 The former caller remains in [tools/register-forms/text-print.mjs](../tools/register-forms/text-print.mjs).
-[text-caller.test.mjs](../tools/text-caller.test.mjs) compares both compositions
+`text-caller.test.mjs` (removed) compares both compositions
 with a renderer that pauses across several segments, at budgets one and seven.
 Cases include both source banks, terminal texts and language replacements;
 zero budget has no effects. Renderer inputs, buffer bytes, final memory,
@@ -63,7 +63,7 @@ reads or adapts a routine table. Menus and dialog menus receive the same
 sequence, and main-upkeep supplies the live renderer directly; the former
 one-entry menu text table is removed.
 
-The former [menu list](../tools/register-forms/menu-list.mjs) imports the retained text
+The former `menu list` (removed) imports the retained text
 and number producers. The retained menu choice imports this list, so recorded
 comparisons cannot silently adopt the new list or producers. The existing 24
 menu caller comparisons now supply a sequence on the direct side and a table
@@ -81,7 +81,7 @@ retain their existing interface; this block does not change task scheduling.
 The former `dialog text caller` (removed) imports the
 retained text and cursor producers.
 
-[dialog-text-caller.test.mjs](../tools/dialog-text-caller.test.mjs) compares
+`dialog-text-caller.test.mjs` (removed) compares
 matching greeting/talk, sorted topic insertion with duplicates, restored action
 position, fallback and missing text, plus clearing and non-clearing script text.
 Both budgets retain zero-budget stability and cooperative renderer pauses.
@@ -111,7 +111,7 @@ recorded modes. The existing random glyph, list and menu comparisons now use
 that former renderer explicitly for recorded polls; real live integrations
 continue through the product renderer.
 
-[text-draw-caller.test.mjs](../tools/text-draw-caller.test.mjs) compares both
+`text-draw-caller.test.mjs` (removed) compares both
 renderers on live requests, with empty/plain/wrapping texts, eight styles,
 budgets one and seven, and request counters zero, FFFE and FFFF. Each serviced
 request payload, arithmetic device write and final game state is compared.
@@ -128,7 +128,7 @@ replacement order, effect duration, minimum tracking and release are unchanged.
 The `former notice caller` (removed) retains dispatch and
 imports the retained release. Existing random stand-in comparisons use it.
 
-[notice-caller.test.mjs](../tools/notice-caller.test.mjs) compares the direct
+`notice-caller.test.mjs` (removed) compares the direct
 notice against the former caller with retained opening and text producers.
 Free, mixed and full slots cover ties and replacement of the last notice,
 with and without the effect, at budgets one and seven. Actual window uploads,
@@ -144,7 +144,7 @@ passed. The product arithmetic and window code did not require a correction.
 [time-limit.mjs](../src/game/time-limit.mjs) composes its notice, cursor, number
 and suffix directly with the same renderer sequence. The main-loop entry no
 longer forwards an upkeep table to the timer. Warning sounds, countdown,
-hour reload and script timer APIs are unchanged. The [former timer caller](../tools/register-forms/time-limit.mjs)
+hour reload and script timer APIs are unchanged. The `former timer caller` (removed)
 retains dispatch for the independent original/random comparisons.
 
 The notice caller suite adds disabled and expired timers, ordinary countdown,
@@ -162,7 +162,7 @@ retains the previous table interface and recorded register-level path, importing
 independent retained menus, opening and release. Existing recorded random
 comparisons import it explicitly.
 
-[dialog-menu-caller.test.mjs](../tools/dialog-menu-caller.test.mjs) compares main
+`dialog-menu-caller.test.mjs` (removed) compares main
 and topic choices, confirmation/cancellation and empty/all-flagged topic lists,
 including consumed input, window uploads, end marker and result. Four additional
 cases omit the renderer on the live side and compare real glyph composition
@@ -186,7 +186,7 @@ helper table. The `former caller` (removed) retains
 independent window release and the injected opening/menu interface. Existing
 600 random original comparisons explicitly use that retained caller.
 
-[modal-menu-caller.test.mjs](../tools/modal-menu-caller.test.mjs) compares both
+`modal-menu-caller.test.mjs` (removed) compares both
 compositions with real window opening, list decoding, input, sound and release.
 It covers no actions, Exit, hotkeys, override, cancellation, combined cast flags,
 separate open/close flags and the script override reset at budgets one and seven.
@@ -211,7 +211,7 @@ pad reader directly. Main-upkeep no longer allocates a two-entry helper table
 for each confirming wait. The `former loop` (removed)
 retains the injected callees and its existing source-contract test.
 
-[confirm-key-caller.test.mjs](../tools/confirm-key-caller.test.mjs) compares
+`confirm-key-caller.test.mjs` (removed) compares
 the actual live wait and pad reader through both callers, at both budgets,
 for each accepted button and their combined mask. Held buttons must first be
 released; Start, directions, shoulder buttons and invalid controller words
@@ -223,12 +223,12 @@ each wait, final pressed mask, input count, result and game state.
 
 [portrait-window.mjs](../src/game/portrait-window.mjs) opens and closes with
 the live frame wait directly. Its HDMA setup, edge arithmetic and eleven-frame
-sequences are unchanged. The [former window](../tools/register-forms/portrait-window.mjs)
+sequences are unchanged. The `former window` (removed)
 keeps the recorded/injected wait interface; the existing random comparisons
 against the original import it explicitly. Main-upkeep supplies no table to
 the live window entry points or their continuation factories.
 
-[portrait-caller.test.mjs](../tools/portrait-caller.test.mjs) compares opening
+`portrait-caller.test.mjs` (removed) compares opening
 and closing at both budgets with four initial channel masks and three counter
 values, including counter wrap. Every frame captures the edge step, full HDMA
 table, channel mask and layer mask, followed by an explicit final snapshot.
@@ -239,7 +239,7 @@ and real dialog integrations retain hardware coverage.
 
 ## Modal menus and portraits: portrait uploads (2026-11-16)
 
-[portrait-upload.mjs](../src/game/portrait-upload.mjs) composes first and
+`portrait-upload.mjs` (removed) composes first and
 second portrait DMA jobs directly, with live completion waits. Main-upkeep
 no longer forwards a dialog helper table. The `former upload` (removed)
 retains recorded polling and injected DMA callees; the random original
@@ -247,7 +247,7 @@ comparisons bind this implementation independently. The shared NMI channel
 setup remains unchanged. The unpacker's separate startup-interrupt fallback
 is outside this upload composition change and remains in the product.
 
-[portrait-upload-caller.test.mjs](../tools/portrait-upload-caller.test.mjs)
+`portrait-upload-caller.test.mjs` (removed)
 compares first/second uploads with both mirror states and job counts zero,
 7FFF and FFFF, at both budgets. Completion can span three waits. Standalone
 DMA cases cover zero, 0800, 7FFF and already-negative destinations; a negative
@@ -270,7 +270,7 @@ composition retain their existing service table. The independent `former caller`
 retains the previous talk and close sequences, including injected callees.
 The original random dialog comparison now explicitly exercises that reference.
 
-[dialog-orchestration-caller.test.mjs](../tools/dialog-orchestration-caller.test.mjs)
+`dialog-orchestration-caller.test.mjs` (removed)
 compares close at budgets one and seven, channel masks with either enable bit,
 counter wrap, and idle, confirming and invalid pad words. It checks all twelve
 frames, the font DMA writes, game state and return, with zero-budget stability.
@@ -323,7 +323,7 @@ frames directly. Main-upkeep no longer constructs a portrait helper table.
 The [former member caller](../tools/register-forms/member-portrait.mjs) retains all
 injected callees, and the existing random original comparisons bind it explicitly.
 
-[member-portrait-caller.test.mjs](../tools/member-portrait-caller.test.mjs) adds
+`member-portrait-caller.test.mjs` (removed) adds
 48 comparisons across four real portrait records, job-count zero, 7FFF and FFFF,
 either initial channel state and budgets one and seven. They check both upload
 payloads, palettes and destinations, all edge/frame snapshots, channel state,
@@ -336,9 +336,9 @@ startup fallback remain outside this batch.
 
 [spell-choice.mjs](../src/game/spell-choice.mjs) composes live window opening,
 plain menu selection and release directly with an explicit renderer. Main-upkeep
-no longer constructs its helper table. The [former caller](../tools/register-forms/spell-choice.mjs)
+no longer constructs its helper table. The `former caller` (removed)
 retains injection, and the existing 400 random original comparisons use it.
-[menu-status-caller.test.mjs](../tools/menu-status-caller.test.mjs) adds twelve
+`menu-status-caller.test.mjs` (removed) adds twelve
 comparisons at budgets one and seven: empty list, Exit, first/last spell,
 cancellation and a paged choice. Actual menu input, uploads, text payloads,
 result and final state match independently retained window/menu/text callees.
@@ -352,7 +352,7 @@ and party status. Each retains independent original and caller comparisons.
 
 [equipment-window.mjs](../src/game/equipment-window.mjs) composes cursor,
 text and number printing directly with the renderer sequence. Main-upkeep
-removes its equipment table. The [former caller](../tools/register-forms/equipment-window.mjs)
+removes its equipment table. The `former caller` (removed)
 retains injected callees for original random comparisons. The caller suite adds
 twelve cases across leader and other members, absent/present items, dermal
 armour and byte-rating wrap, with both budgets. It compares full text payloads,
@@ -363,7 +363,7 @@ Original item lookup, stack-held equipment and bonus arithmetic stay unchanged.
 
 The skills sequence in [status-submenus.mjs](../src/game/status-submenus.mjs)
 composes opening, cursor, text, number, confirming input and release directly.
-Its renderer is passed through text and numbers. The [former submenus](../tools/register-forms/status-submenus.mjs)
+Its renderer is passed through text and numbers. The `former submenus` (removed)
 retain both routines independently for the existing random original comparisons.
 Sixteen new caller comparisons cover no, one, sparse and all skills, including
 byte value 255, confirmation and Select ending the status screen, at both
@@ -388,7 +388,7 @@ remain as before; the existing original comparisons remain independent.
 [party-status.mjs](../src/game/party-status.mjs) composes glove and notice
 release, window opening, cursor/text/numbers, confirming input and final
 release directly with the renderer sequence. Main-upkeep removes the party
-status table. The [former caller](../tools/register-forms/party-status.mjs) retains
+status table. The `former caller` (removed) retains
 injection for the original random comparisons. Twelve new caller cases cover
 one, two and four members, leader-only display, an odd last index and pending
 glove/notice cleanup, at both budgets. Byte maxima and real runner records
@@ -527,8 +527,8 @@ frame policy retain their established contracts.
 [main-menu.mjs](../src/game/main-menu.mjs) composes opening, plain menu selection
 and release directly, forwarding a renderer sequence. The choice remains on its
 original frame across release. Save and karma remain services until block 4.
-The [former caller](../tools/register-forms/main-menu.mjs) retains dispatch for the
-original random comparisons. [Caller comparisons](../tools/main-karma-caller.test.mjs)
+The `former caller` (removed) retains dispatch for the
+original random comparisons. `Caller comparisons` (removed)
 cover Exit, cancellation, both submenu choices and real default glyphs with
 budgets one and seven. Uploads are serviced; existing real NMI integrations
 retain hardware coverage. Every case retains zero-budget stability.

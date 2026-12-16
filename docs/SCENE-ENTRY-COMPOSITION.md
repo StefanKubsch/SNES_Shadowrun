@@ -26,7 +26,7 @@ It sets the original target bank and PC without selecting a table entry or
 creating another return frame. The former orchestration remains independently
 in `proof/caller/cutscene-scene.mjs`; recorded original comparisons retain it.
 
-[Caller comparisons](../tools/scene-entry-caller.test.mjs) run the real intro,
+`Caller comparisons` (removed) run the real intro,
 its nested mirrored credits and their graphics/audio setup at budgets one and
 seven, including narrow incoming registers restored by the intro. They compare
 complete memory, device writes, serviced waits, registers and final long return.

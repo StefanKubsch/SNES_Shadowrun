@@ -6,9 +6,7 @@ this short summary. Keep this as the single source for the current task;
 do not copy a mutable backlog into reports or individual source contracts.
 
 [PORTIERUNGSSTAND.json](PORTIERUNGSSTAND.json) preserves the earlier proof
-inventory, its recorded plans and local boundaries. Edit this JSON when a
-proof record needs updating. `npm run docs:progress` validates its evidence
-without generating a duplicate Markdown overview.
+inventory, its recorded plans and local boundaries. It is a historical record without validation.
 These historical records do not describe the current product backlog.
 Reports retain a stable `progress_reference` to this evidence inventory.
 Use `node tools/status-next.mjs --history` for a shortened historical view,
@@ -90,7 +88,7 @@ untracked files (`--since <rev>` or explicit paths change that) and selects:
   test, one helper or caller module, the module; `--depth` changes it);
 - test files that name a changed module by folder and base name, such as
   `game/karma-menu`, which is how lift comparisons name what they cover;
-- test files given with `--with` (for example the dialog inventory, see below).
+- test files given with `--with`.
 
 Before selecting tests, the command validates the individual status texts and
 the complete `status:next` output. A failure stops before loading the test graph.
@@ -118,10 +116,7 @@ process whose main thread is blocked for `SNES_TEST_STALL_SECONDS` (default 300,
 0 turns it off) and prints the file; the run reports that file as failed instead
 of hanging. Direct `node --test` runs get it with `node --import
 ./tools/test-watchdog.mjs --test ...`.
-New native or proof-inventory roots require the dialog inventory in the
-selection (`--with tools/dialog-inventory.test.mjs`), including an explicitly
-empty call list for a root that makes no calls. Each existing body retains its individual ROM and behavior
-checks. New tests need a specific failure case or contract boundary;
+New tests need a specific failure case or contract boundary;
 parameterize similar cases and reuse shared fixtures.
 
 For substantial delivery groups, a test subagent handles routine checks:
@@ -155,7 +150,7 @@ megabytes of TAP output. For example:
 
 ```powershell
 npm run test:block
-npm run test:block -- --with tools/dialog-inventory.test.mjs
+npm run test:block -- --with tools/crt-browser.test.mjs
 npm run test:block -- --list src/game/karma-menu.mjs
 ```
 
@@ -296,7 +291,7 @@ measured rather than inferred from the number of scripts.
 During implementation, check the changed contract directly, for example:
 
 ```powershell
-node --test tools/render-905e-source.test.mjs tools/render-905e.test.mjs
+node --test tools/topics-state.test.mjs
 ```
 
 Small related sources and their native implementation can form one delivery
@@ -378,8 +373,7 @@ It is required at a milestone boundary ([STRATEGY.md](STRATEGY.md)) and
 whenever a false cache hit is suspected. Deleting `.cache/` has the same
 effect on cached results.
 
-The release command covers the render analysis, extraction and probe tools,
-dialog inventory and historical status generation.
+The release command covers the render analysis, extraction and probe tools.
 Changed generators run twice in sequence; a full release runs all of them.
 It compares file sets and SHA-256 hashes of render and planning artifacts,
 reproduces both AC-source artifacts unchanged, checks all module syntax,
@@ -446,12 +440,4 @@ To read current work without release verification:
 
 ```powershell
 npm run status:next
-```
-
-To regenerate the dialog inventory and validate historical proof evidence
-without release verification:
-
-```powershell
-npm run plan:dialog
-npm run docs:progress
 ```

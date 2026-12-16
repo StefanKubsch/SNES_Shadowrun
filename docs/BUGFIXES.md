@@ -159,8 +159,9 @@ These are game-state corrections; no new hardware or timing premise is needed.
   it, while recordings without it keep the earlier handling. Earlier sessions
   with corrections could pass this case at the pointers `88C6` and `88CE`
   with the original result, so their replays stay unchanged.
-- [player-control-caller.test.mjs](../tools/player-control-caller.test.mjs)
-  covers both results and reads every pointer from the package.
+- [gameplay-bugfixes.test.mjs](../tools/gameplay-bugfixes.test.mjs) checks the
+  `aimReleaseFix` default; the earlier caller test of both results was removed
+  with the register-level callers.
 
 ### Vampire farming (separate option, default off)
 
@@ -188,8 +189,7 @@ terminating `FF` leaves space for 50 topics. Neither the script insertion
 `80:908C` ([dialog-text.mjs](../src/game/dialog-text.mjs)) checks that bound.
 A synthetic list with topics 0 through 49 followed by insertion of topic 50
 moves the terminator into the first flag, hiding topic 0. The test
-[topic-list-lift-functions.test.mjs](../tools/topic-list-lift-functions.test.mjs)
-reproduces that write in the lifted and retained register-level script paths.
+[topics-state.test.mjs](../tools/topics-state.test.mjs) reproduces that write.
 This demonstrates memory overlap, not an oldest-first eviction policy.
 
 Marking a topic through `80:913C` sets its parallel flag to `FF`; it does not
@@ -240,10 +240,9 @@ it ORs the unwritten local 4 with the distance test (native 0A, `< 100`), so a
 nonzero heap residue there ends the loop after five frames whatever the distance.
 With zeroed frames the script waits for the event or the approach, as its code
 intends. The correction does not depend on `bugfixes`: the residue depends on the
-heap allocation order, which the port does not keep. It takes effect once the game
-runs scripts on [interpreter.mjs](../src/script/interpreter.mjs) (phases 2 and 3 of
-the lift); the fresh read guard of
-[script-interpreter.test.mjs](../tools/script-interpreter.test.mjs) lists the site.
+heap allocation order, which the port does not keep. The decompiled scripts
+declare every local with 0 (`script0DD` in
+[scripts-0C0.mjs](../src/scripts/scripts-0C0.mjs)).
 
 ## Verification
 
