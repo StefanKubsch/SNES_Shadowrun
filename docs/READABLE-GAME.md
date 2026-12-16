@@ -64,8 +64,8 @@ layout for the golden traces.
 - Binding: the picture (rendered pixels), the game state through the projection, and
   the save data.
 - The video memory hash becomes diagnostic once the presentation no longer has video
-  memory (phase 5); the audio hash stays binding until the audio phase decides its
-  replacement (see open decisions).
+  memory (phase 5); the audio hash stays binding through phase 7 part A and is replaced
+  by a comparison of mixed samples in part B.
 - Pokes of the test plans (WRAM writes) go through the projection's named fields.
 - A deliberate difference is recorded in [BUGFIXES.md](BUGFIXES.md) and the trace is
   recorded again in the same block, with the reason in the commit.
@@ -132,7 +132,8 @@ Do not use frame-rate gains as the acceptance criterion.
    palettes, screen rectangles (windows), fades and colour effects. SNES modes, VRAM
    addresses and register writes go.
 6. **Input.** Pad bits become named buttons.
-7. **Audio.** See the open decision.
+7. **Audio.** Part A draws the platform boundary; part B builds the neutral player of
+   decision 7 (see "Phase 7 completion").
 
 Each phase is split into subsystem blocks with `npm run test:block` and the golden
 traces; release and push as in [WORKFLOW.md](WORKFLOW.md).
@@ -326,9 +327,64 @@ Rules for the blocks:
 7. Replace and delete in the same block, the line ratchet and the lean runtime rules
    apply as in phases 4 to 6.
 
+### Phase 7 completion
+
+Accepted by the user on 2026-12-16 (part A, then part B). The groups and their exit
+criteria are maintained only in `phase7_completion` in
+[PROJECT-STATUS.json](PROJECT-STATUS.json); this section states the approach.
+
+Phase 7 applies decision 6 (platform boundary) to sound. Part A: game code asks for
+sound in neutral terms: play a song or a music mode, play a sound with its levels and
+voices, set or fade the volume, set the song level, load a sample set, start the
+audio, read the music beat. The SNES audio player in `src/platform/audio/` turns these
+into driver commands, the port handshake and the IPL upload; the native sound driver,
+the DSP model and the sound processor memory move there as that player. Part B
+applies decision 7 afterwards: songs become note sequences and instruments as assets,
+the sequencer keeps named state instead of sound processor memory, and the golden
+audio check compares mixed samples. Part B is planned in detail when part A closes.
+
+Starting point (2026-12-16, 62504b7): outside `src/platform/`, `src/video/`,
+`src/browser/`, `src/crt/` and `src/constants/`, 31 audio port references in 5 files
+(the command and byte pair handshake, the IPL upload, the title and start menu beat
+polls); 75 driver command and sound directory references in 13 files; 38 scene
+runtime sound calls (`m.sound(command, parameter)`) in 9 files; `src/apu/` holds 3,170
+code lines in 15 files. Hardware imports: 6 (the five audio port users and
+`src/video/`). The golden audio hash covers the DSP registers and the sound processor
+memory.
+
+Rules for the part A blocks:
+
+1. **The game names the sound, the platform owns the protocol.** Driver command
+   numbers, the command token, the buffered byte pair and the IPL handshake belong to
+   the platform. The token, pair and directory pointer bytes stay in the golden
+   projection unchanged, read from their new owner as in phase 5 rule 1.
+2. **Game decisions stay game code.** Which effect plays, its levels from the
+   object's screen position, music mode choices and the mode lists stay outside
+   `src/platform/`; only the translation to driver commands, block lists with sound
+   processor destinations and port traffic moves.
+3. **The player is platform.** The native driver, the DSP, the sound processor I/O
+   and their data readers move to `src/platform/audio/` unchanged in behaviour; the
+   line ratchet falls by the moved lines. The browser mix buses and the Tribute
+   soundtrack import from there.
+4. **Golden traces stay unchanged** in all part A blocks, including the audio hash
+   (DSP registers and sound processor memory), which stays binding through part A.
+   Recordings keep their port observations for the beat polls.
+5. **Lean runtime.** The sample transfer sends about 41,000 byte pairs in the room
+   run through the handshake; a direct transfer is allowed only if sound processor
+   memory, driver state and token stay identical, and is measured before and after.
+6. **Hardware sources.** Changes to the IPL protocol, port clearing or timers cite
+   Book I (sound part, appendix D) in their source contract.
+7. Replace and delete in the same block and the line ratchet apply as in phases 4 to 6.
+
 ## Open decisions
 
 - None.
+
+Decisions (user, 2026-12-16, phase 7):
+
+- Phase 7 first draws the platform boundary (part A: neutral sound calls, the SNES
+  driver and DSP as the platform's audio player, golden traces unchanged), then
+  builds the neutral sequencer and mixer of decision 7 as part B.
 
 Decisions (user, 2026-12-16):
 

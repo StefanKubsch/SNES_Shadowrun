@@ -109,6 +109,7 @@ test('CLI loads the current status file and keeps the real historical view bound
     phase4_completion,
     phase5_completion,
     phase6_completion,
+    phase7_completion,
     system_completion,
     ...recordedSummary
   } = recorded;
@@ -118,6 +119,7 @@ test('CLI loads the current status file and keeps the real historical view bound
     phase4_completion,
     phase5_completion,
     phase6_completion,
+    phase7_completion,
     system_completion,
   })) {
     assert.ok(plan.groups.length > 0, `${name}: the detailed plan remains in the status file`);
