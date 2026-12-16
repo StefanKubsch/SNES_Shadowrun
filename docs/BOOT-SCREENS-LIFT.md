@@ -26,8 +26,9 @@ frames. Method: [MATRIX-LIFT.md](MATRIX-LIFT.md).
 2. The first screen from the scene list 8A:8000: the scene screen start 81:EB97
    (`startSceneScreen`), the list 81:EC16 (`runSceneList`), the screen registers 81:EBE9
    (`setSceneScreen`), the NMI and joypad 81:EB7B, and the fade in 81:EEDD (`fadeIn`).
-3. The sound driver start 81:EF07 (`startSoundDriver` in
-   [src/apu/sound-driver-start.mjs](../src/apu/sound-driver-start.mjs)): no music, the
+3. The sound driver start 81:EF07 (`startAudio` in
+   [src/system/music.mjs](../src/system/music.mjs), the upload in
+   [src/platform/audio/driver-start.mjs](../src/platform/audio/driver-start.mjs)): no music, the
    driver 97:8000 (0C55 bytes) through the IPL to ARAM 0200 (81:F07F, 81:EFA5), main
    volume 0 and song level 20/20. The port accesses keep their original sites. A
    planted song level 2021 differs in the sound RAM at NMI 16.

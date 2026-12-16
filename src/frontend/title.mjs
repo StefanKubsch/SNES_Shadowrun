@@ -46,7 +46,7 @@ import {
   startTitleBlend,
   stopTitlePrograms,
 } from '../platform/title-video.mjs';
-import { APUIO2 } from '../constants/hardware-registers.mjs';
+import { readMusicBeat } from '../platform/audio/driver-commands.mjs';
 import { FULL_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
@@ -179,13 +179,13 @@ export function* playTitle(h, events) {
   const wait = () => clock.wait(m),
     input = () => clock.input(m),
     held = () => state.held !== 0;
-  // The music beat: LDA 2142 until the sound driver's port 2 reads 0 (at the BNE
+  // The music beat: wait until the sound driver's beat reads 0 (at the BNE
   // the lag-free frames deliver an NMI, or audio time with the NMI disabled; a
   // recorded run reads its observed port values).
   const beat = function* (site) {
     for (;;) {
       let value;
-      yield () => (value = m.port.read(APUIO2, 1, site));
+      yield () => (value = readMusicBeat(m.port, site));
       if (value === 0) return;
       yield* clock.atBranch(
         site + BEAT_BRANCH_OFFSET,

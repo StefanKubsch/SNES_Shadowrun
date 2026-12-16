@@ -4,7 +4,8 @@ import { soundState } from '../src/state/sound.mjs';
 import { gameStartupState } from '../src/state/game-start.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
-import { uploadToApu, startSoundDriver } from '../src/apu/sound-driver-start.mjs';
+import { uploadToApu } from '../src/platform/audio/driver-start.mjs';
+import { startAudio } from '../src/system/music.mjs';
 import { gameOwnerSequence } from '../src/frontend/game-owner.mjs';
 import { attractDemo } from '../src/frontend/title-cycle.mjs';
 import { readStateByte } from '../src/state/objects.mjs';
@@ -86,13 +87,11 @@ test('driver failures retain music and old token', () => {
   };
   assert.throws(
     () =>
-      startSoundDriver({
+      startAudio({
         wram,
         mem,
         port,
-        sound() {
-          assert.fail('unexpected command');
-        },
+        audio: new Proxy({}, { get: () => () => assert.fail('unexpected command') }),
       }),
     /ready/,
   );
@@ -107,7 +106,7 @@ test('driver start commands follow upload and frontend startup defers shared sta
       assert.equal(state.commandToken, 0);
       commands.push([command, value]);
     };
-  startSoundDriver({
+  startAudio({
     wram,
     mem,
     port,

@@ -44,7 +44,7 @@ import {
   setTitleSprites,
   showMenuTitleLayers,
 } from '../platform/start-menu-video.mjs';
-import { APUIO2 } from '../constants/hardware-registers.mjs';
+import { readMusicBeat } from '../platform/audio/driver-commands.mjs';
 import { FULL_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
@@ -244,11 +244,11 @@ export function* chooseStartGame(h, events, afterTitle) {
     input = () => clock.input(m),
     cursor = () => state.cursor,
     pressed = () => state.pressed;
-  // The music cue: LDA 2142 / CMP #cue / BNE until the sound driver's port 2 shows it.
+  // The music cue: wait until the sound driver's beat shows the cue (CMP and BNE).
   const cue = function* (site, value) {
     for (;;) {
       let port;
-      yield () => (port = m.port.read(APUIO2, 1, site));
+      yield () => (port = readMusicBeat(m.port, site));
       if (port === value) return;
       const difference = (port - value) & BYTE_MASK,
         after = waitStatus(

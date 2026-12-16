@@ -1,12 +1,12 @@
-// Sound driver startup and IPL upload. The IPL protocol is in Book I appendix D (PDF 237/238)
+// The SNES sound driver upload through the IPL. The IPL protocol is in Book I appendix D (PDF 237/238)
 // and docs/SOUND-DRIVER.md: the IPL reports AA/BB on ports 0/1; CC on port 0 starts a
 // block at the ARAM address on ports 2/3 (port 1 not zero: data follows); each byte
 // goes on port 1 with its counter on port 0, which the IPL echoes. Port 1 zero with a
 // new counter ends the transfer and starts the program at the port 2/3 address. The
 // driver reports CA on port 1 when it is ready.
-import { soundState } from '../state/sound.mjs';
-import { APUIO0, APUIO1, APUIO2, APUIO3 } from '../constants/hardware-registers.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
+import { soundState } from '../../state/sound.mjs';
+import { APUIO0, APUIO1, APUIO2, APUIO3 } from '../../constants/hardware-registers.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../../constants/bits.mjs';
 
 const IPL_READY_PORT0 = 0xaa,
   IPL_READY_PORT1 = 0xbb,
@@ -14,10 +14,6 @@ const IPL_READY_PORT0 = 0xaa,
   DRIVER_READY = 0xca;
 // The driver: its loaded bytes to ARAM 0200, its start.
 const SOUND_DRIVER_ARAM = 0x0200;
-// 81:EF07: no music, main volume 0, song level 20/20.
-const NO_MUSIC = 0xffff,
-  START_VOLUME = 0,
-  START_SONG_LEVEL = 0x2020;
 // Original instructions, the sites of the device model.
 const SITES = {
   ready0: 0x81efaa,
@@ -72,12 +68,7 @@ export function uploadToApu(mem, port, data, aram) {
   state.commandToken = 0;
 }
 
-// Start the sound driver (81:EF07): no music, the driver loaded and started (81:F07F),
-// main volume 0 and the song level 20/20. m is the scene runtime
-// (src/system/scene-runtime.mjs).
-export function startSoundDriver(m) {
-  soundState(m.wram).music = NO_MUSIC;
-  uploadToApu(m.mem, m.port, m.mem.gameContent.soundDriver, SOUND_DRIVER_ARAM);
-  m.audio.volume(START_VOLUME);
-  m.audio.songLevel(START_SONG_LEVEL);
+// Load the sound driver of the game content and start it (81:F07F).
+export function startSoundDriver(mem, port) {
+  uploadToApu(mem, port, mem.gameContent.soundDriver, SOUND_DRIVER_ARAM);
 }

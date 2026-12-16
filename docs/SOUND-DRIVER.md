@@ -13,7 +13,7 @@ appendix D, PDF 237/238: AA/BB ready, CC start, target word in port 2/3, byte
 counter in port 0) and starts them with the last block at $0200. This transfer
 has been checked byte for byte against the original since M3
 ([BOOT-ORACLE.md](BOOT-ORACLE.md)). The lifted version for the live game is in
-[src/apu/sound-driver-start.mjs](../src/apu/sound-driver-start.mjs).
+[src/platform/audio/driver-start.mjs](../src/platform/audio/driver-start.mjs).
 
 EF07 then sends two F007 commands (08 with 0000, 0D with 2020). F007 waits
 until port 0 reports token 1CE4 back, writes the parameter word to port 2/3,

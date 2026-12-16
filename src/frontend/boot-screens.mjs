@@ -7,7 +7,7 @@
 // invalid settings checksum (81:D5EC) restores the defaults (81:D5F4, both in
 // settings.mjs), and the second screen from the scene list 89:EC26 is shown the same
 // way for 180 frames. The output mode is sent last (81:EF36). The sound driver start is
-// in src/apu/sound-driver-start.mjs.
+// in src/platform/audio/driver-start.mjs.
 //
 // The screens use the lag-free frame model: each frame wait ends after the NMI, whose
 // callback is the plain return the scene screen start installs.
@@ -17,7 +17,7 @@
 // never touch a CPU context (docs/BOOT-SERVICE-COMPOSITION.md). Recorded callers keep
 // the original status changes and its restoration by the PLP on return.
 import { sceneRuntime } from '../system/scene-runtime.mjs';
-import { startSoundDriver } from '../apu/sound-driver-start.mjs';
+import { startAudio } from '../system/music.mjs';
 import { disableNmi, enableNmiAndJoypad, startSceneScreen } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
 import { waitForFrame } from '../system/frame-wait.mjs';
@@ -66,7 +66,7 @@ export function* bootScreensInPlace(h, events) {
     bootState(m.wram).clearedWord = 0;
   };
   if (shown) yield* showScreen(LOGO_LIST);
-  yield () => startSoundDriver(m);
+  yield () => startAudio(m);
   if (shown) {
     yield* hold(LOGO_FRAMES);
     yield* fadeOut(m.video, wait);

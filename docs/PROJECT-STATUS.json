@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game, phase 7 part A: audio platform boundary (phase7_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "start-and-beat: the audio start and the music beat polls through neutral calls. See HANDOFF.md.",
+  "next_step": "player: move src/apu/ (driver, DSP, sound processor I/O) and its data readers to src/platform/audio/; sound effects stay game code. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -102,10 +102,12 @@
       },
       {
         "id": "start-and-beat",
-        "status": "planned",
+        "status": "done",
         "scope": "The IPL upload and driver start (sound-driver-start.mjs), the music beat polls of port 2 in the title and the start menu.",
         "completion": "Game code requests the audio start and reads the music beat through neutral calls with unchanged lag-free branch timing; recordings keep their port observations. No module outside src/platform/ and src/video/ imports an audio port; hardwareImports counts only src/video/.",
-        "delivered": []
+        "delivered": [
+          "638: the IPL upload moved to src/platform/audio/driver-start.mjs (startSoundDriver loads the content's driver); the audio start (no music, main volume 0, song level 20/20) is startAudio in src/system/music.mjs. Title and start menu read the music beat through readMusicBeat (driver-commands.mjs) at their unchanged sites, so the lag-free branch timing and recorded port observations stay. No module outside src/platform/ and src/video/ imports an audio port; hardware imports 4 to 1 (src/video/). Golden references unchanged. ROM literals 765 to 750, line ceiling 70,673."
+        ]
       },
       {
         "id": "player",

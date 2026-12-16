@@ -11,6 +11,7 @@ import {
   setVolumeTarget,
 } from '../platform/audio/driver-commands.mjs';
 import { transferSampleSet, uploadSoundDirectory } from '../platform/audio/sample-transfer.mjs';
+import { startSoundDriver } from '../platform/audio/driver-start.mjs';
 import { accessorPort } from './hardware-port.mjs';
 import { soundState } from '../state/sound.mjs';
 import { SOUND_DIRECTORY_TITLE, FULL_VOLUME } from '../constants/sound-commands.mjs';
@@ -23,7 +24,10 @@ const LOAD_FLAG = WORD_SIGN,
   MODE_SET_BASE = 0x80ff,
   SONG_REPEAT = 0x0100,
   // A music mode then sets these left/right song levels.
-  SONG_LEVELS = 0x2020;
+  SONG_LEVELS = 0x2020,
+  // The audio start: no music, main volume 0.
+  NO_MUSIC = 0xffff,
+  START_VOLUME = 0;
 
 // The loaded sound directory at index (from 1, as the directory pointer word holds it).
 function soundDirectory(mem, index) {
@@ -84,6 +88,15 @@ export function startSong(mem, port, song) {
   playSongRequest(mem.wram, port, 0);
   const songByte = song & BYTE_MASK;
   if (songByte !== 0) playSongRequest(mem.wram, port, loadSongSamples(mem, port, songByte));
+}
+
+// Start the audio (81:EF07): no music, the sound driver loaded and started, main volume
+// 0 and the song level 20/20. m is the scene runtime (src/system/scene-runtime.mjs).
+export function startAudio(m) {
+  soundState(m.wram).music = NO_MUSIC;
+  startSoundDriver(m.mem, m.port);
+  m.audio.volume(START_VOLUME);
+  m.audio.songLevel(SONG_LEVELS);
 }
 
 // 81:EF47 for lifted callers without the JSL frame: switch the music to the mode.

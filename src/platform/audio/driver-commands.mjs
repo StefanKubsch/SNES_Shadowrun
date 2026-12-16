@@ -96,3 +96,7 @@ export function soundRequests(wram, port) {
     voicePitch: bind(setVoicePitch),
   });
 }
+
+// The music beat the sound driver shows on port 2 ($0256), read at the caller's
+// original instruction site (recorded runs answer with their observed values).
+export const readMusicBeat = (port, site) => port.read(APUIO2, 1, site);
