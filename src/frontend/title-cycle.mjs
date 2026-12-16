@@ -36,7 +36,7 @@ const SONG_NONE = 0,
 // The upload of the title's sounds with the NMI disabled, measured before the title
 // (docs/VIDEO-STANDARD.md, "Pauses"); after a game it is not modelled.
 const TITLE_SOUND_UPLOAD_MASTER_CLOCKS = 20901722;
-// The title song's arrangement follows the picture rate (src/platform/audio/title-arrangement.mjs).
+// The title song's arrangement follows the picture rate (src/audio/sound-content.mjs, US_TRACK_EDITS).
 const titleSong = (events) => ({ sixtyHz: !lagFree(events).pal });
 
 // 80:A18C: the title cycle. title is false when the cycle starts after a game (A zero

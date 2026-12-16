@@ -46,7 +46,7 @@ import { tableRecords } from '../src/data/tables.mjs';
 import { placeTableBytes } from './image-tables.mjs';
 import { readTables, readAnimations } from './read-tables.mjs';
 import { readMatrixTexts } from './read-matrix-texts.mjs';
-import { fnv1a, DRIVER_FNV } from '../src/platform/audio/apu.mjs';
+import { fnv1a, DRIVER_FNV } from './apu.mjs';
 import { readSceneListStreams } from './read-scene-lists.mjs';
 import { placeSceneLists } from './image-world.mjs';
 import { encodeScene } from '../src/data/scenes.mjs';

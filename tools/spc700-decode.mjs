@@ -23,7 +23,7 @@ import {
   SINE_LENGTH,
   DSP,
 } from '../src/platform/audio/spc-driver.mjs';
-import { DRIVER_START } from '../src/platform/audio/sound-driver-memory.mjs';
+import { DRIVER_START } from './sound-driver-memory.mjs';
 import { VOICE_COUNT } from '../src/platform/audio/dsp-registers.mjs';
 import {
   WORD_MASK,

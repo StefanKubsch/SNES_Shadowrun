@@ -6,8 +6,8 @@
 // frames and faded out; then the settings' output mode and control type are kept, an
 // invalid settings checksum (81:D5EC) restores the defaults (81:D5F4, both in
 // settings.mjs), and the second screen from the scene list 89:EC26 is shown the same
-// way for 180 frames. The output mode is sent last (81:EF36). The sound driver start is
-// in src/platform/audio/driver-start.mjs.
+// way for 180 frames. The output mode is sent last (81:EF36). The sound player starts in
+// src/system/music.mjs (startAudio).
 //
 // The screens use the lag-free frame model: each frame wait ends after the NMI, whose
 // callback is the plain return the scene screen start installs.

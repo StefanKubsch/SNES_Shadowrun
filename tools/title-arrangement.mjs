@@ -3,11 +3,13 @@
 // out three entries each (mostly rest bars) and two patterns of track 1 release their
 // note earlier, so the song fits the shorter title at 60 Hz. At 60 Hz the title's
 // base list goes to the driver with these track lists; the European bytes stay as
-// they are for 50 Hz.
-import { encodePattern } from './sound-layout.mjs';
-import { US_TRACK_EDITS, US_PATTERNS } from '../../audio/sound-content.mjs';
-import { BYTE_BITS, BYTE_MASK } from '../../constants/bits.mjs';
-import { VmFault } from '../../vm/memory.mjs';
+// they are for 50 Hz. Tools only: the SNES player's base list for the reference driver
+// (tools/sound-apu-schedule.mjs); the sequencer plays the records
+// (src/audio/sound-content.mjs).
+import { encodePattern } from '../src/platform/audio/sound-layout.mjs';
+import { US_TRACK_EDITS, US_PATTERNS } from '../src/audio/sound-content.mjs';
+import { BYTE_BITS, BYTE_MASK } from '../src/constants/bits.mjs';
+import { VmFault } from '../src/vm/memory.mjs';
 
 // Song 1 of the title set is the first of its base songs: its header (tempo, eight
 // track list pointers, the tempo list pointer) starts the base songs chunk.

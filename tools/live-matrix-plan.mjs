@@ -9,10 +9,11 @@ export const IGNORED_WRAM = [
   // The unpacker's direct page state (src/system/unpack.mjs): every call sets each
   // field before it reads it, and no other code reads them.
   [0x00db, 0x00f3],
-  // The sample loader's direct page state (src/platform/audio/sample-transfer.mjs), set before
-  // read on every call and read by no other code; 7E:008C-008E stays compared.
+  // The original sample loader's direct page state, set before read on every call and
+  // read by no other code, and the directory bank (8E), which left with the port
+  // transport (docs/READABLE-GAME.md, part B rule 2); 7E:008C-008D stays compared.
   [0x0089, 0x008c],
-  [0x008f, 0x009a],
+  [0x008e, 0x009a],
   [0x1c78, 0x1c7c], // NMI_SAVED_A and NMI_SAVED_STACK: interrupted A and S
   [0x1c7c, 0x1cbc], // NMI stack
   [0x0100, 0x01ca], // main stack, below the pad words

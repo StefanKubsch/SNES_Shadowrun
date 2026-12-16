@@ -1,7 +1,7 @@
 // SPC700 sound driver (docs/ROM-FREE.md, step 2; docs/SOUND-DRIVER.md): F07F
 // sends the 0C55 bytes of ROM 97:8000 through EFA5 and the IPL to ARAM $0200.
-// The native driver src/platform/audio/sound-driver.mjs replaces the code but reads its
-// tables from ARAM, and src/platform/audio/apu.mjs accepts only this exact program
+// The native driver tools/sound-driver.mjs replaces the code but reads its
+// tables from ARAM, and tools/apu.mjs accepts only this exact program
 // (apu_program_unknown), so the bytes stay the original ones. Native form
 // assets/vm-spc-driver.json:
 // - commands: the 26 targets of the command dispatch, low bytes at $02C8,

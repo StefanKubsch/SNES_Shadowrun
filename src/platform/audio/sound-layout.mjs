@@ -6,10 +6,10 @@
 // songs and the items (song banks and sample sets) its music modes load. This module is
 // the SNES player's side: it gives every record its place in the sound processor
 // memory and encodes the base list and item lists the driver receives (81:F092 command
-// 01, 81:F130 command 10; src/platform/audio/sample-transfer.mjs).
+// 01, 81:F130 command 10; tools/sound-apu-schedule.mjs).
 //
 // The base list goes to BASE_ADDRESS. The driver reads it as sections (0x04E1 in
-// src/platform/audio/sound-driver.mjs), each a count word and its data: the sample
+// tools/sound-driver.mjs), each a count word and its data: the sample
 // directory (4-byte entries, DSP DIR, Book I PDF 176/178), the sample blocks (9-byte
 // BRR blocks, the samples in load order, then the slots that sample sets fill), the
 // echo header (bytes), the sounds (16-byte records), the vibrato pointers (words), the

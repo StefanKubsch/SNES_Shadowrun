@@ -13,7 +13,7 @@
 // plain reference differs only after the echo starts of the set loads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Apu, coupled } from '../src/platform/audio/apu.mjs';
+import { Apu, coupled } from './apu.mjs';
 import { Dsp } from './reference-dsp.mjs';
 import {
   bootRequests,

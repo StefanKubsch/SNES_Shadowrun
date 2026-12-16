@@ -4,13 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { Apu } from '../src/platform/audio/apu.mjs';
-import { SoundDriver } from '../src/platform/audio/sound-driver.mjs';
+import { Sequencer } from '../src/audio/sequencer.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { PointerControl } from '../src/game/pointer.mjs';
 import { unpackInput } from '../src/browser/recording.mjs';
-import { SONG_TABLE, PARAM_LOW } from '../src/platform/audio/sound-driver-memory.mjs';
-import { GAME_SONG_TABLE, TITLE_SONG_TABLE } from '../src/constants/sound-commands.mjs';
+import { SOUND_DIRECTORY_GAME, SOUND_DIRECTORY_TITLE } from '../src/constants/sound-commands.mjs';
 import { buildLanguage, GERMAN, ENGLISH } from '../src/data/language.mjs';
 import { startMenuWaiting, endingMusic, menuCreditsRunning } from '../src/game/credits.mjs';
 import { soundState } from '../src/state/sound.mjs';
@@ -32,8 +30,7 @@ const START = 0x1000,
   CREDIT_PAGES = 0x62a8,
   SHOWN = 1500,
   WINDOW = 200, // NMIs per loudness window
-  AUDIBLE = 1000, // peak sample of every window during the credits
-  SONG = 0x8b; // sound driver ARAM: current song (src/platform/audio/sound-driver-memory.mjs)
+  AUDIBLE = 1000; // peak sample of every window during the credits
 for (const language of [ENGLISH, GERMAN])
   test(
     `the fourth start-menu row plays the ${language} credits and returns`,
@@ -79,7 +76,7 @@ for (const language of [ENGLISH, GERMAN])
             selected = game.memory.read16(0x0e) === 3;
             requested = game.nmis;
             phase = 'credits';
-            game.apu.enableOutput(1);
+            game.sound.enableOutput(1);
             return B;
           }
           if (phase === 'credits' && pictures > SHOWN) {
@@ -103,14 +100,14 @@ for (const language of [ENGLISH, GERMAN])
         game.step();
         if (requested >= 0 && !startMenuWaiting(game)) left = true;
         if (phase === 'credits' && menuCreditsRunning(game.vm)) {
-          music ??= { silent: musicSilent(game.memory.wram), song: game.apu.ram[SONG] !== 0 };
-          for (const v of game.apu.takeOutput()) peak = Math.max(peak, Math.abs(v));
+          music ??= { silent: musicSilent(game.memory.wram), song: game.sound.songNumber !== 0 };
+          for (const v of game.sound.takeOutput()) peak = Math.max(peak, Math.abs(v));
           if (game.nmis >= windowEnd) {
             if (windowEnd) peaks.push(peak);
             peak = 0;
             windowEnd = game.nmis + WINDOW;
           }
-        } else if (requested >= 0) game.apu.takeOutput();
+        } else if (requested >= 0) game.sound.takeOutput();
       }
       assert.ok(requested >= 0, 'requested while the start menu waited');
       assert.ok(left, 'the menu left its wait loop');
@@ -142,30 +139,30 @@ test('credits after the whole title play music and preserve subsequent wheel sou
     control,
     wheel = 0,
     commandSound = false;
-  class ObservedDriver extends SoundDriver {
-    sound0916() {
+  class ObservedSequencer extends Sequencer {
+    soundAtVolume(word) {
       commandSound = true;
       try {
-        return super.sound0916();
+        return super.soundAtVolume(word);
       } finally {
         commandSound = false;
       }
     }
-    play0776() {
-      const menuMove = commandSound && this.ram[PARAM_LOW] === 9;
-      const result = super.play0776();
-      if (menuMove) acceptedMoves.push([game.nmis, result.carry]);
+    play(id, ...rest) {
+      const menuMove = commandSound && id === 9;
+      const result = super.play(id, ...rest);
+      if (menuMove) acceptedMoves.push([game.nmis, result.played]);
       return result;
     }
   }
-  const apu = new Apu({ driver: (ram, io) => new ObservedDriver(ram, io).run() });
+  const apu = new ObservedSequencer(cartridge.gameContent.soundSets);
   const moves = new Set([5297, 5351, 5399, 6250, 6280, 6310]);
   let creditsFrames = 0,
     peak = 0,
     sawGameMusic = false,
     returned = false;
   game = new LiveGame(cartridge, {
-    apu,
+    sound: apu,
     counter: counterBytes(603244941),
     pad: (nmi) => {
       if (moves.has(nmi)) wheel++;
@@ -181,8 +178,7 @@ test('credits after the whole title play music and preserve subsequent wheel sou
     if (menuCreditsRunning(game.vm)) {
       creditsFrames++;
       sawGameMusic ||=
-        (apu.ram[SONG_TABLE] | (apu.ram[SONG_TABLE + 1] << 8)) === GAME_SONG_TABLE &&
-        apu.ram[SONG] === endingMusic(game.memory);
+        apu.set?.number === SOUND_DIRECTORY_GAME && apu.songNumber === endingMusic(game.memory);
       for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
     } else if (creditsFrames && startMenuWaiting(game)) returned = true;
   }
@@ -190,7 +186,7 @@ test('credits after the whole title play music and preserve subsequent wheel sou
   assert.ok(sawGameMusic, 'the ending song uses the game directory');
   assert.ok(peak >= AUDIBLE, `credits PCM is audible: ${peak}`);
   assert.ok(returned, 'the start menu returns');
-  assert.equal(apu.ram[SONG_TABLE] | (apu.ram[SONG_TABLE + 1] << 8), TITLE_SONG_TABLE);
+  assert.equal(apu.set.number, SOUND_DIRECTORY_TITLE);
   assert.deepEqual(
     acceptedMoves,
     [...moves].map((nmi) => [nmi + 1, true]),

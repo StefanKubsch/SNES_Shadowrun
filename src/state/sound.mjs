@@ -1,7 +1,7 @@
 // Sound caller arguments, stereo camera reference and shared playback caches.
 // Effects and song panning share the second argument with distinct meanings. The
-// transport fields (music, cached set and voices, token, mode and pair) are the audio
-// work owner (src/state/audio-work.mjs).
+// audio fields (music, cached set and voices, mode) are the audio work owner
+// (src/state/audio-work.mjs).
 import { cameraState } from './camera.mjs';
 import { AUDIO_WORK_FIELDS, audioWork } from './audio-work.mjs';
 import { ownedField } from './named-fields.mjs';
@@ -17,7 +17,6 @@ export function soundState(wram) {
     {},
     {
       offset: ownedField(wram, audioWork, 'directoryOffset'),
-      bank: ownedField(wram, audioWork, 'directoryBank'),
     },
   );
   state = Object.defineProperties(

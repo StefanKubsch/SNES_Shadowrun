@@ -11,8 +11,8 @@
 // section was long, and the page reports the pad word and the pictures shown by message
 // (inputs in sections then act up to about three seconds later).
 import { LiveGame } from '../video/live-game.mjs';
-import { createSessionApu, sessionMusic } from './soundtrack-session.mjs';
-import { BusApu } from './mix-buses.mjs';
+import { createSessionSound, sessionMusic } from './soundtrack-session.mjs';
+import { BusSequencer } from './mix-buses.mjs';
 import { counterBytes } from '../platform/devices.mjs';
 import { SaveWatch, saveHash } from './save-file.mjs';
 import { Recorder, unpackInput } from './recording.mjs';
@@ -85,8 +85,8 @@ const shown = () => (shared ? Atomics.load(shared, SHARED_SHOWN) : consumed);
 // (paused: until it continues).
 function sendPicture(pixels, nmi) {
   // The full original mix and its effects bus (mix-buses.mjs) for the volume controls.
-  const audio = game.apu.takeOutput(),
-    effects = game.apu.takeEffectsOutput();
+  const audio = game.sound.takeOutput(),
+    effects = game.sound.takeEffectsOutput();
   const transfer = pixels
     ? [pixels.buffer, audio.buffer, effects.buffer]
     : [audio.buffer, effects.buffer];
@@ -98,7 +98,7 @@ function sendPicture(pixels, nmi) {
       nmi,
       audio,
       effects,
-      ...sessionMusic(game.apu),
+      ...sessionMusic(game.sound),
       glove: game.pointer.open,
       debugRoomAvailable: debugRoomReachable(game),
     },
@@ -223,7 +223,9 @@ self.onmessage = ({ data }) => {
           gameplay,
           languages,
           language,
-          apu: createSessionApu() ?? new BusApu(),
+          sound:
+            createSessionSound(cartridge.gameContent.soundSets) ??
+            new BusSequencer(cartridge.gameContent.soundSets),
           video,
           // 50/60 Hz switch: applied at the next picture, before its audio time, and
           // recorded with that picture (the game may read no pad for seconds).
@@ -278,7 +280,7 @@ self.onmessage = ({ data }) => {
       preview = new SavePreview(previewRoomKeys(game.memory.gameContent));
       // Between two NMIs the title waits up to about 141 frames of audio time
       // for the sound driver without NMI; the buffer holds 256 frames.
-      game.apu.enableOutput(AUDIO_BUFFER_FRAMES);
+      game.sound.enableOutput(AUDIO_BUFFER_FRAMES);
       self.postMessage({ ready: true, gameplay, save: saveHash(game.memory.sram) });
       pump();
       return;

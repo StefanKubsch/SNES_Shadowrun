@@ -1,87 +1,66 @@
 // Music and sound-effect buses for presentation (docs/AUDIO-OUTPUT.md, "Volume
-// controls"). The original DSP, driver and ARAM run unchanged, including music
-// beats, voice allocation, ENVX/OUTX and echo writes, and the full output stays the
-// original mix. The mixer's effects bus (src/audio/mixer.mjs) reuses the echo equations
-// with its own memory; only voices not owned by song notes enter it (driver $0717/$07A0).
-// The page derives the music bus as the full mix minus this effects mix, so the
-// volume controls and the Tribute soundtrack can weight music and effects apart.
-import { Apu, CoupledDsp } from '../platform/audio/apu.mjs';
-import { SoundDriver } from '../platform/audio/sound-driver.mjs';
+// controls"). The sequencer and mixer run unchanged, including music beats, voice
+// allocation and echo, and the full output stays the original mix. The mixer's effects
+// bus (src/audio/mixer.mjs) reuses the echo equations with its own memory; only voices
+// not owned by song notes enter it (the sequencer's song voices). The page derives the
+// music bus as the full mix minus this effects mix, so the volume controls and the
+// Tribute soundtrack can weight music and effects apart.
+import { Sequencer } from '../audio/sequencer.mjs';
 import {
-  SONG,
-  SONG_TABLE,
-  SONG_VOICES,
-  PARAM_LOW,
-  CHOSEN_VOICE_BIT,
-} from '../platform/audio/sound-driver-memory.mjs';
-import { FLG, FLG_ECHO_OFF, FLG_RESET } from '../platform/audio/dsp-registers.mjs';
-import {
-  TITLE_SONG_TABLE,
+  SOUND_DIRECTORY_TITLE,
   TITLE_MENU_SONG,
   TITLE_MUSIC_ACCENT_LAST,
 } from '../constants/sound-commands.mjs';
 
-export class BusDsp extends CoupledDsp {
-  constructor(ram) {
-    super(ram);
+// Echo flags that stop the echo (writes off, reset): the effects echo memory clears.
+const ECHO_STOP = 0xa0;
+
+export class BusSequencer extends Sequencer {
+  constructor(sets) {
+    super(sets);
     this.menuMusicVoices = 0;
+    this.menuAccent = false;
   }
-  enableEffectsOutput(length) {
-    this.mixer.enableEffects(length);
+  enableOutput(frames) {
+    super.enableOutput(frames);
+    this.mixer.enableEffects(this.mixer.bus.out.length);
   }
-  // The song's voices and the menu's music accents stay out of the effects bus; the
-  // driver runs between samples, so its voice mask holds for a whole sample.
-  sample() {
-    this.mixer.musicVoices = this.ram[SONG_VOICES] | this.menuMusicVoices;
-    super.sample();
+  takeEffectsOutput() {
+    const effects = this.mixer.effects,
+      samples = effects.out.slice(0, effects.outCount);
+    effects.outCount = 0;
+    return samples;
   }
-  write(address, value) {
-    // The driver disables echo and clears its memory in $0366 before changing
-    // headers. Clear only the private presentation buffer at the same boundary.
-    const effects = this.effects;
-    if (effects && address === FLG && value & (FLG_ECHO_OFF | FLG_RESET)) {
+  // The song's voices and the menu's music accents stay out of the effects bus.
+  musicVoices() {
+    return super.musicVoices() | this.menuMusicVoices;
+  }
+  // The sequencer stops the echo before a new set's echo setting; the private
+  // presentation echo clears at the same moment.
+  flagsWritten(value) {
+    const effects = this.mixer.effects;
+    if (effects && value & ECHO_STOP) {
       effects.memory.fill(0);
       effects.history.fill(0);
     }
-    super.write(address, value);
   }
-}
-
-export class BusDriver extends SoundDriver {
-  sound0717() {
-    // The menu's animated pitched accents belong to the music bus.
-    // UI move/choose sounds 09/08 and all gameplay effects remain in the effects mix.
+  // The menu's animated pitched accents belong to the music bus. UI move/choose sounds
+  // 09/08 and all gameplay effects remain in the effects mix.
+  playRequested(id, note, volume) {
     this.menuAccent =
-      this.ptr(SONG_TABLE) === TITLE_SONG_TABLE &&
-      this.ram[SONG] === TITLE_MENU_SONG &&
-      this.ram[PARAM_LOW] <= TITLE_MUSIC_ACCENT_LAST;
+      this.set?.number === SOUND_DIRECTORY_TITLE &&
+      this.songNumber === TITLE_MENU_SONG &&
+      id <= TITLE_MUSIC_ACCENT_LAST;
     try {
-      return super.sound0717();
+      return super.playRequested(id, note, volume);
     } finally {
       this.menuAccent = false;
     }
   }
-  start07A0(x) {
-    const result = super.start07A0(x),
-      bit = this.ram[CHOSEN_VOICE_BIT],
-      dsp = this.io.dsp;
-    dsp.menuMusicVoices = this.menuAccent ? dsp.menuMusicVoices | bit : dsp.menuMusicVoices & ~bit;
-    return result;
-  }
-}
-
-export class BusApu extends Apu {
-  constructor({ driver = (ram, io) => new BusDriver(ram, io).run() } = {}) {
-    super({ dsp: (ram) => new BusDsp(ram), driver });
-  }
-  enableOutput(frames) {
-    super.enableOutput(frames);
-    this.dsp.enableEffectsOutput(this.dsp.out.length);
-  }
-  takeEffectsOutput() {
-    const effects = this.dsp.effects,
-      samples = effects.out.slice(0, effects.outCount);
-    effects.outCount = 0;
-    return samples;
+  startSound(v, s, note, volume) {
+    super.startSound(v, s, note, volume);
+    this.menuMusicVoices = this.menuAccent
+      ? this.menuMusicVoices | v.bit
+      : this.menuMusicVoices & ~v.bit;
   }
 }

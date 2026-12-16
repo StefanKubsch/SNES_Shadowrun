@@ -68,14 +68,16 @@ const EVENTS = new Map([
 // not compared. Format 5 (2026-12-05) also leaves out the text decoder's bit words.
 // Format 6 (user decision 2026-12-08) hashes published record indices in place of
 // content cursor addresses (docs/READABLE-GAME.md, step 433); format 5 checks are not
-// compared either.
-const RECORDING_FORMAT = 'shadowrun-recording-6',
+// compared either. Format 7 (b-sequencer, user decision 2026-12-16) leaves out the port
+// transport bytes (src/storage/recording-image.mjs); format 6 checks are not compared.
+const RECORDING_FORMAT = 'shadowrun-recording-7',
   LEGACY_FORMATS = new Set([
     'shadowrun-recording-1',
     'shadowrun-recording-2',
     'shadowrun-recording-3',
     'shadowrun-recording-4',
     'shadowrun-recording-5',
+    'shadowrun-recording-6',
   ]),
   CHECK_EVERY = 1000;
 // The neutral input the game's pointer control reads (src/game/pointer.mjs).

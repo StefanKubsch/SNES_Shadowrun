@@ -145,7 +145,6 @@ test('all low workspace bytes have one owner, including tails and split words', 
       ...AUDIO_WORK_FIELDS.directoryOffset,
       base: STATE_LAYOUT.audio.directoryOffset,
     },
-    directoryBank: { ...AUDIO_WORK_FIELDS.directoryBank, base: STATE_LAYOUT.audio.directoryBank },
     // The text style and character (step 268).
     textStyle: { ...WINDOW_TEXT_FIELDS.textStyle, base: STATE_LAYOUT.windowsText.textStyle },
     textCharacter: {
@@ -181,7 +180,10 @@ test('all low workspace bytes have one owner, including tails and split words', 
           assert.equal(occupied.has(at), false);
           occupied.add(at);
         }
-  for (let at = 0; at < 0xdb; at++) assert.ok(occupied.has(at), at.toString(16));
+  // 8E held the bank of the sound directory pointer, which left with the port transport
+  // (docs/READABLE-GAME.md, part B rule 2); nothing reads or writes it.
+  const FREED = new Set([0x8e]);
+  for (let at = 0; at < 0xdb; at++) assert.ok(occupied.has(at) !== FREED.has(at), at.toString(16));
   // Descriptors created before detachment must follow the new owners.
   const split = Object.defineProperty({}, 'v', lowPageWord(mem.wram, 0x16)),
     gap = Object.defineProperty({}, 'v', scratchSlotField(mem.wram, 0xa0));

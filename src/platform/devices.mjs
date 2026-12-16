@@ -16,8 +16,6 @@ import { WORD_BITS, WORD_MASK, BYTE_MASK, BYTE_BITS } from '../constants/bits.mj
 import { BANK_WITHOUT_IO } from '../constants/memory-map.mjs';
 import { FRAME_INTERRUPT } from '../state/frame-control.mjs';
 import {
-  APUIO0,
-  APUIO3,
   HVBJOY,
   MDMAEN,
   MPYH,
@@ -114,15 +112,14 @@ const TEXT_DMA_CHANNEL_BIT = 1 << 5;
 // Devices with lag-free frames: each native or main loop call receives an
 // empty observation set whose interrupt channel is the shared source.
 // Writes also go to an optional device (for example PpuBus).
-// With apu (src/platform/audio/apu.mjs) the native audio unit answers 2140-2143; its
+// sound: the sound player (src/audio/sequencer.mjs) for the game's sound requests; its
 // time is driven by LagFreeFrames (one frame per NMI).
-export function isApuPort(address) {
-  const offset = address & WORD_MASK;
-  return inSystemArea(address) && offset >= APUIO0 && offset <= APUIO3;
-}
 export class LiveDevices {
   // counter(port, pc) returns the counter byte for the random routine (default counterBytes()).
-  constructor(frames, { bus = null, counter = counterBytes(), apu = null, frameJobs = null } = {}) {
+  constructor(
+    frames,
+    { bus = null, counter = counterBytes(), sound = null, frameJobs = null } = {},
+  ) {
     if (
       !(frames instanceof LagFreeFrames) ||
       typeof counter !== 'function' ||
@@ -133,7 +130,7 @@ export class LiveDevices {
     this.bus = bus;
     this.counter = counter;
     this.counterReads = 0;
-    this.apu = apu;
+    this.sound = sound;
     this.set = Object.freeze({
       io: EMPTY,
       wait: EMPTY,
@@ -155,12 +152,6 @@ export class LiveDevices {
   read(address, width, pc) {
     const offset = address & WORD_MASK,
       bus = this.bus;
-    if (this.apu && isApuPort(address) && offset + width <= APUIO3 + 1) {
-      let value = 0;
-      for (let n = 0; n < width; n++)
-        value |= this.apu.cpuRead(offset - APUIO0 + n) << (BYTE_BITS * n);
-      return value;
-    }
     if (inSystemArea(address) && width === 1) {
       // C566 LDA 2137 is dead: LDA C58D,Y at C569 replaces A and N/Z.
       if (offset === SLHV && pc === DEAD_LATCH_PC) return 0;
@@ -206,8 +197,6 @@ export class LiveDevices {
           throw new VmFault('frame_text_dma_device_required', address, { pc });
     const frames = this.frames;
     frames.interruptMask = interruptMaskAfterWrite(frames.interruptMask, address, value, width);
-    if (this.apu && isApuPort(address))
-      this.apu.cpuWrite((address & WORD_MASK) - APUIO0, value, width);
     this.bus?.write(pc, address, value, width);
   }
 }

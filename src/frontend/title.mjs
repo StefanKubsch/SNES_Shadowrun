@@ -46,7 +46,6 @@ import {
   startTitleBlend,
   stopTitlePrograms,
 } from '../platform/title-video.mjs';
-import { readMusicBeat } from '../platform/audio/driver-commands.mjs';
 import { FULL_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
@@ -185,7 +184,7 @@ export function* playTitle(h, events) {
   const beat = function* (site) {
     for (;;) {
       let value;
-      yield () => (value = readMusicBeat(m.port, site));
+      yield () => (value = m.audio.musicBeat);
       if (value === 0) return;
       yield* clock.atBranch(
         site + BEAT_BRANCH_OFFSET,

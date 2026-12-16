@@ -55,7 +55,8 @@ const CEILINGS = Object.freeze({
 // Raised by 1,115 lines to 68,261 for the sequencer (phase 7 part B, b-sequencer; rule 4):
 // src/audio/sequencer.mjs and src/audio/sound-content.mjs replace the native driver of the
 // exempt src/platform/ (1,805 code lines), which leaves with the product switch.
-const LINE_CEILING = 68261;
+// Lowered to 68,257 with the product switch (the game's requests call the sequencer).
+const LINE_CEILING = 68257;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

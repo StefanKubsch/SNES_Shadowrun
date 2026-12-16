@@ -40,6 +40,7 @@ import { tilesetReferences } from '../content/tileset-records.mjs';
 import { graphicReferences } from '../content/graphic-records.mjs';
 import { topicWords } from './topics.mjs';
 import { soundLayout } from '../platform/audio/sound-layout.mjs';
+import { soundSets } from '../audio/sound-content.mjs';
 import { readWav } from '../platform/audio/brr.mjs';
 import { portraitRecords } from './portraits.mjs';
 import { dialogRecords } from './dialogs.mjs';
@@ -173,6 +174,8 @@ export async function loadCartridge(readFile, onProgress = () => {}, { keepSourc
   for (const [n, s] of (sound.samples ?? []).entries())
     samples[s.file] = readWav(await readFile(s.file), n);
   decodedContent.soundDirectories = place(soundLayout, sound, samples);
+  // The sets the sequencer plays (src/audio/sequencer.mjs).
+  decodedContent.soundSets = soundSets(sound, samples);
   decodedContent.portraits = place(portraitRecords, await text(manifest.portraits.file));
   decodedContent.paletteRanges = [
     ...paletteRanges,

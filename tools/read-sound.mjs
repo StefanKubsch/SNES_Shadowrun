@@ -33,8 +33,8 @@ import {
   BYTE_HEX_DIGITS,
   WORD_HEX_DIGITS,
 } from '../src/constants/bits.mjs';
-import { ARAM_SIZE } from '../src/platform/audio/spc-io.mjs';
-import { TRACK_COUNT } from '../src/platform/audio/sound-driver-memory.mjs';
+import { ARAM_SIZE } from './spc-io.mjs';
+import { TRACK_COUNT } from './sound-driver-memory.mjs';
 
 const FILL_COUNT_MASK = WORD_SIGN - 1;
 // Song header: track list pointers from +1, the tempo list pointer at +11, the voice

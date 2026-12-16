@@ -27,13 +27,13 @@ reference table).
 
 ## Modules
 
-| Module                                                           | Content                                                                                                                                                                                          |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| audio-routines.mjs (removed 2026-12-16)                          | The call forms went: lifted callers use setMusicModeInPlace in [music.mjs](../src/system/music.mjs) and the named requests of [driver-commands.mjs](../src/platform/audio/driver-commands.mjs).  |
-| [driver-commands.mjs](../src/platform/audio/driver-commands.mjs) | The sound driver command 81:F007 (sendDriverCommand) and the named sound requests (phase 7, 2026-12-16).                                                                                         |
-| [music.mjs](../src/system/music.mjs)                             | Music change, song start and sample set choice; the transfers are in [sample-transfer.mjs](../src/platform/audio/sample-transfer.mjs).                                                           |
-| [sound-effect.mjs](../src/system/sound-effects.mjs)              | The sound effect 80:C46E (`playSoundEffect`, in place `playSoundEffectCall`; RTS form `playSoundEffectJsr` in tools/register-forms/jsr-forms.mjs) and its stereo levels 80:C416 (`soundLevels`). |
-| audio-routines.mjs (removed) (proof)                             | The register-level entries 81:EF47, 81:F007, 81:F229, 81:F1FA, 81:F130, 81:F100, 81:F122, 81:F03A and 80:C46E; the song start 81:F229 moved here from main-scene.mjs.                            |
+| Module                                              | Content                                                                                                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| audio-routines.mjs (removed 2026-12-16)             | The call forms went: lifted callers use setMusicModeInPlace in [music.mjs](../src/system/music.mjs) and the named requests of the sound player ([sequencer.mjs](../src/audio/sequencer.mjs)).    |
+| driver-commands.mjs (removed 2026-12-16)            | The sound driver command 81:F007 and the named sound requests; since b-sequencer the game calls the sound player directly.                                                                       |
+| [music.mjs](../src/system/music.mjs)                | Music change, song start and sample set choice; the sound player loads sets and sample sets directly (b-sequencer).                                                                              |
+| [sound-effect.mjs](../src/system/sound-effects.mjs) | The sound effect 80:C46E (`playSoundEffect`, in place `playSoundEffectCall`; RTS form `playSoundEffectJsr` in tools/register-forms/jsr-forms.mjs) and its stereo levels 80:C416 (`soundLevels`). |
+| audio-routines.mjs (removed) (proof)                | The register-level entries 81:EF47, 81:F007, 81:F229, 81:F1FA, 81:F130, 81:F100, 81:F122, 81:F03A and 80:C46E; the song start 81:F229 moved here from main-scene.mjs.                            |
 
 ## Boundaries
 

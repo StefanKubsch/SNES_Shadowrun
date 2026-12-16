@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { prepareScript, runMesen } from './mesen.mjs';
 import { decodeSpc700 } from './spc700-decode.mjs';
-import { SpcIo as SpcIoBase } from '../src/platform/audio/spc-io.mjs';
+import { SpcIo as SpcIoBase } from './spc-io.mjs';
 
 const ROM_PATH = fileURLToPath(new URL('../Shadowrun (E).smc', import.meta.url));
 export const READ = 1,

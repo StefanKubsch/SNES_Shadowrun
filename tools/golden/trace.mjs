@@ -82,7 +82,7 @@ function mixedSamples(dsp) {
 function frameHashes(game, state, cache) {
   const p = game.picture;
   const video = hash(p.oam, hash(p.palette, hash(p.vram)));
-  const audio = mixedSamples(game.apu.dsp);
+  const audio = mixedSamples(game.sound.mixer.bus);
   toWram(game.memory, state);
   let key = hash(p.settings(), video);
   if (p.hdma) key = hash(state, key);
@@ -101,7 +101,7 @@ export function attach(game, inputs = null) {
     counter = [],
     state = new Uint8Array(game.memory.wram.length),
     cache = { key: null, picture: 0 };
-  game.apu.enableOutput(OUTPUT_FRAMES);
+  game.sound.enableOutput(OUTPUT_FRAMES);
   const loop = game.frames,
     devices = game.devices;
   if (!inputs) {

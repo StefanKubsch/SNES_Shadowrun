@@ -47,17 +47,15 @@ test('sound, cutscene, intro and room views share the detached audio fields', ()
   assert.equal(sound.loadedSet, 0x4455);
   sound.voiceMask = 0x0f0f;
   assert.equal(cutscene.soundVoices, 0x0f0f);
-  sound.commandToken = 0x12;
   sound.modeByte = 0x34;
-  sound.pairPending = 1;
-  sound.pairFirstByte = 0x56;
   sound.directory.offset = 0xfffa;
-  sound.directory.bank = 0x98;
-  assert.equal(mem.read16(WRAM + W.APU_COMMAND_TOKEN), 0x3412);
-  assert.equal(mem.read16(WRAM + W.APU_PAIR_PENDING), 0x5601);
+  // The port transport's token, byte pair and directory bank left with the port
+  // (docs/READABLE-GAME.md, part B rule 2): their bytes are plain memory again.
+  assert.equal(mem.read8(WRAM + W.APU_COMMAND_TOKEN + 1), 0x34);
+  assert.equal(mem.read8(WRAM + W.APU_COMMAND_TOKEN), 0xee);
   assert.deepEqual(
     Object.keys(AUDIO_WORK_FIELDS).map((name) => audioWork(wram)[name][0]),
-    [0xfffa, 0x98, 0x0203, 0x4455, 0x0f0f, 0x12, 0x34, 1, 0x56],
+    [0xfffa, 0x0203, 0x4455, 0x0f0f, 0x34],
   );
   for (let at = W.MUSIC; at <= W.APU_PAIR_FIRST_BYTE; at++) assert.equal(wram[at], 0xee);
   for (let at = W.AUDIO_DIRECTORY_POINTER; at < W.AUDIO_RAW_SOURCE_POINTER; at++)

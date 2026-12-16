@@ -44,7 +44,6 @@ import {
   setTitleSprites,
   showMenuTitleLayers,
 } from '../platform/start-menu-video.mjs';
-import { readMusicBeat } from '../platform/audio/driver-commands.mjs';
 import { FULL_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
@@ -248,7 +247,7 @@ export function* chooseStartGame(h, events, afterTitle) {
   const cue = function* (site, value) {
     for (;;) {
       let port;
-      yield () => (port = readMusicBeat(m.port, site));
+      yield () => (port = m.audio.musicBeat);
       if (port === value) return;
       const difference = (port - value) & BYTE_MASK,
         after = waitStatus(

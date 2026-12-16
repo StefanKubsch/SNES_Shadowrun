@@ -10,9 +10,8 @@ import { setDataBankOf } from './data-bank.mjs';
 // unless it is the set loaded last. The effect sends its left and right levels
 // (from the level and the object's position on screen), the voices it may use
 // (only when they changed) and then the sound (low byte; FF in the high byte).
-import { playSound, setSoundLevels, setSoundVoices } from '../platform/audio/driver-commands.mjs';
 import { loadSampleSet } from './music.mjs';
-import { accessorPort } from './hardware-port.mjs';
+import { accessorPort, soundOf } from './hardware-port.mjs';
 import { taskStop } from './task-stop.mjs';
 import { byteProduct } from './arithmetic.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -65,14 +64,14 @@ export function playSoundEffect(mem, port, { object, effect, level, voices }) {
     state.loadedSet = sound;
     loadSampleSet(mem, port, sound);
   }
-  setSoundLevels(wram, port, soundLevels(wram, object, level));
+  soundOf(port).soundLevels(soundLevels(wram, object, level));
   // Voices 0: the original returns with the sound word still on its stack.
   if (voices === 0) taskStop('task_audio_return_required', { pc: 0x80c4b2, voice: 0 });
   if (voices !== state.voiceMask) {
     state.voiceMask = voices;
-    setSoundVoices(wram, port, voices);
+    soundOf(port).soundVoices(voices);
   }
-  playSound(wram, port, sound | SOUND_HIGH_BYTE);
+  soundOf(port).sound(sound | SOUND_HIGH_BYTE);
   return sound;
 }
 

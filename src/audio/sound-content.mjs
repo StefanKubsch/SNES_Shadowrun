@@ -52,17 +52,11 @@ function patternEvent(text, at) {
 }
 function tempoEvent(text, at) {
   const [op, ...v] = String(text).split(' '),
-    n = v.map(Number);
-  if (op === 'w') return { wait: n[0] };
-  if (op === 't') return { tempo: n[0] };
-  if (op === 'v') {
-    const [track, left, right] = n;
-    return { track, left, right };
-  }
-  if (op === 'r') {
-    const [, track, left, right] = n;
-    return { track, left, right, ramp: true };
-  }
+    [a, b, c, d] = v.map(Number);
+  if (op === 'w') return { wait: a };
+  if (op === 't') return { tempo: a };
+  if (op === 'v') return { track: a, left: b, right: c };
+  if (op === 'r') return { track: b, left: c, right: d, ramp: true };
   throw fault(at);
 }
 
@@ -174,6 +168,8 @@ export function soundSets(asset, samples) {
             : { sample: item.sample, slot: item.slot },
         ]),
       ),
+      // The music modes: the items each mode loads (81:F1FA).
+      modes: (set.modes ?? []).map((m) => ({ mode: hex(m.mode, at), item: hex(m.item, at) })),
     };
     if (set.number === TITLE_SET && base.length)
       result.us = { ...result, songs: [usTitleSong(base[0]), ...base.slice(1)] };

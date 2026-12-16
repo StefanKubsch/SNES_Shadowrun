@@ -16,16 +16,8 @@
 import { writeFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { Apu } from '../src/platform/audio/apu.mjs';
+import { Sequencer } from '../src/audio/sequencer.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
-import {
-  playSongRequest,
-  playSound,
-  setSongLevel,
-  setSoundLevels,
-  setSoundVoices,
-  setVolumeTarget,
-} from '../src/platform/audio/driver-commands.mjs';
 import {
   loadSampleSet,
   loadSoundDirectory,
@@ -35,7 +27,6 @@ import {
 import { tableOrMemoryWord } from '../src/data/named-tables.mjs';
 import { soundState } from '../src/state/sound.mjs';
 import { AudioPlaybackOutput, RENDER_QUANTUM } from '../src/browser/audio-output.mjs';
-import { APUIO0 } from '../src/constants/hardware-registers.mjs';
 import {
   FULL_VOLUME,
   SOUND_DIRECTORY_GAME,
@@ -105,21 +96,13 @@ const route = (k) =>
         ? DIRECTIONS[Math.floor(k / WALK_PERIOD) % DIRECTIONS.length]
         : 0;
 
-const apu = new Apu(),
-  game = new LiveGame(cartridge, { apu, pad: route, counter: counterBytes(COUNTER_SEED) });
+const apu = new Sequencer(cartridge.gameContent.soundSets),
+  game = new LiveGame(cartridge, { sound: apu, pad: route, counter: counterBytes(COUNTER_SEED) });
 while (game.nmis < BOOT_NMIS) game.step();
-// The game stops between two frames, possibly inside a picture register pair, so
-// the commands go straight to the APU ports instead of through the device bus.
+// The game stops between two frames; the requests go straight to its sound player.
 const mem = game.memory,
   { wram } = mem,
-  port = {
-    read: (address, width) => {
-      let value = 0;
-      for (let n = 0; n < width; n++) value |= apu.cpuRead(address - APUIO0 + n) << (8 * n); // magic-number-ok: bits per byte
-      return value;
-    },
-    write: (address, value, width) => apu.cpuWrite(address - APUIO0, value, width),
-  };
+  port = { sound: apu };
 apu.enableOutput(1);
 
 // One measurement: raw DSP peak and the peak after the playback output (circuit
@@ -195,7 +178,7 @@ function render(frames, meter, each = null) {
   }
 }
 const silence = () => {
-  playSongRequest(wram, port, 0);
+  apu.song(0);
   render(FRAMES_PER_SECOND, new Meter());
 };
 function playEffect(index, levels) {
@@ -205,12 +188,12 @@ function playEffect(index, levels) {
     state.loadedSet = sound;
     loadSampleSet(mem, port, sound);
   }
-  setSoundLevels(wram, port, levels);
+  apu.soundLevels(levels);
   if (state.voiceMask !== ALL_VOICES) {
     state.voiceMask = ALL_VOICES;
-    setSoundVoices(wram, port, ALL_VOICES);
+    apu.soundVoices(ALL_VOICES);
   }
-  playSound(wram, port, sound | SOUND_HIGH_BYTE);
+  apu.sound(sound | SOUND_HIGH_BYTE);
   return sound;
 }
 
@@ -259,8 +242,8 @@ silence();
 loadSoundDirectory(mem, port, SOUND_DIRECTORY_TITLE);
 for (let song = 1; song <= TITLE_SONGS; song++) {
   startSong(mem, port, song);
-  setSongLevel(wram, port, SONG_LEVELS);
-  setVolumeTarget(wram, port, FULL_VOLUME);
+  apu.songLevel(SONG_LEVELS);
+  apu.volumeTarget(FULL_VOLUME);
   const meter = new Meter();
   render(songFrames, meter);
   songs.push({ directory: 'title', song, ...meter.result(`title song ${song}`) });

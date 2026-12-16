@@ -37,7 +37,7 @@ test(
       sram,
       onFrame: (f) => {
         if (f.nmi > browser.nmi) return;
-        const audio = game.apu.takeOutput();
+        const audio = game.sound.takeOutput();
         pairs += audio.length / 2;
         for (const v of audio) {
           hash = Math.imul(hash ^ (v & 0xffff), 0x01000193) >>> 0;
@@ -46,7 +46,7 @@ test(
         if (f.nmi === browser.nmi) pixels = f.pixels;
       },
     });
-    game.apu.enableOutput(256);
+    game.sound.enableOutput(256);
     while (game.nmis <= browser.nmi) game.step();
     assert.ok(browser.nmi >= 900);
     // Served with cross-origin isolation: the worker reads the pad at the NMI and stays at most two frames ahead.

@@ -8,7 +8,7 @@
 // part B rule 3). Both play on the mixer; also the music beat is compared every frame.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Apu } from '../src/platform/audio/apu.mjs';
+import { Apu } from './apu.mjs';
 import { Sequencer, VIBRATO_SINE } from '../src/audio/sequencer.mjs';
 import {
   bootRequests,

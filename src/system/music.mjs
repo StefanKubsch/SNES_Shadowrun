@@ -1,18 +1,10 @@
 // Music modes, songs and sample sets (81:EF47, 81:F229, 81:F1FA, 81:F130, 81:F092).
 //
 // A music mode starts its song, loads the sample sets its mode list names and sets the
-// song level and volume. The sound directory (the game's or the title's) names its mode
-// list and sample sets; the loaded directory records come from
-// src/platform/audio/sound-layout.mjs soundLayout. The audio player (src/platform/audio/) sends the requests and the
-// sample data to the sound driver.
-import {
-  playSongRequest,
-  setSongLevel,
-  setVolumeTarget,
-} from '../platform/audio/driver-commands.mjs';
-import { transferSampleSet, uploadSoundDirectory } from '../platform/audio/sample-transfer.mjs';
-import { startSoundDriver } from '../platform/audio/driver-start.mjs';
-import { accessorPort } from './hardware-port.mjs';
+// song level and volume. The sound set (the game's or the title's; src/audio/
+// sound-content.mjs) names its mode list and items; the sound player
+// (src/audio/sequencer.mjs) loads and plays them.
+import { accessorPort, soundOf } from './hardware-port.mjs';
 import { soundState } from '../state/sound.mjs';
 import { SOUND_DIRECTORY_TITLE, FULL_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -29,24 +21,26 @@ const LOAD_FLAG = WORD_SIGN,
   NO_MUSIC = 0xffff,
   START_VOLUME = 0;
 
-// The loaded sound directory at index (from 1, as the directory pointer word holds it).
-function soundDirectory(mem, index) {
-  const directory = mem.gameContent?.soundDirectories?.[index - 1];
-  if (!directory) throw new VmFault('sound_directory_required', index);
-  return directory;
+// The loaded sound set at index (from 1, as the directory pointer word holds it).
+function soundSet(mem, index) {
+  const set = mem.gameContent?.soundSets?.[index - 1];
+  if (!set) throw new VmFault('sound_directory_required', index);
+  return set;
 }
-const currentDirectory = (mem) => soundDirectory(mem, soundState(mem.wram).directory.offset);
+const currentSet = (mem) => soundSet(mem, soundState(mem.wram).directory.offset);
 
-// Load the sample set word (bit 15 set; 81:F130) from the current directory.
+// Load the sample set word (bit 15 set; 81:F130) from the current set; an id the set
+// lacks loads nothing.
 export function loadSampleSet(mem, port, set) {
-  if (set & LOAD_FLAG) transferSampleSet(mem.wram, port, currentDirectory(mem), set & BYTE_MASK);
+  const id = set & BYTE_MASK;
+  if (set & LOAD_FLAG && currentSet(mem).items.has(id)) soundOf(port).loadSamples(id);
 }
 
 // Store the mode byte and load every sample set its mode list names (81:F1FA).
 function loadModeSamples(mem, port, mode) {
   const state = soundState(mem.wram);
   state.modeByte = mode;
-  for (const entry of currentDirectory(mem).modes)
+  for (const entry of currentSet(mem).modes)
     if (entry.mode === state.modeByte) loadSampleSet(mem, port, LOAD_FLAG | entry.item);
   return state.modeByte;
 }
@@ -58,43 +52,41 @@ function loadSongSamples(mem, port, songByte) {
   return loaded;
 }
 
-// Load the sound directory number (0 the game's, 3 the title's; 81:F092): the directory
-// pointer holds its index from 1, and its base list goes to the audio player. At 60 Hz
-// the title's directory plays the US title song arrangement.
+// Load the sound set number (0 the game's, 3 the title's; 81:F092): the directory
+// pointer holds its index from 1. At 60 Hz the title's set plays the US title song
+// arrangement.
 export function loadSoundDirectory(mem, port, number, { sixtyHz = false } = {}) {
-  const index =
-      (mem.gameContent?.soundDirectories?.findIndex((d) => d.number === number) ?? -1) + 1,
-    directory = soundDirectory(mem, index);
+  const index = (mem.gameContent?.soundSets?.findIndex((d) => d.number === number) ?? -1) + 1;
+  soundSet(mem, index);
   soundState(mem.wram).directory.offset = index;
-  uploadSoundDirectory(mem.wram, port, directory, sixtyHz && number === SOUND_DIRECTORY_TITLE);
+  soundOf(port).loadSet(number, sixtyHz && number === SOUND_DIRECTORY_TITLE);
 }
 
 // Switch the music to mode (81:EF47).
 export function setMusicMode(mem, port, mode) {
-  const { wram } = mem;
-  soundState(wram).music = mode;
+  const sound = soundOf(port);
+  soundState(mem.wram).music = mode;
   // 81:F25A: stop the song; a nonzero mode loads its samples and restarts it.
-  playSongRequest(wram, port, 0);
+  sound.song(0);
   const modeByte = mode & BYTE_MASK;
-  if (modeByte !== 0)
-    playSongRequest(wram, port, loadSongSamples(mem, port, modeByte) | SONG_REPEAT);
-  setSongLevel(wram, port, SONG_LEVELS);
-  setVolumeTarget(wram, port, FULL_VOLUME);
+  if (modeByte !== 0) sound.song(loadSongSamples(mem, port, modeByte) | SONG_REPEAT);
+  sound.songLevel(SONG_LEVELS);
+  sound.volumeTarget(FULL_VOLUME);
 }
 
 // Start the song in the low byte of song (81:F229): stop the song; a nonzero song
 // loads its samples and set 80FF minus it, then starts.
 export function startSong(mem, port, song) {
-  playSongRequest(mem.wram, port, 0);
+  soundOf(port).song(0);
   const songByte = song & BYTE_MASK;
-  if (songByte !== 0) playSongRequest(mem.wram, port, loadSongSamples(mem, port, songByte));
+  if (songByte !== 0) soundOf(port).song(loadSongSamples(mem, port, songByte));
 }
 
-// Start the audio (81:EF07): no music, the sound driver loaded and started, main volume
+// Start the audio (81:EF07): no music, the sound player started, main volume
 // 0 and the song level 20/20. m is the scene runtime (src/system/scene-runtime.mjs).
 export function startAudio(m) {
   soundState(m.wram).music = NO_MUSIC;
-  startSoundDriver(m.mem, m.port);
+  m.audio.start();
   m.audio.volume(START_VOLUME);
   m.audio.songLevel(SONG_LEVELS);
 }

@@ -1,6 +1,7 @@
-// The audio transport's work state (7E:1CDE to 1CE7): the current music mode, the
-// cached sound set and voice mask, the command/acknowledgement token, the mode-list
-// byte and the buffered byte pair; and the sound directory pointer (DP 8C to 8E).
+// The audio work state (7E:1CDE to 1CE5): the current music mode, the cached sound set
+// and voice mask and the mode-list byte; and the sound set index (DP 8C/8D). The port
+// transport's token, buffered byte pair and directory bank left with the port
+// (docs/READABLE-GAME.md, part B rule 2).
 // Only the sound services write them; other callers still reach the bytes through
 // the byte boundary, which routes them here.
 import { STATE_LAYOUT } from './state-layout.mjs';
@@ -9,17 +10,13 @@ import { workOwner } from './work-owner.mjs';
 const word = () => Object.freeze({ count: 1, bytes: 2, stride: 2 }),
   byte = () => Object.freeze({ count: 1, bytes: 1, stride: 1 });
 export const AUDIO_WORK_FIELDS = Object.freeze({
-  // The sound directory's long pointer (direct page 8C to 8E), set when a directory
-  // loads and read at later sample loads (step 266).
+  // The loaded sound set's index from 1 (direct page 8C), set when a set loads and read
+  // at later sample loads (step 266).
   directoryOffset: word(),
-  directoryBank: byte(),
   music: word(),
   loadedSet: word(),
   voiceMask: word(),
-  commandToken: byte(),
   modeByte: byte(),
-  pairPending: byte(),
-  pairFirstByte: byte(),
 });
 const owner = workOwner(AUDIO_WORK_FIELDS, STATE_LAYOUT.audio);
 export const audioWork = owner.table,

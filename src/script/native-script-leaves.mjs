@@ -16,10 +16,9 @@ import { randomState } from '../state/random.mjs';
 import { finishLeaf } from '../system/native-leaf-support.mjs';
 import { appendToFightList } from '../game/fight-list.mjs';
 import { playSoundEffect, soundLevels } from '../system/sound-effects.mjs';
-import { accessorPort } from '../system/hardware-port.mjs';
+import { accessorPort, soundOf } from '../system/hardware-port.mjs';
 import { randomBelow, randomWord, rangeMask } from '../system/random.mjs';
 import { addRise, listPoint, objectPoint, setVelocityTowards } from '../game/object-velocity.mjs';
-import { setSongLevel } from '../platform/audio/driver-commands.mjs';
 import {
   NO_TARGET,
   canAttack,
@@ -50,7 +49,7 @@ export function panSongLevelToObject(a) {
   const { wram, port } = leafRuntime(a),
     state = soundState(wram),
     levels = soundLevels(wram, state.object, state.songLevel);
-  setSongLevel(wram, port, levels);
+  soundOf(port).songLevel(levels);
   return finishLeaf(a);
 }
 // 80:C46E: the sound effect with the object, effect, level and voices in the direct

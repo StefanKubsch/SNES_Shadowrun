@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Apu, DRIVER_LENGTH, DRIVER_FNV, fnv1a } from '../src/platform/audio/apu.mjs';
+import { Apu, DRIVER_LENGTH, DRIVER_FNV, fnv1a } from './apu.mjs';
 import { Dsp, GAUSS } from './reference-dsp.mjs';
 import { phased, PHASES_PER_SAMPLE } from './dsp-phases.mjs';
-import { SpcIo } from '../src/platform/audio/spc-io.mjs';
-import { SoundDriver, spcDivide, WAIT_PORT, IDLE } from '../src/platform/audio/sound-driver.mjs';
+import { SpcIo } from './spc-io.mjs';
+import { SoundDriver, spcDivide, WAIT_PORT, IDLE } from './sound-driver.mjs';
 import { Spc700Reference } from './spc700-reference.mjs';
 import { decodeDriver, driverBytes } from './sound-driver-source.mjs';
 import {
@@ -734,7 +734,7 @@ test(
     assert.equal(checked, snapshots.length);
     assert.ok(echoBytes > 10000, 'the echo buffers hold sound');
     assert.ok(upload.size <= 40, `frames with upload temporaries: ${upload.size}`);
-    // Basis of the echo coupling (src/platform/audio/apu.mjs): the original never wrote with
+    // Basis of the echo coupling (tools/apu.mjs): the original never wrote with
     // an echo length other than the one last written to EDL.
     assert.ok(echoWrites > 1000000 && stale === 0, JSON.stringify({ echoWrites, stale }));
   },

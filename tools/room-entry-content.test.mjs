@@ -25,6 +25,8 @@ test('scene selection observes a live header redirect during camera reads', () =
           return 0;
         },
         busWrite() {},
+        // A sound player that takes every request (the scene stops the music).
+        sound: new Proxy({}, { get: () => () => {} }),
       },
     },
     sequence = enterRoomSequence(h, {}, 0);

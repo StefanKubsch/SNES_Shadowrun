@@ -83,7 +83,7 @@ import {
   BRR_FILTER_2,
   BRR_RANGE_SHIFT,
 } from '../src/platform/audio/dsp-registers.mjs';
-import { ARAM_SIZE } from '../src/platform/audio/spc-io.mjs';
+import { ARAM_SIZE } from './spc-io.mjs';
 import { WORD_MASK, BYTE_MASK, BYTE_BITS } from '../src/constants/bits.mjs';
 
 const RATES = [

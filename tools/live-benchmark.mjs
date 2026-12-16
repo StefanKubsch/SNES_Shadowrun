@@ -47,14 +47,14 @@ export async function liveBenchmark(nmis = DEFAULT_NMIS) {
   const game = new LiveGame(cartridge, {
     pad,
     counter: counterBytes(COUNTER_SEED),
-    onFrame: () => game.apu.takeOutput(),
+    onFrame: () => game.sound.takeOutput(),
   });
-  game.apu.enableOutput(AUDIO_BUFFER_SAMPLES);
+  game.sound.enableOutput(AUDIO_BUFFER_SAMPLES);
   let audioMs = 0,
     pictureMs = 0;
-  const advance = game.apu.advance.bind(game.apu),
+  const advance = game.sound.advance.bind(game.sound),
     onNmi = game.frames.onNmi;
-  game.apu.advance = (samples) => {
+  game.sound.advance = (samples) => {
     const start = performance.now();
     advance(samples);
     audioMs += performance.now() - start;

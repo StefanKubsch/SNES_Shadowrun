@@ -11,6 +11,10 @@ export class DeviceAccess {
   get video() {
     return this.devices?.bus?.video ?? null;
   }
+  // The sound player of live play (src/audio/sequencer.mjs), when the devices have one.
+  get sound() {
+    return this.devices?.sound ?? null;
+  }
   constructor(vm) {
     this.vm = vm;
     const mem = (this.mem = vm.mem);

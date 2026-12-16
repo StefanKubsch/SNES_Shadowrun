@@ -1,4 +1,4 @@
-import { tributeTrack, tributeUrl, TITLE_SONG_TABLE } from './tribute-tracks.mjs';
+import { tributeTrack, tributeUrl, TITLE_SET } from './tribute-tracks.mjs';
 import { AUDIO_HEADROOM } from './audio-output.mjs';
 
 // Presentation gain and switch ramp; independent from the original music clock.
@@ -61,13 +61,13 @@ export class TributePlayer {
   }
   update(state) {
     if (this.closed || !state) return;
-    const key = `${state.table}:${state.song}:${state.revision}`;
+    const key = `${state.set}:${state.song}:${state.revision}`;
     if (key !== this.key) {
       // Dialog/menu cleanup can stop and request the same cue again (the punk
       // returns to Tenth Street). Keep that recording and its playback position.
       // The combined title continues into the menu; a new title intro restarts it.
       const track = tributeTrack(state),
-        restartsIntro = state.table === TITLE_SONG_TABLE && state.song === 1,
+        restartsIntro = state.set === TITLE_SET && state.song === 1,
         keep =
           this.entry && (state.song === 0 || (track?.file === this.entry.file && !restartsIntro));
       if (!keep) this.release();

@@ -1,2 +1,2 @@
-export const createSessionApu = () => undefined;
+export const createSessionSound = () => undefined;
 export const sessionMusic = () => undefined;

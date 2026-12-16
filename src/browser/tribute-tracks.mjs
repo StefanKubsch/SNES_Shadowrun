@@ -1,7 +1,10 @@
-// Song numbers and ARAM table addresses are from the European driver/catalogue.
-// Named SPC dumps independently identify the songs; see docs/TRIBUTE-SOUNDTRACK.md.
-import { GAME_SONG_TABLE, TITLE_SONG_TABLE } from '../constants/sound-commands.mjs';
-export { GAME_SONG_TABLE, TITLE_SONG_TABLE };
+// Song numbers of the game's and the title's sound set (assets/vm-sound.json). Named SPC
+// dumps independently identify the songs; see docs/TRIBUTE-SOUNDTRACK.md.
+import {
+  SOUND_DIRECTORY_GAME as GAME_SET,
+  SOUND_DIRECTORY_TITLE as TITLE_SET,
+} from '../constants/sound-commands.mjs';
+export { GAME_SET, TITLE_SET };
 export const TRIBUTE_TRACKS = Object.freeze({
   1: { number: '03', name: 'Tenth Street', file: '03-tenth-street.ogg' },
   2: { number: '08', name: 'Sleazy Bar', file: '08-sleazy-bar.ogg' },
@@ -23,8 +26,8 @@ export const TRIBUTE_MAIN_THEME = Object.freeze({
 export function tributeUrl(file) {
   return new URL(`../../assets/tribute/${file}`, import.meta.url).href;
 }
-export function tributeTrack({ table, song } = {}) {
-  if (table === GAME_SONG_TABLE) return TRIBUTE_TRACKS[song] ?? null;
+export function tributeTrack({ set, song } = {}) {
+  if (set === GAME_SET) return TRIBUTE_TRACKS[song] ?? null;
   // Track 01 combines Seattle 2050 and the menu theme (user clarification).
-  return table === TITLE_SONG_TABLE && (song === 1 || song === 2) ? TRIBUTE_MAIN_THEME : null;
+  return set === TITLE_SET && (song === 1 || song === 2) ? TRIBUTE_MAIN_THEME : null;
 }

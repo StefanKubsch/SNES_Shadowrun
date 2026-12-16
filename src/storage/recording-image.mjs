@@ -49,6 +49,12 @@ export const STATE_SCRATCH = Object.freeze([
   // scratch probe found them written before read within every frame of every trace.
   [0x0206, 0x020a],
   [0x1c78, 0x1cbc],
+  // Format 7 (b-sequencer, user decision 2026-12-16): the port transport's directory
+  // bank (8E), command token (1CE4) and buffered byte pair (1CE6/1CE7), which left the
+  // game state with the port (docs/READABLE-GAME.md, part B rule 2).
+  [0x008e, 0x008f],
+  [0x1ce4, 0x1ce5],
+  [0x1ce6, 0x1ce8],
 ]);
 // Zero the scratch ranges of an image in place and return it.
 export function maskStateScratch(image) {

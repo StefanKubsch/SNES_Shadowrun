@@ -69,7 +69,10 @@ const NO_NOTE_NIBBLE = 0x0f,
   OCTAVE_MASK = 0xf0,
   // A glide step below note 0 [$0D1C]: semitone 11 one octave lower, as $FB + octave.
   BELOW_NOTE_0 = 0xfb;
-// Key-on waits while the voice's envelope level is still at least this [$02FC].
+// The two kinds of key settings; key-on waits while the voice's envelope level is still
+// at least KEY_ON_LEVEL [$02FC].
+const KEY_ON = 0,
+  KEY_OFF = 1;
 const KEY_ON_LEVEL = 0x1c;
 // Song steps [$0A0D]: counted modulo 16; the tempo list every fourth step; the volume
 // ramps at step 0; a beat every 0x60 steps.
@@ -289,19 +292,14 @@ export class Sequencer {
     this.applyKey(kind, value);
   }
   applyKey(kind, value) {
-    if (kind === 0) this.mixer.keyOn(value);
+    if (kind === KEY_ON) this.mixer.keyOn(value);
     else this.mixer.keyOff = value;
-  }
-  keyOn(value) {
-    this.key(0, value);
-  }
-  keyOff(value) {
-    this.key(1, value);
   }
   echoStale() {
     return this.mixer.bus.length !== (this.echoDelay & ECHO_DELAY_MASK) << ECHO_DELAY_SHIFT;
   }
   echo(kind, value) {
+    if (kind === 'flags') this.flagsWritten(value);
     if (
       this.echoQueue.length ||
       (kind === 'flags' && !(value & FLAG_ECHO_OFF) && this.echoStale())
@@ -310,6 +308,12 @@ export class Sequencer {
       return;
     }
     this.applyEcho(kind, value);
+  }
+  // Presentation hooks (src/browser/mix-buses.mjs): an echo flag value as written, and
+  // the voices the effects bus leaves out (the song's).
+  flagsWritten() {}
+  musicVoices() {
+    return this.songVoices;
   }
   applyEcho(kind, value) {
     const m = this.mixer;
@@ -341,6 +345,7 @@ export class Sequencer {
     const m = this.mixer;
     for (let n = 0; n < samples; n++) {
       const latches = m.latches;
+      if (m.effects) m.musicVoices = this.musicVoices();
       m.sample();
       const q = this.echoQueue;
       while (q.length && !(q[0] === 'flags' && !(q[1] & FLAG_ECHO_OFF) && this.echoStale()))
@@ -415,12 +420,12 @@ export class Sequencer {
     }
     if (this.keyOnPending) {
       const keyed = this.keyOnVoices(this.keyOnPending);
-      this.keyOff(0);
-      this.keyOn(keyed);
+      this.key(KEY_OFF, 0);
+      this.key(KEY_ON, keyed);
       this.keyOnPending ^= keyed;
     } else if (this.keyOffPending) {
-      this.keyOn(0);
-      this.keyOff(this.keyOffPending);
+      this.key(KEY_ON, 0);
+      this.key(KEY_OFF, this.keyOffPending);
       this.keyOffPending = 0;
     }
     if (!request) return;
@@ -477,7 +482,7 @@ export class Sequencer {
       const found = this.sets.find((s) => s.number === number);
       if (!found) throw new VmFault('sound_set_required', number);
       this.songVoices = ALL;
-      this.keyOff(ALL);
+      this.key(KEY_OFF, ALL);
       this.echo('flags', FLAGS_ALL);
       this.echo('delay', 0);
       this.echo('start', ECHO_PAGE_OFF);
@@ -653,7 +658,7 @@ export class Sequencer {
   }
   // Start sound s on voice v [$07A0].
   startSound(v, s, note, volume) {
-    this.keyOff(v.bit);
+    this.key(KEY_OFF, v.bit);
     if (s.vibrato) {
       const vib = this.set.vibratos[s.vibrato - 1];
       v.vibratoPhase = vib.phase;
@@ -809,10 +814,8 @@ export class Sequencer {
       const v = this.voices[n];
       if (e.release !== v.note || v.owner !== owner) continue;
       v.note = NONE;
-      v.rank = 0;
       this.keyOnPending &= ~v.bit & BYTE_MASK;
-      if (v.release) this.mixer.voices[n].adsr2 = v.release;
-      else this.keyOffPending |= v.bit;
+      this.release(v);
       return;
     }
   }

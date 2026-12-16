@@ -330,14 +330,10 @@ export const STATE_LAYOUT = Object.freeze({
   }),
   audio: Object.freeze({
     directoryOffset: 0x8c,
-    directoryBank: 0x8e,
     music: 0x1cde,
     loadedSet: 0x1ce0,
     voiceMask: 0x1ce2,
-    commandToken: 0x1ce4,
     modeByte: 0x1ce5,
-    pairPending: 0x1ce6,
-    pairFirstByte: 0x1ce7,
   }),
   servicePointers: Object.freeze({
     sceneObjectsOffset: 0x77, // SCENE_OBJECTS

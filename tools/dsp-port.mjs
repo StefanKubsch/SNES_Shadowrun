@@ -1,13 +1,13 @@
 // The DSP register port of the SNES audio player: the native driver writes and reads
 // the 128 DSP registers (Book I table 3-7-1, PDF 168) through the sound processor I/O
-// ($F2/$F3, src/platform/audio/spc-io.mjs); this port turns them into the named
+// ($F2/$F3, tools/spc-io.mjs); this port turns them into the named
 // settings of the mixer (src/audio/mixer.mjs) and shows the values the mixer reports
 // (envelope and output levels, ended voices). It also gives the mixer its instruments:
 // the directory at DIR * 100H names per instrument the start and loop address of a BRR
 // sample in the sound processor memory (table 3-7-5, PDF 178), and the sample record is
 // that memory from the address up to the block with the end bit (PDF 179).
-import { VmFault } from '../../vm/memory.mjs';
-import { Mixer } from '../../audio/mixer.mjs';
+import { VmFault } from '../src/vm/memory.mjs';
+import { Mixer } from '../src/audio/mixer.mjs';
 import {
   VOL_L,
   VOL_R,
@@ -48,9 +48,9 @@ import {
   DIRECTORY_LOOP_OFFSET,
   BRR_BLOCK_BYTES,
   BRR_END,
-} from './dsp-registers.mjs';
+} from '../src/platform/audio/dsp-registers.mjs';
 import { ARAM_SIZE } from './spc-io.mjs';
-import { BYTE_BITS, WORD_MASK } from '../../constants/bits.mjs';
+import { BYTE_BITS, WORD_MASK } from '../src/constants/bits.mjs';
 
 const INT8_SHIFT = 24;
 const s8 = (x) => (x << INT8_SHIFT) >> INT8_SHIFT;

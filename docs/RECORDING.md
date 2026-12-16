@@ -31,8 +31,8 @@ mouse, buttons, wheel]`, packed like the worker's shared memory. The game's poin
 - an FNV-1a hash of the game state every 1000 NMIs, so a replay finds the
   first point where it differs.
 
-Format `shadowrun-recording-6` (user decisions 2026-12-04, 2026-12-05 and
-2026-12-08) hashes the projected 128 KiB WRAM image with the scratch ranges zeroed that the golden
+Format `shadowrun-recording-7` (user decisions 2026-12-04, 2026-12-05, 2026-12-08 and
+2026-12-16) hashes the projected 128 KiB WRAM image with the scratch ranges zeroed that the golden
 traces leave out as well (STATE_SCRATCH in
 [recording-image.mjs](../src/storage/recording-image.mjs)): the direct page bytes
 and the text decoder's bit words at 0206 to 0209 that tools/golden/scratch-probe.mjs
@@ -40,7 +40,10 @@ proved free of frame state, loader state and the stacks. This lets caller argume
 move into service owners of their own and the printer read decoded texts.
 Published content cursors may hold record indices instead of cartridge addresses
 (the object words actionDirections since step 433 and picture and pictureChange
-since step 435 of [READABLE-GAME.md](READABLE-GAME.md)). Files of format `shadowrun-recording-5`
+since step 435 of [READABLE-GAME.md](READABLE-GAME.md)). Since b-sequencer the sound
+player takes the game's requests directly, and the port transport's command token, buffered
+byte pair and directory bank (7E:1CE4, 1CE6, 1CE7 and 8E) are left out as well. Files of
+format `shadowrun-recording-6` (the transport bytes hashed), `shadowrun-recording-5`
 (content cursor addresses hashed), `shadowrun-recording-4` (the decoder's bit
 words hashed), `shadowrun-recording-3` (the whole low direct page left out,
 including bytes that keep frame state), `shadowrun-recording-2` (fewer scratch

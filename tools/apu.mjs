@@ -36,7 +36,7 @@
 // and port 1 != 0 or = 0. The program flow of the IPL ROM (clearing
 // $01-$EF, pointer in $00/$01, sign test of the counter distance) is proven by
 // the Mesen comparison of the boot transfer (tools/sound-apu.test.mjs).
-import { VmFault } from '../../vm/memory.mjs';
+import { VmFault } from '../src/vm/memory.mjs';
 import { DspPort } from './dsp-port.mjs';
 import {
   KON,
@@ -47,7 +47,7 @@ import {
   FLG_ECHO_OFF,
   EDL_MASK,
   EDL_BYTES_SHIFT,
-} from './dsp-registers.mjs';
+} from '../src/platform/audio/dsp-registers.mjs';
 import {
   SpcIo,
   PORT0,
@@ -61,8 +61,8 @@ import {
 } from './spc-io.mjs';
 import { SoundDriver, WAIT_PORT, IDLE, IPL } from './sound-driver.mjs';
 import { KEY_ON_PENDING, DRIVER_START } from './sound-driver-memory.mjs';
-import { fnv1a } from '../../data/fnv.mjs';
-import { WORD_MASK, BYTE_MASK, BYTE_BITS, BYTE_SIGN } from '../../constants/bits.mjs';
+import { fnv1a } from '../src/data/fnv.mjs';
+import { WORD_MASK, BYTE_MASK, BYTE_BITS, BYTE_SIGN } from '../src/constants/bits.mjs';
 
 export { fnv1a };
 export const SAMPLES_PER_FRAME = 640;

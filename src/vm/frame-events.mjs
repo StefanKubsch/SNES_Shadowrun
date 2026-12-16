@@ -49,10 +49,10 @@ export const lagFree = (events) =>
 export class LagFreeFrames {
   // onNmi runs at NMI entry before the handler: end of the visible frame.
   // pad(k) returns the word for live NMI k (from zero), read at 9E13.
-  // apu (src/platform/audio/apu.mjs) receives one frame of audio time per NMI.
+  // sound (src/audio/sequencer.mjs) receives one frame of audio time per NMI.
   // onIdle runs after each picture period of audio time without an NMI (NMI disabled).
   // interruptMask: the register's (src/state/frame-control.mjs), undefined until written.
-  constructor({ pad = () => 0, interruptMask, onNmi = null, onIdle = null, apu = null } = {}) {
+  constructor({ pad = () => 0, interruptMask, onNmi = null, onIdle = null, sound = null } = {}) {
     if (
       typeof pad !== 'function' ||
       (onNmi !== null && typeof onNmi !== 'function') ||
@@ -68,7 +68,7 @@ export class LagFreeFrames {
     this.interruptMask = interruptMask;
     this.onNmi = onNmi;
     this.onIdle = onIdle;
-    this.apu = apu;
+    this.sound = sound;
     this.inNmi = false;
     this.latched = undefined;
     this.nmis = 0;
@@ -86,7 +86,7 @@ export class LagFreeFrames {
     // Without NMI enabled, the original halts at this loop forever.
     if (this.interruptMask === undefined) taskStop('frame_interrupt_mask_required', { pc });
     if (!(this.interruptMask & FRAME_INTERRUPT)) {
-      if (this.apu && APU_WAITS.has(pc)) {
+      if (this.sound && APU_WAITS.has(pc)) {
         this.#audioOnly(1);
         return false;
       }
@@ -100,13 +100,13 @@ export class LagFreeFrames {
     if (this.interruptMask === undefined || this.interruptMask & FRAME_INTERRUPT)
       taskStop('frame_elapse_nmi_enabled', { masterClocks });
     const standard = this.pal ? PAL : NTSC;
-    if (this.apu) this.#audioOnly(Math.round((masterClocks * DSP_RATE_HZ) / standard.masterHz));
+    if (this.sound) this.#audioOnly(Math.round((masterClocks * DSP_RATE_HZ) / standard.masterHz));
   }
   // Audio time with the NMI disabled, by picture periods: each full one is an idle picture.
   #audioOnly(samples) {
     for (const period = (this.pal ? PAL : NTSC).samplesPerPicture; samples > 0;) {
       const step = Math.min(samples, Math.ceil(period - this.idleSamples));
-      this.apu.advance(step);
+      this.sound.advance(step);
       this.audioSamples += step;
       samples -= step;
       if ((this.idleSamples += step) < period) continue;
@@ -117,7 +117,7 @@ export class LagFreeFrames {
   enterNmi() {
     this.idleSamples = 0;
     this.onNmi?.(this.nmis);
-    this.apu?.frame();
+    this.sound?.frame();
     this.inNmi = true;
     this.latched = undefined;
     this.nmis++;

@@ -21,8 +21,7 @@ import { drawTextBuffer } from './text-draw.mjs';
 import { equipmentRows } from './equipment-window.mjs';
 import { memberPortrait } from './member-portrait.mjs';
 import { closeDialog, clearFixedColourInPlace } from './dialog-screen.mjs';
-import { setVolumeTarget } from '../platform/audio/driver-commands.mjs';
-import { accessorPort } from '../system/hardware-port.mjs';
+import { accessorPort, soundOf } from '../system/hardware-port.mjs';
 import { chooseFromMenu, MENU } from './menu-choice.mjs';
 import { itemMenu, ITEM_ENTRIES } from './item-menu.mjs';
 import { spellMenu, STATUS_ENTRY } from './member-spell-menu.mjs';
@@ -98,7 +97,7 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
   yield () => {
     memberMenuState(mem).itemsAtOnce = entry === ITEMS_ENTRY ? MARK_SET : 0;
   };
-  yield () => setVolumeTarget(mem.wram, accessorPort(h.a), STATUS_VOLUME_TARGET);
+  yield () => soundOf(accessorPort(h.a)).volumeTarget(STATUS_VOLUME_TARGET);
   // Capture the native's object before notice cleanup changes shared arguments.
   let object;
   yield () => {
@@ -276,5 +275,5 @@ function* closeSequence(h, events) {
   yield () => {
     memberMenuState(mem).active = 0;
   };
-  yield () => setVolumeTarget(mem.wram, accessorPort(h.a), FULL_VOLUME);
+  yield () => soundOf(accessorPort(h.a)).volumeTarget(FULL_VOLUME);
 }

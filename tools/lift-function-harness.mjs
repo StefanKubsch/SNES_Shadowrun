@@ -8,7 +8,6 @@ import { DialogTestMemory, prng } from './task-native-dialog-harness.mjs';
 import { dialogAccess } from './register-forms/native-dialog-support.mjs';
 import { TaskAccessor } from './register-forms/task-accessor.mjs';
 import { PictureVideo } from '../src/video/picture-video.mjs';
-import { soundState } from '../src/state/sound.mjs';
 import { setLiveChannels } from './picture-fixture.mjs';
 import { readNumericTables, readAnimations } from './read-tables.mjs';
 import { cartridge } from './cartridge-harness.mjs';
@@ -32,7 +31,6 @@ const STACK = 0x1c9,
     [0x0100, 0x01ca],
     [0x1c7c, 0x1cbc],
   ],
-  APU_PORT_0 = 0x2140,
   // Bank 81 for the data bank and the long caller frame.
   LONG_CALLER_BANK = 0x81,
   BYTE_VALUES = 0x100,
@@ -74,19 +72,27 @@ export function pictureState(picture) {
 // One side: a task accessor on its own copy of the sample's WRAM with its device
 // writes recorded. The picture back end (src/video/picture-video.mjs) is the device bus:
 // lifted code calls it directly, register-level code reaches it through its PPU and
-// DMA register writes, and only the other device writes are listed. The sound driver
-// echoes the command token on APU port 0; the multiplication product and VRAM read-back
+// DMA register writes, and only the other device writes are listed. The sound player records its
+// requests in the write list (music beat 0); the multiplication product and VRAM read-back
 // come from the picture; other reads (beam counters, joypad) get the same sequence of
 // the sample on both sides.
 // prepare(mem, s) may add language state to the memory.
+// A sound player that lists each request with its parameter.
+export const recordingSound = (writes) =>
+  new Proxy(
+    { musicBeat: 0 },
+    {
+      get: (target, name) =>
+        name in target ? target[name] : (...args) => writes.push(['sound', name, ...args].join()),
+    },
+  );
 export function createSide(s, routines, prepare = () => {}) {
   // The sample's SRAM, if it has one.
   const mem = new DialogTestMemory(s.wram.slice(), s.sram?.slice() ?? null);
   mem.gameContent = {
     tables: readNumericTables((address) => mem.read8(address)),
     paletteRanges: cartridge.gameContent.paletteRanges,
-    soundDirectories: cartridge.gameContent.soundDirectories,
-    soundDriver: cartridge.gameContent.soundDriver,
+    soundSets: cartridge.gameContent.soundSets,
   };
   const records = new Map(mem.gameContent.tables.map(({ name, values }) => [name, values]));
   records.set(
@@ -142,9 +148,9 @@ export function createSide(s, routines, prepare = () => {}) {
   a.io = [];
   a.devices = {
     bus: picture,
+    sound: recordingSound(writes),
     read(address, width) {
       const at = address & (WORD_VALUES - 1);
-      if (at === APU_PORT_0) return soundState(mem.wram).commandToken;
       const low = pictureRead(at);
       if (low !== null) return width === 1 ? low : low | (pictureRead(at + 1) << BYTE_BITS);
       return (

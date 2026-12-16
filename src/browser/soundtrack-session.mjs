@@ -1,5 +1,5 @@
-import { SoundtrackApu } from './soundtrack-apu.mjs';
+import { SoundtrackPlayer } from './soundtrack-player.mjs';
 
-export const createSessionApu = () => new SoundtrackApu();
+export const createSessionSound = (sets) => new SoundtrackPlayer(sets);
 
-export const sessionMusic = (apu) => ({ music: apu.musicState() });
+export const sessionMusic = (sound) => ({ music: sound.musicState() });

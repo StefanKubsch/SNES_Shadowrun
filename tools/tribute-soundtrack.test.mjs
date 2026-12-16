@@ -4,10 +4,14 @@ import { readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { testTempDir } from './temp-dir.mjs';
-import { SoundtrackApu } from '../src/browser/soundtrack-apu.mjs';
-import { BusDsp } from '../src/browser/mix-buses.mjs';
-import { Apu, CoupledDsp } from '../src/platform/audio/apu.mjs';
-import { SONG_VOICES, ACTIVE_TRACKS } from '../src/platform/audio/sound-driver-memory.mjs';
+import { SoundtrackPlayer } from '../src/browser/soundtrack-player.mjs';
+import { Apu, CoupledDsp } from './apu.mjs';
+import { SONG_VOICES } from './sound-driver-memory.mjs';
+import {
+  SOUND_DIRECTORY_GAME,
+  SOUND_DIRECTORY_TITLE,
+  TITLE_MENU_SONG,
+} from '../src/constants/sound-commands.mjs';
 import {
   TRIBUTE_TRACKS,
   TRIBUTE_MAIN_THEME,
@@ -25,7 +29,7 @@ import { cartridge } from './cartridge-harness.mjs';
 import { browserServer, isServedPath } from './serve-browser.mjs';
 import { buildWeb } from './build-web.mjs';
 import { soundCatalog, romReader } from './sound-catalog.mjs';
-import { bootRequests, playRequests } from './sound-apu-schedule.mjs';
+import { bootRequests, playRequests, playSequencer } from './sound-apu-schedule.mjs';
 
 const evidence = JSON.parse(readFileSync('tools/tribute-song-identification.json'));
 const tracks = [...Object.values(TRIBUTE_TRACKS), TRIBUTE_MAIN_THEME];
@@ -58,7 +62,10 @@ test('named active SPC pattern fingerprints match every European song and the tr
       assert.equal(ram.readUInt16LE(list), pattern.aram);
       assert.equal(ram.subarray(pattern.aram, pattern.aram + 32).toString('hex'), pattern.bytes);
     }
-    const track = tributeTrack(row);
+    const track = tributeTrack({
+      set: row.directory === 'game' ? SOUND_DIRECTORY_GAME : SOUND_DIRECTORY_TITLE,
+      song: row.song,
+    });
     const title =
       {
         Morgue: 'The Morgue',
@@ -67,8 +74,8 @@ test('named active SPC pattern fingerprints match every European song and the tr
       }[row.spc_title] ?? row.spc_title;
     assert.equal(track?.name ?? 'Dead', title);
   }
-  for (const song of [0, 3, 99]) assert.equal(tributeTrack({ table: 0x7674, song }), null);
-  assert.equal(tributeTrack({ table: 0, song: 2 }), null);
+  for (const song of [0, 3, 99]) assert.equal(tributeTrack({ set: 3, song }), null);
+  assert.equal(tributeTrack({ set: 1, song: 2 }), null);
   assert.equal(tracks.length, 12);
 });
 
@@ -163,6 +170,17 @@ function dspFixture(Type, mask) {
   dsp.write(0x4c, 3);
   return dsp;
 }
+// The mixer's effects bus with the song voices of the mask left out, as the sound player
+// sets them before each sample (src/browser/mix-buses.mjs).
+class BusDsp extends CoupledDsp {
+  enableEffectsOutput(length) {
+    this.mixer.enableEffects(length);
+  }
+  sample() {
+    this.mixer.musicVoices = this.ram[SONG_VOICES];
+    super.sample();
+  }
+}
 // The full mix of the voices outside the song: the mixer's voice output without them.
 class EffectsReference extends CoupledDsp {
   constructor(ram) {
@@ -194,14 +212,15 @@ test('separating song voices preserves the original DSP and SFX, including their
   }
 });
 
-test('live boot and first-room commands retain every original sample and handshake with soundtrack observation', () => {
+test('live boot and first-room requests retain every original sample with soundtrack observation', () => {
   const original = new Apu(),
-    split = new SoundtrackApu();
+    split = new SoundtrackPlayer(cartridge.gameContent.soundSets);
   original.enableOutput(256);
   split.enableOutput(256);
   const states = [];
   for (const event of bootRequests()) {
-    playRequests([original, split], [event]);
+    playRequests([original], [event]);
+    playSequencer(split, [event]);
     if (event[0] === 'f') {
       const full = split.takeOutput(),
         effects = split.takeEffectsOutput();
@@ -211,18 +230,16 @@ test('live boot and first-room commands retain every original sample and handsha
       if (!states.some((s) => s.revision === state.revision)) states.push(state);
     }
   }
-  assert.deepEqual(split.ram, original.ram);
-  assert.deepEqual(split.dsp.regs, original.dsp.regs);
-  assert.ok(states.some((s) => s.table === 0x7674 && s.song === 2));
-  assert.ok(states.some((s) => s.table === 0xd067 && s.song === 7));
+  assert.ok(states.some((s) => s.set === SOUND_DIRECTORY_TITLE && s.song === TITLE_MENU_SONG));
+  assert.ok(states.some((s) => s.set === SOUND_DIRECTORY_GAME && s.song === 7));
   assert.equal(split.musicState().playing, true);
-  split.ram[ACTIVE_TRACKS] = 0;
+  split.activeTracks = 0;
   assert.equal(
     split.musicState().playing,
     true,
     'the original note-list end cannot end the tribute',
   );
-  playRequests([split], [['song', 0]]);
+  playSequencer(split, [['song', 0]]);
   assert.equal(
     split.musicState().playing,
     false,
@@ -231,7 +248,7 @@ test('live boot and first-room commands retain every original sample and handsha
 });
 
 test('the real start menu excludes animated musical accents but retains UI sound effects', () => {
-  const apu = new SoundtrackApu();
+  const apu = new SoundtrackPlayer(cartridge.gameContent.soundSets);
   let game,
     menuFrames = 0,
     originalSound = false,
@@ -239,12 +256,12 @@ test('the real start menu excludes animated musical accents but retains UI sound
     uiPeak = 0,
     injected = false;
   game = new LiveGame(cartridge, {
-    apu,
+    sound: apu,
     onFrame: () => {
       const original = apu.takeOutput(),
         effects = apu.takeEffectsOutput(),
         music = apu.musicState();
-      if (music.table !== 0x7674 || music.song !== 2) return;
+      if (music.set !== SOUND_DIRECTORY_TITLE || music.song !== TITLE_MENU_SONG) return;
       menuFrames++;
       originalSound ||= original.some((sample) => sample !== 0);
       for (const sample of effects) {
@@ -257,16 +274,13 @@ test('the real start menu excludes animated musical accents but retains UI sound
   while (game.nmis < 3700 && (!injected || !uiPeak)) {
     game.step();
     if (!injected && menuFrames > 150) {
-      assert.ok(apu.dsp.menuMusicVoices, 'real title callback used command-based music accents');
+      assert.ok(apu.menuMusicVoices, 'real title callback used command-based music accents');
       assert.equal(ambientPeak, 0, 'music accents never leak into the effects-only mix');
       injected = true;
-      playRequests(
-        [apu],
-        [
-          ['soundVoices', 1],
-          ['soundAtVolume', 0x2209],
-        ],
-      );
+      playSequencer(apu, [
+        ['soundVoices', 1],
+        ['soundAtVolume', 0x2209],
+      ]);
     }
   }
   assert.ok(originalSound && menuFrames > 150);
@@ -325,7 +339,7 @@ function playerFixture({ metadataReady = true } = {}) {
   });
   return { player, media, events };
 }
-const music = { table: 0xd067, song: 7, revision: 1, playing: true, repeat: true, volume: 1 };
+const music = { set: 0, song: 7, revision: 1, playing: true, repeat: true, volume: 1 };
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 test('track positions survive a different dialog cue and an original fallback within the session', async () => {
   const { player, media } = playerFixture();
@@ -402,7 +416,7 @@ test('track position switches wait for metadata and ignore superseded loading ca
 test('every tribute cue loops and an end event restarts the same recording without original fallback', async () => {
   for (const state of [
     { ...music, repeat: false },
-    { ...music, table: 0x7674, song: 2, repeat: false },
+    { ...music, set: 3, song: 2, repeat: false },
   ]) {
     const { player, media, events } = playerFixture();
     player.setEnabled(true);
@@ -474,13 +488,13 @@ test('a punk-dialog return retains Tenth Street and keeps original music muted w
 test('leaving the title for the shooting cue stops the combined recording before fallback music', async () => {
   const { player, media, events } = playerFixture();
   player.setEnabled(true);
-  player.update({ ...music, table: 0x7674, song: 1 });
+  player.update({ ...music, set: 3, song: 1 });
   await settle();
-  player.update({ ...music, table: 0x7674, song: 2, revision: 2 });
+  player.update({ ...music, set: 3, song: 2, revision: 2 });
   const combined = media[0];
   combined.currentTime = 52;
-  player.update({ ...music, table: 0x7674, song: 0, revision: 3, playing: false });
-  player.update({ ...music, table: 0x7674, song: 3, revision: 4 });
+  player.update({ ...music, set: 3, song: 0, revision: 3, playing: false });
+  player.update({ ...music, set: 3, song: 3, revision: 4 });
   await settle();
   assert.equal(combined.paused, true);
   assert.equal(player.entry, null);
@@ -509,7 +523,7 @@ test('tribute loudness has an independent live fader while native SFX keep their
 });
 test('the combined title recording continues from Seattle 2050 through the stop into the menu', async () => {
   const { player, media } = playerFixture();
-  const intro = { ...music, table: 0x7674, song: 1, repeat: false };
+  const intro = { ...music, set: 3, song: 1, repeat: false };
   player.setEnabled(true);
   player.update(intro);
   await settle();

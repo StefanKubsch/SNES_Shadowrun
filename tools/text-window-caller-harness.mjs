@@ -73,7 +73,7 @@ export function textWindowSide() {
     put(at, value);
     assert.equal(readStateWord(mem.wram, at), value, 'fixture initializes WRAM window fields');
   }
-  a.devices = { bus: side.picture, read, write };
+  a.devices = { bus: side.picture, sound: a.devices.sound, read, write };
   const frames = new LagFreeFrames({ interruptMask: CODE_BANK }),
     uploads = [],
     calls = [];

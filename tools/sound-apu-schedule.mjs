@@ -1,16 +1,17 @@
 // Request schedules for comparing sound players (tools and tests only; docs/READABLE-GAME.md,
 // phase 7 part B, b-sequencer). A schedule is a list of requests in the game's terms:
 //   ['f']                     one frame of audio time (one NMI)
+//   ['a', samples]            audio time without an NMI (a wait with the NMI disabled)
 //   ['start']                 the player starts (the IPL driver upload of 81:F07F)
 //   ['set', number, us]       load sound set number (0 the game's, 3 the title's; us: the
 //                             US title song arrangement), 81:F092
 //   ['samples', id]           load item id of the loaded set (a song bank or a sample
 //                             set), 81:F130
-//   [name, parameter]         a named request of src/platform/audio/driver-commands.mjs
-//                             (volume, volumeTarget, fadeStep, song, sound, soundLevels,
+//   [name, parameter]         a named request of the sound player (src/audio/sequencer.mjs:
+//                             volume, volumeTarget, fadeStep, song, sound, soundLevels,
 //                             soundAtVolume, songLevel, soundVoices, outputMode, voicePitch)
 //
-// playRequests runs a schedule on SNES audio units (src/platform/audio/apu.mjs) through
+// playRequests runs a schedule on SNES audio units (tools/apu.mjs) through
 // the port protocol with one driver pass per request (user decision 2026-12-16): the
 // parameter and command bytes go to the ports without running the driver, and only the
 // token write runs it, so a request is the main loop round in which the driver reads
@@ -18,7 +19,7 @@
 // go straight to the sound processor memory. Set loads run command 01 with its pairs,
 // which the driver reads inside the command.
 //
-// bootRequests decodes the CPU port traffic of a live cold start into requests;
+// bootRequests records the requests of a live cold start on its sound player;
 // syntheticRequests covers what the boot does not reach: all songs, sample sets and
 // sounds of the game set, a synthetic song with the song format paths the game data
 // lacks, the volume and voice requests, and the title set with its silent sound 2E.
@@ -28,11 +29,10 @@
 import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { Apu } from '../src/platform/audio/apu.mjs';
-import { DRIVER_COMMAND } from '../src/platform/audio/driver-commands.mjs';
-import { usTitleArrangement } from '../src/platform/audio/title-arrangement.mjs';
+import { usTitleArrangement } from './title-arrangement.mjs';
 import { soundLayout } from '../src/platform/audio/sound-layout.mjs';
 import { soundSets } from '../src/audio/sound-content.mjs';
+import { Sequencer } from '../src/audio/sequencer.mjs';
 import { readWav } from '../src/platform/audio/brr.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { SOUND_DIRECTORY_TITLE as TITLE_SET } from '../src/constants/sound-commands.mjs';
@@ -85,9 +85,25 @@ const IPL_READY = [0xaa, 0xbb],
   IPL_START = 0xcc,
   DRIVER_ARAM = 0x0200,
   DRIVER_READY = 0xca;
+// The driver's command numbers of the requests (dispatch tables $02C8/$02E2,
+// docs/SOUND-DRIVER.md); upload and transfer carry set and sample loads.
+export const DRIVER_COMMAND = Object.freeze({
+  upload: 0x01,
+  volumeTarget: 0x02,
+  fadeStep: 0x03,
+  song: 0x04,
+  sound: 0x05,
+  soundLevels: 0x06,
+  soundAtVolume: 0x07,
+  volume: 0x08,
+  songLevel: 0x0d,
+  soundVoices: 0x0f,
+  transfer: 0x10,
+  outputMode: 0x14,
+  voicePitch: 0x18,
+});
 // Command 09 of the driver is a RET: the pass of a sample load.
 const PASS_ONLY = 0x09;
-const NAMES = Object.fromEntries(Object.entries(DRIVER_COMMAND).map(([name, n]) => [n, name]));
 
 // The sound content: the sets the player can load, and the driver bytes.
 export function soundContent(extra = []) {
@@ -105,97 +121,44 @@ export function listBytes(list) {
   return Uint8Array.from(out);
 }
 const baseList = (set, us) => (us ? usTitleArrangement(set.base) : set.base);
-const same = (a, b) => a.length === b.length && a.every((v, k) => v === b[k]);
 
-// The requests of the live cold start, decoded from the CPU's port writes.
-export function bootRequests(content = soundContent()) {
-  const writes = [],
-    apu = new Apu(),
-    write = apu.cpuWrite.bind(apu),
-    frame = apu.frame.bind(apu);
-  apu.cpuWrite = (port, value, width = 1) => {
-    const before = apu.state;
-    write(port, value, width);
-    writes.push(['w', port, value, width, before, apu.state]);
+// The requests of the live cold start, as the game makes them on its sound player, with
+// the audio time of each frame and of the waits without NMI.
+export function bootRequests() {
+  const events = [],
+    sound = new Sequencer(cartridge.gameContent.soundSets);
+  const record = (name, event) => {
+    const call = sound[name].bind(sound);
+    sound[name] = (...args) => {
+      events.push(event(...args));
+      return call(...args);
+    };
   };
-  apu.frame = () => {
-    writes.push(['f']);
-    return frame();
+  for (const name of Object.keys(DRIVER_COMMAND))
+    if (Object.hasOwn(Sequencer.prototype, name)) record(name, (value) => [name, value]);
+  record('start', () => ['start']);
+  record('loadSet', (number, us = false) => ['set', number, us]);
+  record('loadSamples', (id) => ['samples', id]);
+  const frame = sound.frame.bind(sound),
+    advance = sound.advance.bind(sound);
+  let framing = false;
+  sound.frame = () => {
+    events.push(['f']);
+    framing = true;
+    frame();
+    framing = false;
+  };
+  sound.advance = (samples) => {
+    if (!framing) events.push(['a', samples]);
+    advance(samples);
   };
   const game = new LiveGame(cartridge, {
-    apu,
+    sound,
     pad: NEW_GAME_ROUTE,
     counter: counterBytes(COUNTER_SEED),
   });
   while (game.nmis < SCHEDULE_NMIS) game.step();
-  return decodeRequests(writes, content);
-}
-
-// Port writes ['w', port, value, width, state before, state after] and frames to
-// requests. A command writes its parameter word to port 2, the command to port 1 and the
-// token to port 0; a pair writes port 1, port 2 and the token. Set loads and sample loads
-// are named by the content whose bytes they send.
-export function decodeRequests(writes, content) {
-  const out = [];
-  let parameter = null,
-    command = null,
-    first = null,
-    second = null,
-    load = null,
-    current = null;
-  const finish = () => {
-    const data = Uint8Array.from(load.data.slice(0, load.total));
-    if (load.command === DRIVER_COMMAND.upload) {
-      const found = content.sets.flatMap((set) =>
-        (set.number === TITLE_SET ? [false, true] : [false]).map((us) => ({
-          set,
-          us,
-          list: baseList(set, us),
-        })),
-      );
-      const match = found.find(
-        (f) => f.list.destination === load.destination && same(listBytes(f.list), data),
-      );
-      if (!match) throw Error('sound_request_set_unknown');
-      current = match.set;
-      out.push(['set', match.set.number, match.us]);
-    } else {
-      const item = current?.items.find(
-        (i) => i.list.destination === load.destination && same(listBytes(i.list), data),
-      );
-      if (!item) throw Error('sound_request_samples_unknown');
-      out.push(['samples', item.id]);
-    }
-    load = null;
-  };
-  for (const e of writes) {
-    if (e[0] === 'f') {
-      out.push(['f']);
-      continue;
-    }
-    const [, port, value, width, before, after] = e;
-    if (before === 'ipl') {
-      if (after === 'driver') out.push(['start']);
-      continue;
-    }
-    if (port === PARAMETER_PORT && width === WORD_WIDTH) parameter = value;
-    else if (port === PARAMETER_PORT) second = value;
-    else if (port === COMMAND_PORT) [command, first] = [value, value];
-    if (port !== TOKEN_PORT) continue;
-    if (parameter !== null) {
-      if (command === DRIVER_COMMAND.upload || command === DRIVER_COMMAND.transfer)
-        load = { command, total: parameter, destination: null, data: [] };
-      else if (NAMES[command]) out.push([NAMES[command], parameter]);
-      else throw Error('sound_request_command_unknown ' + command);
-    } else if (first !== null && second !== null) {
-      if (!load) throw Error('sound_request_pair_unexpected');
-      if (load.destination === null) load.destination = first | (second << BYTE_BITS);
-      else load.data.push(first, second);
-      if (load.destination !== null && load.data.length >= load.total) finish();
-    }
-    parameter = command = first = second = null;
-  }
-  return out;
+  return events;
 }
 
 // One request through the protocol, the driver run only by the token write.
@@ -238,6 +201,7 @@ export function playRequests(apus, schedule, content = soundContent()) {
     for (const apu of apus) {
       const [kind, value, us] = e;
       if (kind === 'f') apu.frame();
+      else if (kind === 'a') apu.advance(value);
       else if (kind === 'start') start(apu, content.driver);
       else if (kind === 'set') {
         const set = content.sets.find((s) => s.number === value),
@@ -382,6 +346,7 @@ export function sequencerSets(records = JSON.parse(readFileSync(asset('vm-sound.
 export function playSequencer(sequencer, schedule) {
   for (const [kind, value, us] of schedule)
     if (kind === 'f') sequencer.frame();
+    else if (kind === 'a') sequencer.advance(value);
     else if (kind === 'start') sequencer.start();
     else if (kind === 'set') sequencer.loadSet(value, us);
     else if (kind === 'samples') sequencer.loadSamples(value);

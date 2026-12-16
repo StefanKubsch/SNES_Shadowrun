@@ -21,19 +21,19 @@ test(
       await cdp.call('Network.setBlockedURLs', { urls: ['*/assets/tribute/*'] });
       const result = await evalJs(`(async()=>{
         const {TributePlayer}=await import('/src/browser/tribute-player.mjs');
-        const {TRIBUTE_TRACKS,GAME_SONG_TABLE,TITLE_SONG_TABLE}=await import('/src/browser/tribute-tracks.mjs');
+        const {TRIBUTE_TRACKS,GAME_SET,TITLE_SET}=await import('/src/browser/tribute-tracks.mjs');
         const context=new AudioContext({sampleRate:32000});await context.resume();
         const player=new TributePlayer(context,{enabled:true,sourceFor:file=>preloadedTribute.source(file)});
         const wait=async(check)=>{const end=performance.now()+10000;while(!check()){
           if(player.error||performance.now()>end)throw Error(player.error||'cached track did not start');
           await new Promise(resolve=>setTimeout(resolve,25));}};
         let revision=0;const played=[];
-        for(const [table,song] of [[TITLE_SONG_TABLE,2],...Object.keys(TRIBUTE_TRACKS).map(Number).map(song=>[GAME_SONG_TABLE,song])]) {
-          player.update({table,song,revision:++revision,playing:true,volume:1});
+        for(const [set,song] of [[TITLE_SET,2],...Object.keys(TRIBUTE_TRACKS).map(Number).map(song=>[GAME_SET,song])]) {
+          player.update({set,song,revision:++revision,playing:true,volume:1});
           await wait(()=>player.active&&player.entry.media.currentTime>0);
           played.push(player.entry.media.src.startsWith('blob:'));
         }
-        const street={table:GAME_SONG_TABLE,song:1,playing:true,volume:1};
+        const street={set:GAME_SET,song:1,playing:true,volume:1};
         player.update({...street,revision:++revision});await wait(()=>player.active);
         player.entry.media.currentTime=19;await wait(()=>player.entry.media.currentTime>=19&&player.entry.media.readyState>=3);
         player.update({...street,song:10,revision:++revision});await wait(()=>player.active);
@@ -145,14 +145,14 @@ test(
     await withStartPage({ exe: edge, commandTimeout: 150000 }, async ({ evalJs, logDir }) => {
       const result = await evalJs(`(async()=>{
       const {TributePlayer}=await import('/src/browser/tribute-player.mjs');
-      const {TRIBUTE_TRACKS,GAME_SONG_TABLE,TITLE_SONG_TABLE}=await import('/src/browser/tribute-tracks.mjs');
+      const {TRIBUTE_TRACKS,GAME_SET,TITLE_SET}=await import('/src/browser/tribute-tracks.mjs');
       const context=new AudioContext({sampleRate:32000});await context.resume();
       const wait=async(check,label)=>{const end=performance.now()+10000;while(!check()){
         if(performance.now()>end)throw Error(label);await new Promise(r=>setTimeout(r,25));}};
       const player=new TributePlayer(context,{enabled:true});const streamed=[];
       let revision=0;
-      for(const [table,song] of [[TITLE_SONG_TABLE,2],...Object.keys(TRIBUTE_TRACKS).map(Number).map(s=>[GAME_SONG_TABLE,s])]) {
-        player.update({table,song,revision:++revision,repeat:true,playing:true,volume:1});
+      for(const [set,song] of [[TITLE_SET,2],...Object.keys(TRIBUTE_TRACKS).map(Number).map(s=>[GAME_SET,s])]) {
+        player.update({set,song,revision:++revision,repeat:true,playing:true,volume:1});
         await wait(()=>player.active||player.error,'start '+song);if(player.error)throw Error(player.error);
         const media=player.entry.media;
         await wait(()=>media.currentTime>0.1,'stream '+song);
@@ -167,14 +167,14 @@ test(
       const retained=current.currentTime>=before;
       player.setPaused(true);const paused=current.paused;
       player.setPaused(false);await wait(()=>player.active,'unpause');
-      player.update({table:GAME_SONG_TABLE,song:11,revision:++revision,repeat:true,playing:true,volume:1});
+      player.update({set:GAME_SET,song:11,revision:++revision,repeat:true,playing:true,volume:1});
       const fallback=!player.active&&player.entry===null;
-      player.update({table:GAME_SONG_TABLE,song:1,revision:++revision,repeat:true,playing:true,volume:1});
+      player.update({set:GAME_SET,song:1,revision:++revision,repeat:true,playing:true,volume:1});
       await wait(()=>player.active,'street before punk');const street=player.entry.media;
       await wait(()=>street.currentTime>0.1,'street playback');
       const streetAt=street.currentTime;
-      player.update({table:GAME_SONG_TABLE,song:0,revision:++revision,repeat:false,playing:false,volume:1});
-      player.update({table:GAME_SONG_TABLE,song:1,revision:++revision,repeat:true,playing:true,volume:1});
+      player.update({set:GAME_SET,song:0,revision:++revision,repeat:false,playing:false,volume:1});
+      player.update({set:GAME_SET,song:1,revision:++revision,repeat:true,playing:true,volume:1});
       await wait(()=>player.active,'street after punk');
       const punkResumed=street===player.entry.media&&street.currentTime>=streetAt;
       street.currentTime=12.75;
@@ -182,34 +182,34 @@ test(
       // Release unloads the retired element, which can cancel its queued pause
       // event and reset its currentTime. Observe the cursor before switching.
       const savedStreet=street.currentTime;
-      player.update({table:GAME_SONG_TABLE,song:10,revision:++revision,repeat:true,playing:true,volume:1});
+      player.update({set:GAME_SET,song:10,revision:++revision,repeat:true,playing:true,volume:1});
       await wait(()=>player.active,'different dialog');const dialog=player.entry.media;
       dialog.currentTime=7.25;
       await wait(()=>player.active&&dialog.currentTime>=7.25&&dialog.readyState>=3,'seek dialog');
       const savedDialog=dialog.currentTime;
-      player.update({table:GAME_SONG_TABLE,song:1,revision:++revision,repeat:true,playing:true,volume:1});
+      player.update({set:GAME_SET,song:1,revision:++revision,repeat:true,playing:true,volume:1});
       await wait(()=>player.active,'return street after different dialog');
       const streetRestored=player.entry.media.currentTime;
       const dialogPositionRestored=street.paused&&dialog.paused&&streetRestored>=savedStreet&&streetRestored-savedStreet<0.5;
-      player.update({table:GAME_SONG_TABLE,song:10,revision:++revision,repeat:true,playing:true,volume:1});
+      player.update({set:GAME_SET,song:10,revision:++revision,repeat:true,playing:true,volume:1});
       await wait(()=>player.active,'return dialog');
       const dialogRestored=player.entry.media.currentTime;
       const independentPositions=dialogRestored>=savedDialog&&dialogRestored-savedDialog<0.5;
-      player.update({table:TITLE_SONG_TABLE,song:1,revision:++revision,repeat:false,playing:true,volume:1});
+      player.update({set:TITLE_SET,song:1,revision:++revision,repeat:false,playing:true,volume:1});
       await wait(()=>player.active,'combined intro');const combined=player.entry.media;
       await wait(()=>combined.currentTime>0.1,'combined stream');
-      player.update({table:TITLE_SONG_TABLE,song:0,revision:++revision,repeat:false,playing:false,volume:1});
+      player.update({set:TITLE_SET,song:0,revision:++revision,repeat:false,playing:false,volume:1});
       const combinedAt=combined.currentTime;
-      player.update({table:TITLE_SONG_TABLE,song:2,revision:++revision,repeat:false,playing:true,volume:1});
+      player.update({set:TITLE_SET,song:2,revision:++revision,repeat:false,playing:true,volume:1});
       await wait(()=>player.active,'combined menu');
       const titleContinued=combined===player.entry.media&&combined.currentTime>=combinedAt;
       const everyCueLoops=combined.loop;
       const lastTime=combined.duration-0.04;combined.currentTime=lastTime;
       await wait(()=>combined.currentTime<1&&player.active,'loop instead of timeout');
       const looped=player.entry.media===combined&&player.active;
-      player.update({table:TITLE_SONG_TABLE,song:3,revision:++revision,repeat:false,playing:true,volume:1});
+      player.update({set:TITLE_SET,song:3,revision:++revision,repeat:false,playing:true,volume:1});
       const shootingStopsTitle=combined.paused&&player.entry===null&&!player.active;
-      player.update({table:GAME_SONG_TABLE,song:7,revision:++revision,repeat:true,playing:true,volume:1});
+      player.update({set:GAME_SET,song:7,revision:++revision,repeat:true,playing:true,volume:1});
       await wait(()=>player.active,'morgue');
       player.entry.media.src='/assets/tribute/missing.ogg';player.entry.media.load();
       await wait(()=>!!player.error,'missing fallback');const failed=!player.active;
@@ -284,7 +284,7 @@ test(
           captureGameWorker(
             'tributeWorker',
             `({data})=>{
-            if(!data.frame||data.music?.table!==0x7674||data.music.song!==2)return;
+            if(!data.frame||data.music?.set!==3||data.music.song!==2)return;
             window.menuFrames++;
             for(const s of data.effects)window.menuEffectsPeak=Math.max(window.menuEffectsPeak,Math.abs(s));
             for(const s of data.audio)window.menuOriginalPeak=Math.max(window.menuOriginalPeak,Math.abs(s));

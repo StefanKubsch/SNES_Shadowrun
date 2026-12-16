@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game: phase 7 part B (neutral sequencer and mixer, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "b-sequencer: the sequencer in src/audio/ on the request schedules, then the product switch. See HANDOFF.md.",
+  "next_step": "b-retirement: the SNES content forms leave the product; measure audio time, startup and memory. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -147,19 +147,20 @@
       },
       {
         "id": "b-sequencer",
-        "status": "in_progress",
+        "status": "done",
         "scope": "The native driver (sound-driver*.mjs, 1,805 code lines): requests, sequencer, effects, voice choice and priorities, fades, the music beat; the command handshake, transfers and token.",
         "completion": "A sequencer in src/audio/ with named state plays the song and sound records on the mixer; game requests call it directly and the music beat is its state. Equal samples with the original SPC700 instructions on the full schedule. The transport bytes leave the golden projection with one state re-recording (user decision 2026-12-16).",
         "delivered": [
           "643: tools/sound-apu-schedule.mjs gives request schedules instead of port events: bootRequests decodes the live cold start (start, set 3, set 0, samples F8 and the game requests), syntheticRequests covers all songs, sample sets and sounds of a synthetic set (the game set with four glide sounds, a noise sound and song 13 as item F2, v7 records), the volume and voice requests and the title set with its silent sound 2E and the US arrangement. playRequests runs them through the port protocol with one driver pass per request (user decision 2026-12-16). The native driver equals the original SPC700 instructions on them; unreached are only the requests the game never makes (user decision 2026-12-16). The mixer still equals the DSP model sample for sample (10,132 frames). Golden references unchanged.",
-          "644: src/audio/sequencer.mjs is the sequencer: named voice, track, song, fade and timer state plays the records of src/audio/sound-content.mjs (runtime sets from assets/vm-sound.json, the US title song at record level) on the mixer, with the driver's passes, timers and key-on coupling to the mixer latches; the vibrato sine is computed (equal to the driver table). The title set gets the stray sound 2E as a record (tools/read-sound.mjs; user decision 2026-12-16). tools/sequencer-reference.test.mjs plays the full request schedule (10,132 frames) sample for sample and music beat for music beat like the driver; the synthetic requests now load the mode sample sets before each song and give only semitones 0 to 11. Line ceiling 67,146 to 68,261 (rule 4). The product still plays through the driver."
+          "644: src/audio/sequencer.mjs is the sequencer: named voice, track, song, fade and timer state plays the records of src/audio/sound-content.mjs (runtime sets from assets/vm-sound.json, the US title song at record level) on the mixer, with the driver's passes, timers and key-on coupling to the mixer latches; the vibrato sine is computed (equal to the driver table). The title set gets the stray sound 2E as a record (tools/read-sound.mjs; user decision 2026-12-16). tools/sequencer-reference.test.mjs plays the full request schedule (10,132 frames) sample for sample and music beat for music beat like the driver; the synthetic requests now load the mode sample sets before each song and give only semitones 0 to 11. Line ceiling 67,146 to 68,261 (rule 4). The product still plays through the driver.",
+          "645: the game calls the sound player directly: the hardware port hands the sequencer to lifted code (soundOf), scene runtimes take it as m.audio, music loading calls loadSet and loadSamples on the neutral sets (gameContent.soundSets), and the music beat is its state. driver-commands, sample-transfer and driver-start are deleted; the native driver, the audio unit with IPL, the DSP port and the sound processor I/O moved to tools/ as the reference, the byte-level title arrangement too. The token, byte pair and directory bank left the audio work owner and the state (recording format 7 leaves them out; format 6 checks are no longer compared). The browser mix buses and the Tribute soundtrack follow the sequencer (set numbers instead of song table addresses). Golden traces re-recorded once: inputs, picture, video and SRAM unchanged; the state column differs only in the three transport bytes; the audio column in 125, 0, 82, 0, 0, 22, 0, 973, 90 and 182 frames, as predicted by one pass per request (user decision 2026-12-16). bootRequests records the requests on the player, with audio time without NMI. Line ceiling 68,257."
         ]
       },
       {
         "id": "b-retirement",
         "status": "planned",
-        "scope": "IPL upload, sample transfers, driver bytes and SPC700 text, sound processor I/O, the title arrangement as driver memory, the Tribute soundtrack and mix buses as consumers.",
-        "completion": "No product module knows the IPL, ports, sound processor memory or driver bytes; the Tribute soundtrack follows the sequencer state. Audio CPU time, startup and retained memory measured against the part B baseline.",
+        "scope": "The SNES content forms still loaded by the product (base and item lists of sound-layout.mjs, the driver bytes and SPC700 text of spc-driver.mjs and spc700.mjs, dsp-registers.mjs) for tools/full-cartridge.mjs, BRR encoding in src/platform/audio/, the APU port constants of the reset code.",
+        "completion": "No product module knows the ports, sound processor memory or driver bytes; BRR sample records live with the mixer; tools rebuild the ROM forms themselves. Audio CPU time, startup and retained memory measured against the part B baseline.",
         "delivered": []
       }
     ],

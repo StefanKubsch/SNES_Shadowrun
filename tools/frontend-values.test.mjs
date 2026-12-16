@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSide } from './lift-function-harness.mjs';
+import { createSide, recordingSound } from './lift-function-harness.mjs';
+
 import { playTitle } from '../src/frontend/title.mjs';
 import { chooseStartGame } from '../src/frontend/start-menu.mjs';
 import { playCutscene } from '../src/cutscene/cutscene-scene.mjs';
@@ -33,12 +34,14 @@ for (const budget of [1, 7])
       );
       a.vm.menuCredits = true;
       // The sound directory pointer holds the game directory's index from 1 (src/system/music.mjs).
-      const directory = mem.gameContent.soundDirectories.findIndex((d) => d.number === 0) + 1;
+      const directory = mem.gameContent.soundSets.findIndex((d) => d.number === 0) + 1;
       mem.wram[0x8c] = directory & 0xff;
       mem.wram[0x8d] = directory >> 8;
-      const deviceRead = a.devices.read;
-      a.devices.read = (address, width, site) =>
-        address === 0x2142 ? (site === 0x81e510 ? 3 : 2) : deviceRead(address, width, site);
+      // The music beat moves on as the start menu waits for it: 2 at its first cue (the
+      // menu start), then 3 (the title music cue; src/frontend/start-menu.mjs).
+      let beats = 0;
+      a.devices.sound = recordingSound([]);
+      Object.defineProperty(a.devices.sound, 'musicBeat', { get: () => (beats++ ? 3 : 2) });
       // The boot leaves the NMI disabled and the joypad read on (NMITIMEN 01) before the
       // title cycle, which loads its sounds with the NMI disabled.
       const frames = new LagFreeFrames({ interruptMask: 0x01 });

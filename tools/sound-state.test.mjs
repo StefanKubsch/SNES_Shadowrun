@@ -18,36 +18,37 @@ const fixture = () => {
   detachObjectStorage(mem.wram);
   detachCameraMaps(mem.wram);
   const state = soundState(mem.wram),
-    commands = [],
-    writes = [];
-  let parameter = 0;
+    commands = [];
+  // The sound player lists each request after the hook saw it.
   const a = {
     mem,
     dataBank: 0x81,
-    busWrite(address, value, width, site) {
-      writes.push([address, value, width, site]);
-      if (address === 0x2142) parameter = value;
-      if (address === 0x2141) commands.push([value, parameter]);
-    },
-    busRead(address) {
-      assert.equal(address, 0x2140);
-      return state.commandToken;
-    },
+    hook: () => {},
+    busWrite: () => assert.fail('no port write'),
+    busRead: () => assert.fail('no port read'),
   };
+  a.sound = new Proxy(
+    {},
+    {
+      get: (_, name) => (value) => {
+        a.hook(name, value);
+        commands.push([name, value]);
+      },
+    },
+  );
   state.object = 0;
   state.effect = 2;
   state.level = 0x12ff;
   state.voices = 0x12;
   assert.equal(hitState(mem.wram).sound, state);
   assert.equal(fightState(mem).sound, state);
-  return { mem, state, commands, writes, a };
+  return { mem, state, commands, a };
 };
 test('sound callers capture arguments but retain live camera and voice-cache reads', () => {
   for (const direct of [false, true])
     for (const sameVoice of [false, true]) {
       const { mem, state, commands, a } = fixture();
-      const originalRead = mem.read8.bind(mem),
-        originalWrite = a.busWrite;
+      const originalRead = mem.read8.bind(mem);
       mem.read8 = (address) => {
         if (address === 0x80c4b5) {
           state.object = 0xbeef;
@@ -59,13 +60,12 @@ test('sound callers capture arguments but retain live camera and voice-cache rea
         return address === 0x80c4b6 ? 0 : originalRead(address);
       };
       state.camera.x = 0x200;
-      a.busWrite = (...args) => {
-        if (args[0] === 0x2141 && args[1] === 6) state.voiceMask = sameVoice ? 0x12 : 0x13;
-        if (args[0] === 0x2141 && args[1] === 15) {
+      a.hook = (name) => {
+        if (name === 'soundLevels') state.voiceMask = sameVoice ? 0x12 : 0x13;
+        if (name === 'soundVoices') {
           assert.equal(state.voiceMask, 0x12);
           state.voiceMask = 0x99;
         }
-        originalWrite(...args);
       };
       if (direct) playSoundEffectCall({ a });
       else assert.equal(playSoundEffectNative(a), 0xbeef);
@@ -73,13 +73,13 @@ test('sound callers capture arguments but retain live camera and voice-cache rea
         commands,
         sameVoice
           ? [
-              [6, 0x7e00],
-              [5, 0xff05],
+              ['soundLevels', 0x7e00],
+              ['sound', 0xff05],
             ]
           : [
-              [6, 0x7e00],
-              [15, 0x12],
-              [5, 0xff05],
+              ['soundLevels', 0x7e00],
+              ['soundVoices', 0x12],
+              ['sound', 0xff05],
             ],
       );
       assert.equal(state.voiceMask, sameVoice ? 0x12 : 0x99);
@@ -87,21 +87,16 @@ test('sound callers capture arguments but retain live camera and voice-cache rea
     }
 });
 test('song panning captures its level and keeps the live return argument', () => {
-  const { state, commands, a } = fixture(),
-    originalWrite = a.busWrite;
+  const { state, commands, a } = fixture();
   state.songLevel = 0x12ff;
   state.camera.x = 0x600;
-  // The command's parameter write follows the panned level: later changes reach only the
-  // returned argument.
-  a.busWrite = (...args) => {
-    if (args[0] === 0x2142) {
-      state.object = 0xbeef;
-      state.songLevel = 0;
-    }
-    originalWrite(...args);
+  // The request follows the panned level: later changes reach only the returned argument.
+  a.hook = () => {
+    state.object = 0xbeef;
+    state.songLevel = 0;
   };
   assert.equal(panSongLevelToObject(a), 0xbeef);
-  assert.deepEqual(commands, [[13, 0x007e]]);
+  assert.deepEqual(commands, [['songLevel', 0x007e]]);
 });
 test('sound load and zero-voice failures retain their published cache and command boundaries', () => {
   const { mem, state, commands, a } = fixture(),
@@ -129,7 +124,7 @@ test('sound load and zero-voice failures retain their published cache and comman
   );
   assert.deepEqual(
     commands.map(([command]) => command),
-    [6],
+    ['soundLevels'],
   );
   assert.equal(state.voiceMask, 0);
   assert.equal(a.dataBank, 0x81);

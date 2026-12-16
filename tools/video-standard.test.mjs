@@ -5,11 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { NTSC, PAL, videoStandard } from '../src/constants/video-standard.mjs';
-import { Apu } from '../src/platform/audio/apu.mjs';
+import { Sequencer } from '../src/audio/sequencer.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { startMenuWaiting } from '../src/game/credits.mjs';
-import { usTitleArrangement } from '../src/platform/audio/title-arrangement.mjs';
+import { usTitleArrangement } from './title-arrangement.mjs';
 import {
   Recorder,
   parseRecording,
@@ -32,7 +32,7 @@ test('NTSC timing of the dual-oscillator switch and the nominal PAL picture', ()
 
 test('audio time per picture accumulates whole samples without drift', () => {
   for (const standard of [PAL, NTSC]) {
-    const apu = Object.create(Apu.prototype);
+    const apu = Object.create(Sequencer.prototype);
     let total = 0;
     apu.samplesPerFrame = standard.samplesPerPicture;
     apu.frameFraction = 0;
@@ -66,7 +66,7 @@ test('at 60 Hz the title reads no PAL console and plays its full length', () => 
     ntsc = titleEnd('ntsc');
   assert.equal(pal.frames.pal, true);
   assert.equal(ntsc.frames.pal, false);
-  assert.equal(ntsc.apu.samplesPerFrame, NTSC.samplesPerPicture);
+  assert.equal(ntsc.sound.samplesPerFrame, NTSC.samplesPerPicture);
   assert.deepEqual([pal.nmis, ntsc.nmis], [3274, 3442], 'start menu picture at 50 and 60 Hz');
 });
 

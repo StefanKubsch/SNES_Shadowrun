@@ -24,7 +24,7 @@ import { PictureVideo } from './picture-video.mjs';
 import { DeviceAccess } from '../vm/device-access.mjs';
 import { LagFreeFrames } from '../vm/frame-events.mjs';
 import { LiveDevices } from '../platform/devices.mjs';
-import { Apu } from '../platform/audio/apu.mjs';
+import { Sequencer } from '../audio/sequencer.mjs';
 import { videoStandard } from '../constants/video-standard.mjs';
 import { gameplaySettings, ORIGINAL_GAMEPLAY } from '../game/bugfixes.mjs';
 import { serviceTextWait } from '../game/instant-text.mjs';
@@ -86,7 +86,7 @@ export class LiveGame {
       gameplay = ORIGINAL_GAMEPLAY,
       languages = {},
       language = ENGLISH,
-      apu = new Apu(),
+      sound = new Sequencer(cartridge.gameContent?.soundSets ?? []),
       video = 'pal',
       sharedPictures = false,
     } = {},
@@ -117,7 +117,7 @@ export class LiveGame {
     // browser port exposes as the fourth entry.
     this.vm = { mem: this.memory, gameplay: settings, startMenuCredits: true };
     this.gameplay = settings;
-    this.apu = apu;
+    this.sound = sound;
     // The register-free picture state of live play; it is also the device bus.
     const picture = (this.picture = new PictureVideo(this.memory));
     let framed = 0; // pictures drawn up to the last frame
@@ -127,7 +127,7 @@ export class LiveGame {
     const pointer = (this.pointer = new PointerControl(this));
     const frames = (this.frames = new LagFreeFrames({
       pad: input ? (k) => pointer.pad(k, input(k)) : pad,
-      apu: this.apu,
+      sound: this.sound,
       // The screen shows the current picture state (forced blank while loading).
       onIdle: onIdlePicture
         ? () => {
@@ -151,7 +151,7 @@ export class LiveGame {
       frames.textWait = (h, events, status, pc) => serviceTextWait(frames, h, events, status, pc);
     this.devices = new LiveDevices(frames, {
       bus: this.bus,
-      apu: this.apu,
+      sound: this.sound,
       frameJobs: runFrameJobs,
       ...(counter ? { counter } : {}),
     });
@@ -230,7 +230,7 @@ export class LiveGame {
   setVideoStandard(id) {
     const standard = videoStandard(id);
     this.frames.pal = standard.pal;
-    this.apu.samplesPerFrame = standard.samplesPerPicture;
+    this.sound.samplesPerFrame = standard.samplesPerPicture;
     this.videoStandard = standard.id;
   }
   // Runs the game for up to `budget` work units; returns the NMI count.
