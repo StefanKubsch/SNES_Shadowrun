@@ -5,7 +5,7 @@
 // (tools/full-cartridge.mjs, tools/build-cartridge.mjs).
 import { romWriter } from './image-content.mjs';
 import { VmFault } from '../src/vm/memory.mjs';
-import { SPC_DRIVER_ROM, spcDriverBytes } from './spc-driver.mjs';
+import { SPC_DRIVER_ROM } from './spc-driver.mjs';
 import { soundLayout } from './sound-layout.mjs';
 import { requireRomAddress } from '../src/data/rom-bytes.mjs';
 import {
@@ -135,5 +135,3 @@ export function placeSpcDriverBytes(rom, present, bytes) {
   bytes.forEach((v, k) => put(SPC_DRIVER_ROM + k, v));
   return bytes;
 }
-export const placeSpcDriver = (rom, present, file) =>
-  placeSpcDriverBytes(rom, present, spcDriverBytes(file));

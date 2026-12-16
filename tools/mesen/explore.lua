@@ -65,7 +65,7 @@ local function steer(input, tx, ty)
   if y < ty - 1 then input.down = true elseif y > ty + 1 then input.up = true end
   return false
 end
--- Player and world axes as LIVE_PLAN in trace-live-room.lua: up+left +x, down+right -x, up+right +y, down+left -y.
+-- Player and world axes: up+left +x, down+right -x, up+right +y, down+left -y.
 local function player()
   local slot = word(0xCC2)
   if slot >= 0x8000 then return nil end
@@ -365,7 +365,7 @@ emu.addEventCallback(function()
   if started == nil then started, startRounds = frames, rounds end
   local t, kind, input, done = frames - started, c[1], {}, false
   local r = rounds - startRounds
-  -- Timing as in the recorder (tools/mesen/trace-f390.lua): the next command starts in the frame after the last one.
+  -- Timing: the next command starts in the frame after the last one.
   if kind == "hold" then if t < c[3] then input = keys(c[2]) end done = t + 1 >= c[3]
   elseif kind == "press" then
     if t < 6 then input = keys(c[2]) end

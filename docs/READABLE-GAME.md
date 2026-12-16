@@ -105,7 +105,8 @@ consumers. Avoid repeated searches, decoding, copies and temporary wrappers in h
 loops. Keep mutable sources live and retain exceptional access and publication order.
 Do not add caches without a measured need or keep duplicate representations after
 retiring their consumers. Measure changed workloads before and after each relevant
-block, with golden traces binding as before. Microbenchmarks describe their workload,
+block, with golden traces binding as before ([content-benchmark.mjs](../tools/content-benchmark.mjs)
+measures the loaded-content workloads). Microbenchmarks describe their workload,
 not browser FPS; rendering, audio and startup need separate measurements.
 User clarification today: resource efficiency is the goal. Assess total CPU work,
 allocations and retained memory, including the cost of loading and worker cloning.

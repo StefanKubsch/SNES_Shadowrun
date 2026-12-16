@@ -156,8 +156,8 @@ results are clamped to 0–31. An empty subscreen pixel takes the fixed colour
 without halving (Book I PDF 70, 131). Limits: halving in fixed colour mode or
 with blackened main (not described by the manual), direct colour (2130 bit 0),
 colour window with both windows. Mesen's state has neither 2130 bits 7–4 nor
-212A/212B, so [trace-live-room.lua](../tools/mesen/trace-live-room.lua) appends
-the last CPU write values as `w212A`, `w212B`, `w2130`. The renderer oracle does
+212A/212B, so the room trace script `trace-live-room.lua` (removed 2026-12-16)
+appended the last CPU write values as `w212A`, `w212B`, `w2130`. The renderer oracle does
 not suit the title (brightness, colours and scrolls change per line via HDMA;
 Mesen's end-of-frame state has only the last value), so it is checked directly:
 all 36 original title pictures 13750–15500 (skyline with HDMA, cross-fades with

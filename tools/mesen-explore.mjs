@@ -1,7 +1,7 @@
 // Exploration of routes in the game with Mesen2 (tools/mesen/explore.lua), not part of the tests.
 // node tools/mesen-explore.mjs <name> '<commands as JSON>' [--after door|exit|street|...] [--start 3000] [--limit 9000] [--out dir]
 //   [--sram file.srm] [--timeout ms]
-// With --after the checked plans of tools/mesen-f390-oracle.mjs run first. Prints natives (N),
+// With --after the checked plans of tools/mesen-plans.mjs run first. Prints natives (N),
 // object changes under the glove (O), object areas as a summary and screenshots (PNG in --out).
 // Test runner limit: about 100 s by default (timeoutMs raises it). With --sram Mesen starts with this save game (the
 // command "sram" writes one to --out); in the title menu Start, down, Start, B loads slot 1 (Jake is in the room from

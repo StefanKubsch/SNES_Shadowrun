@@ -34,16 +34,3 @@ export const CUTSCENE_PLAN = [
   ['wait', 400],
   ...play(5, 0, CREDITS_FRAMES),
 ];
-// Scratch the lifted cutscenes no longer write: the direct page 00-13 and 20-33 (the
-// cutscene state 14-1F stays compared), the unpacker and sample loader state, the
-// stacks and the interrupted registers (as tools/live-matrix-plan.mjs IGNORED_WRAM).
-export const CUTSCENE_IGNORED_WRAM = [
-  [0x0000, 0x0014],
-  [0x0020, 0x0034],
-  [0x0089, 0x008c],
-  [0x008f, 0x009a],
-  [0x00db, 0x00f3],
-  [0x1c78, 0x1c7c],
-  [0x1c7c, 0x1cbc],
-  [0x0100, 0x01ca],
-];

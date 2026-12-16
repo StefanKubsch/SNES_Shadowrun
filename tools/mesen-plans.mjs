@@ -1,6 +1,6 @@
-// Input plans of the Mesen runs and the live tests (commands of tools/mesen/trace-f390.lua
+// Input plans of the Mesen runs and the live tests (commands of tools/mesen/explore.lua
 // and tools/live-plan-driver.mjs) and the saved games they start from. Data only: the
-// oracle (tools/mesen-f390-oracle.mjs) and the live tests share it.
+// Mesen tools and the live tests share it.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { SRAM_SIZE } from '../src/vm/memory.mjs';
@@ -139,29 +139,6 @@ export const DOG_DIALOG_PLAN = Object.freeze([
   ['press', 'b', 60],
 ]);
 
-// Group overview after the dog dialog: Select ($E014 -> $ED3C, native interval frames 11141-11362), B closes.
-// The glyph output $FB39 needs the eight mask words that the NMI reads from VRAM to $01FC (oracle test
-// "Select overview"). Call: node tools/mesen-f390-oracle.mjs 11000 11500 select
-export const SELECT_PLAN = Object.freeze([
-  ...DOG_DIALOG_PLAN,
-  ['wait', 80],
-  ['press', 'select', 20],
-  ['wait', 200],
-  ['press', 'b', 20],
-  ['wait', 100],
-]);
-
-// Item list after the dog dialog: Y ($E014 -> JSR $EA8E at $E037, native interval frames 11141-11379), B closes.
-// Call: node tools/mesen-f390-oracle.mjs 11000 11500 items
-export const ITEMS_PLAN = Object.freeze([
-  ...DOG_DIALOG_PLAN,
-  ['wait', 80],
-  ['press', 'y', 20],
-  ['wait', 200],
-  ['press', 'b', 20],
-  ['wait', 100],
-]);
-
 // Route to Jake's apartment (Tenth Street, apartment 6) from the street map, without alley and fight; coordinates of the
 // player figure (object $0CC2, x $0E80+id, y $0E28+id) and photos from tools/mesen-explore.mjs. End the punk dialog with B,
 // right along the street, around the park into the scene with the archway house (frame 7507), through the archway into the corridor (8370).
@@ -258,27 +235,8 @@ export const BED_PLAN = Object.freeze([
   ['press', 'b', 80],
 ]);
 
-// In the menu of the bed ($CE6D): Save game, Save game 1 (SRAM through $81:B17D), then Use karma (karma 0), back and Exit.
-// Call: node tools/mesen-f390-oracle.mjs 12000 12700 bed
-export const BED_SAVE_KARMA_PLAN = Object.freeze([
-  ...BED_PLAN,
-  ['wait', 200],
-  ['press', 'down', 20],
-  ['press', 'b', 60],
-  ['press', 'down', 20],
-  ['press', 'b', 120],
-  ['wait', 60],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 80],
-  ['press', 'b', 80],
-  ['press', 'b', 80],
-  ['wait', 100],
-]);
-
 // In the apartment: to the night table, the glove on the shades (object $50), pick them up with R (A835, script $099, D16D), Y for
 // the item list, Shades, Use ("I'll just put these on..."), B closes the text.
-// Call: node tools/mesen-f390-oracle.mjs 11800 12600 shades
 export const SHADES_PLAN = Object.freeze([
   ...APARTMENT_PLAN,
   ['hold', 'right', 40],
@@ -304,7 +262,6 @@ export const SHADES_PLAN = Object.freeze([
 // On in the apartment (walkthrough): to the desk, file cabinet (object $4E) Open and Examine ("Twenty nuyen", $CCDB),
 // torn note on the desk ($4C) Examine ("Sassie 702-826.", phone number through $E1B3), to the video phone ($52)
 // and Examine: Drake's recorded message.
-// Call: node tools/mesen-f390-oracle.mjs 12600 13900 desk
 export const DESK_PHONE_PLAN = Object.freeze([
   ...SHADES_PLAN,
   ['wait', 100],
@@ -384,138 +341,3 @@ export function loadSave(name) {
     throw Error(`Saved game ${name} does not match the checksum (${sha256})`);
   return bytes;
 }
-
-// From the saved game apartment to the business man (walkthrough lines 1300-1440). Player figure: slot $0CC2, x $0E28+slot,
-// y $0E80+slot (divided by 4; explored with "track" in tools/mesen-explore.mjs). Out of the apartment, down the corridor, along
-// the railway grounds to the monorail station, past the park to the archway house, onto the square before the morgue (frame 3740),
-// around the fountain park to the south-west exit (frame 4570) and the street north-west up to the Grim Reaper Club.
-const CLUB_ROUTE = [
-  ['hold', 'up', 30],
-  ['hold', 'left', 40],
-  ['hold', 'down+left', 60],
-  ['wait', 40],
-  ['hold', 'down+right', 300],
-  ['hold', 'right', 60],
-  ['wait', 80],
-  ['hold', 'down+right', 150],
-  ['hold', 'up+right', 40],
-  ['hold', 'up+left', 20],
-  ['hold', 'up+right', 60],
-  ['hold', 'down+right', 250],
-  ['wait', 200],
-  ['hold', 'right', 40],
-  ['hold', 'down', 60],
-  ['hold', 'down+left', 300],
-  ['hold', 'up', 120],
-  ['hold', 'up+left', 100],
-  ['hold', 'up+right', 150],
-  ['hold', 'down', 200],
-  ['hold', 'down+left', 80],
-  ['hold', 'up+left', 200],
-  ['wait', 30],
-  ['hold', 'down+left', 210],
-  ['hold', 'up+left', 270],
-  ['hold', 'down+left', 150],
-  ['hold', 'up+left', 250],
-  ['wait', 60],
-  ['hold', 'up+left', 40],
-  ['hold', 'down+left', 120],
-  ['hold', 'up+left', 60],
-  ['hold', 'up+left', 400],
-  ['hold', 'up+right', 90],
-  ['hold', 'up+left', 60],
-  ['wait', 60],
-];
-// In the club: bartender ($54) Talk, after a while he puts the iced tea ($48) on the counter, R picks it up; to the guest at
-// the left table ($4E), Y, Iced Tea, Give on him. Talk ("tickets"), Ask about Tickets, Ask about Grinder: keyword Lone Star.
-const LONE_STAR_ROUTE = [
-  ['hold', 'up+left', 30],
-  ['press', 'b'],
-  ['glove', 190, 92],
-  ['wait', 8],
-  ['press', 'b', 40],
-  ['press', 'down', 20],
-  ['press', 'b', 200],
-  ['press', 'b', 60],
-  ['wait', 900],
-  ['hold', 'up+right', 20],
-  ['hold', 'up+left', 10],
-  ['press', 'b'],
-  ['glove', 171, 114],
-  ['wait', 8],
-  ['press', 'r', 80],
-  ['hold', 'down+left', 50],
-  ['hold', 'left', 80],
-  ['press', 'y', 20],
-  ['wait', 150],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 40],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 80],
-  ['glove', 91, 107],
-  ['wait', 8],
-  ['press', 'b', 200],
-  ['press', 'b'],
-  ['glove', 91, 107],
-  ['wait', 8],
-  ['press', 'b', 40],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 250],
-  ['press', 'down', 20],
-  ['press', 'b', 250],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 60],
-  ['press', 'down', 20],
-  ['press', 'b', 300],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 60],
-  ['press', 'b', 300],
-  ['press', 'b', 60],
-];
-// Out through the open club door (down right from the entry point), back along the street to the entrance at x 407, in the
-// corridor past the little bench to the second door ($50, R opens), in to the Business Man ($54): Talk, Ask about Lone Star starts script
-// $04D (frame 10930): offer through $933A, yes/no $CD43, Yes, money check 150 through $CD20 (frame 11177) fails with 20 nuyen
-// ("You ain't got enough cash, chum!").
-// Call: node tools/mesen-f390-oracle.mjs 10900 11300 badge
-export const BADGE_OFFER_PLAN = Object.freeze([
-  ...LOAD_SLOT1,
-  ['wait', 60],
-  ...CLUB_ROUTE,
-  ...LONE_STAR_ROUTE,
-  ['hold', 'right', 69],
-  ['hold', 'down+right', 105],
-  ['wait', 60],
-  ['hold', 'down+left', 80],
-  ['hold', 'down+right', 228],
-  ['hold', 'up+right', 80],
-  ['wait', 100],
-  ['hold', 'down+right', 20],
-  ['hold', 'up+right', 250],
-  ['hold', 'down+left', 45],
-  ['hold', 'up+left', 10],
-  ['press', 'b'],
-  ['glove', 120, 100],
-  ['wait', 8],
-  ['press', 'r', 20],
-  ['hold', 'up', 100],
-  ['wait', 80],
-  ['press', 'b'],
-  ['glove', 140, 106],
-  ['wait', 8],
-  ['press', 'b', 40],
-  ['press', 'down', 20],
-  ['press', 'b', 200],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 80],
-  ['press', 'down', 20],
-  ['press', 'down', 20],
-  ['press', 'b', 250],
-  ['press', 'b', 120],
-  ['press', 'b', 120],
-]);

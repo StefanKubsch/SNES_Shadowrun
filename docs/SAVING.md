@@ -29,7 +29,8 @@ their save actions are hidden. Loading still uses the game's title menu.
 [save-details.mjs](../src/browser/save-details.mjs) validates slots with the
 shared serializer's checksum and saved room field. New-game room 3 is the morgue
 (`src/game/game-start.mjs`); the recorded apartment fixture
-`tools/mesen/saves/apartment.srm` holds room 345. These two entries have
+`tools/mesen/saves/apartment.srm` holds room 345
+([mesen-save.mjs](../tools/mesen-save.mjs) recreates it in Mesen2). These two entries have
 English/German names. Other entries display their decimal room number until
 their names are established. This is the saved room entry, not Jake's position.
 

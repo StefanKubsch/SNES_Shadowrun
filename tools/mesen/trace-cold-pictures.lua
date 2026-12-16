@@ -1,8 +1,8 @@
 -- Test oracle only: cold reset, one pad word per NMI from PADS (counted from
 -- the first NMI after 00:E382, lag NMIs included), no game state writes.
 -- "SHOT k scanline width height rgb" is the picture at the end of the frame
--- before NMI k for each k in SHOTS (taken outside the NMI, like
--- trace-live-room.lua). After the last picture: "N count" and stop.
+-- before NMI k for each k in SHOTS (taken outside the NMI). After the last
+-- picture: "N count" and stop.
 local started, nmis, inNmi, sequence, remaining = false, 0, false, 0, 0
 for _ in pairs(SHOTS) do remaining = remaining + 1 end
 local function out(line) sequence = sequence + 1; print(line .. " #" .. sequence) end
