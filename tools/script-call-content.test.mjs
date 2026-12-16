@@ -8,7 +8,6 @@ import {
   nativeArgumentWords,
 } from '../src/script/tasks.mjs';
 import { nativeTarget } from '../src/script/natives.mjs';
-import { scriptForCode } from './task-oracle/script-for-code.mjs';
 import * as V from './original-vm-layout.mjs';
 
 test('call counts and native targets remain live with their original access widths', () => {
@@ -80,28 +79,3 @@ for (const kind of [CALL_NATIVE, CALL_SCRIPT])
     assert.throws(() => finishCall(mem, task, 0), /metadata/);
     assert.equal(task.call, null);
   });
-
-test('compatibility script lookup reads bank before pointer, wraps code and stops at first match', () => {
-  let pointer = 0,
-    banks = [],
-    pointers = [];
-  const mem = {
-    read8(at) {
-      banks.push(at);
-      pointer = 0xfffe;
-      return 0xff;
-    },
-    read16(at) {
-      pointers.push(at);
-      return pointer;
-    },
-  };
-  assert.equal(scriptForCode(mem, 0, 3), 0);
-  assert.deepEqual(banks, [V.SCRIPT_BANKS]);
-  assert.deepEqual(pointers, [V.SCRIPT_POINTERS]);
-  banks = [];
-  pointers = [];
-  assert.equal(scriptForCode(mem, 1, 3), null);
-  assert.deepEqual(banks, [V.SCRIPT_BANKS, V.SCRIPT_BANKS + 1, V.SCRIPT_BANKS + 2]);
-  assert.deepEqual(pointers, [V.SCRIPT_POINTERS, V.SCRIPT_POINTERS + 2, V.SCRIPT_POINTERS + 4]);
-});

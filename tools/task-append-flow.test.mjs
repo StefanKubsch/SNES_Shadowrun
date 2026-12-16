@@ -30,8 +30,7 @@ const RECORD = 0x6000,
   CONFIRM_SOUND = 0x4c,
   ENDED = 0xffff;
 
-// Game code reaches tasks through the JS scheduler (task-api.mjs); the original's WRAM
-// tables are only a test oracle (tools/task-oracle) since 2026-12-05.
+// Game code reaches tasks through the JS scheduler (task-api.mjs).
 function fixture() {
   const side = textWindowSide(),
     { h, a, mem, events } = side;

@@ -5,7 +5,6 @@ import {
   drainNativeSequence,
   segmentSequence,
 } from '../../src/system/sequence-runner.mjs';
-import { WORD_MASK, WORD_BITS } from '../../src/constants/bits.mjs';
 
 export const JSR_RETURN_OFFSET = 2,
   JSL_RETURN_OFFSET = 3;
@@ -39,27 +38,4 @@ export class NativeCallContinuation extends SequenceRunner {
       for (let n = 0; n < registers.length; n++) this.saved[n] = this.context[registers[n]];
     }
   }
-}
-
-// The same unlabelled frame around a callee given as its own sequence.
-export function* dialogCallBody(h, pc, target, body, long = false) {
-  const bank = h.ctx.programBank,
-    raw = (pc + (long ? JSL_RETURN_OFFSET : JSR_RETURN_OFFSET)) & WORD_MASK;
-  yield () => {
-    if (long) h.pushByte(bank);
-    h.a.pushWord(raw);
-    h.ctx.programBank = target >>> WORD_BITS;
-    h.ctx.pc = target & WORD_MASK;
-  };
-  const result = yield* body();
-  yield () => {
-    if (h.ctx.programBank !== bank || h.ctx.pc !== ((raw + 1) & WORD_MASK))
-      taskStop('task_native_helper_return_required', {
-        pc,
-        target,
-        bank: h.ctx.programBank,
-        returnPc: h.ctx.pc,
-      });
-  };
-  return result;
 }

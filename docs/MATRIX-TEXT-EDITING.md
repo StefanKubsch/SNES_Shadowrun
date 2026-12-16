@@ -16,14 +16,11 @@ The list entries are long pointers; immediate callers pass X = low word,
 Y = bank to `81:B282`. An original start address is a stable identity;
 an interior byte or a numeric match elsewhere is not a new text identity.
 
-The pinned original instructions are in
-[main-scene-matrix-source.mjs](../tools/main-scene-matrix-source.mjs),
-[main-matrix-control-source.mjs](../tools/main-matrix-control-source.mjs)
-and [main-scene-source.mjs](../tools/main-scene-source.mjs).
 The readers are [matrix-text.mjs](../src/matrix/matrix-text.mjs),
 [matrix-world.mjs](../src/matrix/matrix-world.mjs) and
-`main-scene.mjs` (removed) (the register-level matrix reference
-was retired on 2026-11-25).
+`main-scene.mjs` (removed). The register-level matrix reference was retired on
+2026-11-25; the pinned original-instruction windows and their caller-site test went
+on 2026-12-16 (golden traces only, decision 2026-11-27).
 
 | Identity  | Original purpose         | Established reference                               |
 | --------- | ------------------------ | --------------------------------------------------- |

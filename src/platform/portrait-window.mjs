@@ -22,7 +22,7 @@ import { BYTE_BITS, BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
 // The window edges in work RAM: the portrait window of the status and member menus
 // (written by 80:E41F) and the four edges of the dialog table (80:8EFE).
 export const PORTRAIT_WINDOW_LEFT = 0x1f43; // window edges written by 80:E41F
-export const PORTRAIT_WINDOW_RIGHT = 0x1f44;
+const PORTRAIT_WINDOW_RIGHT = 0x1f44;
 export const LEFT_WINDOW_LEFT_EDGE = 0x148;
 export const LEFT_WINDOW_RIGHT_EDGE = 0x149;
 export const RIGHT_WINDOW_LEFT_EDGE = 0x14e;

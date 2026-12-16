@@ -267,8 +267,10 @@ checks both directions. `proof/` (user decision 2026-11-01) was deleted on
 The native dispatch proof plan (`proof/task/`, the atomic task plan APIs, the manual
 native catalog and the native and opcode source proofs against the ROM) was retired on
 2026-11-25 (user decision, [STATE-MODEL-REBUILD.md](STATE-MODEL-REBUILD.md), Progress).
-The register-level references went with `proof/`; the lift-function and caller tests
-compare `src/` with their frozen outcomes (tools/lift-vectors/). docs/PORTIERUNGSSTAND.json is a historical
+The register-level references went with `proof/`; the frozen lift vectors and, on
+2026-12-16, the task oracle and the pinned source windows followed (golden traces only,
+decision 2026-11-27). The remaining lift-function and caller tests check `src/` state
+directly. docs/PORTIERUNGSSTAND.json is a historical
 record; no tool validates its evidence any more.
 
 All `.mjs` modules are syntax-checked together in one Node process using

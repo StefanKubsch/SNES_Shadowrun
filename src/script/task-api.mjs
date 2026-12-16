@@ -9,8 +9,7 @@
 //
 // JsTasks implements it over the JS scheduler (src/script/scheduler.mjs); tasksOf(a)
 // gives the one attached to an accessor (`a.tasks`). The original's task tables and
-// heap in WRAM are a test oracle (tools/task-oracle/wram-tasks.mjs) since 2026-12-05:
-// live play never used them.
+// heap in WRAM are not modelled; live play never used them.
 import { taskStop } from '../system/task-stop.mjs';
 import { NONE, TASK_SLOTS, WAIT_FOR_CHILD } from './scheduler.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
@@ -89,7 +88,6 @@ export class JsTasks {
 }
 
 // The tasks of an accessor: the JS scheduler's task API attached to it (a.tasks).
-// The original's WRAM task tables are a test oracle only (tools/task-oracle).
 export function tasksOf(a) {
   if (!a.tasks) taskStop('tasks_required');
   return a.tasks;

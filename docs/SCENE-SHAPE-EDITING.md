@@ -24,10 +24,9 @@ comparisons, not authentication.
 Sources are the original loader `81:8DE2`, diagonals `81:8D09` and `81:8D23`,
 rectangle border `81:8D3D`, rectangle fill `81:8DC0`, and block placement
 `81:8EDF`. Their lifted equations are in
-[scene-load.mjs](../src/game/scene-load.mjs); the pinned source windows
-and existing original-instruction comparisons are in
-[main-scene-load-source.mjs](../tools/main-scene-load-source.mjs) and
-main-scene-load.test.mjs (removed).
+[scene-load.mjs](../src/game/scene-load.mjs). The pinned source windows and the
+original-instruction comparison of the shape writes were removed on 2026-12-16
+(golden traces only, decision 2026-11-27).
 
 The grid occupies `7F:CA14` through `7F:DA13`: 4,096 bytes, 32 rows of
 64 words. A shape's readable column is a byte offset, not a word-cell number.

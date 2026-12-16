@@ -78,7 +78,7 @@ const setWord = (wram, at, value) => {
   writeStateByte(wram, at + 1, (value >>> BYTE_BITS) & BYTE_MASK);
 };
 // Move the portrait rows apart (80:8F20).
-export function shiftPortraitRowsInPlace(h) {
+function shiftPortraitRowsInPlace(h) {
   const { wram } = h.a.mem;
   let x = SOURCE_END,
     y = DESTINATION_END;

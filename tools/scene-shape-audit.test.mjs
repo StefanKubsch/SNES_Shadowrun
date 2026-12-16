@@ -8,82 +8,16 @@ import { lzBits, lzDecode } from '../src/data/lz.mjs';
 import { readTilesets } from './read-graphics.mjs';
 import { romOffset, requireRomAddress } from '../src/data/rom-bytes.mjs';
 import { inspectRom } from './rom.mjs';
-import { sceneLoadSpecs } from './main-scene-load-source.mjs';
-import { DialogTestMemory, decodeWindows } from './task-native-dialog-harness.mjs';
-import { runReference } from './w65c816-reference.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { loadSceneSequence } from '../src/game/scene-load.mjs';
 import { drainNativeSequence } from '../src/system/sequence-runner.mjs';
 import { fnv1a } from '../src/data/fnv.mjs';
-import { writeStateByte } from '../src/state/objects.mjs';
 import { toWram } from './to-wram.mjs';
-import {
-  SCENE_RECORD,
-  SHAPE_GRID,
-  SHAPE_GRID_BYTES,
-  DP_SCENE_RECORD,
-  DP_SCENE_COUNT,
-} from './original-wram.mjs';
-
 import { cartridgeImage } from './cartridge-image.mjs';
 const json = (name) => JSON.parse(readFileSync(`assets/vm-${name}.json`));
 const scenes = json('scenes'),
   tilesets = json('tilesets');
-const originalShapes = scenes.scenes.flatMap((s) => s.shapes);
 const audit = auditSceneShapes();
-const shapeEntries = [0x818d09, 0x818d23, 0x818d3d, 0x818dc0, 0x818de2];
-const shapeCode = new Map(
-  sceneLoadSpecs
-    .filter((s) => shapeEntries.includes(s.entry))
-    .flatMap((s) => [...decodeWindows(s.windows)]),
-);
-
-// Original ROM instructions run only in this test. Their grid write sequence
-// independently checks the native observer, including repeated and clipped writes.
-function referenceShape(shape) {
-  const data = encodeScene({
-    backdrop: '0000',
-    tileset: 0,
-    shapes: [shape],
-    objects_76a8: [],
-    objects_46a8: [],
-  });
-  const mem = new DialogTestMemory(new Uint8Array(0x20000));
-  data.forEach((value, n) => writeStateByte(mem.wram, SCENE_RECORD - 0x7e0000 + n, value));
-  mem.write16(DP_SCENE_RECORD, (SCENE_RECORD + 4) & 65535);
-  mem.write8(DP_SCENE_RECORD + 2, 0x7f);
-  mem.write16(DP_SCENE_COUNT, 1);
-  mem.write16(0x1eef, 0xa16f);
-  const ctx = {
-    a: 0,
-    x: 0,
-    y: 0,
-    s: 0x1eee,
-    d: 0,
-    bank: 0x7e,
-    status: 0,
-    programBank: 0x81,
-    pc: 0x8de2,
-  };
-  const bytes = [],
-    write = mem.write8.bind(mem);
-  mem.write8 = (address, value) => {
-    if (address >= SHAPE_GRID && address < 0x800000) bytes.push({ address, value: value & 255 });
-    write(address, value);
-  };
-  runReference(shapeCode, mem, ctx, { entry: 0x818de2, root: 'RTS', limit: 1000000 });
-  const result = [];
-  for (let n = SHAPE_GRID_BYTES; n < bytes.length; n += 2) {
-    assert.equal(bytes[n + 1].address, bytes[n].address + 1);
-    result.push({
-      offset: bytes[n].address - SHAPE_GRID,
-      value: bytes[n].value | (bytes[n + 1].value << 8),
-      width: 2,
-    });
-  }
-  return result;
-}
-
 const stopReason = (run) => {
   try {
     run();
@@ -105,15 +39,6 @@ const boundaries = [
   { kind: 'rect', row: 8, column: 16, border: true, value: 255, width: 1, height: 1 },
 ];
 
-test('native shape write sequences match ROM instructions for every original shape and synthetic boundaries', () => {
-  assert.equal(originalShapes.length, 209);
-  for (const shape of [...originalShapes, ...boundaries.filter((_, n) => n !== ESCAPING)]) {
-    const observed = traceSceneShape(shape);
-    assert.deepEqual(observed.writes, referenceShape(shape), JSON.stringify(shape));
-    assert.equal(observed.consumed_bytes, shape.kind === 'line' ? 4 : 5);
-  }
-});
-
 test('zero counters draw cells, low position bits are masked, borders add word values and an escaping upper border stops', () => {
   assert.deepEqual(traceSceneShape(boundaries[0]).writes, [{ offset: 1024, value: 1, width: 2 }]);
   assert.deepEqual(traceSceneShape(boundaries[1]).writes, [{ offset: 4094, value: 1, width: 2 }]);
@@ -124,7 +49,6 @@ test('zero counters draw cells, low position bits are masked, borders add word v
     [...new Set(bordered.map((w) => w.value))].sort((a, b) => a - b),
     [10, 11, 12, 13, 14, 15, 16, 17, 18],
   );
-  assert.deepEqual(referenceShape(boundaries[ESCAPING]), [{ offset: 4096, value: 17, width: 2 }]);
   assert.equal(
     stopReason(() => traceSceneShape(boundaries[ESCAPING])),
     'scene_buffer_offset_open',

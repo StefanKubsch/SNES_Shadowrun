@@ -18,7 +18,6 @@ export const RECORD_PROPERTY = 3;
 export const MUSIC = 0x1cde; // current music mode (81:EF47)
 export const SOUND_LOADED_SET = 0x1ce0; // full sound word cached by 80:C46E before F130
 export const APU_COMMAND_TOKEN = 0x1ce4; // F007 command/acknowledgement token
-export const APU_PAIR_PENDING = 0x1ce6; // F03A: zero buffers the first byte, nonzero sends the pair
 export const APU_PAIR_FIRST_BYTE = 0x1ce7;
 export const JAKE_MAGIC = 0x3bfc; // byte 1
 export const TEXT_SOURCE_POINTER = 0xcf;

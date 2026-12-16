@@ -62,8 +62,7 @@ function fixture(gameplay = DEFAULT_GAMEPLAY) {
   return { mem, vm, a };
 }
 // The natives ask the task API which script runs (bugfixes.mjs akimiArrivalFlags). A JS
-// scheduler with one task of script at its cursor answers as the running task did; the
-// original's WRAM task tables are only a test oracle (tools/task-oracle).
+// scheduler with one task of script at its cursor answers as the running task did.
 function runningScript(f, script) {
   const scheduler = new Scheduler(f.mem);
   scheduler.cursor = scheduler.append(

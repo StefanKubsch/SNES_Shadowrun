@@ -4,11 +4,7 @@ import { readFileSync } from 'node:fs';
 import { encodeMatrixText } from '../src/data/matrix-texts.mjs';
 import { readMatrixTexts } from './read-matrix-texts.mjs';
 import { typeText } from '../src/matrix/matrix-text.mjs';
-import { matrixSetupSpecs } from './main-scene-matrix-source.mjs';
-import { MATRIX_IC_TEXT_BUFFER as TEXT_BUFFER } from '../src/data/wram.mjs';
-import { matrixControlSpecs } from './main-matrix-control-source.mjs';
-import { mainSceneSpecs } from './main-scene-source.mjs';
-import { decodeWindows, rom, DialogTestMemory } from './task-native-dialog-harness.mjs';
+import { rom, DialogTestMemory } from './task-native-dialog-harness.mjs';
 import { cpuToOffset } from './rom.mjs';
 import { readStateWord } from '../src/state/objects.mjs';
 
@@ -68,47 +64,6 @@ test('all 22 matrix identities reconstruct their original bytes, including wait 
       ),
     );
   }
-});
-
-test('reviewed native references cover 21 identities; C6F5 has no caller in these source groups', () => {
-  const starts = new Set(asset.texts.map(({ address }) => parseInt(address.replace(':', ''), 16)));
-  const targets = new Set(asset.lists.flat().map((s) => parseInt(s.replace(':', ''), 16)));
-  const sites = [];
-  for (const group of [matrixSetupSpecs, matrixControlSpecs, mainSceneSpecs]) {
-    for (const s of group) {
-      const map = decodeWindows(s.windows);
-      for (const i of map.values()) {
-        if (i.mnemonic !== 'LDX' || i.mode !== 'immX' || !starts.has(0x810000 | i.value)) continue;
-        const bank = map.get(i.next);
-        assert.equal(bank.mnemonic, 'LDY');
-        assert.equal(bank.mode, 'immX');
-        assert.equal(bank.value, 0x81);
-        const call = map.get(bank.next);
-        assert.ok(['JSR', 'JMP'].includes(call.mnemonic));
-        assert.equal(call.value, 0xb282);
-        sites.push(i.cpu);
-        targets.add(0x810000 | i.value);
-      }
-    }
-  }
-  assert.deepEqual(
-    sites,
-    [
-      0x81c0db, 0x81ba2e, 0x81c108, 0x81c167, 0x81c179, 0x81c1c8, 0x81c1ea, 0x81c232, 0x81c271,
-      0x81c280, 0x81c2ca, 0x81c326, 0x81c365, 0x81c38c, 0x81c4d0,
-    ],
-  );
-  const setup = decodeWindows(matrixSetupSpecs.find((s) => s.name === 'c029').windows);
-  assert.equal(setup.get(0x81c0e7).mnemonic, 'LDA');
-  assert.equal(setup.get(0x81c0e7).value, 0x81c60d);
-  assert.equal(setup.get(0x81c0eb).value, TEXT_BUFFER);
-  assert.equal(setup.get(0x81c0f1).value, 16);
-  targets.add(0x81c60d);
-  assert.equal(targets.size, 21);
-  assert.deepEqual(
-    [...starts].filter((s) => !targets.has(s)),
-    [0x81c6f5],
-  );
 });
 
 test('matrix glyph lookup folds lowercase and maps many printable ASCII characters to the cursor tile', () => {
@@ -200,18 +155,4 @@ test('wait zero is a 65536-call delay, not no delay; unsupported commands remain
         error.reason === 'matrix_text_command_frontier' &&
         error.command === command,
     );
-});
-
-test('the found-IC template overwrites a fixed byte and reads one byte beyond its terminator', () => {
-  const text = asset.texts.find((t) => t.address === '81:C60D');
-  const bytes = encodeMatrixText(text.text);
-  assert.equal(bytes.length, 15);
-  assert.equal(bytes[8], 'X'.charCodeAt(0));
-  assert.equal(rom[cpuToOffset(0x81c60d, rom.length) + 15], 3);
-  const map = decodeWindows(matrixControlSpecs.find((s) => s.name === 'b959').windows);
-  const stores = [...map.values()].filter(
-    (i) => i.mnemonic === 'STA' && i.value === TEXT_BUFFER + 8,
-  );
-  assert.equal(stores.length, 1);
-  assert.equal(stores[0].mode, 'long');
 });

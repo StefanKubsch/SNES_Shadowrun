@@ -37,11 +37,6 @@ const HEX_RADIX = 16,
   FIXTURE_FIXED_COLOUR = 0x7fff,
   // CGADSUB bits 0-5: BG1-BG4, OBJ and the back area.
   FIXTURE_MATH_LAYERS = 0x3f,
-  // The dialog font DMAs (81:AB2C): 64 bytes each, the second to VRAM word 100.
-  FONT_DMA_BYTES = 0x40,
-  FONT_SOURCE = 0x8dfb78,
-  FONT_SECOND_SOURCE = 0x8dfd78,
-  FONT_SECOND_VRAM = 0x200,
   STEP_LIMIT = 100000;
 const DEFAULT_WINDOW_FIELDS = [
   [WINDOW_COLUMNS, 14],
@@ -110,26 +105,6 @@ export function textWindowSide() {
   return side;
 }
 
-// The picture back end behind a result's picture state (results are often copied).
-const pictures = new WeakMap();
-export const pictureVideoOf = (result) => pictures.get(result.picture);
-
-// Whether the picture holds the dialog font set-up: OBJSEL 0 and the two 64-byte font
-// DMAs from 8D:FB78 and 8D:FD78 to VRAM words 0 and 100.
-export function fontUploaded(result) {
-  const video = pictureVideoOf(result),
-    same = (at, source) =>
-      Array.from({ length: FONT_DMA_BYTES }, (_, n) => video.memory.read8(source + n)).every(
-        (v, n) => v === video.vram[at + n],
-      );
-  return (
-    video.objectSizes === 0 &&
-    video.objectBase === 0 &&
-    same(0, FONT_SOURCE) &&
-    same(FONT_SECOND_VRAM, FONT_SECOND_SOURCE)
-  );
-}
-
 export function finishTextWindow(side, sequence, budget) {
   const { a, h, mem } = side;
   h.push(CALLER_RETURN, 2);
@@ -143,7 +118,6 @@ export function finishTextWindow(side, sequence, budget) {
   fillStateBytes(mem.wram, 0, CPU_STACK_START, CPU_STACK_END);
   fillStateBytes(mem.wram, 0, SAVED_REGISTERS_START, SAVED_REGISTERS_END);
   const picture = pictureState(side.picture);
-  pictures.set(picture, side.picture);
   // The projection: owned fields at their old offsets, for comparisons between runs.
   return {
     wram: toWram(mem),
@@ -152,14 +126,5 @@ export function finishTextWindow(side, sequence, budget) {
     writes: side.writes,
     picture,
     result: continuation.result,
-  };
-}
-
-export function rendererTable(side) {
-  // Preserve pausing on the dispatched side without sharing its caller.
-  const run = () => assert.fail('renderer requires continuation');
-  return {
-    run,
-    create: () => new NativeCallContinuation(side.a, side.render(side.h, side.events)),
   };
 }
