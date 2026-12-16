@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, copyFile, rm, appendFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  mkdir,
+  writeFile,
+  readFile,
+  copyFile,
+  rm,
+  appendFile,
+  readdir,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { verifyArtifactPasses, runLogged } from './verify-release.mjs';
@@ -187,4 +196,25 @@ test('m',()=>{const r=spawnSync(${JSON.stringify(exe)},['data/noop.js','data/rom
   assert.equal(await valid(), true);
   await appendFile(exe, 'x');
   assert.equal(await valid(), false);
+});
+
+test('Pruning removes only the entries of deleted generators and test files', async (t) => {
+  const root = await fixture(t),
+    cacheDir = join(root, '.cache', 'release'),
+    cache = await createReleaseCache({ root, trackDir: join(root, 'logs', 'track') });
+  assert.equal(await cache.prune('tests', ['tools/a.test.mjs']), 0);
+  await mkdir(join(cacheDir, 'tests'), { recursive: true });
+  for (const name of ['tools_a.test.mjs.json', 'tools_gone.test.mjs.json', 'notes.txt'])
+    await writeFile(join(cacheDir, 'tests', name), '{}');
+  await mkdir(join(cacheDir, 'generators'), { recursive: true });
+  for (const name of ['probe_render-test.json', 'probe_render-old.json'])
+    await writeFile(join(cacheDir, 'generators', name), '{}');
+  assert.equal(await cache.prune('tests', ['tools/a.test.mjs']), 1);
+  assert.equal(await cache.prune('generators', ['probe:render-test']), 1);
+  assert.equal(await cache.prune('tests', ['tools/a.test.mjs']), 0);
+  assert.deepEqual((await readdir(join(cacheDir, 'tests'))).sort(), [
+    'notes.txt',
+    'tools_a.test.mjs.json',
+  ]);
+  assert.deepEqual(await readdir(join(cacheDir, 'generators')), ['probe_render-test.json']);
 });

@@ -311,7 +311,9 @@ existence, along with loaded modules, through
 [track-inputs.mjs](../tools/track-inputs.mjs).
 A generator or test file is skipped when all these inputs and its own
 outputs have unchanged SHA-256 hashes. Pass 2 repeats exactly the generators
-run in pass 1; artifact comparison still covers every artifact.
+run in pass 1; artifact comparison still covers every artifact. Each run removes the
+cache entries of generators and test files that no longer exist
+(`cache_entries_pruned` in the summary).
 
 At most eight test files run at once (user decision 2026-11-01; Node's
 default would use all threads but one), since each may start its own Edge or

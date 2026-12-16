@@ -247,6 +247,10 @@ export async function verifyRelease(root, { full = false } = {}) {
       /^(analyze|extract|probe):(render|vm)-/.test(name),
     );
     if (!generators.length) throw Error('No render generators configured');
+    const prunedGenerators = await cache.prune(
+      'generators',
+      generators.map(([name]) => name),
+    );
     step = 'artifacts';
     const artifactStats = {},
       artifactsStarted = Date.now(),
@@ -276,6 +280,12 @@ export async function verifyRelease(root, { full = false } = {}) {
     console.log(`Syntax: ${files.length} modules in one parser process.`);
     const tests = files.filter((path) => path.endsWith('.test.mjs')),
       runTests = [];
+    // Entries of deleted generators and test files are removed, never reused.
+    summary.counts.cache_entries_pruned = prunedGenerators + (await cache.prune('tests', tests));
+    if (summary.counts.cache_entries_pruned)
+      console.log(
+        `Cache: removed ${summary.counts.cache_entries_pruned} entries of deleted generators or tests.`,
+      );
     for (const path of tests) if (!(await cache.valid('tests', path))) runTests.push(path);
     summary.counts.test_files = tests.length;
     summary.counts.test_files_run = runTests.length;
