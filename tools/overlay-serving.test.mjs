@@ -14,6 +14,7 @@ test('the shared overlay stylesheet is served as CSS and included unchanged in s
     '/src/browser/other.css',
     '/tools/overlays.css',
     '/src/browser/../overlays.css',
+    '/assets/vm-spc-driver.json',
   ])
     assert.equal(isServedPath(path), false, path);
   const css = await readFile('.' + STYLESHEET, 'utf8'),
