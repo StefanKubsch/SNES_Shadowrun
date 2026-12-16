@@ -234,7 +234,11 @@ export function createCurvedAreaProbe(source, monitor, pattern, size = {}) {
                     ((v - p.y) / p.height) * source.height,
                   )
                 : 0;
-              along += halfY * wy * (beam * mask * (1 - Math.min(1, shadow)) + scattered);
+              // The glass redistributes halo.energy of the light.
+              along +=
+                halfY *
+                wy *
+                ((1 - halo.energy) * beam * mask * (1 - Math.min(1, shadow)) + scattered);
             }
           }
           sum += half * wx * along;

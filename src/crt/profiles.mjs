@@ -138,6 +138,7 @@ export const SONY_PVM_20M2E = {
   // User-approved approximations (2026-10-30), not measurements of the 20FZ5.
   // A broad Gaussian stands in for faceplate scattering; sigma and energy
   // are assumptions, not a derived total-internal-reflection point spread.
+  // energy is the redistributed fraction of the emitted light (2026-12-16).
   halation: { sigmaMm: 10, energy: 0.05 },
   // Positions borrowed from the GDM-20E21 description, not proved for 20FZ5;
   // shadow width is assumed. Positions are fractions of screen height.

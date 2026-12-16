@@ -360,7 +360,7 @@ for (const [haloEnergy, gain, wireWidth, footprint = [0.3, 0.4], curved = false]
           0.5,
         );
         const direct = along * vertical;
-        return gain * (direct + (haloEnergy * [0.25, 0.5, 1][channel]) / 3);
+        return gain * ((1 - haloEnergy) * direct + (haloEnergy * [0.25, 0.5, 1][channel]) / 3);
       });
       return [light[0] + 0.1 * light[1], light[1] + 0.2 * light[2], -0.6 * light[0] + light[2]].map(
         encode,

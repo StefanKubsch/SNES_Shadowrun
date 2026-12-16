@@ -54,7 +54,8 @@ import { RGBA_BYTES } from '../constants/ppu.mjs';
 
 // peakGain keeps at least six lines of the line comb.
 const PEAK_MIN_REACH = 6;
-// Halation is added as gain * energy * halo / 3 (docs/CRT-FILTER.md, as in the shader).
+// Halation: gain * ((1 - energy) * direct + energy * halo / 3), with 3 the inverse
+// mean grille transmission (docs/CRT-FILTER.md, as in the shader).
 const HALO_DIVISOR = 3;
 
 export const OVERSAMPLE = 8;
@@ -256,7 +257,8 @@ export const samplesPerRow = (source, margin = MARGIN) => (source.width + 2 * ma
 // Halation: assumed Gaussian sigma in mm, converted through the underscanned
 // picture to source pixels/raster lines. Margins cover ceil(3*sigma) on each
 // axis, not the infinite tail. Absent halation keeps valid dimensions with
-// zero energy. The energy parameter adds light; direct light is not reduced.
+// zero energy. The energy is the fraction of the light the glass redistributes:
+// the direct light keeps 1 - energy of it (user decision 2026-12-16).
 // The glass scatters in mm, so larger deflection sizes narrow the sigmas in
 // source pixels and raster lines. Margins always use the smallest deflection
 // (the widest sigmas), so render targets never change with the controls.
@@ -489,8 +491,11 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
         }
         const gx = ((u - p.x) / p.width) * source.width,
           gl = ((v - p.y) / p.height) * source.height;
+        // The glass redistributes halo.energy of the light (halationKernel).
         out[c] =
-          gain * (sum + (halo.energy * haloAt(c, gx, gl, footprintX, footprintY)) / HALO_DIVISOR);
+          gain *
+          ((1 - halo.energy) * sum +
+            (halo.energy * haloAt(c, gx, gl, footprintX, footprintY)) / HALO_DIVISOR);
       }
       return applyMatrix(colour, out);
     },

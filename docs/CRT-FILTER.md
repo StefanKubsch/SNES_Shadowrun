@@ -259,9 +259,10 @@ factory raster previously left blank. The runtime approximation is retained.
    - Approximations at the user's request (2026-10-30), values in
      [profiles.mjs](../src/crt/profiles.mjs), all marked as assumptions:
      - Halation: a broad Gaussian proxy motivated by internal reflection in
-       faceplate glass, with assumed σ 10 mm and an additive gain of 5%.
-       This is not a derived optical point-spread function or an energy-conserving
-       redistribution: the direct term is not reduced. Three small float targets: mean per source pixel,
+       faceplate glass, with assumed σ 10 mm; the glass redistributes 5% of
+       the emitted light (user decision 2026-12-16, before an additive gain):
+       the direct term keeps 95%. This is not a derived optical point-spread
+       function. Three small float targets: mean per source pixel,
        Gaussian horizontally, Gaussian vertically; the stray light lies
        without the grille over the picture and reaches into the black border.
      - Damper wires: two, at 27.3 % and 72.7 % of the screen height, after
@@ -754,9 +755,10 @@ Halation starts from means of the pre-spot light within source-pixel columns;
 the two-pixel light margin is not part of this halo base. Its Gaussian sigma
 in mm is converted through the underscanned picture, with ceil(3*sigma)
 margins and finite normalized kernels. The halo is bilinearly sampled at
-unshifted picture coordinates, without grille or wire shading, and added as
-`gain * energy * halo / 3`. Direct light is retained in full: the nominal 5%
-is an additive model gain, not a proved conserved fraction of total energy.
+unshifted picture coordinates, without grille or wire shading. Since
+2026-12-16 the output is `gain * ((1 - energy) * direct + energy * halo / 3)`:
+the glass redistributes the fraction energy of the light (before, the halo was
+added to the full direct term; see "Glass halo as redistribution" below).
 The current GPU still runs halo passes even when that gain is zero.
 
 The new tests independently specify a forward MTF with known spot widths,
@@ -1655,6 +1657,29 @@ and negative energy, fixed spot); crt-shaders checks SPOT's second output
 against discrete sums and BEAM at a sharp edge of two spot widths; the
 renderer test counts the extra texture, and the browser tests compare the
 renderer with the reference.
+
+## Glass halo as redistribution (2026-12-16)
+
+Step 3 of [CRT-IMPROVEMENT-PLAN.md](CRT-IMPROVEMENT-PLAN.md), user decision
+2026-12-16. The halo is light emitted by the phosphor that the faceplate
+reflects back (internal reflection at the glass/air surface) and that the
+phosphor layer scatters again beside its origin. That light is missing from
+the direct picture, and tinted glass and the screen absorb part of it on the
+way; an additive halo would create light. BEAM, the frame reference and the
+curved-area probe therefore compute
+`gain * ((1 - energy) * direct + energy * halo / 3)` with the assumed energy
+0.05. σ 10 mm and 5% remain assumptions without a 20FZ5 measurement, and the
+gain stays the bare white line centre's.
+
+The study in the plan found the small halo path within one code of an exact
+10 mm blur of the direct light, with 99.8–100.1% of its energy, so its input
+is unchanged. Against the additive halo the total light falls to 1 / 1.05
+(0.952): flat fields lose 2.5 codes on average (at most 4 to 5), a lit point's
+core 5%; the halo around bright areas is unchanged. GPU work is unchanged
+apart from one multiplication. Tests: crt-beam checks linearity, that a lit
+pixel loses and its surround gains light, and that the summed light over the
+screen and border stays within 2%; the shader and curved-area expectations
+use the same mix.
 
 ## Model assumptions and source limits
 

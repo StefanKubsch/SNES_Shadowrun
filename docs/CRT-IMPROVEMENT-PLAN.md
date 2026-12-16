@@ -12,7 +12,7 @@ separate experiment because they change how the renderer retains a picture.
 Progress: steps 1 and 2 shipped on 2026-12-16; results are in
 [CRT-FILTER.md](CRT-FILTER.md#exact-beam-shortcuts-2026-12-16) and
 [the spot width section](CRT-FILTER.md#spot-width-at-sharp-edges-2026-12-16).
-Step 3 is measured; whether to redistribute is the user's decision. Step 4
+Step 3 shipped as redistribution after the user's decision ([CRT-FILTER.md](CRT-FILTER.md#glass-halo-as-redistribution-2026-12-16)). Step 4
 shipped the blue-noise pattern and kept the rounding rule
 ([Output dither](CRT-FILTER.md#output-dither)).
 Byte comparisons of later steps use `npm run snapshots:crt` (render, compare).
@@ -160,7 +160,7 @@ Report the extra time and memory against the accepted step 1 baseline.
 
 ## 3. Redistribute light in the glass
 
-Measured on 2026-12-16; the product is unchanged until the user decides.
+Measured on 2026-12-16; shipped as redistribution the same day (user decision).
 The study (`.cache/crt-halo-study.mjs`, local) rendered direct light `D`
 with the CPU reference at 512 x 384 on a flat screen, blurred it with the
 exact 10 mm Gaussian (13.3 output pixels) and compared that with the small

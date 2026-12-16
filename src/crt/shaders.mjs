@@ -580,11 +580,13 @@ void main() {
     beam(1, green, x, y, wireBound),
     beam(2, (screen - shift(blueX, blueY, uv) - picture.xy) / picture.zw, x, y, wireBound)
   );
-  // Halation is unshifted, without grille/wires, and added to the full direct
-  // term. The uniform branch avoids four unused texture reads at zero energy.
+  // The glass redistributes the fraction haloEnergy of the emitted light: the
+  // direct term keeps the rest, the unshifted halo (blurred light times the
+  // mean grille transmission 1/3, without wires) carries it. The uniform branch
+  // avoids four unused texture reads at zero energy.
   vec3 scattered = vec3(0.0);
   if (haloEnergy != 0.0) scattered = haloEnergy * haloAt(green) / 3.0;
-  vec3 light = gain * (direct + scattered);
+  vec3 light = gain * ((1.0 - haloEnergy) * direct + scattered);
   ivec2 pixel = ivec2(int(gl_FragCoord.x), int(outputSize.y) - 1 - int(gl_FragCoord.y));
   color = vec4(quantize(srgb(colour * light), pixel), 1.0);
 }

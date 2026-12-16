@@ -452,7 +452,8 @@ test('held voltage is squared before spot spreading and then averaged over outpu
   }
 });
 
-test('halation adds light linearly, reaches the border and stays isolated between frames', () => {
+// The glass redistributes the energy fraction: pixel = (1 - E) * direct + E * halo.
+test('halation redistributes light linearly, reaches the border and stays isolated between frames', () => {
   const frame = new Uint8ClampedArray(8 * 6 * 4);
   frame[2 * 8 * 4] = 255;
   const atEnergy = (energy) =>
@@ -460,17 +461,29 @@ test('halation adds light linearly, reaches the border and stays isolated betwee
   const bare = atEnergy(0),
     one = atEnergy(0.1),
     two = atEnergy(0.2);
-  for (const [x, y] of [
-    [0, 39],
-    [-8, 39],
-    [10, 20],
+  for (const [x, y, lit] of [
+    [0, 39, true],
+    [-8, 39, false],
+    [10, 20, false],
   ]) {
     const direct = bare.pixel(layout, 128, 96, x, y)[0];
     const withOne = one.pixel(layout, 128, 96, x, y)[0];
     const withTwo = two.pixel(layout, 128, 96, x, y)[0];
-    assert.ok(withOne > direct);
-    close(withTwo - direct, 2 * (withOne - direct));
+    // The lit pixel gives light away; the border and the dark row receive it.
+    assert.ok(lit ? withOne < direct : withOne > direct, `(${x}, ${y})`);
+    const halo = (withOne - 0.9 * direct) / 0.1;
+    close(withTwo, 0.8 * direct + 0.2 * halo);
   }
+  // Summed over the screen and its border, the light is nearly conserved; the
+  // halo uses the mean grille transmission instead of the local one.
+  let before = 0,
+    after = 0;
+  for (let y = -16; y < 112; y++)
+    for (let x = -16; x < 144; x++) {
+      before += bare.pixel(layout, 128, 96, x, y)[0];
+      after += two.pixel(layout, 128, 96, x, y)[0];
+    }
+  close(after / before, 1, 0.02);
   const result = one.pixel(layout, 128, 96, 0, 39);
   const original = [...result];
   result[0] = 99;
