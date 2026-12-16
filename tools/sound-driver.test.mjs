@@ -82,11 +82,12 @@ test(
   },
 );
 
-// Every data byte of the original run up to the first room: the pairs sent by
-// F03A (port 1, port 2) equal the catalogued block lists in upload order.
+// Every data byte of the original run up to the first room: the live cold start's
+// requests (tools/sound-apu-schedule.mjs) name each set and sample load by the content
+// whose bytes it sends, and those content lists equal the catalogued ROM block lists.
 test('the sound catalog reproduces every data byte the game sends to the driver', async () => {
   const { soundCatalog, romReader } = await import('./sound-catalog.mjs');
-  const { bootSchedule } = await import('./sound-apu-schedule.mjs');
+  const { bootRequests, soundContent, listBytes } = await import('./sound-apu-schedule.mjs');
   const catalog = soundCatalog(Buffer.from(rom)),
     r = romReader(Buffer.from(rom));
   assert.deepEqual(
@@ -96,60 +97,28 @@ test('the sound catalog reproduces every data byte the game sends to the driver'
       [0x99ffc8, 0xefe, 29053, 2],
     ],
   );
-  // The port traffic of a live cold start into the first room (tools/sound-apu-schedule.mjs):
-  // a command writes its parameter word to port 2, the command to port 1, the token to
-  // port 0 (81:F007); a pair writes port 1, port 2, the token (81:F03A). The IPL driver
-  // upload before the first command is not part of the catalog.
-  const sent = [],
-    commands = [];
-  let port1 = null,
-    port2 = null,
-    wide = false;
-  for (const e of bootSchedule()) {
-    if (e[0] !== 'w') continue;
-    const [, port, value, width] = e;
-    if (port === 1) port1 = value & 255;
-    else if (port === 2) {
-      port2 = value;
-      wide = width === 2;
-    } else if (port === 0) {
-      if (wide) {
-        if (port1 === 1 || port1 === 0x10) commands.push([port1, port2]);
-      } else if (commands.length) sent.push(port1, port2 & 255);
-      wide = false;
-    }
-  }
-  // Upload order of the first uploads: directory 3 base, directory 0 base, item F8 of directory 0.
-  assert.deepEqual(commands.slice(0, 3), [
-    [1, 29053],
-    [1, 49539],
-    [0x10, 3299],
+  // Upload order of the first loads: directory 3 base, directory 0 base, item F8 of directory 0.
+  const loads = bootRequests().filter((e) => e[0] === 'set' || e[0] === 'samples');
+  assert.deepEqual(loads.slice(0, 3), [
+    ['set', 3, false],
+    ['set', 0, false],
+    ['samples', 0xf8],
   ]);
-  const expected = [],
-    list = (l, id) => {
-      let at = l.destination;
-      const pad = () => {
-        if (expected.length % 2) expected.push(null);
-      };
-      for (const [n, c] of l.chunks.entries()) {
-        if (n === 0 || id !== undefined) {
-          expected.push(at & 255, at >>> 8);
-        }
-        if (c.kind === 'raw') expected.push(...r.bytes(c.source, c.bytes));
-        else for (let k = 0; k < c.count; k++) expected.push(c.word & 255, c.word >>> 8);
-        at += c.bytes;
-        if (id !== undefined) pad();
-      }
-      pad();
-    };
-  list(catalog[1].base);
-  list(catalog[0].base);
-  list(
-    catalog[0].items.find((i) => i.id === 0xf8),
-    0xf8,
-  );
-  assert.ok(sent.length >= 81900);
-  assert.equal(expected.length, 81900);
-  for (let n = 0; n < expected.length; n++)
-    if (expected[n] !== null) assert.equal(sent[n], expected[n], 'byte ' + n);
+  const romBytes = (l) => {
+    const out = [];
+    for (const c of l.chunks)
+      if (c.kind === 'raw') out.push(...r.bytes(c.source, c.bytes));
+      else for (let k = 0; k < c.count; k++) out.push(c.word & 255, c.word >>> 8);
+    return Uint8Array.from(out);
+  };
+  const sets = soundContent().sets,
+    set = (n) => sets.find((s) => s.number === n);
+  for (const [list, catalogued] of [
+    [set(3).base, catalog[1].base],
+    [set(0).base, catalog[0].base],
+    [set(0).items.find((i) => i.id === 0xf8).list, catalog[0].items.find((i) => i.id === 0xf8)],
+  ]) {
+    assert.equal(list.destination, catalogued.destination);
+    assert.deepEqual(listBytes(list), romBytes(catalogued));
+  }
 });

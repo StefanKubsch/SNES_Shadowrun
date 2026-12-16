@@ -207,14 +207,17 @@ values wait with it in order. The driver never reads these registers.
 - Echo coupling: change from 8 KB at $8E00 to 4 KB at $E800 in one instant,
   FLG waits until the latch, no write outside the area.
 - Native against the original instructions
-  ([spc700-reference.mjs](../tools/spc700-reference.mjs), tool only): the whole
-  CPU port traffic of the room run from power-on and a fixed sequence
-  ([sound-apu-schedule.mjs](../tools/sound-apu-schedule.mjs): all songs,
-  sounds, remaining commands with their answers, a synthetic song loaded via
-  command 10 for the events without a game data example, command 00 into the
-  IPL). Every I/O write, the ports and the ARAM except the stack are the same;
-  1511 of 1513 instructions are reached. $04C5/$04C7 (INC $05/BRA in $04AC) are
-  unreachable because Y runs there from $8D exactly 94 steps to $EA.
+  ([spc700-reference.mjs](../tools/spc700-reference.mjs), tool only): the request
+  schedules of [sound-apu-schedule.mjs](../tools/sound-apu-schedule.mjs), one driver
+  pass per request (user decision 2026-12-16): the live cold start into the first room
+  from power-on, and synthetic requests (all songs, sample sets and sounds, a
+  synthetic sound set with a song for the events without a game data example and a
+  noise sound, the volume and voice requests, the title set with its silent sound 2E
+  and the US arrangement). Every I/O write, the ports and the ARAM except the stack are
+  the same. Unreached are only the paths of requests the game never makes (commands
+  00, 0A to 0C, 0E, 10, 11 to 13, 15 to 17 and 19, the sound sequences, the E0 pattern
+  end; sample loads go to ARAM after the pass of command 09) and $04C5/$04C7 (INC
+  $05/BRA in $04AC), unreachable because Y runs there from $8D exactly 94 steps to $EA.
 - Mesen ([trace-spc-driver.lua](../tools/mesen/trace-spc-driver.lua),
   [mesen-spc-driver.mjs](../tools/mesen-spc-driver.mjs)), 2400 frames from
   power-on: driver and IPL consume every informative read of the original in

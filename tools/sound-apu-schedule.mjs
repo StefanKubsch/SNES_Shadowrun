@@ -1,50 +1,123 @@
-// Ereignisfolgen für den Vergleich des nativen Soundprozessors (nur Werkzeug/Test).
-//   ['w', port, value, width]  CPU schreibt 2140+port
-//   ['f']                      ein Bild Audiozeit (NMI)
-//   ['cmd', befehl, parameter] F007-Protokoll: Parameter an Port 2/3, Befehl an
-//                              Port 1, nächstes Token an Port 0 (Echo wird geprüft)
-//   ['pair', a, b]             F03A-Paar: Port 1, Port 2, nächstes Token
-//   ['reply']                  nächstes Token für eine Antwort an Port 1
-//   ['entries', erste, vorlage, einträge]  Klangeinträge über Befehl 10
+// Request schedules for comparing sound players (tools and tests only; docs/READABLE-GAME.md,
+// phase 7 part B, b-sequencer). A schedule is a list of requests in the game's terms:
+//   ['f']                     one frame of audio time (one NMI)
+//   ['start']                 the player starts (the IPL driver upload of 81:F07F)
+//   ['set', number, us]       load sound set number (0 the game's, 3 the title's; us: the
+//                             US title song arrangement), 81:F092
+//   ['samples', id]           load item id of the loaded set (a song bank or a sample
+//                             set), 81:F130
+//   [name, parameter]         a named request of src/platform/audio/driver-commands.mjs
+//                             (volume, volumeTarget, fadeStep, song, sound, soundLevels,
+//                             soundAtVolume, songLevel, soundVoices, outputMode, voicePitch)
+//
+// playRequests runs a schedule on SNES audio units (src/platform/audio/apu.mjs) through
+// the port protocol with one driver pass per request (user decision 2026-12-16): the
+// parameter and command bytes go to the ports without running the driver, and only the
+// token write runs it, so a request is the main loop round in which the driver reads
+// it. A sample set or song bank load is one pass (the no-op command 09) and its bytes
+// go straight to the sound processor memory. Set loads run command 01 with its pairs,
+// which the driver reads inside the command.
+//
+// bootRequests decodes the CPU port traffic of a live cold start into requests;
+// syntheticRequests covers what the boot does not reach: all songs, sample sets and
+// sounds of the game set, a synthetic song with the song format paths the game data
+// lacks, the volume and voice requests, and the title set with its silent sound 2E.
+// Requests the game never makes (sound sequences, driver commands 00, 09 to 0C, 0E, 11 to
+// 13, 15 to 17 and 19) and invalid song bytes (the E0 pattern end) are left out (user
+// decision 2026-12-16).
 import { readFileSync } from 'node:fs';
-import { soundCatalog, romReader } from './sound-catalog.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { Apu } from '../src/platform/audio/apu.mjs';
+import { DRIVER_COMMAND } from '../src/platform/audio/driver-commands.mjs';
+import { usTitleArrangement } from '../src/platform/audio/title-arrangement.mjs';
+import { soundLayout } from '../src/platform/audio/sound-layout.mjs';
+import { readWav } from '../src/platform/audio/brr.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
+import { SOUND_DIRECTORY_TITLE as TITLE_SET } from '../src/constants/sound-commands.mjs';
+import {
+  BYTE_BITS,
+  BYTE_MASK,
+  WORD_MASK,
+  HEX_RADIX,
+  BYTE_HEX_DIGITS,
+} from '../src/constants/bits.mjs';
 
-const romFile = new URL('../Shadowrun (E).smc', import.meta.url);
-// The CPU port traffic and the NMIs of a live cold start (src/video/live-game.mjs):
-// logo, intro and title, Start on the title and in the menu (a new game), A taps
-// through the opening dialog, then a walk in the first room (the route of
-// tools/golden/scenarios.mjs, new-game). Until 2026-11-25 this was the recorded Mesen
-// room replay through the register-level title, retired with it (user decision).
+const asset = (name) => new URL(`../assets/${name}`, import.meta.url);
+// The CPU port traffic and the NMIs of a live cold start (src/video/live-game.mjs): logo,
+// intro and title, Start on the title and in the menu (a new game), A taps through the
+// opening dialog, then a walk in the first room (the route of tools/golden/scenarios.mjs,
+// new-game).
 const COUNTER_SEED = 12345,
   SCHEDULE_NMIS = 6000;
 const DIRECTIONS = [0x0800, 0x0100, 0x0400, 0x0200];
+const START_FROM = 3000,
+  A_FROM = 3400,
+  WALK_FROM = 5200,
+  START_EVERY = 150,
+  A_EVERY = 60,
+  TAP_FRAMES = 4,
+  WALK_FRAMES = 90,
+  START_BUTTON = 0x1000,
+  A_BUTTON = 0x0080;
 const NEW_GAME_ROUTE = (k) =>
-  k >= 3000 && k < 3400
-    ? k % 150 < 4
-      ? 0x1000
+  k >= START_FROM && k < A_FROM
+    ? k % START_EVERY < TAP_FRAMES
+      ? START_BUTTON
       : 0
-    : k >= 3400 && k < 5200
-      ? k % 60 < 4
-        ? 0x0080
+    : k >= A_FROM && k < WALK_FROM
+      ? k % A_EVERY < TAP_FRAMES
+        ? A_BUTTON
         : 0
-      : k >= 5200
-        ? DIRECTIONS[Math.floor(k / 90) % 4]
+      : k >= WALK_FROM
+        ? DIRECTIONS[Math.floor(k / WALK_FRAMES) % DIRECTIONS.length]
         : 0;
-export function bootSchedule() {
-  const events = [],
+
+// Ports of the protocol (81:F007, 81:F03A, IPL of Book I appendix D, PDF 237/238).
+const TOKEN_PORT = 0,
+  COMMAND_PORT = 1,
+  PARAMETER_PORT = 2,
+  PARAMETER_HIGH_PORT = 3,
+  WORD_WIDTH = 2;
+const IPL_READY = [0xaa, 0xbb],
+  IPL_START = 0xcc,
+  DRIVER_ARAM = 0x0200,
+  DRIVER_READY = 0xca;
+// Command 09 of the driver is a RET: the pass of a sample load.
+const PASS_ONLY = 0x09;
+const NAMES = Object.fromEntries(Object.entries(DRIVER_COMMAND).map(([name, n]) => [n, name]));
+
+// The sound content: the sets the player can load, and the driver bytes.
+export function soundContent(extra = []) {
+  return {
+    sets: [...cartridge.gameContent.soundDirectories, ...extra],
+    driver: cartridge.gameContent.soundDriver,
+  };
+}
+// The bytes a list sends after its destination word.
+export function listBytes(list) {
+  const out = [];
+  for (const { bytes, fill, word } of list.chunks)
+    if (bytes) out.push(...bytes);
+    else for (let n = 0; n < fill; n++) out.push(word & BYTE_MASK, word >> BYTE_BITS);
+  return Uint8Array.from(out);
+}
+const baseList = (set, us) => (us ? usTitleArrangement(set.base) : set.base);
+const same = (a, b) => a.length === b.length && a.every((v, k) => v === b[k]);
+
+// The requests of the live cold start, decoded from the CPU's port writes.
+export function bootRequests(content = soundContent()) {
+  const writes = [],
     apu = new Apu(),
     write = apu.cpuWrite.bind(apu),
     frame = apu.frame.bind(apu);
   apu.cpuWrite = (port, value, width = 1) => {
-    events.push(['w', port, value, width]);
-    return write(port, value, width);
+    const before = apu.state;
+    write(port, value, width);
+    writes.push(['w', port, value, width, before, apu.state]);
   };
   apu.frame = () => {
-    events.push(['f']);
+    writes.push(['f']);
     return frame();
   };
   const game = new LiveGame(cartridge, {
@@ -53,258 +126,335 @@ export function bootSchedule() {
     counter: counterBytes(COUNTER_SEED),
   });
   while (game.nmis < SCHEDULE_NMIS) game.step();
-  return events;
+  return decodeRequests(writes, content);
 }
-// F130/F03A: Befehl 10 mit der Abschnittslänge, dann Zielwort und Bytes paarweise.
-function upload(out, item, reader) {
-  let at = item.destination;
-  for (const c of item.chunks) {
-    out.push(['cmd', 0x10, c.bytes]);
-    const bytes =
-      c.kind === 'data'
-        ? c.data
-        : c.kind === 'raw'
-          ? Array.from(reader.bytes(c.source, c.bytes))
-          : Array.from({ length: c.bytes }, (_, n) => (c.word >> (8 * (n & 1))) & 255);
-    out.push(['pair', at & 255, at >> 8]);
-    for (let n = 0; n < bytes.length; n += 2) out.push(['pair', bytes[n], bytes[n + 1] ?? 0]);
-    at += c.bytes;
-  }
-}
-const word = (w) => [w & 255, w >> 8];
-// Synthetisches Lied 13 an $F800 mit eigenen Klangeinträgen $BB-$BE für die
-// Pfade, die die Spieldaten nicht enthalten: Tempoliste mit F8 und Rampen bis
-// zur Sättigung, C0-Beugung, E0-Musterende, Loslassen ohne Release-ADSR,
-// Gleitmodi 1-3 (auch abwärts über Note 0) und Wiederholung nach dem Ende aller Spuren.
-function syntheticSong(out, reader) {
-  const block = (destination, data) =>
-    upload(out, { destination, chunks: [{ kind: 'data', bytes: data.length, data }] }, reader);
-  const song = 0xf800,
-    tempo = 0xf880,
-    lists = 0xf8a0,
-    patterns = 0xf900;
-  const p0 = [
-    0x81, 0x30, 0x01, 0x04, 0xa1, 0x30, 0x02, 0x82, 0x40, 0x02, 0x03, 0x82, 0x3b, 0x02, 0x03, 0xc3,
-    0x40, 0x03, 0xc5, 0xc0, 0x02, 0xe0,
-  ];
-  const p1 = [
-    0x83, 0x34, 0x03, 0x05, 0x83, 0x52, 0x03, 0x06, 0x84, 0x20, 0x04, 0x02, 0xa4, 0x20, 0x01, 0xff,
-  ];
-  const p2 = [0x81, 0x20, 0x01, 0x7f, 0x7f, 0x7f, 0x80, 0x45, 0x02, 0x08, 0xff];
-  const at0 = patterns,
-    at1 = at0 + p0.length,
-    at2 = at1 + p1.length;
-  const list0 = lists,
-    list1 = lists + 6,
-    end = lists + 10;
-  const listBytes = [...word(at0), ...word(at1), 0, 0, ...word(at2), 0, 0, 0, 0];
-  const tempoBytes = [
-    0x02, 0xf8, 0x30, 0x01, 0x80, 0x40, 0x50, 0x89, 0x7f, 0x7f, 0x03, 0x8a, 0x81, 0x81, 0x04, 0x00,
-    0xff,
-  ];
-  const header = [
-    0x20,
-    ...word(list0),
-    ...word(list1),
-    ...Array(6)
-      .fill(0)
-      .flatMap(() => word(end)),
-    ...word(tempo),
-    0x01,
-    0x02,
-    0x04,
-    0x08,
-    0x10,
-    0x20,
-    0x40,
-    0x80,
-    0x60,
-    0x50,
-    0x40,
-    0x30,
-    0x70,
-    0x70,
-    0x70,
-    0x70,
-    0x60,
-    0x50,
-    0x40,
-    0x30,
-    0x70,
-    0x70,
-    0x70,
-    0x70,
-    0x10,
-    0xbb,
-    0xbc,
-    0xbd,
-    0xbe,
-    ...Array(27).fill(0x10),
-  ];
-  block(song, header);
-  block(tempo, tempoBytes);
-  block(lists, listBytes);
-  block(patterns, [...p0, ...p1, ...p2]);
-  const entry = (flags, release) => [
-    0,
-    0x60,
-    0x00,
-    0x10,
-    0x00,
-    0x8f,
-    0xe0,
-    0x00,
-    release,
-    0x40,
-    0x00,
-    flags,
-    0x10,
-    0x00,
-    0x00,
-    0x00,
-  ];
-  out.push([
-    'entries',
-    0xbb,
-    0x10,
-    [entry(0x04, 0x00), entry(0x44, 0x1f), entry(0x84, 0x1f), entry(0xc4, 0x1f)],
-  ]);
-  block(0xd07f, word(song)); // Liedtabelle [$18] Eintrag 13
-}
-// Feste Befehlsfolge nach dem Raumverkehr: alle Lieder (Einträge FF-n) mit
-// Wiederholung, Klangsätze, Klänge 00-BF mit Noten und Lautstärken, Klangfolgen
-// ab $C3, alle übrigen Befehle samt Antworten, das synthetische Lied und zuletzt
-// Befehl 00 zurück ins IPL.
-export function syntheticSchedule(rom = readFileSync(romFile)) {
-  const catalog = soundCatalog(rom),
-    reader = romReader(rom),
-    out = [];
-  const item = (id) => catalog[0].items.find((i) => i.id === id);
-  const frames = (n) => {
-    for (let k = 0; k < n; k++) out.push(['f']);
+
+// Port writes ['w', port, value, width, state before, state after] and frames to
+// requests. A command writes its parameter word to port 2, the command to port 1 and the
+// token to port 0; a pair writes port 1, port 2 and the token. Set loads and sample loads
+// are named by the content whose bytes they send.
+export function decodeRequests(writes, content) {
+  const out = [];
+  let parameter = null,
+    command = null,
+    first = null,
+    second = null,
+    load = null,
+    current = null;
+  const finish = () => {
+    const data = Uint8Array.from(load.data.slice(0, load.total));
+    if (load.command === DRIVER_COMMAND.upload) {
+      const found = content.sets.flatMap((set) =>
+        (set.number === TITLE_SET ? [false, true] : [false]).map((us) => ({
+          set,
+          us,
+          list: baseList(set, us),
+        })),
+      );
+      const match = found.find(
+        (f) => f.list.destination === load.destination && same(listBytes(f.list), data),
+      );
+      if (!match) throw Error('sound_request_set_unknown');
+      current = match.set;
+      out.push(['set', match.set.number, match.us]);
+    } else {
+      const item = current?.items.find(
+        (i) => i.list.destination === load.destination && same(listBytes(i.list), data),
+      );
+      if (!item) throw Error('sound_request_samples_unknown');
+      out.push(['samples', item.id]);
+    }
+    load = null;
   };
-  const command = (cmd, param = 0) => out.push(['cmd', cmd, param]);
-  const reply = () => out.push(['reply']);
-  command(0x14, 0x00); // $0E Bit 7 frei: Mittelung L/R ($07FD)
-  for (let song = 1; song <= 12; song++) {
-    upload(out, item(0xff - song), reader);
-    command(0x04, song | 0x100);
-    frames(150);
+  for (const e of writes) {
+    if (e[0] === 'f') {
+      out.push(['f']);
+      continue;
+    }
+    const [, port, value, width, before, after] = e;
+    if (before === 'ipl') {
+      if (after === 'driver') out.push(['start']);
+      continue;
+    }
+    if (port === PARAMETER_PORT && width === WORD_WIDTH) parameter = value;
+    else if (port === PARAMETER_PORT) second = value;
+    else if (port === COMMAND_PORT) [command, first] = [value, value];
+    if (port !== TOKEN_PORT) continue;
+    if (parameter !== null) {
+      if (command === DRIVER_COMMAND.upload || command === DRIVER_COMMAND.transfer)
+        load = { command, total: parameter, destination: null, data: [] };
+      else if (NAMES[command]) out.push([NAMES[command], parameter]);
+      else throw Error('sound_request_command_unknown ' + command);
+    } else if (first !== null && second !== null) {
+      if (!load) throw Error('sound_request_pair_unexpected');
+      if (load.destination === null) load.destination = first | (second << BYTE_BITS);
+      else load.data.push(first, second);
+      if (load.destination !== null && load.data.length >= load.total) finish();
+    }
+    parameter = command = first = second = null;
   }
-  for (const id of [0x2f, 0x33, 0x37]) upload(out, item(id), reader);
-  command(0x04, 3);
-  frames(40);
-  for (let id = 0; id < 0xc0; id++) {
-    command(0x06, (0x7f7f - id * 0x0101) & 0x7f7f);
-    command(0x05, ((id & 1 ? 0xff : (0x20 + ((id * 7) & 0x3f)) | (id & 2 ? 0x0f : 0)) << 8) | id);
-    frames(id % 5 === 0 ? 6 : 1);
-  }
-  for (let id = 0xc3; id <= 0xff; id++) {
-    command(0x05, 0xff00 | id);
-    frames(id < 0xca ? 50 : 2);
-  }
-  for (let id = 0; id < 0x30; id++) {
-    command(0x07, (((id * 0x37) & 0xff) << 8) | id);
-    command(0x0f, 1 << (id & 7));
-    frames(2);
-  }
-  command(0x0f, 0xff);
-  command(0x0e, 0x9a00 | 0x10);
-  command(0x0e, 0x0300 | 0x11);
-  for (let t = 0; t < 8; t++) command(0x12, (((t * 0x21) & 0xff) << 8) | t);
-  command(0x12, 0x4075); // X = $75: $79+X = $EE, $81+X = $F6 (Port 2)
-  command(0x13, 0x00);
-  reply();
-  command(0x13, 0x40);
-  reply();
-  command(0x15, 0x02);
-  command(0x16, 0x0c);
-  command(0x04, 2);
-  frames(60);
-  command(0x16, 0x40);
-  command(0x04, 4);
-  frames(30);
-  command(0x16, 0x0a);
-  command(0x17, 0x2060);
-  command(0x14, 0x80);
-  command(0x17, 0x2060);
-  command(0x18, 0x1234);
-  command(0x19, 0xa5);
-  frames(20);
-  command(0x19, 0xff);
-  frames(20);
-  command(0x09);
-  command(0x0a);
-  command(0x0b);
-  command(0x02, 0x3030);
-  command(0x03, 0x0303);
-  frames(80);
-  command(0x02, 0x7f7f);
-  command(0x03, 0x0505);
-  frames(80);
-  command(0x08, 0x5060);
-  command(0x03, 0xffff);
-  command(0x02, 0x0000);
-  frames(20);
-  command(0x0d, 0x8040);
-  command(0x04, 5 | 0x100);
-  frames(200);
-  command(0x11);
-  for (let n = 0; n < 16; n++) reply();
-  command(0x0c);
-  frames(10);
-  syntheticSong(out, reader);
-  command(0x04, 13 | 0x100);
-  frames(700);
-  command(0x00);
-  frames(2);
   return out;
 }
-// Spielt eine Folge auf mehreren Einheiten gleich ab.
-export function runSchedule(apus, schedule, reader = romReader(readFileSync(romFile))) {
-  for (const e of schedule) {
-    if (e[0] === 'f') {
-      for (const a of apus) a.frame();
-      continue;
-    }
-    if (e[0] === 'w') {
-      for (const a of apus) a.cpuWrite(e[1], e[2], e[3]);
-      continue;
-    }
-    if (e[0] === 'entries') {
-      const r = apus[0].ram,
-        table = r[0x14] | (r[0x15] << 8),
-        from = table + e[2] * 16,
-        data = [];
-      for (const bytes of e[3]) {
-        const b = [...bytes];
-        b[4] = r[from + 4];
-        b[14] = r[from + 14];
-        b[15] = r[from + 15];
-        data.push(...b);
-      }
-      const out = [];
-      upload(
-        out,
-        { destination: table + e[1] * 16, chunks: [{ kind: 'data', bytes: data.length, data }] },
-        reader,
-      );
-      runSchedule(apus, out, reader);
-      continue;
-    }
-    for (const a of apus) {
-      const token = (a.io.cpuIn[0] + 1) & 255;
-      if (e[0] === 'cmd') {
-        a.cpuWrite(2, e[2], 2);
-        a.cpuWrite(1, e[1]);
-      } else if (e[0] === 'pair') {
-        a.cpuWrite(1, e[1]);
-        a.cpuWrite(2, e[2]);
-      }
-      a.cpuWrite(0, token);
-      if (e[0] === 'cmd' && e[1] === 0) continue; // zurück ins IPL: AA/BB statt Echo
-      if (a.cpuRead(0) !== token)
-        throw Error('apu_echo_missing ' + JSON.stringify(e) + ' state ' + a.state);
-    }
+
+// One request through the protocol, the driver run only by the token write.
+function send(apu, command, parameter) {
+  const token = (apu.io.cpuIn[TOKEN_PORT] + 1) & BYTE_MASK;
+  apu.io.cpuWrite(PARAMETER_PORT, parameter & BYTE_MASK);
+  apu.io.cpuWrite(PARAMETER_HIGH_PORT, (parameter >> BYTE_BITS) & BYTE_MASK);
+  apu.io.cpuWrite(COMMAND_PORT, command);
+  apu.cpuWrite(TOKEN_PORT, token);
+  if (apu.cpuRead(TOKEN_PORT) !== token) throw Error('apu_echo_missing ' + command);
+}
+function pair(apu, a, b) {
+  const token = (apu.io.cpuIn[TOKEN_PORT] + 1) & BYTE_MASK;
+  apu.io.cpuWrite(COMMAND_PORT, a);
+  apu.io.cpuWrite(PARAMETER_PORT, b);
+  apu.cpuWrite(TOKEN_PORT, token);
+  if (apu.cpuRead(TOKEN_PORT) !== token) throw Error('apu_echo_missing pair');
+}
+// The IPL upload of the driver and its start (81:EFA5).
+function start(apu, driver) {
+  if (apu.cpuRead(TOKEN_PORT) !== IPL_READY[0] || apu.cpuRead(COMMAND_PORT) !== IPL_READY[1])
+    throw Error('apu_ipl_not_ready');
+  apu.cpuWrite(COMMAND_PORT, 1);
+  apu.cpuWrite(PARAMETER_PORT, DRIVER_ARAM, WORD_WIDTH);
+  apu.cpuWrite(TOKEN_PORT, IPL_START);
+  for (let n = 0; n < driver.length; n++) {
+    apu.cpuWrite(COMMAND_PORT, driver[n]);
+    apu.cpuWrite(TOKEN_PORT, n & BYTE_MASK);
   }
+  apu.cpuWrite(COMMAND_PORT, 0);
+  apu.cpuWrite(PARAMETER_PORT, DRIVER_ARAM, WORD_WIDTH);
+  apu.cpuWrite(TOKEN_PORT, (driver.length + 1) & BYTE_MASK);
+  if (apu.cpuRead(COMMAND_PORT) !== DRIVER_READY) throw Error('apu_driver_not_ready');
+  apu.cpuWrite(TOKEN_PORT, 0);
+}
+
+// Plays a schedule on every unit alike. The units remember their loaded set.
+export function playRequests(apus, schedule, content = soundContent()) {
+  for (const e of schedule)
+    for (const apu of apus) {
+      const [kind, value, us] = e;
+      if (kind === 'f') apu.frame();
+      else if (kind === 'start') start(apu, content.driver);
+      else if (kind === 'set') {
+        const set = content.sets.find((s) => s.number === value),
+          list = baseList(set, us),
+          data = listBytes(list);
+        apu.soundSet = set;
+        send(apu, DRIVER_COMMAND.upload, list.total);
+        pair(apu, list.destination & BYTE_MASK, list.destination >> BYTE_BITS);
+        for (let n = 0; n < data.length; n += 2) pair(apu, data[n], data[n + 1] ?? 0);
+      } else if (kind === 'samples') {
+        const item = apu.soundSet.items.find((i) => i.id === value);
+        send(apu, PASS_ONLY, 0);
+        apu.ram.set(listBytes(item.list), item.list.destination);
+      } else if (Object.hasOwn(DRIVER_COMMAND, kind)) send(apu, DRIVER_COMMAND[kind], value);
+      else throw Error('sound_request_unknown ' + kind);
+    }
+}
+
+// The synthetic song 13 of the synthetic set (item F2), with the paths the game data
+// lacks: a tempo list with a tempo event and ramps up to saturation, pitch bends, a note
+// release without a release envelope, glide modes 1 to 3 (also downwards across note 0),
+// empty tracks and the repeat after the end of all tracks.
+const SYNTHETIC_SET = 1,
+  SYNTHETIC_SONG = 13,
+  SYNTHETIC_BANK = 'F2',
+  SYNTHETIC_TEMPO = 0x20;
+const SONG_PIECES = [
+  { track: [5, 6] },
+  { track: [7] },
+  { track: [] },
+  {
+    tempo: [
+      'w 2',
+      't 48',
+      'w 1',
+      'v 0 64 80',
+      'r 1 1 127 127',
+      'w 3',
+      'r 1 2 129 129',
+      'w 4',
+      'w 0',
+    ],
+  },
+  {
+    pattern: [
+      'n 30 1 1',
+      'w 4',
+      'o 30 1',
+      'w 2',
+      'n 40 2 2',
+      'w 3',
+      'n 3B 2 2',
+      'w 3',
+      'b 03 40',
+      'w 3',
+      'b 05 C0',
+      'w 2',
+    ],
+  },
+  { pattern: ['n 34 3 3', 'w 5', 'n 52 3 3', 'w 6', 'n 20 4 4', 'w 2', 'o 20 4', 'w 1'] },
+  { pattern: ['n 20 1 1', 'w 127', 'w 127', 'w 127', 'n 45 2 0', 'w 8'] },
+];
+const SONG_TRACKS = [1, 2, 3, 3, 3, 3, 3, 3],
+  SONG_TEMPO_LIST = 4,
+  SONG_VOICES = ['01', '02', '04', '08', '10', '20', '40', '80'],
+  SONG_LEVELS = [0x60, 0x50, 0x40, 0x30, 0x70, 0x70, 0x70, 0x70],
+  SONG_SOUND_COUNT = 32,
+  // Song instrument 0 plays game sound 10; instruments 1 to 4 the four synthetic sounds.
+  BASE_SOUND = 0x10;
+// The synthetic sounds: four held notes with glide mode 0 to 3 in the flags for the
+// song (the first releases without a release envelope), and a noise sound, which no game
+// sound is.
+const SYNTHETIC_FLAGS = ['04', '44', '84', 'C4', '01'],
+  SYNTHETIC_RELEASE = ['00', '1F', '1F', '1F', '1F'],
+  SONG_INSTRUMENTS = 4,
+  SYNTHETIC_VOLUME = 0x60,
+  SYNTHETIC_DURATION = 0x40,
+  SYNTHETIC_RANK = 0x10;
+const hex2 = (v) => v.toString(HEX_RADIX).toUpperCase().padStart(BYTE_HEX_DIGITS, '0');
+
+// The synthetic set: the game set with the synthetic sounds and song 13 as item F2.
+export function syntheticSet(records = JSON.parse(readFileSync(asset('vm-sound.json')))) {
+  const game = records.sets.find((s) => s.number === 0),
+    base = game.sounds[BASE_SOUND],
+    first = game.sounds.length;
+  const sounds = SYNTHETIC_FLAGS.map((flags, k) => ({
+    vibrato: 0,
+    volume: SYNTHETIC_VOLUME,
+    pitch: '1000',
+    instrument: base.instrument,
+    adsr1: '8F',
+    adsr2: 'E0',
+    gain: '00',
+    release: SYNTHETIC_RELEASE[k],
+    duration: SYNTHETIC_DURATION,
+    flags,
+    rank: SYNTHETIC_RANK,
+    notes: 0,
+  }));
+  const song = {
+    song: {
+      tempo: SYNTHETIC_TEMPO,
+      tracks: SONG_TRACKS,
+      tempo_list: SONG_TEMPO_LIST,
+      voices: SONG_VOICES,
+      left: SONG_LEVELS,
+      right: SONG_LEVELS,
+      sounds: Array.from({ length: SONG_SOUND_COUNT }, (_, k) =>
+        hex2(k >= 1 && k <= SONG_INSTRUMENTS ? first + k - 1 : BASE_SOUND),
+      ),
+    },
+  };
+  return {
+    ...game,
+    number: SYNTHETIC_SET,
+    sounds: [...game.sounds, ...sounds],
+    song_table: [...game.song_table, 'bank'],
+    items: [...game.items, { id: SYNTHETIC_BANK, songs: [song, ...SONG_PIECES] }],
+  };
+}
+// The synthetic set's layout for the SNES player.
+export function syntheticLayout(records = JSON.parse(readFileSync(asset('vm-sound.json')))) {
+  const set = syntheticSet(records),
+    samples = {};
+  for (const [n, s] of records.samples.entries())
+    samples[s.file] = readWav(readFileSync(asset(s.file)), n);
+  return soundLayout({ samples: records.samples, sets: [set] }, samples)[0];
+}
+
+const SONG_COUNT = 12,
+  SONG_ITEM_BASE = 0xff,
+  REPEAT = 0x0100,
+  SONG_FRAMES = 150,
+  SAMPLE_SETS = [0x2f, 0x33, 0x37],
+  SONG_WITH_SETS = 3,
+  MAX_LEVEL = 0x7f7f,
+  LEVEL_STEP = 0x0101,
+  FULL_NOTE = 0xff,
+  NOTE_BASE = 0x20,
+  NOTE_SPREAD = 7,
+  NOTE_MASK = 0x3f,
+  NO_NOTE = 0x0f,
+  LONG_EVERY = 5,
+  LONG_FRAMES = 6,
+  VOLUME_SOUNDS = 0x30,
+  VOLUME_SPREAD = 0x37,
+  VOICE_COUNT = 8,
+  ALL_VOICES = 0xff,
+  STEREO = 0x80,
+  TITLE_SONG = 1,
+  // The game sound the intro requests at volume 0 while the title set is loaded.
+  TITLE_SILENT_SOUND = 0x2e;
+
+// The fixed request order after the boot (a started player).
+export function syntheticRequests(set = syntheticSet()) {
+  const out = [],
+    frames = (n) => {
+      for (let k = 0; k < n; k++) out.push(['f']);
+    },
+    request = (name, parameter = 0) => out.push([name, parameter]);
+  out.push(['set', SYNTHETIC_SET, false]);
+  request('outputMode', 0); // bit 7 clear: left and right averaged
+  for (let song = 1; song <= SONG_COUNT; song++) {
+    out.push(['samples', SONG_ITEM_BASE - song]);
+    request('song', song | REPEAT);
+    frames(SONG_FRAMES);
+  }
+  for (const id of SAMPLE_SETS) out.push(['samples', id]);
+  request('song', SONG_WITH_SETS);
+  frames(40); // magic-number-ok: frames of the song with its sample sets
+  for (let id = 0; id < set.sounds.length; id++) {
+    request('soundLevels', (MAX_LEVEL - id * LEVEL_STEP) & MAX_LEVEL);
+    const note =
+      id & 1 ? FULL_NOTE : (NOTE_BASE + ((id * NOTE_SPREAD) & NOTE_MASK)) | (id & 2 ? NO_NOTE : 0);
+    request('sound', (note << BYTE_BITS) | id);
+    frames(id % LONG_EVERY === 0 ? LONG_FRAMES : 1);
+  }
+  for (let id = 0; id < VOLUME_SOUNDS; id++) {
+    request('soundAtVolume', (((id * VOLUME_SPREAD) & BYTE_MASK) << BYTE_BITS) | id);
+    request('soundVoices', 1 << (id % VOICE_COUNT));
+    frames(2);
+  }
+  request('soundVoices', ALL_VOICES);
+  request('outputMode', STEREO);
+  request('song', 2);
+  frames(60); // magic-number-ok: frames of song 2
+  request('song', 4); // magic-number-ok: song 4
+  frames(30); // magic-number-ok: frames of song 4
+  request('voicePitch', 0x1234); // magic-number-ok: a pitch word for all voices
+  frames(20); // magic-number-ok: frames with the pitch
+  request('volumeTarget', 0x3030); // magic-number-ok: fade target
+  request('fadeStep', 0x0303); // magic-number-ok: fade step
+  frames(80); // magic-number-ok: frames of the fade
+  request('volumeTarget', MAX_LEVEL);
+  request('fadeStep', 0x0505); // magic-number-ok: fade step
+  frames(80); // magic-number-ok: frames of the fade
+  request('volume', 0x5060); // magic-number-ok: main volume
+  request('fadeStep', WORD_MASK);
+  request('volumeTarget', 0);
+  frames(20); // magic-number-ok: frames of the fade
+  request('songLevel', 0x8040); // magic-number-ok: song levels
+  request('song', 5 | REPEAT); // magic-number-ok: song 5
+  frames(200); // magic-number-ok: frames of song 5
+  request('song', 0);
+  frames(10); // magic-number-ok: frames after the stop
+  out.push(['samples', parseInt(SYNTHETIC_BANK, HEX_RADIX)]);
+  request('song', SYNTHETIC_SONG | REPEAT);
+  frames(700); // magic-number-ok: frames of the synthetic song with its repeats
+  // The title set: the title song, the silent sound 2E on it, then the US arrangement.
+  out.push(['set', TITLE_SET, false]);
+  request('songLevel', 0x2020); // magic-number-ok: the game's song levels
+  request('song', TITLE_SONG | REPEAT);
+  frames(120); // magic-number-ok: frames before the silent sound
+  request('soundAtVolume', TITLE_SILENT_SOUND);
+  frames(400); // magic-number-ok: frames with the held voice
+  request('soundAtVolume', TITLE_SILENT_SOUND);
+  frames(100); // magic-number-ok: frames after the second request
+  out.push(['set', TITLE_SET, true]);
+  request('song', TITLE_SONG);
+  frames(200); // magic-number-ok: frames of the US arrangement
+  return out;
 }

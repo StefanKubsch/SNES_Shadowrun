@@ -409,7 +409,8 @@ Rules for the part B blocks:
 3. **The original stays the reference in `tools/`.** Before a block deletes a driver or
    DSP part, its test compares the new code with the original SPC700 instructions
    (tools/spc700-reference.mjs) and the old DSP on the full schedule of
-   tools/sound-apu-schedule.mjs (all songs, sounds and commands), sample for sample.
+   tools/sound-apu-schedule.mjs (all songs, sounds and the requests the game makes),
+   sample for sample.
 4. **Portable code is counted.** The sequencer and mixer live in `src/audio/`, outside
    the platform, because another system reuses them; the line ceiling rises once by
    the lines moved there, stated in the commit, and falls with every deletion after
@@ -438,6 +439,21 @@ Decisions (user, 2026-12-16, phase 7):
   its four-byte echo from the driver's direct page while the driver has set the echo
   volumes but not yet the echo start and delay; the golden audio column is re-recorded
   once in b-mixer for these frames (tools/mixer-reference.test.mjs).
+- b-sequencer, sound 2E of the title set: the intro requests game sound 2E at volume 0
+  while the title set (22 sounds) is loaded; the driver reads the 16 bytes behind its
+  sound table, takes voice 6 silently at rank 7A for 7868 effect rounds and cuts the
+  title note playing there. The title set gets a readable record for this silent
+  voice hold, and the sequencer reproduces it (leaving it out changes 101 intro frames).
+- b-sequencer scope: the sequencer offers only the requests the game makes (driver
+  commands 01 to 08, 0D, 0F, 10, 14 and 18). Sound sequences from C0 (empty tables in the
+  content) and commands 00, 09 to 0C, 0E, 11 to 13, 15 to 17 and 19 leave the plan; the
+  song format keeps glide, bend, ramps, tempo events and repeat, covered by the
+  synthetic song of tools/sound-apu-schedule.mjs.
+- b-sequencer timing: one sequencer pass per request, the main loop round in which the
+  driver reads a command. The port model ran one pass per port write, and each pass
+  retried a waiting key-on, which delays later key-ons by a few Ts in 6 of 10 golden
+  scenarios. The golden audio column is re-recorded once when the product switches; the
+  tools comparison runs the original with one pass per request and stays sample exact.
 
 Decisions (user, 2026-12-16):
 

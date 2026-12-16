@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game: phase 7 part B (neutral sequencer and mixer, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "b-song-data: songs, tracks, patterns, sounds and instruments as records addressed by index. See HANDOFF.md.",
+  "next_step": "b-sequencer: the sequencer in src/audio/ on the request schedules, then the product switch. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -147,10 +147,12 @@
       },
       {
         "id": "b-sequencer",
-        "status": "planned",
+        "status": "in_progress",
         "scope": "The native driver (sound-driver*.mjs, 1,805 code lines): requests, sequencer, effects, voice choice and priorities, fades, the music beat; the command handshake, transfers and token.",
         "completion": "A sequencer in src/audio/ with named state plays the song and sound records on the mixer; game requests call it directly and the music beat is its state. Equal samples with the original SPC700 instructions on the full schedule. The transport bytes leave the golden projection with one state re-recording (user decision 2026-12-16).",
-        "delivered": []
+        "delivered": [
+          "643: tools/sound-apu-schedule.mjs gives request schedules instead of port events: bootRequests decodes the live cold start (start, set 3, set 0, samples F8 and the game requests), syntheticRequests covers all songs, sample sets and sounds of a synthetic set (the game set with four glide sounds, a noise sound and song 13 as item F2, v7 records), the volume and voice requests and the title set with its silent sound 2E and the US arrangement. playRequests runs them through the port protocol with one driver pass per request (user decision 2026-12-16). The native driver equals the original SPC700 instructions on them; unreached are only the requests the game never makes (user decision 2026-12-16). The mixer still equals the DSP model sample for sample (10,132 frames). Golden references unchanged."
+        ]
       },
       {
         "id": "b-retirement",

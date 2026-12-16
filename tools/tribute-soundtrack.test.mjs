@@ -25,7 +25,7 @@ import { cartridge } from './cartridge-harness.mjs';
 import { browserServer, isServedPath } from './serve-browser.mjs';
 import { buildWeb } from './build-web.mjs';
 import { soundCatalog, romReader } from './sound-catalog.mjs';
-import { bootSchedule, runSchedule } from './sound-apu-schedule.mjs';
+import { bootRequests, playRequests } from './sound-apu-schedule.mjs';
 
 const evidence = JSON.parse(readFileSync('tools/tribute-song-identification.json'));
 const tracks = [...Object.values(TRIBUTE_TRACKS), TRIBUTE_MAIN_THEME];
@@ -197,12 +197,11 @@ test('separating song voices preserves the original DSP and SFX, including their
 test('live boot and first-room commands retain every original sample and handshake with soundtrack observation', () => {
   const original = new Apu(),
     split = new SoundtrackApu();
-  const reader = romReader();
   original.enableOutput(256);
   split.enableOutput(256);
   const states = [];
-  for (const event of bootSchedule()) {
-    runSchedule([original, split], [event], reader);
+  for (const event of bootRequests()) {
+    playRequests([original, split], [event]);
     if (event[0] === 'f') {
       const full = split.takeOutput(),
         effects = split.takeEffectsOutput();
@@ -223,7 +222,7 @@ test('live boot and first-room commands retain every original sample and handsha
     true,
     'the original note-list end cannot end the tribute',
   );
-  runSchedule([split], [['cmd', 0x0c, 0]], reader);
+  playRequests([split], [['song', 0]]);
   assert.equal(
     split.musicState().playing,
     false,
@@ -232,8 +231,7 @@ test('live boot and first-room commands retain every original sample and handsha
 });
 
 test('the real start menu excludes animated musical accents but retains UI sound effects', () => {
-  const apu = new SoundtrackApu(),
-    reader = romReader();
+  const apu = new SoundtrackApu();
   let game,
     menuFrames = 0,
     originalSound = false,
@@ -262,13 +260,12 @@ test('the real start menu excludes animated musical accents but retains UI sound
       assert.ok(apu.dsp.menuMusicVoices, 'real title callback used command-based music accents');
       assert.equal(ambientPeak, 0, 'music accents never leak into the effects-only mix');
       injected = true;
-      runSchedule(
+      playRequests(
         [apu],
         [
-          ['cmd', 0x0f, 1],
-          ['cmd', 0x07, 0x2209],
+          ['soundVoices', 1],
+          ['soundAtVolume', 0x2209],
         ],
-        reader,
       );
     }
   }

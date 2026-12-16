@@ -7,7 +7,13 @@ import { SpcIo } from '../src/platform/audio/spc-io.mjs';
 import { SoundDriver, spcDivide, WAIT_PORT, IDLE } from '../src/platform/audio/sound-driver.mjs';
 import { Spc700Reference } from './spc700-reference.mjs';
 import { decodeDriver, driverBytes } from './sound-driver-source.mjs';
-import { bootSchedule, syntheticSchedule, runSchedule } from './sound-apu-schedule.mjs';
+import {
+  bootRequests,
+  syntheticRequests,
+  playRequests,
+  soundContent,
+  syntheticLayout,
+} from './sound-apu-schedule.mjs';
 import { findMesen } from './mesen.mjs';
 import {
   recordSpcDriver,
@@ -253,12 +259,16 @@ test('echo register writes of one instant wait for the DSP to take over the echo
   );
 });
 
-// The native driver against the original instructions (reference interpreter): the
-// whole CPU port traffic of the room run from power-on (IPL transfer, all uploads,
-// commands) and a fixed sequence for all other commands and song events. Compared
-// are every I/O write, the ports and the whole ARAM except the stack. Only INC
-// $05/BRA at $04C5/$04C7 stay unreached: Y runs in $04AC from $8D 94 steps to $EA
-// and never becomes zero.
+// The native driver against the original instructions (reference interpreter) on the
+// request schedules of tools/sound-apu-schedule.mjs, one driver pass per request: the
+// live cold start into the first room (IPL transfer, uploads, requests) and the
+// synthetic requests (all songs, sample sets, sounds and the requests the game makes).
+// Compared are every I/O write, the ports and the whole ARAM except the stack.
+// Unreached stay the paths of requests the game never makes (user decision 2026-12-16):
+// the commands 00, 0A to 0C, 0E, 10 (sample loads go straight to ARAM after the pass of
+// command 09), 11 to 13, 15 to 17 and 19, the sound sequences, the E0 pattern end and
+// INC $05/BRA at $04C5/$04C7 (Y runs in $04AC from $8D 94 steps to $EA and never
+// becomes zero).
 test('the native sound driver equals the original instructions', () => {
   let ref;
   const outx = function (a) {
@@ -287,24 +297,42 @@ test('the native sound driver equals the original instructions', () => {
       if (a < 0x01e0 || a >= 0x01f0)
         if (native.ram[a] !== reference.ram[a]) assert.fail(`ARAM ${a.toString(16)} ${label}`);
   };
-  const room = bootSchedule(),
-    synthetic = syntheticSchedule(Buffer.from(rom));
-  for (let k = 0; k < room.length; k += 2000) {
-    runSchedule([native, reference], room.slice(k, k + 2000));
+  const content = soundContent([syntheticLayout()]),
+    boot = bootRequests(),
+    synthetic = syntheticRequests();
+  for (let k = 0; k < boot.length; k += 500) {
+    playRequests([native, reference], boot.slice(k, k + 500), content);
     compare('boot ' + k);
   }
-  assert.equal(room.filter((e) => e[0] === 'f').length, 6000);
+  assert.equal(boot.filter((e) => e[0] === 'f').length, 6000);
   for (let k = 0; k < synthetic.length; k += 500) {
-    runSchedule([native, reference], synthetic.slice(k, k + 500));
+    playRequests([native, reference], synthetic.slice(k, k + 500), content);
     compare('synthetic ' + k);
   }
-  assert.equal(native.state, 'ipl');
-  assert.equal(reference.state, 'ipl');
-  assert.deepEqual([...native.io.spcOut.subarray(0, 2)], [0xaa, 0xbb]);
   const missing = decodeDriver(bytes)
     .instructions.filter((d) => !ref.coverage.has(d.pc))
     .map((d) => d.pc);
-  assert.deepEqual(missing, [0x04c5, 0x04c7]);
+  const unused = [
+    [0x02a1, 0x02a4], // a transfer of command 10 in progress
+    [0x0358, 0x0365], // the reply of commands 11 and 13
+    [0x04c5, 0x04c7],
+    [0x05d0, 0x060a], // commands 11 and 13
+    [0x0611, 0x0622], // commands 15, 16 and 00
+    [0x072b, 0x0764], // a sound sequence put on its channel
+    [0x0957, 0x0958], // commands 0A and 0B
+    [0x0960, 0x097a], // command 0E
+    [0x097f, 0x09b0], // command 10
+    [0x09b1, 0x09e2], // commands 12 and 17
+    [0x0a00, 0x0a0c], // command 19
+    [0x0b3b, 0x0b3b], // the E0 pattern end
+    [0x0ca9, 0x0cf6], // the sound sequence player
+  ];
+  assert.deepEqual(
+    missing,
+    decodeDriver(bytes)
+      .instructions.map((d) => d.pc)
+      .filter((pc) => unused.some(([from, to]) => pc >= from && pc <= to)),
+  );
   assert.ok(ref.minSp >= 0xe0, 'stack stays inside the guarded $01E0-$01EF');
 });
 
