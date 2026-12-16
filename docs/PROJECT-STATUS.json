@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game, system group: system registers (system_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "arithmetic: replace the hardware multiplier and divider with plain functions. See HANDOFF.md.",
+  "next_step": "interrupts: name the NMITIMEN shadow and route its writes and the VBlank poll through neutral platform calls. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -85,14 +85,16 @@
     "groups": [
       {
         "id": "arithmetic",
-        "status": "in_progress",
+        "status": "done",
         "scope": "The hardware multiplier and divider in line of sight, object velocity and sound effect panning; the arithmetic unit of src/vm/memory.mjs and isArithmeticRegister.",
         "completion": "Game code computes the 8 by 8 bit product and the 16 by 8 bit quotient (FFFF for a zero divisor) with plain functions; no module outside src/platform/ and src/video/ names an arithmetic register.",
-        "delivered": []
+        "delivered": [
+          "632: src/system/arithmetic.mjs (renamed from word-division.mjs) adds byteProduct; line of sight, object velocity and sound panning compute with plain functions and drop their 102 device sites and port arguments. The arithmetic unit leaves src/vm/memory.mjs; isArithmeticRegister and observeArithmetic leave the device model. Golden references unchanged. ROM literals 885 to 783, hardware imports 19 to 14, line ceiling 71,355."
+        ]
       },
       {
         "id": "interrupts",
-        "status": "planned",
+        "status": "in_progress",
         "scope": "The NMITIMEN shadow and its writes (nmi, game screen, reset), the instant text check, the frame wait and its HVBJOY poll, nmitimenAfterWrite in the device model.",
         "completion": "The interrupt mask is named game state (frame interrupt, auto joypad) projected byte-identically; game code calls neutral platform functions and the device model learns the state from them, not from register writes.",
         "delivered": []

@@ -12,7 +12,7 @@ import {
 } from '../platform/text-masks.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { requestTextUpload } from './text-uploads.mjs';
-import { wordQuotient, wordRemainder } from '../system/word-division.mjs';
+import { wordQuotient, wordRemainder } from '../system/arithmetic.mjs';
 import { BYTE_BITS, BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 const BORDER_COLUMNS = 2,

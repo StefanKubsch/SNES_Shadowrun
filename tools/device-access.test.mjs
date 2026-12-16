@@ -35,16 +35,12 @@ test('device services enforce observation order and bank aliases without CPU sta
   assert.throws(() => a.busRead(0x213c, 1), { reason: 'device_observation_required' });
 });
 
-test('device services retain memory, arithmetic, write and trace boundaries', () => {
+test('device services retain memory, observation, write and trace boundaries', () => {
   const a = fixture(),
     writes = [];
   a.busWrite(0x7e1fff, 0xabcd, 2);
   assert.equal(a.busRead(0x7e1fff, 2), 0xabcd);
   a.trace = [];
-  a.busWrite(0x4202, 7, 1);
-  a.busWrite(0x4203, 9, 1);
-  assert.equal(a.busRead(0x4216, 2), 63);
-  a.observeArithmetic = true;
   a.io = [{ address: 0x4216, pc: 4, width: 2, value: 99 }];
   assert.equal(a.busRead(0x4216, 2, 4), 99);
   assert.throws(() => a.busWrite(0x2140, 12, 1, 7), { reason: 'device_write_unbound' });

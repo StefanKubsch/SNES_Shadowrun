@@ -50,7 +50,7 @@ export function appendToFightListNative(a) {
 export function panSongLevelToObject(a) {
   const { wram, port } = leafRuntime(a),
     state = soundState(wram),
-    levels = soundLevels(wram, port, state.object, state.songLevel);
+    levels = soundLevels(wram, state.object, state.songLevel);
   sendApuCommand(wram, port, APU_COMMAND_SONG_LEVEL, levels);
   return finishLeaf(a);
 }
@@ -95,10 +95,10 @@ export function randomByteNative(a) {
 const MOVE_HALVING = 0,
   JUMP_HALVING = 1;
 function velocityTowards(a, point, move) {
-  const { mem, wram, port } = leafRuntime(a),
+  const { mem, wram } = leafRuntime(a),
     state = velocityState(wram),
     object = state.objectArgument,
-    { x, y, height, divisor } = setVelocityTowards(mem, port, object, point, move);
+    { x, y, height, divisor } = setVelocityTowards(mem, object, point, move);
   state.pointX = point.x;
   state.pointY = point.y;
   state.pointHeight = point.height;
@@ -156,9 +156,9 @@ export function chooseEnemyTargetNative(a) {
 }
 // 80:8C08: nearest visible member; an off-screen caller leaves distance workspace.
 export function findNearestVisibleMemberNative(a) {
-  const { mem, wram, port } = leafRuntime(a),
+  const { mem, wram } = leafRuntime(a),
     state = combatQueryState(wram),
-    nearest = findNearestVisibleMember(mem, port, state.objectArgument);
+    nearest = findNearestVisibleMember(mem, state.objectArgument);
   if (nearest === null) state.result = NO_TARGET;
   else {
     state.memberDistance = nearest.lastDistance;
@@ -179,9 +179,9 @@ export function chooseRandomFightTargetNative(a) {
 }
 // 80:8CCF: FFFF if the first argument can attack the second, else 0.
 export function canAttackNative(a) {
-  const { mem, wram, port } = leafRuntime(a),
+  const { mem, wram } = leafRuntime(a),
     state = combatQueryState(wram),
-    yes = canAttack(mem, port, state.objectArgument, state.targetArgument);
+    yes = canAttack(mem, state.objectArgument, state.targetArgument);
   state.result = yes ? WORD_MASK : 0;
   return finishLeaf(a);
 }

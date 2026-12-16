@@ -1,5 +1,6 @@
-// Memory of the native interpreter: a WRAM buffer (128 KiB), the cartridge bytes by ROM
-// offset and the arithmetic unit of the SNES ($4202-$4217).
+// Memory of the native interpreter: a WRAM buffer (128 KiB) and the cartridge bytes by ROM
+// offset. The game's multiplication and division are plain functions
+// (src/system/arithmetic.mjs).
 // Mapping as in renderAddress (proof/render/data.mjs): $7E/$7F = WRAM,
 // banks without bit 6 with offset < $2000 = WRAM mirror, LoROM upper halves of the
 // first 32 banks = ROM, optionally SRAM (8 KiB, banks $70-$7D and $F0-$FD below
@@ -11,25 +12,7 @@
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 import { SRAM_SIZE, SRAM_SIZE_FOUR_SLOTS } from '../storage/srm.mjs';
 export { SRAM_SIZE, SRAM_SIZE_FOUR_SLOTS } from '../storage/srm.mjs';
-import {
-  WORD_BITS,
-  WORD_MASK,
-  BYTE_MASK,
-  BYTE_BITS,
-  HIGH_BYTE_MASK,
-  LONG_MASK,
-} from '../constants/bits.mjs';
-import {
-  WRDIVB,
-  WRDIVH,
-  WRDIVL,
-  WRMPYA,
-  WRMPYB,
-  RDDIVH,
-  RDDIVL,
-  RDMPYH,
-  RDMPYL,
-} from '../constants/hardware-registers.mjs';
+import { WORD_BITS, WORD_MASK, BYTE_MASK, BYTE_BITS, LONG_MASK } from '../constants/bits.mjs';
 import {
   BANK_WITHOUT_IO,
   LOROM_BANK_SHIFT,
@@ -72,12 +55,6 @@ const isSram = (bank, offset) =>
   (bank & MIRROR_BANK_MASK) >= SRAM_FIRST_BANK &&
   (bank & MIRROR_BANK_MASK) < SRAM_END_BANK &&
   offset < LOROM_OFFSET;
-// Start values of the arithmetic unit model (all ones).
-const INITIAL_MULTIPLICAND = 0xff,
-  INITIAL_DIVIDEND = 0xffff,
-  // On the hardware, division by 0 returns $FFFF and the dividend as the remainder.
-  DIVIDE_BY_ZERO_QUOTIENT = 0xffff;
-
 export class VmMemory {
   // rom: the cartridge bytes by ROM offset, read through rom.get(offset): the product's
   // Map of original bytes (src/data/cartridge.mjs) or the tools image
@@ -96,11 +73,6 @@ export class VmMemory {
     this.sram = sram; // without SRAM content, accesses to it are errors
     this.extension = null; // port data bank A0 (installPortExtension)
     this.packedTextSnapshot = null;
-    // Arithmetic unit: WRMPYA, WRDIV (WORD), RDDIV, RDMPY.
-    this.multiplicand = INITIAL_MULTIPLICAND;
-    this.dividend = INITIAL_DIVIDEND;
-    this.quotient = 0;
-    this.product = 0; // RDMPY: product or division remainder
     this.romWrites = 0;
     this.romWriteLog = null; // diagnostics: array of the addresses of ineffective ROM writes
   }
@@ -112,24 +84,11 @@ export class VmMemory {
       return readStateByte(this.wram, address - WRAM_BASE);
     if (!(bank & BANK_WITHOUT_IO)) {
       if (offset < LOW_RAM_END) return readStateByte(this.wram, offset);
-      if (offset >= LOROM_OFFSET) {
-        if ((bank & MIRROR_BANK_MASK) < ROM_BANK_COUNT) {
-          const o = ((bank & ROM_BANK_MASK) << LOROM_BANK_SHIFT) | (offset & LOROM_OFFSET_MASK);
-          const value = this.rom.get(o);
-          if (value === undefined) throw new VmFault('rom_byte_absent', address);
-          return value;
-        }
-      } else {
-        switch (offset) {
-          case RDDIVL:
-            return this.quotient & BYTE_MASK;
-          case RDDIVH:
-            return this.quotient >>> BYTE_BITS;
-          case RDMPYL:
-            return this.product & BYTE_MASK;
-          case RDMPYH:
-            return this.product >>> BYTE_BITS;
-        }
+      if (offset >= LOROM_OFFSET && (bank & MIRROR_BANK_MASK) < ROM_BANK_COUNT) {
+        const o = ((bank & ROM_BANK_MASK) << LOROM_BANK_SHIFT) | (offset & LOROM_OFFSET_MASK);
+        const value = this.rom.get(o);
+        if (value === undefined) throw new VmFault('rom_byte_absent', address);
+        return value;
       }
     } else if (this.sram !== null && isSram(bank, offset))
       return this.sram[offset & (this.sram.length - 1)];
@@ -156,29 +115,6 @@ export class VmMemory {
         this.romWrites++;
         if (this.romWriteLog !== null) this.romWriteLog.push(address);
         return;
-      }
-      switch (offset) {
-        case WRMPYA:
-          this.multiplicand = value;
-          return;
-        case WRMPYB:
-          this.product = this.multiplicand * value;
-          return;
-        case WRDIVL:
-          this.dividend = (this.dividend & HIGH_BYTE_MASK) | value;
-          return;
-        case WRDIVH:
-          this.dividend = (this.dividend & BYTE_MASK) | (value << BYTE_BITS);
-          return;
-        case WRDIVB:
-          if (value === 0) {
-            this.quotient = DIVIDE_BY_ZERO_QUOTIENT;
-            this.product = this.dividend;
-          } else {
-            this.quotient = (this.dividend / value) | 0;
-            this.product = this.dividend % value;
-          }
-          return;
       }
     } else if (this.sram !== null && isSram(bank, offset)) {
       this.sram[offset & (this.sram.length - 1)] = value;

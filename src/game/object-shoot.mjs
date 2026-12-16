@@ -100,8 +100,8 @@ function takeWeapon(run, shooter) {
 // The line of sight from the shooter to the target; true when it is blocked. A low box
 // on an open line lowers the close bonus by 2, not below 0 (80:8A43).
 function sightBlocked(run, shooter, target) {
-  const { mem, state, port } = run,
-    { blocked, lowBox } = lineOfSight(mem, port, shooter, target);
+  const { mem, state } = run,
+    { blocked, lowBox } = lineOfSight(mem, shooter, target);
   if (blocked) return true;
   if (lowBox) {
     const lowered = (state.closeBonus - LOW_BOX_PENALTY) & WORD_MASK;

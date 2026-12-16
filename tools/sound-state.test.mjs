@@ -20,21 +20,18 @@ const fixture = () => {
   const state = soundState(mem.wram),
     commands = [],
     writes = [];
-  let level = 0,
-    weight = 0,
-    parameter = 0;
+  let parameter = 0;
   const a = {
     mem,
     dataBank: 0x81,
     busWrite(address, value, width, site) {
       writes.push([address, value, width, site]);
-      if (address === 0x4202) level = value & 0xff;
-      if (address === 0x4203) weight = value;
       if (address === 0x2142) parameter = value;
       if (address === 0x2141) commands.push([value, parameter]);
     },
     busRead(address) {
-      return address === 0x2140 ? state.commandToken : (level * weight) >>> 8;
+      assert.equal(address, 0x2140);
+      return state.commandToken;
     },
   };
   state.object = 0;
@@ -48,7 +45,7 @@ const fixture = () => {
 test('sound callers capture arguments but retain live camera and voice-cache reads', () => {
   for (const direct of [false, true])
     for (const sameVoice of [false, true]) {
-      const { mem, state, commands, writes, a } = fixture();
+      const { mem, state, commands, a } = fixture();
       const originalRead = mem.read8.bind(mem),
         originalWrite = a.busWrite;
       mem.read8 = (address) => {
@@ -61,8 +58,8 @@ test('sound callers capture arguments but retain live camera and voice-cache rea
         }
         return address === 0x80c4b6 ? 0 : originalRead(address);
       };
+      state.camera.x = 0x200;
       a.busWrite = (...args) => {
-        if (args[0] === 0x4202) state.camera.x = 0x200;
         if (args[0] === 0x2141 && args[1] === 6) state.voiceMask = sameVoice ? 0x12 : 0x13;
         if (args[0] === 0x2141 && args[1] === 15) {
           assert.equal(state.voiceMask, 0x12);
@@ -87,18 +84,19 @@ test('sound callers capture arguments but retain live camera and voice-cache rea
       );
       assert.equal(state.voiceMask, sameVoice ? 0x12 : 0x99);
       assert.equal(a.dataBank, direct ? 0x80 : 0x81);
-      assert.deepEqual(writes[0].slice(0, 3), [0x4202, 0x12ff, 2]);
     }
 });
 test('song panning captures its level and keeps the live return argument', () => {
   const { state, commands, a } = fixture(),
     originalWrite = a.busWrite;
   state.songLevel = 0x12ff;
+  state.camera.x = 0x600;
+  // The command's parameter write follows the panned level: later changes reach only the
+  // returned argument.
   a.busWrite = (...args) => {
-    if (args[0] === 0x4202) {
+    if (args[0] === 0x2142) {
       state.object = 0xbeef;
       state.songLevel = 0;
-      state.camera.x = 0x600;
     }
     originalWrite(...args);
   };

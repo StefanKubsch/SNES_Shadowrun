@@ -18,7 +18,7 @@ const isNoTarget = (mem, object) => (flags(mem, object) & TARGET_FLAGS.excluded)
 const fightListEntry = (mem, index) => fightState(mem).readObject(index);
 const groupSlot = (mem, index) => partyState(mem).member(index / 2).slot;
 const negative = (index) => (index & WORD_SIGN) !== 0;
-const sees = (mem, port, viewer, target) => !lineOfSight(mem, port, viewer, target).blocked;
+const sees = (mem, viewer, target) => !lineOfSight(mem, viewer, target).blocked;
 
 // A random entry of a word list whose last index is lastIndex: a number below
 // lastIndex / 2 + 1, doubled. Returns the index and the range drawn from.
@@ -37,8 +37,7 @@ export function chooseEnemyTarget(mem, port, enemy) {
   if (partyState(mem).leaderOnly === 0)
     ({ index, range } = randomEntry(mem, port, partyState(mem).lastIndex));
   const member = groupSlot(mem, index);
-  if (isNoTarget(mem, member) || !sees(mem, port, enemy, member))
-    return { target: NO_TARGET, range };
+  if (isNoTarget(mem, member) || !sees(mem, enemy, member)) return { target: NO_TARGET, range };
   return { target: member, range };
 }
 
@@ -59,7 +58,7 @@ function axisDistance(mem, from, to) {
 // object off screen, else { member, distance, lastDistance }: the member or
 // NO_TARGET, its distance (FFFF without one) and the original's working distance of
 // the last member (its full distance when that was nearer, else its x plus y).
-export function findNearestVisibleMember(mem, port, object) {
+export function findNearestVisibleMember(mem, object) {
   if (!onScreen(mem, object)) return null;
   let index = partyState(mem).leaderOnly === 0 ? partyState(mem).lastIndex : 0,
     member = NO_TARGET,
@@ -70,7 +69,7 @@ export function findNearestVisibleMember(mem, port, object) {
       { distance, plane } = axisDistance(mem, object, candidate);
     lastDistance = distance < nearest ? distance : plane;
     if (distance < nearest) {
-      if (!isNoTarget(mem, candidate) && sees(mem, port, object, candidate)) {
+      if (!isNoTarget(mem, candidate) && sees(mem, object, candidate)) {
         member = candidate;
         nearest = distance;
       }
@@ -89,12 +88,12 @@ export function chooseRandomFightTarget(mem, port, object) {
   const { index, range } = randomEntry(mem, port, lastIndex),
     candidate = fightListEntry(mem, index);
   if (isNoTarget(mem, candidate) || !onScreen(mem, candidate)) return { target: NO_TARGET, range };
-  return { target: sees(mem, port, object, candidate) ? candidate : NO_TARGET, range };
+  return { target: sees(mem, object, candidate) ? candidate : NO_TARGET, range };
 }
 
 // 80:8CCF: whether attacker can attack target: both on screen, the target not marked
 // as no target, in the fight list and seen.
-export function canAttack(mem, port, attacker, target) {
+export function canAttack(mem, attacker, target) {
   if (!onScreen(mem, attacker)) return false;
   if (isNoTarget(mem, target) || !onScreen(mem, target)) return false;
   let index = fightState(mem).lastIndex;
@@ -103,5 +102,5 @@ export function canAttack(mem, port, attacker, target) {
     index = (index - 2) & WORD_MASK;
     if (negative(index)) return false;
   }
-  return sees(mem, port, attacker, target);
+  return sees(mem, attacker, target);
 }

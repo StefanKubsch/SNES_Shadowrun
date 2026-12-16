@@ -14,9 +14,8 @@
 // is still register-level and runs through its frame from the routine table with the
 // data bank 7E, as the original sets it.
 //
-// The products and quotients run on the hardware multiplier and divider through the
-// port, as in the original (Book I 2-15-1; on another platform: row * (columns - 2),
-// value / 10 and value % 10). Both routines push the data bank and the bank pair they
+// The products and quotients are the arithmetic unit's results as plain functions
+// (src/system/arithmetic.mjs): row * (columns - 2), value / 10 and value % 10. Both routines push the data bank and the bank pair they
 // select (PHB, PEA, PLB, PLB) and leave the bytes below the stack as the original. They
 // leave X, Y and the flags as the original: the cursor A 0, X the window, Y unchanged,
 // the sign and zero of the bank byte and the carry and overflow of the product's
@@ -31,14 +30,7 @@ import {
   WINDOW_CURSOR_TILE,
   WINDOW_TILE_START,
 } from '../original-wram.mjs';
-import {
-  RDDIVL,
-  RDMPYL,
-  WRDIVB,
-  WRDIVL,
-  WRMPYA,
-  WRMPYB,
-} from '../../src/constants/hardware-registers.mjs';
+import { byteProduct, wordQuotient, wordRemainder } from '../../src/system/arithmetic.mjs';
 import {
   BYTE_BITS,
   BYTE_MASK,
@@ -59,16 +51,8 @@ const DP_WINDOW = 0x00,
   WRAM_BANK = 0x7e,
   // PEA and the two PLB.
   BANK_PAIR_BYTES = 2;
-// Original instructions of the multiplier and divider accesses, the sites of the device
-// model, and the call of the text buffer.
-const ROW_SITE = 0x80fab8,
-  COLUMNS_SITE = 0x80fac1,
-  PRODUCT_SITE = 0x80facd,
-  DIVIDEND_SITE = 0x80fd8c,
-  DIVISOR_SITE = 0x80fd93,
-  REMAINDER_SITE = 0x80fd9e,
-  QUOTIENT_SITE = 0x80fda7,
-  DRAW_CALL = [0x80fdca, 0x80fb39];
+// The call of the text buffer.
+const DRAW_CALL = [0x80fdca, 0x80fb39];
 
 const word = (wram, at) => wram[at] | (wram[at + 1] << BYTE_BITS);
 const setWord = (wram, at, value) => {
@@ -96,14 +80,12 @@ function restoreBank(h) {
 // Set the text cursor of the window in the direct page word 00 (80:FAAC), called with JSR.
 export function setTextCursorRoutine(h) {
   const { ctx } = h,
-    { wram, port } = sceneRuntime(h);
+    { wram } = sceneRuntime(h);
   selectBank(h, PROGRAM_BANK_PAIR);
   const x = word(wram, DP_WINDOW);
-  port.write(WRMPYA, wram[DP_CURSOR_ROW], 1, ROW_SITE);
-  port.write(WRMPYB, (wram[WINDOW_COLUMNS + x] - BORDER_COLUMNS) & BYTE_MASK, 1, COLUMNS_SITE);
   const start = word(wram, WINDOW_TILE_START + x) + word(wram, DP_VALUE),
     left = start & WORD_MASK,
-    product = port.read(RDMPYL, 2, PRODUCT_SITE),
+    product = byteProduct(wram[DP_CURSOR_ROW], wram[WINDOW_COLUMNS + x] - BORDER_COLUMNS),
     sum = left + product + (start > WORD_MASK ? 1 : 0),
     tile = sum & WORD_MASK;
   flag(ctx, FLAG_CARRY, sum > WORD_MASK);
@@ -120,17 +102,15 @@ export function setTextCursorRoutine(h) {
 // a sequence for a native call continuation: routines the table with 80:FB39.
 export function* printNumberSequence(h, events, routines) {
   const { ctx } = h,
-    { wram, port } = sceneRuntime(h);
+    { wram } = sceneRuntime(h);
   yield () => {
     setWord(wram, TEXT_BUFFER + DIGITS, 0);
     let x = DIGITS,
       value = word(wram, DP_VALUE);
     do {
-      port.write(WRDIVL, value, 2, DIVIDEND_SITE);
-      port.write(WRDIVB, RADIX, 1, DIVISOR_SITE);
       x = (x - 1) & WORD_MASK;
-      wram[TEXT_BUFFER + x] = (CHARACTER_ZERO + port.read(RDMPYL, 1, REMAINDER_SITE)) & BYTE_MASK;
-      value = port.read(RDDIVL, 2, QUOTIENT_SITE);
+      wram[TEXT_BUFFER + x] = (CHARACTER_ZERO + wordRemainder(value, RADIX)) & BYTE_MASK;
+      value = wordQuotient(value, RADIX);
     } while (value !== 0);
     selectBank(h, WRAM_BANK_PAIR);
     ctx.bank = WRAM_BANK;

@@ -1,12 +1,3 @@
-import { BYTE_MASK, WORD_MASK } from '../src/constants/bits.mjs';
-import {
-  WRMPYA,
-  WRMPYB,
-  WRDIVL,
-  WRDIVB,
-  RDDIVL,
-  RDMPYL,
-} from '../src/constants/hardware-registers.mjs';
 import assert from 'node:assert/strict';
 import { createSide, pictureState } from './lift-function-harness.mjs';
 import { cartridge } from './cartridge-harness.mjs';
@@ -67,7 +58,7 @@ const UPLOAD_REQUESTS = new Map([
   [0x81acc6, 0x1fa],
 ]);
 
-// Isolate caller contracts with deterministic arithmetic and serviced upload
+// Isolate caller contracts with serviced upload
 // branches (the mode 7 product comes from the side's picture back end). Existing integration comparisons retain actual devices and NMIs.
 export function textWindowSide() {
   const side = createSide({ seed: FIXTURE_SEED, wram: new Uint8Array(WRAM_BYTES) }, new Map()),
@@ -82,29 +73,7 @@ export function textWindowSide() {
     put(at, value);
     assert.equal(readStateWord(mem.wram, at), value, 'fixture initializes WRAM window fields');
   }
-  let multiplier = 0,
-    product = 0,
-    dividend = 0,
-    quotient = 0;
-  a.devices = {
-    bus: side.picture,
-    read(address, width) {
-      const at = address & WORD_MASK;
-      const value = at === RDDIVL ? quotient : at === RDMPYL ? product : null;
-      return value === null ? read(address, width) : value & (width === 1 ? BYTE_MASK : WORD_MASK);
-    },
-    write(pc, address, value, width) {
-      write(pc, address, value, width);
-      const at = address & WORD_MASK;
-      if (at === WRMPYA) multiplier = value & BYTE_MASK;
-      else if (at === WRMPYB) product = multiplier * (value & BYTE_MASK);
-      else if (at === WRDIVL) dividend = value;
-      else if (at === WRDIVB) {
-        quotient = value ? Math.floor(dividend / value) : WORD_MASK;
-        product = value ? dividend % value : dividend;
-      }
-    },
-  };
+  a.devices = { bus: side.picture, read, write };
   const frames = new LagFreeFrames({ nmitimen: CODE_BANK }),
     uploads = [],
     calls = [];

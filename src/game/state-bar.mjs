@@ -3,7 +3,7 @@
 import { jakeState } from '../state/jake.mjs';
 import { partyState } from '../state/party.mjs';
 import { stateBarState } from '../state/state-bar.mjs';
-import { wordQuotient, wordRemainder } from '../system/word-division.mjs';
+import { wordQuotient, wordRemainder } from '../system/arithmetic.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { actorRecordReference } from '../content/actors.mjs';
 import { ACTOR_BYTES } from '../data/actors.mjs';

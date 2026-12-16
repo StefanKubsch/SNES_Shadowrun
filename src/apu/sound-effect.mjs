@@ -19,7 +19,7 @@ import {
   APU_COMMAND_SOUND_LEVEL,
   APU_COMMAND_SOUND_VOICES,
 } from '../constants/sound-commands.mjs';
-import { RDMPYH, WRMPYA, WRMPYB } from '../constants/hardware-registers.mjs';
+import { byteProduct } from '../system/arithmetic.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWordIn } from '../state/objects.mjs';
 
@@ -36,24 +36,14 @@ const SOUND_EFFECTS = 0x80c4b3,
   PAN_BIAS = 0x600,
   PAN_SHIFT = 2,
   PAN_WEIGHT_MASK = 0x7f,
-  // Original instructions of 80:C416, the sites of the device model: the level word
-  // to the multiplicand (its high byte starts a product nobody reads), then each
-  // weight as multiplier and the high byte of its product.
-  LEVEL_SITE = 0x80c416,
-  RIGHT_WEIGHT_SITE = 0x80c448,
-  RIGHT_PRODUCT_SITE = 0x80c44f,
-  LEFT_WEIGHT_SITE = 0x80c454,
-  LEFT_PRODUCT_SITE = 0x80c45a,
   // 80:C46E sets the data bank to its own bank and returns with RTS.
   CODE_BANK = 0x80;
 
 // The left and right levels of a sound at level (low byte used) from the object
 // (no object: a negative word) relative to the camera (80:C416): a word with the
 // right level in its high byte and the left level in its low byte. Each level is
-// the high byte of level times its weight, from the hardware multiplier as in the
-// original (on another platform: (level * weight) >> 8).
-export function soundLevels(wram, port, object, level) {
-  port.write(WRMPYA, level, 2, LEVEL_SITE);
+// the high byte of the byte product of level and its weight.
+export function soundLevels(wram, object, level) {
   let pan = PAN_CENTRE;
   if (!(object & WORD_SIGN)) {
     let distance =
@@ -63,10 +53,8 @@ export function soundLevels(wram, port, object, level) {
     pan = distance < camera ? 0 : Math.min((distance - camera) >>> PAN_SHIFT, PAN_MAX);
   }
   const weight = pan >>> 1;
-  port.write(WRMPYB, weight, 1, RIGHT_WEIGHT_SITE);
-  const right = port.read(RDMPYH, 1, RIGHT_PRODUCT_SITE);
-  port.write(WRMPYB, weight ^ PAN_WEIGHT_MASK, 1, LEFT_WEIGHT_SITE);
-  const left = port.read(RDMPYH, 1, LEFT_PRODUCT_SITE);
+  const right = byteProduct(level, weight) >>> BYTE_BITS,
+    left = byteProduct(level, weight ^ PAN_WEIGHT_MASK) >>> BYTE_BITS;
   return (right << BYTE_BITS) | left;
 }
 
@@ -82,7 +70,7 @@ export function playSoundEffect(mem, port, { object, effect, level, voices }) {
     state.loadedSet = sound;
     loadSampleSet(mem, port, sound);
   }
-  sendApuCommand(wram, port, APU_COMMAND_SOUND_LEVEL, soundLevels(wram, port, object, level));
+  sendApuCommand(wram, port, APU_COMMAND_SOUND_LEVEL, soundLevels(wram, object, level));
   // Voices 0: the original returns with the sound word still on its stack.
   if (voices === 0) taskStop('task_audio_return_required', { pc: 0x80c4b2, voice: 0 });
   if (voices !== state.voiceMask) {

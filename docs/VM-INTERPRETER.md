@@ -15,16 +15,16 @@ proof/.
 
 ## Structure
 
-| File                                                 | Content                                                                                                                                                                                                                                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [memory.mjs](../src/vm/memory.mjs)                   | `VmMemory`: WRAM (128 KiB, one `Uint8Array`), LoROM (1 MiB), arithmetic unit `$4202–$4217`. Mapping like `renderAddress`. Unmapped accesses throw `VmFault`. Optional SRAM (8 KiB, banks `$70–$7D`/`$F0–$FD` below `$8000`, mirrored); without supplied content accesses stay faults. |
-| `handlers.mjs` (removed)             | One handler per opcode family with original address. `OPCODE_TABLE` lists all 98 even opcodes `$00–$C2` with original target.                                                                                                                                                         |
-| `native-call.mjs` (removed)       | Bridge `$F4F6`, jump via DP `$A2`, resume `$F509` (native, flag-exact); `NativeCalls` binds admitted targets.                                                                                                                                                                         |
-| `task-accessor.mjs` (removed)     | Thin adapter: the accessor interface of the proven modules directly on `VmMemory`, without a log; access limit per native against cyclic data.                                                                                                                                        |
-| `scheduler.mjs` (removed)           | `TaskScheduler`: task management, heap, scheduler, script call `$F488` (child task), native wait `$C401`, resume `$F495`/`$F509`.                                                                                                                                                     |
-| [devices.mjs](../src/vm/devices.mjs)                 | Hardware environment of the natives: `ObservedDevices` supplies one observation set per native call (device reads, wait and input words).                                                                                                                                             |
-| [special-natives.mjs](../src/vm/special-natives.mjs) | Special natives with hardware values: target → proven module.                                                                                                                                                                                                                         |
-| `interpreter.mjs` (removed)       | `ScriptInterpreter`: registers `a x y s d dbr p pc`, stack/stream helpers, `fetch()` like `$F389–$F390`, `run(maxOpcodes)`.                                                                                                                                                           |
+| File                                                 | Content                                                                                                                                                                                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [memory.mjs](../src/vm/memory.mjs)                   | `VmMemory`: WRAM (128 KiB, one `Uint8Array`), LoROM (1 MiB). Mapping like `renderAddress`. Unmapped accesses throw `VmFault`. Optional SRAM (8 KiB, banks `$70–$7D`/`$F0–$FD` below `$8000`, mirrored); without supplied content accesses stay faults. |
+| `handlers.mjs` (removed)                             | One handler per opcode family with original address. `OPCODE_TABLE` lists all 98 even opcodes `$00–$C2` with original target.                                                                                                                          |
+| `native-call.mjs` (removed)                          | Bridge `$F4F6`, jump via DP `$A2`, resume `$F509` (native, flag-exact); `NativeCalls` binds admitted targets.                                                                                                                                          |
+| `task-accessor.mjs` (removed)                        | Thin adapter: the accessor interface of the proven modules directly on `VmMemory`, without a log; access limit per native against cyclic data.                                                                                                         |
+| `scheduler.mjs` (removed)                            | `TaskScheduler`: task management, heap, scheduler, script call `$F488` (child task), native wait `$C401`, resume `$F495`/`$F509`.                                                                                                                      |
+| [devices.mjs](../src/vm/devices.mjs)                 | Hardware environment of the natives: `ObservedDevices` supplies one observation set per native call (device reads, wait and input words).                                                                                                              |
+| [special-natives.mjs](../src/vm/special-natives.mjs) | Special natives with hardware values: target → proven module.                                                                                                                                                                                          |
+| `interpreter.mjs` (removed)                          | `ScriptInterpreter`: registers `a x y s d dbr p pc`, stack/stream helpers, `fetch()` like `$F389–$F390`, `run(maxOpcodes)`.                                                                                                                            |
 
 State between two opcodes as in the original at `$80:F390`: X = A = opcode,
 Y = offset in the bytecode, D = task frame (`[D]` = bytecode pointer, locals
@@ -110,8 +110,8 @@ Some natives read values the VM core does not compute: PPU counters
 `$2140–$2143`, the NMI-counted frame counter `$01F6/$01F8` in wait loops and
 the joypad word `$01CA`. They come only as observations from
 `NativeCalls({devices})`, one set `{target, io, wait, input}` per native call
-in call order (`ObservedDevices`). The arithmetic unit `$4202–$4217` stays part
-of `VmMemory`.
+in call order (`ObservedDevices`). The game's multiplication and division are plain functions
+(`src/system/arithmetic.mjs`, 2026-12-16).
 
 | Target                             | IDs                        | Content                                 |
 | ---------------------------------- | -------------------------- | --------------------------------------- |

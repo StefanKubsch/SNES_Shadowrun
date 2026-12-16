@@ -4,7 +4,7 @@ import { decodeTaskWindows } from './task-partial-source.mjs';
 import { runReference } from './w65c816-reference.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { TaskAccessor } from './register-forms/task-accessor.mjs';
-import { isIoAddress, isArithmeticRegister } from '../src/vm/devices.mjs';
+import { isIoAddress } from '../src/vm/devices.mjs';
 import { dialogAccess } from './register-forms/native-dialog-support.mjs';
 
 import { cartridgeImage } from './cartridge-image.mjs';
@@ -25,13 +25,13 @@ export const window = (start, end, extra = {}) => ({
 });
 export const decodeWindows = (windows) => decodeTaskWindows(romBytes, windows).map;
 
-// Memory without a device model: hardware writes (except the arithmetic unit) have no effect.
+// Memory without a device model: hardware writes have no effect.
 export class DialogTestMemory extends VmMemory {
   constructor(wram, sram = null, sourceRom = rom) {
     super(sourceRom, wram, sram);
   }
   write8(address, value) {
-    if (isIoAddress(address) && !isArithmeticRegister(address, true)) return;
+    if (isIoAddress(address)) return;
     super.write8(address, value);
   }
 }
@@ -87,7 +87,7 @@ function side(s, root) {
     let deviceByte = 0;
     const read = mem.read8.bind(mem);
     mem.read8 = (address) => {
-      if (!isIoAddress(address) || isArithmeticRegister(address, false)) return read(address);
+      if (!isIoAddress(address)) return read(address);
       const o = s.io[acc.ioIndex];
       if (!o || o.address + deviceByte !== address || ![1, 2].includes(o.width))
         throw Error('Reference device observation required');

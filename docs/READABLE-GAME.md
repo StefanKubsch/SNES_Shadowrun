@@ -6491,3 +6491,19 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   71,287. Focused check passed 721/721 in 129 seconds. Three fresh processes
   per version, two million NMIs with three controller reads each: same
   checksum, median 47.7 and 51.0 ms (noisy; about 2 ns per frame).
+
+- In system group step 632 on 2026-12-16 (arithmetic), the game computes its
+  products and quotients with plain functions: src/system/arithmetic.mjs (renamed
+  from word-division.mjs) adds byteProduct beside wordQuotient and wordRemainder
+  (Book I PDF 141, 2-28-2; the zero divisor result is the former model's). Line of
+  sight, object velocity and sound panning drop the multiplier and divider writes
+  and their 102 device sites; lineOfSight, soundLevels, setVelocityTowards,
+  findNearestVisibleMember and canAttack lose their port argument. The arithmetic
+  unit leaves src/vm/memory.mjs, and isArithmeticRegister and observeArithmetic
+  leave the device model. The frozen window text form computes directly; tests that
+  injected state changes at the divider or multiplier writes now set that state
+  before the call, and the failed quotient test goes with the path. Golden traces
+  unchanged. ROM literals 885 to 783, hardware imports 19 to 14, address comments
+  1,332 to 1,331, line ceiling 71,526 to 71,355. Focused check passed 1,231/1,231
+  in 154 seconds; ESLint passed. One million moves towards an object, three fresh
+  processes per version: same checksum, median 329 instead of 347 ms.

@@ -7,11 +7,11 @@
 // magnitude. The divisor is the sum of the three magnitudes over 16 (halved once more
 // for a move, at least 1); each velocity is its axis's magnitude divided by the low byte
 // of the divisor, with the axis's sign. A jump adds half the divisor to the height
-// velocity, so the object rises. The divisions run on the hardware divider as in the
-// original (on another platform: an unsigned 16 by 8 bit division).
+// velocity, so the object rises. The divisions are unsigned word by byte divisions as
+// on the original's arithmetic unit (a zero low byte of the divisor gives FFFF).
 import { objectWord, setObjectWord } from '../state/objects.mjs';
 import { pointListWord } from '../content/room-lists.mjs';
-import { RDDIVL, WRDIVB, WRDIVL } from '../constants/hardware-registers.mjs';
+import { wordQuotient } from '../system/arithmetic.mjs';
 import { BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // The sum of the magnitudes over 16.
@@ -20,13 +20,6 @@ const DIVISOR_SHIFT = 4,
   NEGATIVE = WORD_MASK,
   // Point list words (src/content/room-lists.mjs) are stored over 4.
   POINT_SCALE = 2;
-// Original instructions, the sites of the device model: per axis (height, x, y) the
-// dividend, the divisor and the quotient.
-const SITES = {
-  height: [0x808dcb, 0x808de6, 0x808df2],
-  x: [0x808dfd, 0x808e04, 0x808e0f],
-  y: [0x808e1a, 0x808e21, 0x808e2c],
-};
 
 // The object fields come from the object table (src/state/objects.mjs); a value that is
 // no slot reaches the original's word through the data bank 80.
@@ -47,7 +40,7 @@ export function listPoint(mem, list, number) {
 // Set the velocity of object towards point (80:8D95); move halves the divisor once
 // more. Returns the original's working values: the signs (FFFF: negative) and
 // magnitudes per axis and the divisor.
-export function setVelocityTowards(mem, port, object, point, move) {
+export function setVelocityTowards(mem, object, point, move) {
   const axis = (target, field) => {
     const distance = (target - objectWord(mem, field, object)) & WORD_MASK;
     return distance & WORD_SIGN
@@ -63,17 +56,15 @@ export function setVelocityTowards(mem, port, object, point, move) {
   let divisor = sum >>> DIVISOR_SHIFT;
   if (move) divisor >>>= 1;
   if (divisor === 0) divisor = 1;
-  const velocity = ({ sign, magnitude }, [dividendSite, divisorSite, quotientSite], target) => {
-    port.write(WRDIVL, magnitude, 2, dividendSite);
-    port.write(WRDIVB, divisor & BYTE_MASK, 1, divisorSite);
-    let value = sign ^ port.read(RDDIVL, 2, quotientSite);
+  const velocity = ({ sign, magnitude }, target) => {
+    let value = sign ^ wordQuotient(magnitude, divisor & BYTE_MASK);
     // The original completes the negation whenever the result has its sign set.
     if (value & WORD_SIGN) value = (value + 1) & WORD_MASK;
     setObjectWord(mem, target, object, value);
   };
-  velocity(height, SITES.height, 'velocityZ');
-  velocity(x, SITES.x, 'velocityX');
-  velocity(y, SITES.y, 'velocityY');
+  velocity(height, 'velocityZ');
+  velocity(x, 'velocityX');
+  velocity(y, 'velocityY');
   return { x, y, height, divisor };
 }
 // A jump: the height velocity of object rises by half the divisor (80:8D3F, 80:8D4E).

@@ -32,5 +32,5 @@ test(`collision queries read pointers and the collision owner, stopping outside 
   room.sight.bank = 0x7e;
   mem.write8(0x7effff, 0);
   // Empty sight lists return before object or arithmetic-port access.
-  assert.deepEqual(lineOfSight(mem, null, 0xffff, 0xffff), { blocked: false, lowBox: false });
+  assert.deepEqual(lineOfSight(mem, 0xffff, 0xffff), { blocked: false, lowBox: false });
 });

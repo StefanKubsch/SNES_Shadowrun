@@ -2,7 +2,7 @@
 import { windowState, windowManagerState } from '../state/windows.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
-import { wordQuotient, wordRemainder } from '../system/word-division.mjs';
+import { wordQuotient, wordRemainder } from '../system/arithmetic.mjs';
 import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 const BORDER_COLUMNS = 2,
   DIGITS = 5,
