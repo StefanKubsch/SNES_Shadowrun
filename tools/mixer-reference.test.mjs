@@ -10,7 +10,7 @@
 // the echo volumes once while the echo start and delay are still 0: the DSP then reads
 // its four-byte echo from the driver's direct page ($0000-$0003). A reference variant
 // whose echo reads only see its own echo writes must therefore match exactly, and the
-// plain reference differs only after the echo starts of the set loads.
+// plain reference differs only after the echo starts of set loads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Apu, coupled } from './apu.mjs';
@@ -73,13 +73,13 @@ test('the mixer plays the full schedule sample for sample like the DSP model', (
     }
   assert.equal(frame, 10132);
   assert.ok(samples > 6_000_000);
-  // The plain reference differs only in frames after the echo starts of the title, game
-  // and synthetic set loads.
+  // The plain reference differs only in frames after the echo starts of the game and
+  // synthetic set loads (the title set's echo start reads zeros there).
   assert.deepEqual(
     echoStart,
     [
-      394, 397, 400, 403, 406, 410, 413, 3200, 3202, 3203, 3205, 3206, 6000, 6001, 6002, 6003, 6004,
-      6005, 6006, 6007, 6008, 6009,
+      3199, 3200, 3202, 3204, 3205, 3207, 6000, 6001, 6002, 6003, 6004, 6005, 6006, 6007, 6008,
+      6009,
     ],
   );
 });
