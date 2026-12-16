@@ -30,10 +30,10 @@ import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { usTitleArrangement } from './title-arrangement.mjs';
-import { soundLayout } from '../src/platform/audio/sound-layout.mjs';
+import { soundLayout } from './sound-layout.mjs';
 import { soundSets } from '../src/audio/sound-content.mjs';
 import { Sequencer } from '../src/audio/sequencer.mjs';
-import { readWav } from '../src/platform/audio/brr.mjs';
+import { readWav } from '../src/audio/brr.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { SOUND_DIRECTORY_TITLE as TITLE_SET } from '../src/constants/sound-commands.mjs';
 import {
@@ -108,8 +108,8 @@ const PASS_ONLY = 0x09;
 // The sound content: the sets the player can load, and the driver bytes.
 export function soundContent(extra = []) {
   return {
-    sets: [...cartridge.gameContent.soundDirectories, ...extra],
-    driver: cartridge.gameContent.soundDriver,
+    sets: [...cartridge.soundForms.directories, ...extra],
+    driver: cartridge.soundForms.driver,
   };
 }
 // The bytes a list sends after its destination word.

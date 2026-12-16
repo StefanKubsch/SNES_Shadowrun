@@ -2,10 +2,11 @@
 // readSound reads the catalog as the ROM holds it: the directories of 98:FFFA, their
 // block lists and the data chunks with their sound processor destinations and decoded
 // fields. soundAsset turns the catalog into the content records of assets/vm-sound.json,
-// which name each other by index; src/platform/audio/sound-layout.mjs is the way back
+// which name each other by index; tools/sound-layout.mjs is the way back
 // (tools/image-sound.mjs writes the ROM bytes from it).
 import { VmFault } from '../src/vm/memory.mjs';
-import { BRR_BLOCK, decodeBrr } from '../src/platform/audio/brr.mjs';
+import { BRR_BLOCK } from '../src/audio/brr.mjs';
+import { decodeBrr } from './brr-decode.mjs';
 import { hex, label, wordReader } from '../src/data/rom-bytes.mjs';
 import {
   CHUNK_ARGUMENT,
@@ -69,7 +70,7 @@ const words = (b, k) => b[k] | (b[k + 1] << BYTE_BITS);
 const h2 = (v) => hex(v, BYTE_HEX_DIGITS),
   h4 = (v) => hex(v, WORD_HEX_DIGITS);
 
-// Song pieces as event strings (the format of src/platform/audio/sound-layout.mjs).
+// Song pieces as event strings (the format of tools/sound-layout.mjs).
 // Event opcodes (events0B1E, tempoList0A1C): waits below NOTE_EVENT; then notes with
 // the volume nibble, releases and bends with the instrument or high bend bits; tempo
 // lists set a tempo with TEMPO_EVENT, else VOLUME_EVENT | ramp << 3 | track.
@@ -446,7 +447,7 @@ function parseSongs(set, heads, data, read8) {
   }
 }
 
-// The content records of the catalog (format of src/platform/audio/sound-layout.mjs)
+// The content records of the catalog (format of tools/sound-layout.mjs)
 // and the ROM placement that tools/image-sound.mjs needs for the way back.
 export function soundAsset({ directories, data }) {
   const sampleChunks = data.filter((d) => d.role === 'samples'),

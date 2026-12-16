@@ -39,13 +39,11 @@ import {
 import { tilesetReferences } from '../content/tileset-records.mjs';
 import { graphicReferences } from '../content/graphic-records.mjs';
 import { topicWords } from './topics.mjs';
-import { soundLayout } from '../platform/audio/sound-layout.mjs';
 import { soundSets } from '../audio/sound-content.mjs';
-import { readWav } from '../platform/audio/brr.mjs';
+import { readWav } from '../audio/brr.mjs';
 import { portraitRecords } from './portraits.mjs';
 import { dialogRecords } from './dialogs.mjs';
 import { runnerRecords } from './runners.mjs';
-import { spcDriverBytes } from '../platform/audio/spc-driver.mjs';
 import { tableRecords } from './tables.mjs';
 import { lzBits } from './lz.mjs';
 import { prepareMemberMenus } from './member-menus.mjs';
@@ -59,7 +57,7 @@ import { applySceneEdits, SCENE_EDITS_FILE } from './scene-edits.mjs';
 
 const CARTRIDGE_MANIFEST = 'vm-cartridge.json';
 // Each placement includes its supporting files and lossless reconstruction.
-const CARTRIDGE_LOAD_STAGES = 30;
+const CARTRIDGE_LOAD_STAGES = 28;
 
 // rom holds only the original-form bytes by ROM offset (src/data/original-bytes.mjs); streams
 // live in source bytes (src/data/source-bytes.mjs), returned only with keepSources.
@@ -173,7 +171,6 @@ export async function loadCartridge(readFile, onProgress = () => {}, { keepSourc
   const samples = {};
   for (const [n, s] of (sound.samples ?? []).entries())
     samples[s.file] = readWav(await readFile(s.file), n);
-  decodedContent.soundDirectories = place(soundLayout, sound, samples);
   // The sets the sequencer plays (src/audio/sequencer.mjs).
   decodedContent.soundSets = soundSets(sound, samples);
   decodedContent.portraits = place(portraitRecords, await text(manifest.portraits.file));
@@ -193,7 +190,6 @@ export async function loadCartridge(readFile, onProgress = () => {}, { keepSourc
   decodedContent.runnerReferences = bankedReferenceCodec(
     decodedContent.runnerRows.map((row) => row.record),
   );
-  decodedContent.soundDriver = place(spcDriverBytes, await text(manifest.spc_driver.file));
   decodedContent.matrixContent = place(matrixTextRecords, originalMatrix);
   const glyphs = place(fontGlyphs, readBmp(await readFile(manifest.font.file)));
   // Edits and packed-run preparation below read original bytes past stream ends

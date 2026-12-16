@@ -152,7 +152,7 @@ test('a live switch is recorded by picture and replays to the same state', () =>
 // At 60 Hz the title song takes the US cartridge's track lists (Mesen2 2.2.1, ARAM after
 // the title upload): three entries fewer per track, two new patterns in track 1.
 test('at 60 Hz the title song plays the US track lists', () => {
-  const title = cartridge.gameContent.soundDirectories.find((d) => d.number === 3).base;
+  const title = cartridge.soundForms.directories.find((d) => d.number === 3).base;
   const trackLists = (list) => {
     const aram = new Uint8Array(0x10000);
     let at = list.destination;

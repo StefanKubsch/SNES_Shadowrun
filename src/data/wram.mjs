@@ -534,8 +534,6 @@ export const WINDOW_MAP_SOURCE_BANK = 0x1f4;
 // Window style whose tiles and colours 81:AA9C loaded last (negative: none).
 export const LOADED_WINDOW_STYLE = 0x214;
 
-// Audio loader workspace (81:F130/F100/F122/F1E8, src/platform/audio/sound-layout.mjs).
-
 // Shared native argument slots of the A6A5/A6B8/A6C7 menu lists and the FAAC cursor;
 // each name applies to the named callee only.
 

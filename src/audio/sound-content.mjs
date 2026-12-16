@@ -14,8 +14,7 @@
 // sets tempo N, "v C L R" sets the volumes of track C, "r S C L R" ramps them by steps
 // L and R. { base: n } names piece n of the set's base songs.
 import { VmFault } from '../vm/memory.mjs';
-import { sampleBytes } from '../platform/audio/sound-layout.mjs';
-import { BRR_BLOCK } from '../platform/audio/brr.mjs';
+import { BRR_BLOCK, sampleBytes } from './brr.mjs';
 import { HEX_RADIX, NIBBLE_MASK, BYTE_BITS } from '../constants/bits.mjs';
 
 const fault = (at) => new VmFault('sound_value_required', at);
@@ -126,7 +125,7 @@ function usTitleSong(song) {
 }
 
 // The runtime sets of the content. samples maps each sample file to its PCM (readWav in
-// src/platform/audio/brr.mjs).
+// src/audio/brr.mjs).
 export function soundSets(asset, samples) {
   if (!Array.isArray(asset?.samples) || !Array.isArray(asset.sets)) throw fault(0);
   const brr = asset.samples.map((s, n) => sampleBytes(s, samples?.[s.file], n));

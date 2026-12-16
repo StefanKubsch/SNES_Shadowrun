@@ -22,10 +22,6 @@ import {
   CGADSUB,
   COLDATA,
   SETINI,
-  APUIO0,
-  APUIO1,
-  APUIO2,
-  APUIO3,
   NMITIMEN,
   WRIO,
   MDMAEN,
@@ -48,15 +44,13 @@ const WRIO_ALL_HIGH = 0xff,
   MEMSEL_FAST_ROM = 1;
 
 // Sites are the original store instructions. Power-on runs the reset in bank 00, so
-// the device model sees their 16-bit offsets, as for the register-level reset.
+// the device model sees their 16-bit offsets, as for the register-level reset. The
+// original also clears the four audio ports (E38C to E395); the sound player
+// (src/audio/sequencer.mjs) has no ports, so those stores are left out.
 const STOP_SITES = [
     [NMITIMEN, 0xe383],
     [HDMAEN, 0xe386],
     [MDMAEN, 0xe389],
-    [APUIO0, 0xe38c],
-    [APUIO1, 0xe38f],
-    [APUIO2, 0xe392],
-    [APUIO3, 0xe395],
   ],
   INIDISP_SITE = 0xe39a,
   OBJECT_SITE = 0xe3a7,

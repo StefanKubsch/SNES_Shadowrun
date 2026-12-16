@@ -63,7 +63,7 @@
 //
 // Runner table: 80:9700 to 98E9 (src/data/runners.mjs).
 //
-// SPC700 sound driver: 97:8000, 0C55 bytes (src/platform/audio/spc-driver.mjs).
+// SPC700 sound driver: 97:8000, 0C55 bytes (tools/spc-driver.mjs).
 //
 // Lookup tables of banks 80 and 81 (src/data/tables.mjs).
 //
@@ -137,7 +137,7 @@ import { wordReader } from '../src/data/rom-bytes.mjs';
 import { LONG_BYTES } from '../src/constants/bits.mjs';
 import { PORTRAIT_SIZE, DIALOG_TABLE, DIALOGS } from '../src/data/portraits.mjs';
 import { readPortraits, portraitStreams, outsidePortraits } from './read-dialogs.mjs';
-import { SPC_DRIVER_ROM, SPC_DRIVER_LENGTH } from '../src/platform/audio/spc-driver.mjs';
+import { SPC_DRIVER_ROM, SPC_DRIVER_LENGTH } from './spc-driver.mjs';
 import { readSpcDriver } from './spc700-decode.mjs';
 import { LOOKUP_TABLES, MATRIX_ANIMATIONS, MATRIX_ANIMATIONS_END } from '../src/data/tables.mjs';
 import { MATRIX_LISTS, MATRIX_END } from '../src/data/matrix-texts.mjs';

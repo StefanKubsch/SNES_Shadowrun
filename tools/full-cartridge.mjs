@@ -32,7 +32,9 @@ import { placeTableBytes } from './image-tables.mjs';
 import { placeFillers } from './image-fillers.mjs';
 import { placeSourceBytes, placeTileTable } from './image-streams.mjs';
 import { placeSound, placeSpcDriverBytes } from './image-sound.mjs';
-import { readWav } from '../src/platform/audio/brr.mjs';
+import { soundLayout } from './sound-layout.mjs';
+import { spcDriverBytes } from './spc-driver.mjs';
+import { readWav } from '../src/audio/brr.mjs';
 import {
   placeActionBytes,
   placeCharacterBytes,
@@ -69,8 +71,14 @@ export async function loadFullCartridge(readFile, onProgress, { originalOnly = f
     samples = {};
   for (const [n, sample] of sound.samples.entries())
     samples[sample.file] = readWav(await readFile(sample.file), n);
+  // The SNES forms of the sound content (tools only): the driver lists of every set
+  // and the driver bytes, for the reference player and the image.
+  cartridge.soundForms = {
+    directories: soundLayout(sound, samples),
+    driver: spcDriverBytes(await json(readFile, manifest.spc_driver.file)),
+  };
   placeSound(rom, present, sound, samples);
-  placeSpcDriverBytes(rom, present, gameContent.soundDriver);
+  placeSpcDriverBytes(rom, present, cartridge.soundForms.driver);
   placeMenuTextBytes(rom, present, gameContent.menuTexts);
   placeMatrixTextBytes(rom, present, gameContent.matrixContent);
   placeFontBytes(rom, present, gameContent.fontGlyphs);

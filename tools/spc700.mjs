@@ -4,7 +4,7 @@
 // #i = immediate, r = relative branch, m.b = 13-bit address with bit number,
 // u = upper page (PCALL). Only assembling (the decoder of the analysis tools is
 // tools/spc700-decode.mjs): the product never executes SPC700 code, the driver is
-// ported natively (src/platform/audio).
+// ported natively (src/audio/sequencer.mjs).
 import {
   WORD_MASK,
   BYTE_MASK,
@@ -13,7 +13,7 @@ import {
   INT8_MAX,
   INT8_MIN,
   WORD_SIGN,
-} from '../../constants/bits.mjs';
+} from '../src/constants/bits.mjs';
 
 // m.b operands: a 13-bit address and the bit index in bits 13-15.
 export const MEMBIT_ADDRESS_MASK = 0x1fff,

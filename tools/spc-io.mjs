@@ -14,7 +14,7 @@
 // Reads of the pure write registers and accesses to $F0/$F8/$F9 are limits.
 import { VmFault } from '../src/vm/memory.mjs';
 import { BYTE_MASK, BYTE_BITS, WORD_BITS } from '../src/constants/bits.mjs';
-import { DSP_ADDRESS_MASK, DSP_REGISTER_COUNT } from '../src/platform/audio/dsp-registers.mjs';
+import { DSP_ADDRESS_MASK, DSP_REGISTER_COUNT } from './dsp-registers.mjs';
 
 // Sound processor memory: 64 KiB ARAM; the page-0 addresses $F0-$FF are the
 // I/O registers (table 3-3-1, PDF 160), selected by IO_PAGE_MASK = IO_BASE.

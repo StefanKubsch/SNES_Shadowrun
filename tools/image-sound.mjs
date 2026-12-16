@@ -1,12 +1,12 @@
 // Sound bytes of the full image for tools (docs/READABLE-GAME.md, step 445). The content
 // records of assets/vm-sound.json go through the SNES player's layout
-// (src/platform/audio/sound-layout.mjs); the asset's ROM placement (rom) names where
+// (tools/sound-layout.mjs); the asset's ROM placement (rom) names where
 // the directories, block lists and data chunks lie, so the original bytes come back
 // (tools/full-cartridge.mjs, tools/build-cartridge.mjs).
 import { romWriter } from './image-content.mjs';
 import { VmFault } from '../src/vm/memory.mjs';
-import { SPC_DRIVER_ROM, spcDriverBytes } from '../src/platform/audio/spc-driver.mjs';
-import { soundLayout } from '../src/platform/audio/sound-layout.mjs';
+import { SPC_DRIVER_ROM, spcDriverBytes } from './spc-driver.mjs';
+import { soundLayout } from './sound-layout.mjs';
 import { requireRomAddress } from '../src/data/rom-bytes.mjs';
 import {
   BANK_SIZE,

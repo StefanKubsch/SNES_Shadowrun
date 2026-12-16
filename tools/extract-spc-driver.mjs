@@ -1,13 +1,9 @@
 // SPC700 sound driver 97:8000 as readable JSON (docs/ROM-FREE.md, step 2):
-// assets/vm-spc-driver.json (src/platform/audio/spc-driver.mjs). tools/build-cartridge.mjs
+// assets/vm-spc-driver.json (tools/spc-driver.mjs). tools/build-cartridge.mjs
 // checks the way back through the product's loader.
 import { readFile, writeFile } from 'node:fs/promises';
 import { inspectRom, cpuToOffset } from './rom.mjs';
-import {
-  spcDriverBytes,
-  SPC_DRIVER_ROM,
-  SPC_DRIVER_LENGTH,
-} from '../src/platform/audio/spc-driver.mjs';
+import { spcDriverBytes, SPC_DRIVER_ROM, SPC_DRIVER_LENGTH } from './spc-driver.mjs';
 import { readSpcDriver } from './spc700-decode.mjs';
 import { decodeDriver } from './sound-driver-source.mjs';
 
@@ -32,7 +28,7 @@ if (missed.length)
     `reached instructions inside other lines: ${missed.map((d) => d.pc.toString(16)).join(', ')}`,
   );
 const scope =
-  'SPC700 sound driver of ROM 97:8000, sent to ARAM $0200 (0C55 bytes): the targets of commands 00 to 19 (dispatch tables $02C8/$02E2), the DSP registers of the echo header list $03B5, the voice bits $0471, the vibrato sine $0E14 and every other byte as an instruction line. The native driver (src/platform/audio) runs instead of the code and accepts only these exact bytes. See src/platform/audio/spc-driver.mjs.';
+  'SPC700 sound driver of ROM 97:8000, sent to ARAM $0200 (0C55 bytes): the targets of commands 00 to 19 (dispatch tables $02C8/$02E2), the DSP registers of the echo header list $03B5, the voice bits $0471, the vibrato sine $0E14 and every other byte as an instruction line. The reference driver (tools/sound-driver.mjs) runs instead of the code and accepts only these exact bytes. See tools/spc-driver.mjs.';
 await writeFile(
   'assets/vm-spc-driver.json',
   JSON.stringify(

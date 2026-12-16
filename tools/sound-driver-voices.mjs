@@ -20,7 +20,7 @@ import {
   EDL,
   VOICE_COUNT,
   FLG_ALL,
-} from '../src/platform/audio/dsp-registers.mjs';
+} from './dsp-registers.mjs';
 import {
   CONTROL,
   COUNTER0,

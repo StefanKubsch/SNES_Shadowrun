@@ -47,7 +47,7 @@ import {
   FLG_ECHO_OFF,
   EDL_MASK,
   EDL_BYTES_SHIFT,
-} from '../src/platform/audio/dsp-registers.mjs';
+} from './dsp-registers.mjs';
 import {
   SpcIo,
   PORT0,

@@ -6,7 +6,7 @@
 // they are for 50 Hz. Tools only: the SNES player's base list for the reference driver
 // (tools/sound-apu-schedule.mjs); the sequencer plays the records
 // (src/audio/sound-content.mjs).
-import { encodePattern } from '../src/platform/audio/sound-layout.mjs';
+import { encodePattern } from './sound-layout.mjs';
 import { US_TRACK_EDITS, US_PATTERNS } from '../src/audio/sound-content.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../src/constants/bits.mjs';
 import { VmFault } from '../src/vm/memory.mjs';

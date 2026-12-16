@@ -1,5 +1,5 @@
 // Hardware environment of the natives. Values that the original reads from devices
-// (PPU counter and product, APU ports) or that an interrupt writes into WRAM during a
+// (PPU counter and product) or that an interrupt writes into WRAM during a
 // wait (frame counter, joypad word) are not computed by the VM core. They come
 // exclusively as observation sets, one per native call in call order: from
 // LiveDevices in the game (src/platform/devices.mjs), from recordings in tests

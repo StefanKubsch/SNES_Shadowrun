@@ -66,10 +66,6 @@ export const OPHCT = 0x213c; // latched horizontal counter
 export const OPVCT = 0x213d; // latched vertical counter
 export const STAT77 = 0x213e;
 export const STAT78 = 0x213f;
-export const APUIO0 = 0x2140; // APU communication port 0
-export const APUIO1 = 0x2141;
-export const APUIO2 = 0x2142;
-export const APUIO3 = 0x2143;
 
 // CPU registers (chapter 28).
 export const NMITIMEN = 0x4200; // NMI, timer IRQ and automatic controller read enable

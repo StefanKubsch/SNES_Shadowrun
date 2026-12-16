@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { romOffset } from '../src/data/rom-bytes.mjs';
-import { BRR_BLOCK, brrValue, decodeBrr, encodeBrr, readWav } from '../src/platform/audio/brr.mjs';
+import { BRR_BLOCK, brrValue, encodeBrr, readWav } from '../src/audio/brr.mjs';
+import { decodeBrr } from './brr-decode.mjs';
 import { writeWav } from './wav-write.mjs';
 import { Dsp } from './reference-dsp.mjs';
 
-// Samples as WAV (docs/ROM-FREE.md, step 2: samples; src/platform/audio/brr.mjs).
+// Samples as WAV (docs/ROM-FREE.md, step 2: samples; src/audio/brr.mjs).
 const sound = JSON.parse(readFileSync(new URL('../assets/vm-sound.json', import.meta.url), 'utf8'));
 // Each sample record with the ROM address of its original bytes.
 const samples = sound.samples.map((s, n) => ({ ...s, address: sound.rom.samples[n] }));

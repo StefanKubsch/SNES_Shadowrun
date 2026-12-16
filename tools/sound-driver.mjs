@@ -36,7 +36,7 @@ import {
   ALL_VOICES,
   DSP_REGISTER_COUNT,
   FLG_ALL,
-} from '../src/platform/audio/dsp-registers.mjs';
+} from './dsp-registers.mjs';
 import {
   CONTROL,
   DSP_ADDRESS,

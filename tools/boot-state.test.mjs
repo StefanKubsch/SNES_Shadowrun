@@ -58,7 +58,7 @@ test('reset publishes residue after blanking and retains the first byte on failu
     assert.equal(readStateByte(wram, 0x1fd), 0xa5);
     assert.equal(readStateByte(wram, 0x200), 0xa5);
     if (failure !== 'blank')
-      assert.deepEqual(events.slice(7, 10), [
+      assert.deepEqual(events.slice(3, 6), [
         ['port', 0xe39a],
         ['memory', 0x1fe, 0x80],
         ['memory', 0x1ff, 0x80],

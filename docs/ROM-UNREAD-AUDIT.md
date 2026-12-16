@@ -54,7 +54,7 @@ scenarios, not evidence of global non-use.
 ### Bytes before the cartridge title
 
 The exact bytes are `FF FF FF 7E 00 03 00 B9 06 0E 00`.
-[sound-layout.mjs](../src/platform/audio/sound-layout.mjs) and `assets/vm-sound.json` (its `rom` part) place a single
+[sound-layout.mjs](../tools/sound-layout.mjs) and `assets/vm-sound.json` (its `rom` part) place a single
 vibrato pointer word `75C0` at `80:FFB3` to `80:FFB4`, used by sound block
 list `9F:FE13`. Its two-byte source ends before the unidentified range. The
 decoded title begins at `80:FFC0`; neither neighboring structure owns the

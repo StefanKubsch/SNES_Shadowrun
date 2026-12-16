@@ -24,8 +24,8 @@
 // pattern pointers ended by 0000; a pattern or tempo list of events ended by FF. The
 // content names pieces by their index in the bank; { base: n } names piece n of the
 // set's base songs (a bank may reuse their patterns).
-import { VmFault } from '../../vm/memory.mjs';
-import { BRR_BLOCK, encodeBrr } from './brr.mjs';
+import { VmFault } from '../src/vm/memory.mjs';
+import { BRR_BLOCK, sampleBytes } from '../src/audio/brr.mjs';
 import {
   BYTE_MASK,
   BYTE_BITS,
@@ -33,7 +33,7 @@ import {
   WORD_MASK,
   BYTE_HEX_DIGITS,
   WORD_HEX_DIGITS,
-} from '../../constants/bits.mjs';
+} from '../src/constants/bits.mjs';
 
 const BASE_ADDRESS = 0x0efe,
   SONG_BANK_GAP = 2,
@@ -227,22 +227,8 @@ function noteTableBytes(t, at) {
   return t.flatMap((w) => wordBytes(hexValue(w, WORD_HEX_DIGITS, at)));
 }
 
-// A sample's BRR bytes (Book I PDF 178/179): 9-byte blocks, the end bit only in the
-// last block. pcm is the decoded WAV, the record keeps the block headers and the
-// nibbles the PCM does not determine (src/platform/audio/brr.mjs).
-export function sampleBytes(record, pcm, at) {
-  if (!/^([0-9A-F]{2})+$/.test(record?.blocks ?? '')) throw fault(at);
-  if (!pcm) throw new VmFault('sound_bytes_required', at);
-  const headers = Uint8Array.from(record.blocks.match(/../g), (v) => parseInt(v, HEX_RADIX)),
-    bytes = encodeBrr(pcm, headers, record.nibbles ?? {}, at);
-  for (let k = 0; k < bytes.length; k += BRR_BLOCK)
-    if ((bytes[k] & 1) !== (k + BRR_BLOCK === bytes.length ? 1 : 0))
-      throw new VmFault('sound_brr_required', at);
-  return bytes;
-}
-
 // The driver lists of every sound set. samples maps each sample file to its PCM
-// (readWav in brr.mjs). A list is { destination, total, chunks }; a chunk is
+// (readWav in src/audio/brr.mjs). A list is { destination, total, chunks }; a chunk is
 // { bytes, source } (source names the record: { sample: n }, { table: role } or
 // { item: k }) or { fill, word }. Returns per set its number, the base list, the items
 // ({ id, list }) and the mode list.

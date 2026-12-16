@@ -48,7 +48,7 @@ import {
   DIRECTORY_LOOP_OFFSET,
   BRR_BLOCK_BYTES,
   BRR_END,
-} from '../src/platform/audio/dsp-registers.mjs';
+} from './dsp-registers.mjs';
 import { ARAM_SIZE } from './spc-io.mjs';
 import { BYTE_BITS, WORD_MASK } from '../src/constants/bits.mjs';
 

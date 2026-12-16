@@ -717,10 +717,10 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
     ranges in banks 80/81).
 - **SPC700 sound driver (delivered 2026-10-31):** `assets/vm-spc-driver.json`
   (generator `extract:vm-spc-driver`, code
-  [src/platform/audio/spc-driver.mjs](../src/platform/audio/spc-driver.mjs), instruction text
-  [src/platform/audio/spc700.mjs](../src/platform/audio/spc700.mjs), Book I appendix C, PDF
+  [tools/spc-driver.mjs](../tools/spc-driver.mjs), instruction text
+  [tools/spc700.mjs](../tools/spc700.mjs), Book I appendix C, PDF
   227-236). F07F sends the 0C55 bytes of 97:8000 to ARAM $0200
-  (docs/SOUND-DRIVER.md). The native driver in src/platform/audio runs instead of the
+  (docs/SOUND-DRIVER.md). The reference driver in tools/sound-driver.mjs runs instead of the
   code, but reads the tables from ARAM, and the APU accepts only these exact
   bytes (FNV check, `apu_program_unknown`); so the file is the readable form
   of exactly the original program:
@@ -847,7 +847,7 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
 - **Sound data catalog (delivered 2026-10-31):** `assets/vm-sound.json`
   and, since 2026-11-01, one WAV per sample in `assets/vm-samples/`
   (formerly `vm-sound.bin`; generator `extract:vm-sound`, code
-  [src/platform/audio/sound-layout.mjs](../src/platform/audio/sound-layout.mjs) and
+  [tools/sound-layout.mjs](../tools/sound-layout.mjs) and
   [tools/read-sound.mjs](../tools/read-sound.mjs); data path in
   [SOUND-DRIVER.md](SOUND-DRIVER.md)). 81:F092 takes directory X (0 or 3)
   from the long pointer at 98:FFFA + X and sends the block list at
@@ -882,7 +882,7 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
   - Index records (2026-12-16, b-song-data, format v7): the JSON names samples,
     instruments (a sample or a sample set slot, loop start in blocks), sounds, vibratos,
     note tables, songs and song pieces by index instead of sound processor addresses.
-    The SNES player's layout (src/platform/audio/sound-layout.mjs) places them in the
+    The SNES player's layout (tools/sound-layout.mjs) places them in the
     driver's memory; the original directories, lists and chunk addresses stay in the
     `rom` part, which only tools/image-sound.mjs reads.
   - Samples (2026-10-31, format `shadowrun-sound-v2`): the two sample
@@ -944,7 +944,7 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
     at a nominal 32 kHz (the sounds set the pitch): the BRR decoding of
     Dsp.decodeBrr (tools/reference-dsp.mjs, Book I PDF 178/179) from silence,
     without pitch, envelope or interpolation, loop part once. Code:
-    [src/platform/audio/brr.mjs](../src/platform/audio/brr.mjs). The PCM does not name the block
+    [src/audio/brr.mjs](../src/audio/brr.mjs). The PCM does not name the block
     headers, so each sample keeps them as a hex string (`blocks`, one byte
     per block). Given header and the two previous values, a nibble mostly is
     the only one giving its value. Where several give the same value (shift

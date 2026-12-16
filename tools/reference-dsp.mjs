@@ -82,7 +82,7 @@ import {
   BRR_FILTER_MASK,
   BRR_FILTER_2,
   BRR_RANGE_SHIFT,
-} from '../src/platform/audio/dsp-registers.mjs';
+} from './dsp-registers.mjs';
 import { ARAM_SIZE } from './spc-io.mjs';
 import { WORD_MASK, BYTE_MASK, BYTE_BITS } from '../src/constants/bits.mjs';
 

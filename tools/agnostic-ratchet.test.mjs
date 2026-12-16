@@ -12,7 +12,7 @@ const CEILINGS = Object.freeze({
   wramImports: 35,
   hardwareImports: 1,
   directPageNames: 18,
-  addressComments: 1299,
+  addressComments: 1298,
 });
 
 // Code lines of src/ outside src/browser/, src/crt/ and src/platform/ (user decision
@@ -56,7 +56,10 @@ const CEILINGS = Object.freeze({
 // src/audio/sequencer.mjs and src/audio/sound-content.mjs replace the native driver of the
 // exempt src/platform/ (1,805 code lines), which leaves with the product switch.
 // Lowered to 68,257 with the product switch (the game's requests call the sequencer).
-const LINE_CEILING = 68257;
+// Raised by 155 lines to 68,412 for the sample records (phase 7 part B, b-retirement; rule 4):
+// BRR encoding and the WAV reader move from the exempt src/platform/ to src/audio/brr.mjs;
+// the SNES content forms (driver lists, driver bytes, SPC700 text) leave src/ for tools/.
+const LINE_CEILING = 68412;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

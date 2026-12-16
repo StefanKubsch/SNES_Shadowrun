@@ -43,7 +43,7 @@ function assertList(address, list) {
 }
 
 test('every loaded sound directory, mode list and block list matches its original bytes', () => {
-  const directories = cartridge.gameContent.soundDirectories;
+  const directories = cartridge.soundForms.directories;
   assert.deepEqual(
     directories.map((d) => d.number),
     [0, 3],
@@ -74,7 +74,7 @@ test('every loaded sound directory, mode list and block list matches its origina
 });
 
 test('the loaded sound driver bytes are the original driver at 97:8000', () => {
-  const driver = cartridge.gameContent.soundDriver;
+  const driver = cartridge.soundForms.driver;
   assert.equal(driver.length, 0xc55);
   driver.forEach((value, n) => assert.equal(value, raw.read8(0x978000 + n)));
 });

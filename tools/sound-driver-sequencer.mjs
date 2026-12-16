@@ -1,6 +1,6 @@
 // Timer handlers of the native sound driver: the sequencer on timer 0
 // ($0A0D) and the effects on timer 1 ($0C89) with glide and vibrato.
-import { ADSR2, PITCH_L, VOICE_COUNT } from '../src/platform/audio/dsp-registers.mjs';
+import { ADSR2, PITCH_L, VOICE_COUNT } from './dsp-registers.mjs';
 import { TIMER0, DSP_ADDRESS, DSP_DATA } from './spc-io.mjs';
 import {
   xcn,

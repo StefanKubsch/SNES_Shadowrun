@@ -1,5 +1,5 @@
 // RIFF WAV writer of the sound extraction (tools/extract-sound.mjs); the format and
-// its reader live in src/platform/audio/brr.mjs.
+// its reader live in src/audio/brr.mjs.
 import {
   WAV_RATE,
   TAG_BYTES,
@@ -16,7 +16,7 @@ import {
   CHANNELS,
   SAMPLE_BYTES,
   SAMPLE_BITS,
-} from '../src/platform/audio/brr.mjs';
+} from '../src/audio/brr.mjs';
 
 const DATA_CHUNK = FMT_CHUNK + CHUNK_HEADER_BYTES + FMT_BYTES,
   PCM_START = DATA_CHUNK + CHUNK_HEADER_BYTES,

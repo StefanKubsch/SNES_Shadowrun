@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
-  "focus": "Readable game: phase 7 part B (neutral sequencer and mixer, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "b-retirement: the SNES content forms leave the product; measure audio time, startup and memory. See HANDOFF.md.",
+  "focus": "Readable game: phases 1 to 7 complete (phase 7 part B closed 2026-12-16). Plan: docs/READABLE-GAME.md.",
+  "next_step": "Shared full release (milestone: end of phase 7) and push; then the user chooses the next focus. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -67,8 +67,8 @@
   "phase7_completion": {
     "baseline_commit": "62504b7",
     "baseline_date": "2026-12-16",
-    "status": "in_progress",
-    "interpretation": "Groups define sound ownership and closure criteria, not commit counts. Part A: game code asks for sound in neutral terms (songs, music modes, sounds with levels and voices, volume, song level, sample sets, audio start, music beat); the SNES audio player in src/platform/audio/ owns driver commands, the port handshake, the IPL upload, the native driver, the DSP and the sound processor memory. Golden traces stay unchanged; the audio hash stays binding. Part B (neutral sequencer and mixer of decision 7, golden check on mixed samples) is planned in detail when part A closes. Approach and block rules: docs/READABLE-GAME.md, 'Phase 7 completion'.",
+    "status": "done",
+    "interpretation": "Groups define sound ownership and closure criteria, not commit counts. Part A: game code asks for sound in neutral terms (songs, music modes, sounds with levels and voices, volume, song level, sample sets, audio start, music beat); the SNES audio player in src/platform/audio/ (until block 646) owns driver commands, the port handshake, the IPL upload, the native driver, the DSP and the sound processor memory. Golden traces stay unchanged; the audio hash stays binding. Part B (neutral sequencer and mixer of decision 7, golden check on mixed samples) is planned in detail when part A closes. Approach and block rules: docs/READABLE-GAME.md, 'Phase 7 completion'.",
     "measurements": {
       "audio_port_references": 31,
       "files_with_audio_ports": 5,
@@ -158,10 +158,12 @@
       },
       {
         "id": "b-retirement",
-        "status": "planned",
+        "status": "done",
         "scope": "The SNES content forms still loaded by the product (base and item lists of sound-layout.mjs, the driver bytes and SPC700 text of spc-driver.mjs and spc700.mjs, dsp-registers.mjs) for tools/full-cartridge.mjs, BRR encoding in src/platform/audio/, the APU port constants of the reset code.",
         "completion": "No product module knows the ports, sound processor memory or driver bytes; BRR sample records live with the mixer; tools rebuild the ROM forms themselves. Audio CPU time, startup and retained memory measured against the part B baseline.",
-        "delivered": []
+        "delivered": [
+          "646: the product loads no SNES sound form. BRR encoding, the WAV reader and sampleBytes moved to src/audio/brr.mjs (own block header constants, Book I PDF 179); decodeBrr moved to tools/brr-decode.mjs. sound-layout.mjs, spc-driver.mjs, spc700.mjs and dsp-registers.mjs moved to tools/; src/platform/audio/ is gone. loadCartridge no longer builds soundDirectories or the driver bytes (28 load stages); tools/full-cartridge.mjs builds them as cartridge.soundForms for the reference player and the image. The power-on reset leaves out its four audio port stores (the sound player has no ports) and the APUIO names left src/constants/. Golden references unchanged. Line ceiling 68,257 to 68,412 (rule 4: the 155 BRR lines left the exempt platform), address comments 1,299 to 1,298. Rule 7 against the part B baseline cdc753e: audio 0.282 to 0.291 ms per NMI (baseline 0.447 to 0.460; benchmark:live, four runs), loader plus LiveGame about 200 ms (cdc753e about 235 ms, 60d9387 about 270 ms; five runs each), retained heap after loading about 41.25 MB (cdc753e about 41.6 MB, 60d9387 about 42.25 MB); benchmark:live loaded heap about 41.88 MB and final heap about 50.44 MB (baseline 41.15 and 50.35 MB), array buffers 3.94 MB (unchanged)."
+        ]
       }
     ],
     "part_b_baseline": {

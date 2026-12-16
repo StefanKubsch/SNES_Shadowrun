@@ -3,8 +3,8 @@
 //
 // A BRR sample (Book I PDF 178/179) is a run of 9-byte blocks: a header byte
 // (bits 4 to 7 shift, bits 2/3 filter, bit 1 loop, bit 0 end) and 16 signed
-// 4-bit nibbles, high nibble first. Decoding follows Dsp.decodeBrr in
-// src/audio/mixer.mjs, here once from silence (p1 = p2 = 0), without pitch,
+// 4-bit nibbles, high nibble first. Decoding (tools/brr-decode.mjs) follows decodeBrr in
+// src/audio/mixer.mjs, once from silence (p1 = p2 = 0), without pitch,
 // envelope or interpolation: each output is a 16-bit value with bit 0 clear.
 //
 // The WAV holds these decoded values. The block headers stay beside it in
@@ -14,18 +14,17 @@
 // 13 to 15 and clipping merge more), the block keeps its 16 nibbles as hex.
 // The encoder accepts a value only if a nibble yields it exactly, so an
 // unchanged WAV gives the original bytes and an edit must stay BRR-exact.
-import { VmFault } from '../../vm/memory.mjs';
-import { HEX_RADIX, WORD_BITS, NIBBLE_BITS, NIBBLE_MASK } from '../../constants/bits.mjs';
-import {
-  BRR_BLOCK_BYTES,
-  BRR_FILTER_MASK,
-  BRR_FILTER_2,
-  BRR_RANGE_SHIFT,
-} from './dsp-registers.mjs';
+import { VmFault } from '../vm/memory.mjs';
+import { HEX_RADIX, WORD_BITS, NIBBLE_BITS } from '../constants/bits.mjs';
 
-export const BRR_BLOCK = BRR_BLOCK_BYTES,
+// Block header (Book I PDF 179, table 3-7-6): D7-D4 range, D3/D2 filter, D1 loop, D0 end.
+export const BRR_BLOCK = 9,
   BRR_VALUES = 16,
   WAV_RATE = 32000;
+const BRR_FILTER_MASK = 0x0c,
+  BRR_FILTER_2 = 0x08,
+  BRR_RANGE_SHIFT = 4,
+  BRR_END = 0x01;
 // A 4-bit nibble takes 16 values; shifts 13 to 15 keep only the sign (Dsp.decodeBrr).
 const NIBBLE_VALUES = 1 << NIBBLE_BITS,
   NIBBLE_SIGN_SHIFT = 28,
@@ -61,44 +60,7 @@ export function brrValue(nibble, shift, filter, p1, p2) {
   return s16(clamp16(s) * 2);
 }
 
-// Nibble i of the block at k: two per data byte, the high nibble first.
-const nibbleAt = (bytes, k, i) =>
-  (bytes[k + 1 + (i >> 1)] >> (i & 1 ? 0 : NIBBLE_BITS)) & NIBBLE_MASK;
-
-// BRR bytes to {pcm, headers, nibbles}: headers as one byte per block,
-// nibbles as hex strings for the blocks whose PCM does not determine them.
-export function decodeBrr(bytes) {
-  const blocks = bytes.length / BRR_BLOCK;
-  const pcm = new Int16Array(blocks * BRR_VALUES),
-    headers = new Uint8Array(blocks),
-    nibbles = {};
-  let p1 = 0,
-    p2 = 0,
-    n = 0;
-  for (let b = 0; b < blocks; b++) {
-    const k = b * BRR_BLOCK,
-      header = (headers[b] = bytes[k]),
-      shift = header >> BRR_RANGE_SHIFT,
-      filter = header & BRR_FILTER_MASK;
-    let ambiguous = false;
-    for (let i = 0; i < BRR_VALUES; i++) {
-      const value = brrValue(nibbleAt(bytes, k, i), shift, filter, p1, p2);
-      let same = 0;
-      for (let m = 0; m < NIBBLE_VALUES; m++)
-        if (brrValue(m, shift, filter, p1, p2) === value) same++;
-      if (same > 1) ambiguous = true;
-      p2 = p1;
-      p1 = pcm[n++] = value;
-    }
-    if (ambiguous)
-      nibbles[b] = Array.from({ length: BRR_VALUES }, (_, i) =>
-        nibbleAt(bytes, k, i).toString(HEX_RADIX).toUpperCase(),
-      ).join('');
-  }
-  return { pcm, headers, nibbles };
-}
-
-// The way back. address names the sample in faults.
+// The way back from the decoded PCM. address names the sample in faults.
 export function encodeBrr(pcm, headers, nibbles, address) {
   if (pcm.length !== headers.length * BRR_VALUES)
     throw new VmFault('sound_layout_changed', address);
@@ -187,4 +149,18 @@ export function readWav(bytes, address) {
     at = body + size + (size & 1);
   }
   return fail();
+}
+
+// A sample's BRR bytes (Book I PDF 178/179): 9-byte blocks, the end bit only in the
+// last block. pcm is the decoded WAV, the record keeps the block headers and the
+// nibbles the PCM does not determine (above).
+export function sampleBytes(record, pcm, at) {
+  if (!/^([0-9A-F]{2})+$/.test(record?.blocks ?? '')) throw new VmFault('sound_value_required', at);
+  if (!pcm) throw new VmFault('sound_bytes_required', at);
+  const headers = Uint8Array.from(record.blocks.match(/../g), (v) => parseInt(v, HEX_RADIX)),
+    bytes = encodeBrr(pcm, headers, record.nibbles ?? {}, at);
+  for (let k = 0; k < bytes.length; k += BRR_BLOCK)
+    if ((bytes[k] & BRR_END) !== (k + BRR_BLOCK === bytes.length ? 1 : 0))
+      throw new VmFault('sound_brr_required', at);
+  return bytes;
 }

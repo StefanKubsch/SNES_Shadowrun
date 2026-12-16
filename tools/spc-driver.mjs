@@ -14,12 +14,12 @@
 // - voice_bits: the bit of each voice at $0471,
 // - vibrato_sine: 64 signed steps at $0E14 (vibrato $0DBF),
 // - code: every other byte as one instruction per line, "address text" in
-//   the form of src/platform/audio/spc700.mjs. That includes the 16 bytes at $0348, a
+//   the form of tools/spc700.mjs. That includes the 16 bytes at $0348, a
 //   port poll no path reaches.
 // Every byte keeps its address (spc_driver_layout_changed).
-import { VmFault } from '../../vm/memory.mjs';
+import { VmFault } from '../src/vm/memory.mjs';
 import { assembleSpc700 } from './spc700.mjs';
-import { BYTE_MASK, BYTE_BITS, HEX_RADIX, INT8_MAX, INT8_MIN } from '../../constants/bits.mjs';
+import { BYTE_MASK, BYTE_BITS, HEX_RADIX, INT8_MAX, INT8_MIN } from '../src/constants/bits.mjs';
 import {
   EDL,
   EFB,
@@ -44,7 +44,7 @@ export const COMMANDS = 26,
   BITS = 0x0471,
   SINE = 0x0e14,
   SINE_LENGTH = 64;
-// The DSP registers the echo header list may name (src/platform/audio/dsp-registers.mjs).
+// The DSP registers the echo header list may name (tools/dsp-registers.mjs).
 export const DSP = {
   EVOL_L,
   EVOL_R,
