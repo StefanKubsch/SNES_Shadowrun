@@ -7,7 +7,7 @@ import { playCutscene } from '../src/cutscene/cutscene-scene.mjs';
 import { playIntro } from '../src/intro/intro-scene.mjs';
 import { titleCycle } from '../src/frontend/title-cycle.mjs';
 import { SequenceRunner } from '../src/system/sequence-runner.mjs';
-import { LagFreeFrames } from '../src/vm/frame-events.mjs';
+import { LagFreeFrames, interruptMaskAfterWrite } from '../src/vm/frame-events.mjs';
 import { WAIT_PAUSED } from '../src/system/native-wait-continuation.mjs';
 import * as W from './original-wram.mjs';
 
@@ -40,12 +40,12 @@ for (const budget of [1, 7])
         address === 0x2142 ? (site === 0x81e510 ? 3 : 2) : deviceRead(address, width, site);
       // The boot leaves the NMI disabled and the joypad read on (NMITIMEN 01) before the
       // title cycle, which loads its sounds with the NMI disabled.
-      const frames = new LagFreeFrames({ nmitimen: 0x01 });
-      // As the game's devices do (frame-events.mjs): NMITIMEN writes reach the frames,
+      const frames = new LagFreeFrames({ interruptMask: 0x01 });
+      // As the game's devices do (frame-events.mjs): NMITIMEN writes set the frames' mask,
       // which then know when the NMI is disabled (loading passes elapse only then).
       const deviceWrite = a.devices.write;
       a.devices.write = (pc, address, value, width) => {
-        frames.write(address, value, width);
+        frames.interruptMask = interruptMaskAfterWrite(frames.interruptMask, address, value, width);
         return deviceWrite.call(a.devices, pc, address, value, width);
       };
       frames.textWait = () => {

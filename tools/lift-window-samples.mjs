@@ -31,7 +31,7 @@ import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../src/constants/bit
 // reached upload boundary; route comparisons retain real NMIs and device writes.
 export function liveWindowEvents(h) {
   const events = uploadEvents(),
-    frames = new LagFreeFrames({ nmitimen: NMITIMEN_NMI_ENABLE });
+    frames = new LagFreeFrames({ interruptMask: NMITIMEN_NMI_ENABLE });
   frames.textWait = (_h, _events, _status, pc) => {
     const request = pc === 0x81acb2 ? TEXT_MAP_UPLOAD : pc === 0x81acc0 ? TEXT_TILE_UPLOAD : null;
     if (request === null) throw new Error(`Unexpected window wait ${pc.toString(HEX)}`);

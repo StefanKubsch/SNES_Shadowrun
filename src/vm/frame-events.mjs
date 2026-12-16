@@ -21,6 +21,7 @@ import { WORD_BITS, WORD_MASK, BYTE_MASK, BYTE_BITS } from '../constants/bits.mj
 import { FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { BANK_WITHOUT_IO } from '../constants/memory-map.mjs';
 import { DSP_RATE_HZ, NTSC, PAL } from '../constants/video-standard.mjs';
+import { FRAME_INTERRUPT } from '../state/frame-control.mjs';
 import {
   APUIO0,
   APUIO3,
@@ -29,7 +30,6 @@ import {
   MPYH,
   MPYL,
   NMITIMEN,
-  NMITIMEN_NMI_ENABLE,
   OPHCT,
   OPVCT,
   RDNMI,
@@ -72,8 +72,9 @@ export const BLOCKING_BRANCHES = new Map([
 // original polls without an interrupt until the driver answers; the CPU work
 // itself stays timeless as in the rest of the model.
 const APU_WAITS = new Set([0x81e1bb, 0x81e515, 0x81d6bd, 0x81d785, 0x81d7a1, 0x81d7ba, 0x81d7fa]);
-// NMITIMEN after a device write (BYTE or WORD across 4200).
-export function nmitimenAfterWrite(current, address, value, width) {
+// The interrupt mask after a device write (BYTE or WORD across NMITIMEN, whose layout the
+// mask keeps; src/platform/interrupts.mjs).
+export function interruptMaskAfterWrite(current, address, value, width) {
   if (!inSystemArea(address)) return current;
   for (let n = 0; n < width; n++)
     if (((address + n) & WORD_MASK) === NMITIMEN) current = (value >>> (BYTE_BITS * n)) & BYTE_MASK;
@@ -89,7 +90,8 @@ export class LagFreeFrames {
   // pad(k) returns the word for live NMI k (from zero), read at 9E13.
   // apu (src/apu/apu.mjs) receives one frame of audio time per NMI.
   // onIdle runs after each picture period of audio time without an NMI (NMI disabled).
-  constructor({ pad = () => 0, nmitimen, onNmi = null, onIdle = null, apu = null } = {}) {
+  // interruptMask: the register's (src/state/frame-control.mjs), undefined until written.
+  constructor({ pad = () => 0, interruptMask, onNmi = null, onIdle = null, apu = null } = {}) {
     if (
       typeof pad !== 'function' ||
       (onNmi !== null && typeof onNmi !== 'function') ||
@@ -97,12 +99,12 @@ export class LagFreeFrames {
     )
       throw new VmFault('frame_pad_source_required');
     if (
-      nmitimen !== undefined &&
-      !(Number.isInteger(nmitimen) && nmitimen >= 0 && nmitimen <= BYTE_MASK)
+      interruptMask !== undefined &&
+      !(Number.isInteger(interruptMask) && interruptMask >= 0 && interruptMask <= BYTE_MASK)
     )
-      throw new VmFault('frame_nmitimen_required');
+      throw new VmFault('frame_interrupt_mask_required');
     this.pad = pad;
-    this.nmitimen = nmitimen;
+    this.interruptMask = interruptMask;
     this.onNmi = onNmi;
     this.onIdle = onIdle;
     this.apu = apu;
@@ -121,8 +123,8 @@ export class LagFreeFrames {
     if (loops === undefined || !loops(status)) return false;
     if (this.inNmi) taskStop('frame_nested_nmi', { pc });
     // Without NMI enabled, the original halts at this loop forever.
-    if (this.nmitimen === undefined) taskStop('frame_nmitimen_required', { pc });
-    if (!(this.nmitimen & NMITIMEN_NMI_ENABLE)) {
+    if (this.interruptMask === undefined) taskStop('frame_interrupt_mask_required', { pc });
+    if (!(this.interruptMask & FRAME_INTERRUPT)) {
       if (this.apu && APU_WAITS.has(pc)) {
         this.#audioOnly(1);
         return false;
@@ -134,7 +136,7 @@ export class LagFreeFrames {
   // A loading pass of the original with the NMI disabled, run here at once: the sound
   // processor plays on for its master clocks.
   elapse(masterClocks) {
-    if (this.nmitimen === undefined || this.nmitimen & NMITIMEN_NMI_ENABLE)
+    if (this.interruptMask === undefined || this.interruptMask & FRAME_INTERRUPT)
       taskStop('frame_elapse_nmi_enabled', { masterClocks });
     const standard = this.pal ? PAL : NTSC;
     if (this.apu) this.#audioOnly(Math.round((masterClocks * DSP_RATE_HZ) / standard.masterHz));
@@ -169,9 +171,6 @@ export class LagFreeFrames {
     if (offset === RDNMI && pc === NMI_MARK_PC) return 0;
     // The controller reads (src/platform/controller.mjs).
     return controllerRead(this, address, pc);
-  }
-  write(address, value, width) {
-    this.nmitimen = nmitimenAfterWrite(this.nmitimen, address, value, width);
   }
 }
 
@@ -293,7 +292,7 @@ export class LiveDevices {
       inSystemArea(address) &&
       !this.frames.inNmi
     ) {
-      if (this.frames.nmitimen === undefined || this.frames.nmitimen & NMITIMEN_NMI_ENABLE)
+      if (this.frames.interruptMask === undefined || this.frames.interruptMask & FRAME_INTERRUPT)
         throw new VmFault('frame_vblank_poll_with_nmi', address, { pc });
       return 0;
     }
@@ -316,7 +315,8 @@ export class LiveDevices {
           (value >>> (BYTE_BITS * n)) & TEXT_DMA_CHANNEL_BIT
         )
           throw new VmFault('frame_text_dma_device_required', address, { pc });
-    this.frames.write(address, value, width);
+    const frames = this.frames;
+    frames.interruptMask = interruptMaskAfterWrite(frames.interruptMask, address, value, width);
     if (this.apu && isApuPort(address))
       this.apu.cpuWrite((address & WORD_MASK) - APUIO0, value, width);
     this.bus?.write(pc, address, value, width);

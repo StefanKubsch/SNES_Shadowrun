@@ -10,7 +10,7 @@ import { interruptEventsOf } from '../src/vm/devices.mjs';
 import { DialogTestMemory } from './task-native-dialog-harness.mjs';
 import { FLAG_CARRY, FLAG_ZERO } from '../src/constants/cpu-flags.mjs';
 
-function side({ frameJobs, nmitimen = 0x81, apu = null } = {}) {
+function side({ frameJobs, interruptMask = 0x81, apu = null } = {}) {
   const mem = new DialogTestMemory(new Uint8Array(0x20000));
   const a = { mem };
   Object.defineProperty(a, 'ctx', {
@@ -18,7 +18,7 @@ function side({ frameJobs, nmitimen = 0x81, apu = null } = {}) {
       throw new Error('live frame must not access CPU context');
     },
   });
-  const frames = new LagFreeFrames({ nmitimen, apu });
+  const frames = new LagFreeFrames({ interruptMask, apu });
   const devices = new LiveDevices(frames, { frameJobs });
   const events = interruptEventsOf(devices.take(0), 0);
   return { mem, a, frames, events, h: { a } };
@@ -94,7 +94,7 @@ test('instant text and disabled-NMI audio waits do not dispatch a frame', () => 
   let samples = 0;
   const audio = side({
     frameJobs: dispatched,
-    nmitimen: 0,
+    interruptMask: 0,
     apu: { advance: (n) => (samples += n) },
   });
   const beat = new SequenceRunner(nmiAtBranch(audio.h, audio.events, 0x81d6bd, 0));

@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game, system group: system registers (system_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "interrupts: name the NMITIMEN shadow and route its writes and the VBlank poll through neutral platform calls. See HANDOFF.md.",
+  "next_step": "reset: move the reset register writes and the FastROM write into src/platform/. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -94,14 +94,16 @@
       },
       {
         "id": "interrupts",
-        "status": "in_progress",
+        "status": "done",
         "scope": "The NMITIMEN shadow and its writes (nmi, game screen, reset), the instant text check, the frame wait and its HVBJOY poll, nmitimenAfterWrite in the device model.",
         "completion": "The interrupt mask is named game state (frame interrupt, auto joypad) projected byte-identically; game code calls neutral platform functions and the device model learns the state from them, not from register writes.",
-        "delivered": []
+        "delivered": [
+          "633: the interrupt mask bits are named in src/state/frame-control.mjs (FRAME_INTERRUPT, AUTO_CONTROLLER_READ, original byte layout); src/platform/interrupts.mjs writes NMITIMEN and polls HVBJOY. NMI control, game screen, frame wait and instant text import no hardware register; LagFreeFrames holds interruptMask, set only by the register side (LiveDevices). Golden references unchanged. Hardware imports 14 to 11."
+        ]
       },
       {
         "id": "reset",
-        "status": "planned",
+        "status": "in_progress",
         "scope": "resetHardware (about 60 register writes including WRIO, MEMSEL, MDMAEN, HDMAEN) and the FastROM write of the game screen setup.",
         "completion": "The register writes live in src/platform/ as hardware translation only; the game requests a platform reset and keeps its reset residue as game state.",
         "delivered": []

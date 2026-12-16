@@ -15,7 +15,7 @@ const romAt = (address) => rom[((address >>> 16) & 0x7f) * 0x8000 + (address & 0
 function side({
   bank = 0x80,
   pad = 0x8000,
-  nmitimen = 0x81,
+  interruptMask = 0x81,
   pc = 0x81b0a1,
   returnBank = 0x80,
 } = {}) {
@@ -49,7 +49,7 @@ function side({
   a.pushWord(0x1234);
   const pads = [];
   const frames = new LagFreeFrames({
-    nmitimen: nmitimen ?? undefined,
+    interruptMask: interruptMask ?? undefined,
     pad: () => {
       pads.push(pad);
       return pad;
@@ -91,14 +91,14 @@ test('every blocking branch is the original backward branch onto its read, with 
 
 test('NMITIMEN, pad words and nested NMIs are boundaries, never assumptions', () => {
   // The original writes NMITIMEN through the device port; a later wait uses it.
-  const v = side({ nmitimen: null });
+  const v = side({ interruptMask: null });
   v.a.devices.write(0x80ffff, 0x804200, 0x81, 1);
-  assert.equal(v.frames.nmitimen, 0x81);
+  assert.equal(v.frames.interruptMask, 0x81);
   v.a.devices.write(0x80ffff, 0x7e4200, 0x00, 1);
-  assert.equal(v.frames.nmitimen, 0x81);
+  assert.equal(v.frames.interruptMask, 0x81);
   v.a.devices.write(0x80ffff, 0x0041ff, 0x0100, 2);
-  assert.equal(v.frames.nmitimen, 0x01);
-  const nested = new LagFreeFrames({ nmitimen: 0x81 });
+  assert.equal(v.frames.interruptMask, 0x01);
+  const nested = new LagFreeFrames({ interruptMask: 0x81 });
   nested.enterNmi();
   assert.throws(
     () => nested.nmiAt(2, 0x81b0a9),
@@ -117,8 +117,8 @@ test('NMITIMEN, pad words and nested NMIs are boundaries, never assumptions', ()
   ])
     assert.equal(nested.read(address, width, pc), undefined);
   assert.throws(
-    () => new LagFreeFrames({ nmitimen: 256 }),
-    (e) => e.reason === 'frame_nmitimen_required',
+    () => new LagFreeFrames({ interruptMask: 256 }),
+    (e) => e.reason === 'frame_interrupt_mask_required',
   );
   assert.throws(
     () => new LiveDevices(null),
@@ -175,7 +175,7 @@ test('the PPU multiplier is signed 16 x 8 bits and rejects an interleaved latch'
   // Live devices answer 2134 from the picture hardware; without it the text mask DMA
   // is a boundary.
   const q = operands(7, 6);
-  const frames = new LagFreeFrames({ nmitimen: 0x81 }),
+  const frames = new LagFreeFrames({ interruptMask: 0x81 }),
     live = new LiveDevices(frames, {
       bus: { write() {}, readProduct: (port) => q.readProduct(port) },
     });

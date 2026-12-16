@@ -19,12 +19,9 @@ import { roomTransitionState } from '../state/room-transition.mjs';
 import { objectTable } from '../state/objects.mjs';
 import { setNmiCallback } from '../system/nmi.mjs';
 import { drawJakeStateBar } from './state-bar.mjs';
-import {
-  NMITIMEN,
-  NMITIMEN_AUTO_JOYPAD,
-  NMITIMEN_NMI_ENABLE,
-  MEMSEL,
-} from '../constants/hardware-registers.mjs';
+import { MEMSEL } from '../constants/hardware-registers.mjs';
+import { setInterrupts } from '../platform/interrupts.mjs';
+import { AUTO_CONTROLLER_READ, FRAME_INTERRUPT } from '../state/frame-control.mjs';
 import {
   fillSpriteTable,
   prepareGameScreenLayers,
@@ -38,7 +35,8 @@ import { loadWindowScreenMap, setUpGameWindows } from '../platform/window-screen
 const NONE = WORD_MASK;
 // The game NMI handler (proof/replay/main-game-nmi.mjs).
 const GAME_NMI = 0x80c152;
-// Original instructions of the CPU register writes, the sites of the device model.
+// Original instructions of the system writes, the sites of the device model. The game
+// screen sets the interrupts without the interrupt mask, as the original.
 const MEMSEL_SITE = 0x80962d,
   NMI_OFF_SITE = 0x809630,
   NMI_ON_SITE = 0x809671;
@@ -98,7 +96,7 @@ export function unpackWindowMap(m) {
 export function setUpGameScreen(m, tasks) {
   const { wram, video, port } = m;
   port.write(MEMSEL, FAST_ROM, 1, MEMSEL_SITE);
-  port.write(NMITIMEN, 0, 1, NMI_OFF_SITE);
+  setInterrupts(port, 0, NMI_OFF_SITE);
   prepareGameScreenLayers(wram, video);
   gameFrameState(wram).fade = 0;
   frameRequests(wram).portraitRequest[0] = NONE;
@@ -113,7 +111,7 @@ export function setUpGameScreen(m, tasks) {
   gloveState(wram).memberMenuActive = 0;
   resetMusic(wram);
   setNmiCallback(wram, GAME_NMI);
-  port.write(NMITIMEN, NMITIMEN_NMI_ENABLE | NMITIMEN_AUTO_JOYPAD, 1, NMI_ON_SITE);
+  setInterrupts(port, FRAME_INTERRUPT | AUTO_CONTROLLER_READ, NMI_ON_SITE);
   showGameLayers(wram);
   resetTextLayerScroll(video);
 }

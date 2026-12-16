@@ -58,7 +58,7 @@ function fixture(request) {
     assert.deepEqual(mem.wram.slice(0x100, 0x1ca), stack, 'window flow never writes the CPU stack');
   };
   const polls = [];
-  const frames = new LagFreeFrames({ nmitimen: 0x80 });
+  const frames = new LagFreeFrames({ interruptMask: 0x80 });
   const events = {
     interrupts: frames,
     frameJobs: () => assert.fail('fixture services text waits'),

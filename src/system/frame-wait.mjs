@@ -1,9 +1,9 @@
-import { frameControlState } from '../state/frame-control.mjs';
+import { FRAME_INTERRUPT, frameControlState } from '../state/frame-control.mjs';
 // The frame waits (lifted from 81:EEBB and 81:B0A1; register-level versions in
 // proof/system/main-scene-wait.mjs and proof/system/native-frame-wait.mjs). 81:EEBB: with
-// the NMI enabled in the NMITIMEN shadow, wait until the NMI has changed the frame
-// counter byte 7E:1C76; otherwise poll HVBJOY until the vertical blank ends. 81:B0A1
-// waits for a change of the counter word.
+// the frame interrupt enabled in the interrupt mask, wait until the NMI has changed the
+// frame counter byte 7E:1C76; otherwise wait until the vertical blank ends (the platform's
+// poll). 81:B0A1 waits for a change of the counter word.
 //
 // The NMI comes from the lag-free frame model (src/vm/frame-events.mjs), which
 // delivers it only at a blocking loop branch of the original. The normal game
@@ -13,14 +13,12 @@ import { frameControlState } from '../state/frame-control.mjs';
 import { lagFree } from '../vm/frame-events.mjs';
 import { taskStop } from './task-stop.mjs';
 import { WAIT_PAUSED, WAIT_RETURNED } from './native-wait-continuation.mjs';
-import { HVBJOY, HVBJOY_VBLANK, NMITIMEN_NMI_ENABLE } from '../constants/hardware-registers.mjs';
+import { waitForVblankEnd } from '../platform/interrupts.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { waitStatus } from './wait-status.mjs';
 
-// Original instructions: the vertical blank poll (a site of the device model) and
-// the branch where the NMI arrives.
-const VBLANK_SITE = 0x81eec2,
-  WAIT_BRANCH = 0x81eed1,
+// Original instruction: the branch where the NMI arrives.
+const WAIT_BRANCH = 0x81eed1,
   // After CMP equal in 8-bit mode: Z and C set, N clear.
   WAIT_FLAGS = FLAG_MEMORY_8BIT | FLAG_ZERO | FLAG_CARRY;
 // 81:B0A1 compares the whole counter word in 16-bit mode; its branch back to the
@@ -76,8 +74,8 @@ export function* nmiAtBranch(h, events, branch, status) {
 // accessor of the running scene, events its frame events, port its hardware port.
 export function* waitForFrame(h, events, port) {
   const state = frameControlState(h.a.mem.wram);
-  if (!(state.interruptMask & NMITIMEN_NMI_ENABLE)) {
-    while (port.read(HVBJOY, 1, VBLANK_SITE) & HVBJOY_VBLANK);
+  if (!(state.interruptMask & FRAME_INTERRUPT)) {
+    waitForVblankEnd(port);
     return;
   }
   const counter = state.counterByte;
@@ -86,7 +84,7 @@ export function* waitForFrame(h, events, port) {
 }
 
 // The word wait (81:B0A1), a sequence like waitForFrame: wait until the NMI has
-// changed the frame counter word 7E:1C76, whatever the NMITIMEN shadow says. The NMI
+// changed the frame counter word 7E:1C76, whatever the interrupt mask says. The NMI
 // arrives at the branch with the compare equal in 16-bit mode. Lifted callers read no
 // registers (user decision 2026-11-17); the register form with the counter in A is in
 // tools/register-forms/input-routines.mjs.

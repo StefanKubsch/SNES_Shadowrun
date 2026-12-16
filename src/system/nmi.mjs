@@ -1,19 +1,20 @@
 // NMI control and the scene screen start (lifted from 81:EB7B, 81:EB89, 80:C109
 // and 81:EB97; register-level versions in proof/system/main-scene-video.mjs).
-// NMITIMEN has a shadow in WRAM that the frame wait reads; the NMI handler
-// calls the long callback in 7E:006E-0070.
+// The interrupt mask is game state that the frame wait reads; the platform sets the
+// interrupts from it (src/platform/interrupts.mjs). The NMI handler calls the long
+// callback in 7E:006E-0070.
 import { frameCallback } from '../content/frame-callbacks.mjs';
-import { frameControlState } from '../state/frame-control.mjs';
-import { prepareSceneVideo } from '../platform/scene-screen-video.mjs';
 import {
-  NMITIMEN,
-  NMITIMEN_AUTO_JOYPAD,
-  NMITIMEN_NMI_ENABLE,
-} from '../constants/hardware-registers.mjs';
+  AUTO_CONTROLLER_READ,
+  FRAME_INTERRUPT,
+  frameControlState,
+} from '../state/frame-control.mjs';
+import { prepareSceneVideo } from '../platform/scene-screen-video.mjs';
+import { setInterrupts } from '../platform/interrupts.mjs';
 import { turnScreenOff } from '../platform/display.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
 
-// Original instructions, the sites of the device model.
+// Original instructions of the interrupt writes, the sites of the device model.
 const ENABLE_SITE = 0x81eb84,
   DISABLE_SITE = 0x81eb92,
   JOYPAD_ONLY_SITE = 0x81eb9f;
@@ -21,26 +22,26 @@ const ENABLE_SITE = 0x81eb84,
 // the colours from 16 on with the clear colour (src/platform/scene-screen-video.mjs).
 const SCREEN_START_CALLBACK = 0x81ec15;
 
-function setNmiTimen(wram, port, value, site) {
-  frameControlState(wram).interruptMask = value;
-  port.write(NMITIMEN, value, 1, site);
+function setInterruptMask(wram, port, mask, site) {
+  frameControlState(wram).interruptMask = mask;
+  setInterrupts(port, mask, site);
 }
 
-// Enable the NMI and the automatic joypad read (81:EB7B).
+// Enable the frame interrupt and the automatic controller read (81:EB7B).
 export function enableNmiAndJoypad(wram, port) {
-  setNmiTimen(
+  setInterruptMask(
     wram,
     port,
-    frameControlState(wram).interruptMask | NMITIMEN_NMI_ENABLE | NMITIMEN_AUTO_JOYPAD,
+    frameControlState(wram).interruptMask | FRAME_INTERRUPT | AUTO_CONTROLLER_READ,
     ENABLE_SITE,
   );
 }
-// Disable the NMI, keep the other bits (81:EB89).
+// Disable the frame interrupt, keep the other bits (81:EB89).
 export function disableNmi(wram, port) {
-  setNmiTimen(
+  setInterruptMask(
     wram,
     port,
-    frameControlState(wram).interruptMask & ~NMITIMEN_NMI_ENABLE & BYTE_MASK,
+    frameControlState(wram).interruptMask & ~FRAME_INTERRUPT & BYTE_MASK,
     DISABLE_SITE,
   );
 }
@@ -52,7 +53,7 @@ export function setNmiCallback(wram, callback) {
 // default registers, empty VRAM, hidden sprites, and CGRAM from colour 16 in the
 // clear colour, which is reset to black afterwards.
 export function startSceneScreen(wram, video, port) {
-  setNmiTimen(wram, port, NMITIMEN_AUTO_JOYPAD, JOYPAD_ONLY_SITE);
+  setInterruptMask(wram, port, AUTO_CONTROLLER_READ, JOYPAD_ONLY_SITE);
   turnScreenOff(video);
   disableNmi(wram, port);
   setNmiCallback(wram, SCREEN_START_CALLBACK);

@@ -1,4 +1,4 @@
-// Frame callback, interrupt control and scene-screen workspace.
+// Frame callback, interrupt mask and scene-screen workspace.
 // The callback stays an opaque compatibility token. Its two bus read paths retain
 // their original access widths; scene sprites go to the front end's sprite buffer.
 import { joinedWord, ownedField, ownedByte } from './named-fields.mjs';
@@ -7,6 +7,10 @@ import { frontendState } from './frontend.mjs';
 import { clearColourWord } from './object-work.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 const CLEARED_SCENE_WORD = 0x2e;
+// The interrupt mask's bits: the frame interrupt after each picture and the automatic
+// controller read, in the original's byte layout (src/platform/interrupts.mjs).
+export const FRAME_INTERRUPT = 0x80,
+  AUTO_CONTROLLER_READ = 0x01;
 const states = new WeakMap();
 export function frameControlState(wram) {
   let state = states.get(wram);

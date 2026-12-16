@@ -20,7 +20,7 @@ const fixture = () => {
 test('frame waits distinguish high-byte changes and capture on execution', () => {
   for (const word of [false, true]) {
     const { wram, state } = fixture(),
-      frames = new LagFreeFrames({ nmitimen: 0x81 });
+      frames = new LagFreeFrames({ interruptMask: 0x81 });
     state.interruptMask = 0x80;
     state.counter = 0x1200;
     let polls = 0;
@@ -66,7 +66,7 @@ test('instant text reads the callback owner, gates early and cleans up on failur
   const { wram } = fixture(),
     requests = frameRequests(wram),
     control = frameControlState(wram),
-    frames = { inNmi: false, nmitimen: 0x80, nmis: 7, audioSamples: 9 };
+    frames = { inNmi: false, interruptMask: 0x80, nmis: 7, audioSamples: 9 };
   control.callback = frameCallback(0x80c152);
   const mem = { wram },
     video = {
@@ -83,11 +83,11 @@ test('instant text reads the callback owner, gates early and cleans up on failur
     [0x81acb2, 0, false, 0],
   ]) {
     frames.inNmi = nested;
-    frames.nmitimen = enabled;
+    frames.interruptMask = enabled;
     assert.equal(serviceTextWait(frames, h, {}, status, pc), false);
   }
   frames.inNmi = false;
-  frames.nmitimen = 0x80;
+  frames.interruptMask = 0x80;
   for (const target of [0x80c151, 0x81c152]) {
     control.callback = target;
     assert.equal(serviceTextWait(frames, h, {}, 0, 0x81acb2), false);

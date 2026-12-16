@@ -6,7 +6,8 @@
 import { taskStop } from '../system/task-stop.mjs';
 import { VmFault } from '../vm/memory.mjs';
 import { CONTROLLER_BUTTONS } from '../constants/buttons.mjs';
-import { HVBJOY, NMITIMEN_AUTO_JOYPAD, STDCNTRL1L } from '../constants/hardware-registers.mjs';
+import { HVBJOY, STDCNTRL1L } from '../constants/hardware-registers.mjs';
+import { AUTO_CONTROLLER_READ } from '../state/frame-control.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
 const AUTO_READ_BUSY = 1,
@@ -29,7 +30,7 @@ export function controllerRead(frames, address, pc) {
   const offset = address & WORD_MASK;
   if (offset === HVBJOY && pc === STATUS_SITE) return 0;
   if (offset !== STDCNTRL1L || pc !== PAD_SITE) return undefined;
-  if (frames.nmitimen === undefined || !(frames.nmitimen & NMITIMEN_AUTO_JOYPAD))
+  if (frames.interruptMask === undefined || !(frames.interruptMask & AUTO_CONTROLLER_READ))
     taskStop('frame_joypad_disabled', { pc });
   if (frames.latched === undefined) {
     const word = frames.pad(frames.nmis - 1);

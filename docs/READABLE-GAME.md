@@ -6507,3 +6507,16 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   1,332 to 1,331, line ceiling 71,526 to 71,355. Focused check passed 1,231/1,231
   in 154 seconds; ESLint passed. One million moves towards an object, three fresh
   processes per version: same checksum, median 329 instead of 347 ms.
+
+- In system group step 633 on 2026-12-16 (interrupts), the interrupt mask is named
+  game state: src/state/frame-control.mjs names its bits FRAME_INTERRUPT and
+  AUTO_CONTROLLER_READ in the original's byte layout, so the projection is unchanged.
+  src/platform/interrupts.mjs writes NMITIMEN (setInterrupts) and polls HVBJOY to the
+  end of the vertical blank (waitForVblankEnd), Book I PDF 140 and 146. The NMI
+  control, the game screen set-up, the frame wait and the instant text option use them
+  and import no hardware register. LagFreeFrames holds the mask as interruptMask (the
+  constructor option and fault reason renamed); only LiveDevices, the register side
+  of the device model, turns NMITIMEN writes into it (interruptMaskAfterWrite). Golden
+  traces unchanged; no hot path changes. ROM literals 783 to 782, hardware imports 14
+  to 11, line ceiling unchanged at 71,355. Focused check passed 668/668 in 132
+  seconds; ESLint passed.
