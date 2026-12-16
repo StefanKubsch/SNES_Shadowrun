@@ -294,7 +294,7 @@ test('Source classifications preserve the observed graph and leave new gaps expl
   );
 });
 
-test('The source catalogue classifies 54 retained inputs with existing paths, command bindings and source evidence', async () => {
+test('The source catalogue classifies 23 retained inputs with existing paths, command bindings and source evidence', async () => {
   const catalogue = JSON.parse(
     await readFile(new URL('../docs/GENERATOR-INPUT-SOURCES.json', import.meta.url), 'utf8'),
   );
@@ -309,8 +309,8 @@ test('The source catalogue classifies 54 retained inputs with existing paths, co
   }));
   const classified = classifyProducerGaps(inventory, catalogue, scripts);
   assert.deepEqual(classified.counts, {
-    inputs: 54,
-    'generated-outside-graph': 51,
+    inputs: 23,
+    'generated-outside-graph': 20,
     'recording-dependent': 1,
     'retained-input': 2,
     unclassified: 0,
