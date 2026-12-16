@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
-  "focus": "Readable game: phases 1 to 7 complete (phase 7 part B closed 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "Shared full release (milestone: end of phase 7) and push; then the user chooses the next focus. See HANDOFF.md.",
+  "focus": "CRT plan (docs/CRT-IMPROVEMENT-PLAN.md): steps 1, 2 and 4 shipped 2026-12-16, step 3 measured.",
+  "next_step": "User decisions: CRT plan step 3 (halo redistribution) and the partial-redraw experiment. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
