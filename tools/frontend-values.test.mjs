@@ -32,7 +32,7 @@ for (const budget of [1, 7])
         new Map(),
       );
       a.vm.menuCredits = true;
-      // The sound directory pointer holds the game directory's index from 1 (music-mode.mjs).
+      // The sound directory pointer holds the game directory's index from 1 (src/system/music.mjs).
       const directory = mem.gameContent.soundDirectories.findIndex((d) => d.number === 0) + 1;
       mem.wram[0x8c] = directory & 0xff;
       mem.wram[0x8d] = directory >> 8;

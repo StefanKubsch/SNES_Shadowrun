@@ -33,7 +33,7 @@ of tools/intro-lift-functions.test.mjs keep checking them. Live, only the outer 
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | [intro-scene.mjs](../src/intro/intro-scene.mjs)     | Scene 81:DFE7 as a generator, its screen (81:D60F, 81:D83E), window (81:D642), title and game audio (81:DDB1, 81:EF63), NMI 81:DF0E. |
 | [intro-objects.mjs](../src/intro/intro-objects.mjs) | The object slots (81:E8E5, 81:DC43, 81:E900), the sprite grid 81:E83A, the NMI drawing and the frame step of the intro loop.         |
-| [music-mode.mjs](../src/apu/music-mode.mjs)         | Also `loadSoundDirectory` (81:F092): the directory pointer and the upload of its block list.                                         |
+| [music.mjs](../src/system/music.mjs)                | Also `loadSoundDirectory` (81:F092): the directory pointer and the upload of its block list.                                         |
 
 The intro tables of bank 81 (sprite grids, the frame list 81:DF77, the first
 objects, the spawn positions, sound levels and pans, the X bit 8 of the high

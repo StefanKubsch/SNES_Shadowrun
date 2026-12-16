@@ -9,7 +9,7 @@ import {
 import { tasksOf } from '../script/task-api.mjs';
 import { waitForCounterWord } from '../system/frame-wait.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
-import { setMusicMode } from '../apu/music-mode.mjs';
+import { setMusicMode } from '../system/music.mjs';
 import { resetObjectSlots } from './game-screen.mjs';
 import { resetFixedColour } from '../platform/fixed-colour.mjs';
 import { createGroupSequence, placeRoomActorsSequence } from './room-actors.mjs';

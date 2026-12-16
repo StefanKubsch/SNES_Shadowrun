@@ -7,7 +7,7 @@ import {
   loadSoundDirectory,
   setMusicMode,
   startSong,
-} from '../src/apu/music-mode.mjs';
+} from '../src/system/music.mjs';
 
 const fixture = () => {
   const wram = new Uint8Array(0x20000);

@@ -9,7 +9,7 @@ import { Apu } from '../src/apu/apu.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { startMenuWaiting } from '../src/game/credits.mjs';
-import { usTitleArrangement } from '../src/apu/title-arrangement.mjs';
+import { usTitleArrangement } from '../src/platform/audio/title-arrangement.mjs';
 import {
   Recorder,
   parseRecording,

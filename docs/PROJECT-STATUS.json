@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game, phase 7 part A: audio platform boundary (phase7_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "samples: game code names music modes, songs and sample sets; the platform resolves directories and block lists into transfers. See HANDOFF.md.",
+  "next_step": "start-and-beat: the audio start and the music beat polls through neutral calls. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -93,10 +93,12 @@
       },
       {
         "id": "samples",
-        "status": "planned",
+        "status": "done",
         "scope": "Music modes, songs and sample sets: music-mode.mjs, title-arrangement.mjs, byte-pairs.mjs, the directory pointer and pair state of the audio work owner, the block lists with sound processor destinations in src/data/sound.mjs.",
         "completion": "Game code names the music mode, song and sample set; mode lists and music choices stay game data. The platform resolves directories and block lists into transfers. Directory pointer, mode byte and pair state are projected unchanged. A direct transfer replaces the byte pair handshake only if sound processor memory, driver state and token stay identical, with before and after measurements.",
-        "delivered": []
+        "delivered": [
+          "637: src/system/music.mjs holds the game side of music modes, songs and sample sets (mode lists, the set 80FF minus the mode, song repeat, song levels, the US title song choice at 60 Hz); src/platform/audio/sample-transfer.mjs sends directory base lists and sample set block lists as byte pairs and owns the pair state and directory bank; title-arrangement.mjs moved to src/platform/audio/. music-mode.mjs and byte-pairs.mjs are deleted. The data reader src/data/sound.mjs moves with the player group. No direct transfer was added, so the byte pair path is unchanged. Golden references unchanged. ROM literals 769 to 765, hardware imports 5 to 4, line ceiling 70,743."
+        ]
       },
       {
         "id": "start-and-beat",

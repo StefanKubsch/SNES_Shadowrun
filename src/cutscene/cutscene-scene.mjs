@@ -16,7 +16,7 @@ import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.
 import { runSceneList } from '../system/scene-list.mjs';
 import { unpackStream } from '../system/unpack.mjs';
 import { readHeldButtons } from '../platform/controller.mjs';
-import { loadSampleSet, setMusicMode, startSong } from '../apu/music-mode.mjs';
+import { loadSampleSet, setMusicMode, startSong } from '../system/music.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import {
   CREDITS_BUFFER,

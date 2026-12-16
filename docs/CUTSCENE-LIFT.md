@@ -15,7 +15,7 @@ where golden traces cover the lifted path); see "What is compared".
 | [cutscene-animation.mjs](../src/cutscene/cutscene-animation.mjs) | The six animations of 81:CF72 (engine, pitch, line scroll, portrait forward and back, credits), sprites, picture. |
 | [scene-runtime.mjs](../src/system/scene-runtime.mjs)             | The runtime of a lifted scene (memory, video, hardware, sound, random); the matrix runtime builds on it.          |
 | [scene-screen.mjs](../src/video/scene-screen.mjs)                | The scene screen registers 81:EBE9.                                                                               |
-| [music-mode.mjs](../src/apu/music-mode.mjs)                      | Also `startSong` (81:F229) and `loadSampleSet` (81:F130).                                                         |
+| [music.mjs](../src/system/music.mjs)                             | Also `startSong` (81:F229) and `loadSampleSet` (81:F130).                                                         |
 
 The scene tables of bank 81 (audio modes, sounds, speeds, frame counts, sprite
 bases and parts, animation calls, window H-DMA, displacements) are read by

@@ -37,7 +37,7 @@ import { MATRIX_BANK, MATRIX_BUFFERS } from '../state/matrix-bank.mjs';
 import { enableNmiAndJoypad, startSceneScreen } from '../system/nmi.mjs';
 import { unpack } from '../system/unpack.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
-import { setMusicMode } from '../apu/music-mode.mjs';
+import { setMusicMode } from '../system/music.mjs';
 import { fadeIn, fadeOut } from '../platform/display.mjs';
 import { WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 

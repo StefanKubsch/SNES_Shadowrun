@@ -11,7 +11,7 @@ import { setDataBankOf } from '../system/data-bank.mjs';
 // (from the level and the object's position on screen), the voices it may use
 // (only when they changed) and then the sound (low byte; FF in the high byte).
 import { playSound, setSoundLevels, setSoundVoices } from '../platform/audio/driver-commands.mjs';
-import { loadSampleSet } from './music-mode.mjs';
+import { loadSampleSet } from '../system/music.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { byteProduct } from '../system/arithmetic.mjs';

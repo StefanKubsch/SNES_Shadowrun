@@ -122,7 +122,7 @@ other code in places); its title song timing agrees with the European driver: ti
 pulses at the beat polls are the same at 60 Hz.
 
 At 60 Hz the title directory's base list now goes to the driver with the US track
-lists (src/apu/title-arrangement.mjs, applied by loadSoundDirectory); the lists and
+lists (src/platform/audio/title-arrangement.mjs, applied by loadSoundDirectory); the lists and
 the two patterns fit in the European lists' space before the tempo list. The rate
 at the load counts: the title cycle loads the directory at its start, after the
 attract play and after the credits. Measured result: every voice of the port keys on

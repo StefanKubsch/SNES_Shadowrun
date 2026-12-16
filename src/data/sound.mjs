@@ -1,5 +1,5 @@
 // Sound data catalog (docs/ROM-FREE.md, step 2; docs/SOUND-DRIVER.md).
-// 81:F092 (src/apu/music-mode.mjs loadSoundDirectory) takes directory X (0 or 3) from
+// 81:F092 (src/system/music.mjs loadSoundDirectory) takes directory X (0 or 3) from
 // the long pointer at 98:FFFA + X and sends the block list named by the
 // long pointer at directory + 2 with driver command 01; F130 walks the
 // entries from directory + 5, 4 bytes each (number, long pointer to a block

@@ -13,7 +13,7 @@ import { startNewGame } from '../game/game-start.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { lagFree } from '../vm/frame-events.mjs';
 import { startSceneScreen } from '../system/nmi.mjs';
-import { loadSoundDirectory, setMusicMode, startSong } from '../apu/music-mode.mjs';
+import { loadSoundDirectory, setMusicMode, startSong } from '../system/music.mjs';
 import { setUpGameAudio, setUpTitleAudio } from '../intro/intro-scene.mjs';
 import { playCutscene } from '../cutscene/cutscene-scene.mjs';
 import {
@@ -36,7 +36,7 @@ const SONG_NONE = 0,
 // The upload of the title's sounds with the NMI disabled, measured before the title
 // (docs/VIDEO-STANDARD.md, "Pauses"); after a game it is not modelled.
 const TITLE_SOUND_UPLOAD_MASTER_CLOCKS = 20901722;
-// The title song's arrangement follows the picture rate (title-arrangement.mjs).
+// The title song's arrangement follows the picture rate (src/platform/audio/title-arrangement.mjs).
 const titleSong = (events) => ({ sixtyHz: !lagFree(events).pal });
 
 // 80:A18C: the title cycle. title is false when the cycle starts after a game (A zero

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { soundState } from '../src/state/sound.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
 import { sendDriverCommand } from '../src/platform/audio/driver-commands.mjs';
-import { sendSampleByte } from '../src/apu/byte-pairs.mjs';
+import { sendSampleByte } from '../src/platform/audio/sample-transfer.mjs';
 
 const fixture = () => {
   const wram = new Uint8Array(0x20000);

@@ -18,7 +18,7 @@ import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startSceneScreen, enableNmiAndJoypad, disableNmi } from '../system/nmi.mjs';
 import { runSceneList } from '../system/scene-list.mjs';
 import { readHeldButtons } from '../platform/controller.mjs';
-import { startSong } from '../apu/music-mode.mjs';
+import { startSong } from '../system/music.mjs';
 import { setSceneScreen } from '../video/scene-screen.mjs';
 import { fadeIn, fadeOut, isPalPicture } from '../platform/display.mjs';
 import { setUpIntroScene, setUpIntroWindow, setUpTitleAudio } from '../intro/intro-scene.mjs';

@@ -9,7 +9,7 @@ export const IGNORED_WRAM = [
   // The unpacker's direct page state (src/system/unpack.mjs): every call sets each
   // field before it reads it, and no other code reads them.
   [0x00db, 0x00f3],
-  // The sample loader's direct page state (src/apu/music-mode.mjs), set before
+  // The sample loader's direct page state (src/platform/audio/sample-transfer.mjs), set before
   // read on every call and read by no other code; 7E:008C-008E stays compared.
   [0x0089, 0x008c],
   [0x008f, 0x009a],

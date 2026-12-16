@@ -31,7 +31,7 @@ import {
   loadSoundDirectory,
   setMusicMode,
   startSong,
-} from '../src/apu/music-mode.mjs';
+} from '../src/system/music.mjs';
 import { tableOrMemoryWord } from '../src/data/named-tables.mjs';
 import { soundState } from '../src/state/sound.mjs';
 import { AudioPlaybackOutput, RENDER_QUANTUM } from '../src/browser/audio-output.mjs';
