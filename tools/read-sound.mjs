@@ -156,6 +156,39 @@ const SONG_PIECES = {
 const wordList = (b) =>
   b.length % 2 ? null : { words: Array.from({ length: b.length / 2 }, (_, n) => words(b, 2 * n)) };
 // Decoders of the table chunks; null if the bytes do not fit.
+// A sound entry (play0776/start07A0): vibrato, volume, pitch, instrument, ADSR1, ADSR2,
+// GAIN, release, duration, flags, rank and the note table pointer.
+const SOUND_AT = Object.freeze({
+  volume: 1,
+  pitch: 2,
+  instrument: 4,
+  adsr1: 5,
+  adsr2: 6,
+  gain: 7,
+  release: 8,
+  duration: 9,
+  flags: 11,
+  rank: 12,
+  notes: 14,
+});
+const soundFields = (r) => ({
+  vibrato: r[0],
+  volume: r[SOUND_AT.volume],
+  pitch: h4(words(r, SOUND_AT.pitch)),
+  instrument: r[SOUND_AT.instrument],
+  adsr1: h2(r[SOUND_AT.adsr1]),
+  adsr2: h2(r[SOUND_AT.adsr2]),
+  gain: h2(r[SOUND_AT.gain]),
+  release: h2(r[SOUND_AT.release]),
+  duration: words(r, SOUND_AT.duration),
+  flags: h2(r[SOUND_AT.flags]),
+  rank: r[SOUND_AT.rank],
+  notes: words(r, SOUND_AT.notes),
+});
+// Sounds the game requests beyond a set's sound table, by set: the intro requests game
+// sound 2E at volume 0 while the title set is loaded (user decision 2026-12-16). The
+// driver reads the 16 bytes behind the table there; the record keeps their meaning.
+const STRAY_SOUNDS = new Map([[3, [0x2e]]]);
 const CODECS = {
   directory: (b) =>
     b.length % 4
@@ -185,23 +218,9 @@ const CODECS = {
     Array.from({ length: b.length / SOUND_BYTES }, (_, n) => b[SOUND_BYTES * n + 13]).some((v) => v)
       ? null
       : {
-          sounds: Array.from({ length: b.length / SOUND_BYTES }, (_, n) => {
-            const r = b.slice(SOUND_BYTES * n, SOUND_BYTES * n + SOUND_BYTES);
-            return {
-              vibrato: r[0],
-              volume: r[1],
-              pitch: h4(words(r, 2)),
-              instrument: r[4],
-              adsr1: h2(r[5]),
-              adsr2: h2(r[6]),
-              gain: h2(r[7]),
-              release: h2(r[8]),
-              duration: words(r, 9),
-              flags: h2(r[11]),
-              rank: r[12],
-              notes: words(r, 14),
-            };
-          }),
+          sounds: Array.from({ length: b.length / SOUND_BYTES }, (_, n) =>
+            soundFields(b.slice(SOUND_BYTES * n, SOUND_BYTES * n + SOUND_BYTES)),
+          ),
         },
   vibrato_table: wordList,
   vibrato_pitch: (b, d) => {
@@ -330,7 +349,12 @@ export function readSound(read8) {
       }
     };
     lay(d.base);
-    const sections = baseSections(d.base, (a) => aram[a & WORD_MASK]);
+    const sections = baseSections(d.base, (a) => aram[a & WORD_MASK]),
+      soundsAt = sections[SOUND_SECTIONS.indexOf('sounds')].start;
+    d.strays = (STRAY_SOUNDS.get(d.number) ?? []).map((sound) => ({
+      sound,
+      bytes: aram.slice(soundsAt + SOUND_BYTES * sound, soundsAt + SOUND_BYTES * (sound + 1)),
+    }));
     for (const list of [d.base, ...d.items.map((i) => i.list)]) {
       if (list !== d.base) lay(list);
       for (const c of list.chunks) {
@@ -514,6 +538,7 @@ export function soundAsset({ directories, data }) {
       note_tables: vp.note_tables,
       song_table: songTable,
       ...(baseSongs ? { songs: pieceRecords(baseSongs.data.pieces, baseStarts, null, fail) } : {}),
+      ...(dir.strays.length ? { stray_sounds: dir.strays.map(strayRecord) } : {}),
       items,
       modes: dir.modes.map((m) => ({ mode: h2(m.mode), item: h2(m.item) })),
     });
@@ -549,6 +574,13 @@ export function soundAsset({ directories, data }) {
     sets,
     rom: { sets: romSets, samples: sampleChunks.map((d) => label(d.address)) },
   };
+}
+
+// A stray sound: the fields of the bytes behind the table. Its vibrato, instrument and
+// note table bytes name no record of the set: it has no vibrato, plays no sample (a
+// silent voice) and, with its fixed pitch flag, needs no note table.
+function strayRecord({ sound, bytes }) {
+  return { sound: h2(sound), ...soundFields(bytes), vibrato: 0, instrument: null, notes: null };
 }
 
 // Song pieces with their pointers named by piece index; a pointer into the base songs

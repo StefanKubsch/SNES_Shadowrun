@@ -52,7 +52,10 @@ const CEILINGS = Object.freeze({
 // Raised by 665 lines to 67,146 for the mixer (phase 7 part B, b-mixer; READABLE-GAME.md part B
 // rule 4): the portable mixer in src/audio/ replaces the DSP model of the exempt src/platform/,
 // which falls by 492 lines (the model moves to tools/reference-dsp.mjs).
-const LINE_CEILING = 67146;
+// Raised by 1,115 lines to 68,261 for the sequencer (phase 7 part B, b-sequencer; rule 4):
+// src/audio/sequencer.mjs and src/audio/sound-content.mjs replace the native driver of the
+// exempt src/platform/ (1,805 code lines), which leaves with the product switch.
+const LINE_CEILING = 68261;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

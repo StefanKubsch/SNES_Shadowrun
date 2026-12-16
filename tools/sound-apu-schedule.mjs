@@ -32,6 +32,7 @@ import { Apu } from '../src/platform/audio/apu.mjs';
 import { DRIVER_COMMAND } from '../src/platform/audio/driver-commands.mjs';
 import { usTitleArrangement } from '../src/platform/audio/title-arrangement.mjs';
 import { soundLayout } from '../src/platform/audio/sound-layout.mjs';
+import { soundSets } from '../src/audio/sound-content.mjs';
 import { readWav } from '../src/platform/audio/brr.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { SOUND_DIRECTORY_TITLE as TITLE_SET } from '../src/constants/sound-commands.mjs';
@@ -41,6 +42,7 @@ import {
   WORD_MASK,
   HEX_RADIX,
   BYTE_HEX_DIGITS,
+  NIBBLE_BITS,
 } from '../src/constants/bits.mjs';
 
 const asset = (name) => new URL(`../assets/${name}`, import.meta.url);
@@ -356,13 +358,35 @@ export function syntheticSet(records = JSON.parse(readFileSync(asset('vm-sound.j
     items: [...game.items, { id: SYNTHETIC_BANK, songs: [song, ...SONG_PIECES] }],
   };
 }
-// The synthetic set's layout for the SNES player.
-export function syntheticLayout(records = JSON.parse(readFileSync(asset('vm-sound.json')))) {
-  const set = syntheticSet(records),
-    samples = {};
+const samplePcm = (records) => {
+  const samples = {};
   for (const [n, s] of records.samples.entries())
     samples[s.file] = readWav(readFileSync(asset(s.file)), n);
-  return soundLayout({ samples: records.samples, sets: [set] }, samples)[0];
+  return samples;
+};
+// The synthetic set's layout for the SNES player.
+export function syntheticLayout(records = JSON.parse(readFileSync(asset('vm-sound.json')))) {
+  return soundLayout(
+    { samples: records.samples, sets: [syntheticSet(records)] },
+    samplePcm(records),
+  )[0];
+}
+// The sets of the content and the synthetic set for the sequencer (src/audio/sequencer.mjs).
+export function sequencerSets(records = JSON.parse(readFileSync(asset('vm-sound.json')))) {
+  return soundSets(
+    { samples: records.samples, sets: [...records.sets, syntheticSet(records)] },
+    samplePcm(records),
+  );
+}
+// Plays a schedule on a sequencer: each request calls it directly.
+export function playSequencer(sequencer, schedule) {
+  for (const [kind, value, us] of schedule)
+    if (kind === 'f') sequencer.frame();
+    else if (kind === 'start') sequencer.start();
+    else if (kind === 'set') sequencer.loadSet(value, us);
+    else if (kind === 'samples') sequencer.loadSamples(value);
+    else if (Object.hasOwn(DRIVER_COMMAND, kind)) sequencer[kind](value);
+    else throw Error('sound_request_unknown ' + kind);
 }
 
 const SONG_COUNT = 12,
@@ -374,9 +398,11 @@ const SONG_COUNT = 12,
   MAX_LEVEL = 0x7f7f,
   LEVEL_STEP = 0x0101,
   FULL_NOTE = 0xff,
-  NOTE_BASE = 0x20,
+  // Notes of the sound requests: octaves 2 to 5, semitones 0 to 11 in steps of 7.
+  FIRST_OCTAVE = 2,
+  OCTAVES = 4,
+  SEMITONES = 12,
   NOTE_SPREAD = 7,
-  NOTE_MASK = 0x3f,
   NO_NOTE = 0x0f,
   LONG_EVERY = 5,
   LONG_FRAMES = 6,
@@ -398,7 +424,12 @@ export function syntheticRequests(set = syntheticSet()) {
     request = (name, parameter = 0) => out.push([name, parameter]);
   out.push(['set', SYNTHETIC_SET, false]);
   request('outputMode', 0); // bit 7 clear: left and right averaged
+  // Each song with the sample sets its music mode loads (81:F1FA; an id the set lacks
+  // loads nothing) and its bank.
   for (let song = 1; song <= SONG_COUNT; song++) {
+    for (const m of set.modes)
+      if (parseInt(m.mode, HEX_RADIX) === song && set.items.some((i) => i.id === m.item))
+        out.push(['samples', parseInt(m.item, HEX_RADIX)]);
     out.push(['samples', SONG_ITEM_BASE - song]);
     request('song', song | REPEAT);
     frames(SONG_FRAMES);
@@ -409,7 +440,12 @@ export function syntheticRequests(set = syntheticSet()) {
   for (let id = 0; id < set.sounds.length; id++) {
     request('soundLevels', (MAX_LEVEL - id * LEVEL_STEP) & MAX_LEVEL);
     const note =
-      id & 1 ? FULL_NOTE : (NOTE_BASE + ((id * NOTE_SPREAD) & NOTE_MASK)) | (id & 2 ? NO_NOTE : 0);
+      id & 1 || set.sounds[id].notes === null
+        ? FULL_NOTE
+        : id & 2
+          ? NO_NOTE
+          : ((FIRST_OCTAVE + ((id >> 2) % OCTAVES)) << NIBBLE_BITS) |
+            ((id * NOTE_SPREAD) % SEMITONES);
     request('sound', (note << BYTE_BITS) | id);
     frames(id % LONG_EVERY === 0 ? LONG_FRAMES : 1);
   }

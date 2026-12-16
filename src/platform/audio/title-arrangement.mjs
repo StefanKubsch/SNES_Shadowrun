@@ -5,6 +5,7 @@
 // base list goes to the driver with these track lists; the European bytes stay as
 // they are for 50 Hz.
 import { encodePattern } from './sound-layout.mjs';
+import { US_TRACK_EDITS, US_PATTERNS } from '../../audio/sound-content.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../../constants/bits.mjs';
 import { VmFault } from '../../vm/memory.mjs';
 
@@ -12,23 +13,7 @@ import { VmFault } from '../../vm/memory.mjs';
 // track list pointers, the tempo list pointer) starts the base songs chunk.
 const TRACK_LISTS = 8,
   TEMPO_LIST_ENTRY = 1 + 2 * TRACK_LISTS;
-// Per track the European list entries the US list leaves out, and the entries it
-// plays as another pattern (new patterns below).
-const US_TRACK_EDITS = [
-  { drop: [18, 19, 20] },
-  { drop: [7, 17, 18], replace: { 8: 0, 19: 1 } },
-  { drop: [8, 18, 19] },
-  { drop: [19, 20, 21] },
-  { drop: [17, 18, 19] },
-  { drop: [10, 19, 20] },
-  { drop: [17, 18, 19] },
-  { drop: [17, 18, 19] },
-];
-const US_PATTERNS = [
-  ['w 127', 'w 127', 'w 67', 'o 37 0', 'w 59'],
-  ['w 127', 'w 127', 'w 73', 'o 34 0', 'w 53'],
-];
-
+// The US track edits and patterns: src/audio/sound-content.mjs.
 const arranged = new WeakMap();
 // The base list with the US track lists of the title song (cached per list).
 export function usTitleArrangement(base) {
