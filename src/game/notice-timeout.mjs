@@ -5,7 +5,7 @@ import { soundState } from '../state/sound.mjs';
 import { noticeEffectSound } from '../content/notices.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { randomBelow, randomWord } from '../system/random.mjs';
-import { playSoundEffect } from '../apu/sound-effect.mjs';
+import { playSoundEffect } from '../system/sound-effects.mjs';
 import { releaseWindowAt } from './window-release.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 const EFFECT_CHOICES = 3,

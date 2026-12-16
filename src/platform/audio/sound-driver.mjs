@@ -18,7 +18,7 @@
 // (sound-driver-memory.mjs), voice and DSP routines (sound-driver-voices.mjs),
 // timer handlers (sound-driver-sequencer.mjs) and here the start, the main
 // loop and the 26 port commands.
-import { VmFault } from '../vm/memory.mjs';
+import { VmFault } from '../../vm/memory.mjs';
 import {
   VOL_L,
   PITCH_L,
@@ -109,7 +109,7 @@ import {
   SONG_VOICES,
 } from './sound-driver-memory.mjs';
 import { DriverSequencer } from './sound-driver-sequencer.mjs';
-import { BYTE_MASK, WORD_MASK, BYTE_BITS, BYTE_SIGN, NIBBLE_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK, BYTE_BITS, BYTE_SIGN, NIBBLE_MASK } from '../../constants/bits.mjs';
 
 // Start values (docs/SOUND-DRIVER.md): timer 1 target $14 and the ready value
 // $CA on port 1.

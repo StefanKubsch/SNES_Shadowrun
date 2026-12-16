@@ -2,7 +2,7 @@
 // driver echoes the last token on port 0; the CPU waits for that echo, then sends the
 // parameter word on ports 2 and 3, the command on port 1 and the next token on port 0.
 // The driver dispatches the command through its tables at $02C8/$02E2
-// (src/apu/sound-driver.mjs, docs/SOUND-DRIVER.md). The token is the audio work
+// (src/platform/audio/sound-driver.mjs, docs/SOUND-DRIVER.md). The token is the audio work
 // owner's commandToken (src/state/audio-work.mjs), projected unchanged.
 //
 // Game code calls the named requests below with the levels and sound words of its own

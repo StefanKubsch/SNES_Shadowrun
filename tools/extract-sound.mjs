@@ -1,6 +1,6 @@
 // Sound data catalog as JSON plus one WAV per sample (docs/ROM-FREE.md,
-// step 2): assets/vm-sound.json and assets/vm-samples/ (src/data/sound.mjs,
-// src/data/brr.mjs). tools/build-cartridge.mjs checks the way back through
+// step 2): assets/vm-sound.json and assets/vm-samples/ (src/platform/audio/sound-records.mjs,
+// src/platform/audio/brr.mjs). tools/build-cartridge.mjs checks the way back through
 // the product's loader.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { inspectRom, cpuToOffset } from './rom.mjs';
@@ -27,7 +27,7 @@ if (
 )
   throw new Error('a catalog chunk is missing');
 const scope =
-  'Sound data that 81:F092 and F130 send to the sound driver: the two directories of 98:FFFA with their mode lists (pairs of mode and item that F1FA loads), their block lists and the data chunks. The table chunks (sample directory, header, sounds, vibrato and note tables, pointer tables) and the songs (pieces: song header, track, tempo list, pattern with event strings) are readable here. Each sample names its WAV in vm-samples/ (16-bit mono, decoded from silence, nominal 32 kHz) and keeps its BRR block headers as hex (blocks) and, for blocks whose PCM does not determine the nibbles, those nibbles (nibbles, by block index). Role is the base list section the chunk lands in (0x04E1), aram its destinations. See src/data/sound.mjs and src/data/brr.mjs.';
+  'Sound data that 81:F092 and F130 send to the sound driver: the two directories of 98:FFFA with their mode lists (pairs of mode and item that F1FA loads), their block lists and the data chunks. The table chunks (sample directory, header, sounds, vibrato and note tables, pointer tables) and the songs (pieces: song header, track, tempo list, pattern with event strings) are readable here. Each sample names its WAV in vm-samples/ (16-bit mono, decoded from silence, nominal 32 kHz) and keeps its BRR block headers as hex (blocks) and, for blocks whose PCM does not determine the nibbles, those nibbles (nibbles, by block index). Role is the base list section the chunk lands in (0x04E1), aram its destinations. See src/platform/audio/sound-records.mjs and src/platform/audio/brr.mjs.';
 // Arrays of plain values (events, words) stay on one line.
 const compact = (text) =>
   text.replace(/\[\n(?:\s*(?:"[^"\n]*"|-?\d+),?\n)+\s*\]/g, (m) => JSON.stringify(JSON.parse(m)));

@@ -3,7 +3,7 @@
 // these placements write the encoded data, block lists, directories with their pointers
 // and the driver into the image (tools/full-cartridge.mjs).
 import { romWriter } from './image-content.mjs';
-import { SPC_DRIVER_ROM, spcDriverBytes } from '../src/data/spc-driver.mjs';
+import { SPC_DRIVER_ROM, spcDriverBytes } from '../src/platform/audio/spc-driver.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS } from '../src/constants/bits.mjs';
 import {
   DIRECTORY_FIXED_BYTES,
@@ -14,7 +14,7 @@ import {
   RAW_CHUNK_BYTES,
   SOUND_POINTERS,
   soundRecords,
-} from '../src/data/sound.mjs';
+} from '../src/platform/audio/sound-records.mjs';
 
 // Block list: the ARAM destination word after the total, a chunk's argument after its
 // count word. Directory: the base list pointer after the length word, then the items

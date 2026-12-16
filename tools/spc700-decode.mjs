@@ -1,6 +1,6 @@
 // SPC700 decoder and the sound driver reader for the analysis tools; the opcode table
-// and the assembler of the product's loader live in src/data/spc700.mjs (Book I,
-// appendix C, PDF 227-236), the native driver form in src/data/spc-driver.mjs.
+// and the assembler of the product's loader live in src/platform/audio/spc700.mjs (Book I,
+// appendix C, PDF 227-236), the native driver form in src/platform/audio/spc-driver.mjs.
 import { VmFault } from '../src/vm/memory.mjs';
 import { hex } from '../src/data/rom-bytes.mjs';
 import {
@@ -8,7 +8,7 @@ import {
   spc700Length,
   MEMBIT_ADDRESS_MASK,
   MEMBIT_BIT_SHIFT,
-} from '../src/data/spc700.mjs';
+} from '../src/platform/audio/spc700.mjs';
 import {
   SPC_DRIVER_ROM,
   SPC_DRIVER_ARAM,
@@ -22,9 +22,9 @@ import {
   SINE,
   SINE_LENGTH,
   DSP,
-} from '../src/data/spc-driver.mjs';
-import { DRIVER_START } from '../src/apu/sound-driver-memory.mjs';
-import { VOICE_COUNT } from '../src/apu/dsp-registers.mjs';
+} from '../src/platform/audio/spc-driver.mjs';
+import { DRIVER_START } from '../src/platform/audio/sound-driver-memory.mjs';
+import { VOICE_COUNT } from '../src/platform/audio/dsp-registers.mjs';
 import {
   WORD_MASK,
   HIGH_BYTE_MASK,

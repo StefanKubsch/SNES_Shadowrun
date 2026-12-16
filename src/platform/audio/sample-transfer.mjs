@@ -2,7 +2,7 @@
 // block lists of its sample sets go to the driver as byte pairs: an upload or transfer
 // command with the byte count, the destination word, then the data (81:F092, 81:F130).
 // Pairs wait for the driver's echo of the command token on port 0 (81:F03A). Directory
-// and block list records: src/data/sound.mjs soundRecords.
+// and block list records: src/platform/audio/sound-records.mjs soundRecords.
 //
 // The buffered pair and the directory bank are audio work owner fields
 // (src/state/audio-work.mjs), projected unchanged.

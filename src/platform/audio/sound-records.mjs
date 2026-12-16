@@ -15,7 +15,7 @@
 // raw bytes) or word 8000 | n with a fill word (n words). The offsets stay in
 // the bank of the list (LDA [$89],Y).
 // The driver reads a base list at 0EFE as sections (0x04E1 in
-// src/apu/sound-driver.mjs): each a length word, then the data; the word
+// src/platform/audio/sound-driver.mjs): each a length word, then the data; the word
 // counts 4-byte sample directory entries (DSP DIR), 9-byte BRR blocks, header
 // bytes ($12), 16-byte sounds ($14), vibrato pointers ($16, words), vibrato
 // bytes, sequence pointers ($1A, words), sequence bytes, song pointers ($18,
@@ -30,10 +30,10 @@
 // chunks (sample directory, header, sounds, vibrato and note tables, pointer
 // tables) and the songs are decoded in the JSON (CODECS below). A sample
 // names its WAV (decoded PCM) and keeps its block headers and, where the PCM
-// does not determine them, its nibbles (src/data/brr.mjs).
-import { VmFault } from '../vm/memory.mjs';
+// does not determine them, its nibbles (src/platform/audio/brr.mjs).
+import { VmFault } from '../../vm/memory.mjs';
 import { BRR_BLOCK, encodeBrr } from './brr.mjs';
-import { hex, label, requireRomAddress } from './rom-bytes.mjs';
+import { hex, label, requireRomAddress } from '../../data/rom-bytes.mjs';
 import {
   WORD_MASK,
   BYTE_MASK,
@@ -43,8 +43,8 @@ import {
   BANK_SIZE,
   BYTE_HEX_DIGITS,
   WORD_HEX_DIGITS,
-} from '../constants/bits.mjs';
-import { LOROM_OFFSET } from '../constants/memory-map.mjs';
+} from '../../constants/bits.mjs';
+import { LOROM_OFFSET } from '../../constants/memory-map.mjs';
 
 export const SOUND_POINTERS = 0x98fffa,
   SOUND_DIRECTORIES = [0, 3];
@@ -426,7 +426,7 @@ export const CODECS = {
 
 // A sample is BRR (Book I PDF 178/179): 9-byte blocks, header bit 0 (end)
 // only in the last block. The loop bit there decides whether the voice
-// jumps to the loop address of its directory entry (src/apu/dsp.mjs).
+// jumps to the loop address of its directory entry (src/platform/audio/dsp.mjs).
 export function checkBrr(bytes, address) {
   if (!bytes.length || bytes.length % BRR_BLOCK) throw new VmFault('sound_brr_required', address);
   for (let k = 0; k < bytes.length; k += BRR_BLOCK)

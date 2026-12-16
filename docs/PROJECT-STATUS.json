@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
-  "focus": "Readable game, phase 7 part A: audio platform boundary (phase7_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "player: move src/apu/ (driver, DSP, sound processor I/O) and its data readers to src/platform/audio/; sound effects stay game code. See HANDOFF.md.",
+  "focus": "Readable game: phase 7 part A (audio boundary) done 2026-12-16. Next: plan part B. Plan: docs/READABLE-GAME.md.",
+  "next_step": "Plan phase 7 part B (neutral sequencer and mixer, golden check on mixed samples) in READABLE-GAME.md and present it to the user. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -111,10 +111,12 @@
       },
       {
         "id": "player",
-        "status": "planned",
+        "status": "done",
         "scope": "src/apu/ (native driver, DSP, sound processor I/O and memory, 3,170 code lines) and its data readers (spc-driver.mjs, spc700.mjs, brr.mjs and the transport part of sound.mjs); the browser mix buses and the Tribute soundtrack as importers.",
         "completion": "The SNES audio player lives in src/platform/audio/ with unchanged behaviour; src/apu/ is gone; game decisions (effect choice, levels from screen position, music modes) stay outside the platform. The line ceiling falls by the moved lines. The audio hash stays binding. Part B is planned in READABLE-GAME.md and presented to the user.",
-        "delivered": []
+        "delivered": [
+          "639: the SNES audio player moved unchanged to src/platform/audio/ (apu, dsp, dsp-registers, spc-io, the four sound driver modules) together with its data readers (spc-driver.mjs, spc700.mjs, brr.mjs, and src/data/sound.mjs as sound-records.mjs); src/apu/ is gone. Sound effects (effect table, levels from the screen position) stay game code as src/system/sound-effects.mjs. Browser mix buses, the Tribute soundtrack, cartridge loading and tools import from the new paths. The audio hash stays binding; golden references unchanged. ROM literals 750 to 748, address comments 1,307 to 1,299, line ceiling 66,481 (src/platform/ 10,200 lines)."
+        ]
       }
     ]
   },

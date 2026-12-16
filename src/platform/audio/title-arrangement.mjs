@@ -4,7 +4,7 @@
 // note earlier, so the song fits the shorter title at 60 Hz. At 60 Hz the title's
 // base list goes to the driver with these track lists; the European bytes stay as
 // they are for 50 Hz.
-import { SONG_PIECES } from '../../data/sound.mjs';
+import { SONG_PIECES } from './sound-records.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../../constants/bits.mjs';
 import { VmFault } from '../../vm/memory.mjs';
 

@@ -6,7 +6,7 @@ import { segmentSequence } from '../system/sequence-runner.mjs';
 import { openWindow } from './window-open.mjs';
 import { releaseWindowSequence } from './window-release.mjs';
 import { chooseFromMenu } from './menu-choice.mjs';
-import { playSoundEffectCall } from '../apu/sound-effect.mjs';
+import { playSoundEffectCall } from '../system/sound-effects.mjs';
 import { karmaMenu } from './karma-menu.mjs';
 import { printText } from './text-print.mjs';
 import { waitForConfirmKey } from './confirm-key.mjs';

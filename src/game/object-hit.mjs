@@ -12,7 +12,7 @@ import { drawWindowListSequence } from './window-list.mjs';
 import { tableWord } from '../data/named-tables.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { drawBelowInDirectPage } from '../system/random.mjs';
-import { playSoundEffect } from '../apu/sound-effect.mjs';
+import { playSoundEffect } from '../system/sound-effects.mjs';
 import { fitListWindow } from '../data/menu-layout.mjs';
 import { createObjectAt, prepareObjectAt } from './object-create.mjs';
 import { protectedJakeHealth } from './cheats.mjs';

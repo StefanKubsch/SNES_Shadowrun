@@ -23,12 +23,12 @@
 // assets/vm-actions.json, src/data/actions.mjs; object pictures:
 // assets/vm-pictures.json, src/data/pictures.mjs; dialog topics:
 // assets/vm-topics.json, src/data/topics.mjs; sound data: assets/vm-sound.json
-// and the WAVs in assets/vm-samples/, src/data/sound.mjs and src/data/brr.mjs;
+// and the WAVs in assets/vm-samples/, src/platform/audio/sound-records.mjs and src/platform/audio/brr.mjs;
 // dialog portraits: assets/vm-portraits.json,
 // src/data/portraits.mjs; dialog records: assets/vm-dialogs.json,
 // src/data/dialogs.mjs; runner table: assets/vm-runners.json,
 // src/data/runners.mjs; SPC700 sound driver: assets/vm-spc-driver.json,
-// src/data/spc-driver.mjs; lookup tables: assets/vm-tables.json,
+// src/platform/audio/spc-driver.mjs; lookup tables: assets/vm-tables.json,
 // src/data/tables.mjs; matrix texts: assets/vm-matrix-texts.json,
 // src/data/matrix-texts.mjs; text font: assets/vm-font.bmp,
 // src/data/font.mjs; cartridge header: assets/vm-header.json,

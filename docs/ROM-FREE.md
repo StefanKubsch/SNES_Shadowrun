@@ -717,10 +717,10 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
     ranges in banks 80/81).
 - **SPC700 sound driver (delivered 2026-10-31):** `assets/vm-spc-driver.json`
   (generator `extract:vm-spc-driver`, code
-  [src/data/spc-driver.mjs](../src/data/spc-driver.mjs), instruction text
-  [src/data/spc700.mjs](../src/data/spc700.mjs), Book I appendix C, PDF
+  [src/platform/audio/spc-driver.mjs](../src/platform/audio/spc-driver.mjs), instruction text
+  [src/platform/audio/spc700.mjs](../src/platform/audio/spc700.mjs), Book I appendix C, PDF
   227-236). F07F sends the 0C55 bytes of 97:8000 to ARAM $0200
-  (docs/SOUND-DRIVER.md). The native driver in src/apu runs instead of the
+  (docs/SOUND-DRIVER.md). The native driver in src/platform/audio runs instead of the
   code, but reads the tables from ARAM, and the APU accepts only these exact
   bytes (FNV check, `apu_program_unknown`); so the file is the readable form
   of exactly the original program:
@@ -847,7 +847,7 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
 - **Sound data catalog (delivered 2026-10-31):** `assets/vm-sound.json`
   and, since 2026-11-01, one WAV per sample in `assets/vm-samples/`
   (formerly `vm-sound.bin`; generator `extract:vm-sound`, code
-  [src/data/sound.mjs](../src/data/sound.mjs); data path in
+  [src/platform/audio/sound-records.mjs](../src/platform/audio/sound-records.mjs); data path in
   [SOUND-DRIVER.md](SOUND-DRIVER.md)). 81:F092 takes directory X (0 or 3)
   from the long pointer at 98:FFFA + X and sends the block list at
   directory + 2 with driver command 01; F130 sends the entries from
@@ -935,9 +935,9 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
   - Samples as WAV (2026-11-01, format `shadowrun-sound-v6`): the bin file
     is gone. Each sample is a 16-bit mono WAV `vm-samples/<address>.wav`
     at a nominal 32 kHz (the sounds set the pitch): the BRR decoding of
-    Dsp.decodeBrr (src/apu/dsp.mjs, Book I PDF 178/179) from silence,
+    Dsp.decodeBrr (src/platform/audio/dsp.mjs, Book I PDF 178/179) from silence,
     without pitch, envelope or interpolation, loop part once. Code:
-    [src/data/brr.mjs](../src/data/brr.mjs). The PCM does not name the block
+    [src/platform/audio/brr.mjs](../src/platform/audio/brr.mjs). The PCM does not name the block
     headers, so each sample keeps them as a hex string (`blocks`, one byte
     per block). Given header and the two previous values, a nibble mostly is
     the only one giving its value. Where several give the same value (shift

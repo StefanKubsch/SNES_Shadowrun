@@ -63,7 +63,7 @@
 //
 // Runner table: 80:9700 to 98E9 (src/data/runners.mjs).
 //
-// SPC700 sound driver: 97:8000, 0C55 bytes (src/data/spc-driver.mjs).
+// SPC700 sound driver: 97:8000, 0C55 bytes (src/platform/audio/spc-driver.mjs).
 //
 // Lookup tables of banks 80 and 81 (src/data/tables.mjs).
 //
@@ -86,7 +86,7 @@
 // streams (src/data/portraits.mjs).
 //
 // Sound data: the pointer table 98:FFFA, both directories, their block lists
-// and the data chunks (src/data/sound.mjs).
+// and the data chunks (src/platform/audio/sound-records.mjs).
 //
 // Part graphics: the nine runs and the table 96:C3FA; the 64 bytes at 8D:FD78
 // stay vram_tile, the DMA reads them as OBJ characters (src/data/object-graphics.mjs).
@@ -132,8 +132,13 @@ import { mergeVramRanges } from './tile-sheets.mjs';
 import { TOPIC_TABLE, TOPIC_END } from '../src/data/topics.mjs';
 import { readTopics } from './read-dialogs.mjs';
 import { readSound } from './read-sound.mjs';
-import { listBytes, CODECS, SOUND_POINTERS, SOUND_DIRECTORIES } from '../src/data/sound.mjs';
-import { BRR_BLOCK } from '../src/data/brr.mjs';
+import {
+  listBytes,
+  CODECS,
+  SOUND_POINTERS,
+  SOUND_DIRECTORIES,
+} from '../src/platform/audio/sound-records.mjs';
+import { BRR_BLOCK } from '../src/platform/audio/brr.mjs';
 // The encoded length of a sound data entry.
 const dataLength = (d) =>
   CODECS[d.role] ? CODECS[d.role].encode(d, d.address).length : (d.blocks.length / 2) * BRR_BLOCK;
@@ -141,7 +146,7 @@ import { requireRomAddress, wordReader } from '../src/data/rom-bytes.mjs';
 import { LONG_BYTES } from '../src/constants/bits.mjs';
 import { PORTRAIT_SIZE, DIALOG_TABLE, DIALOGS } from '../src/data/portraits.mjs';
 import { readPortraits, portraitStreams, outsidePortraits } from './read-dialogs.mjs';
-import { SPC_DRIVER_ROM, SPC_DRIVER_LENGTH } from '../src/data/spc-driver.mjs';
+import { SPC_DRIVER_ROM, SPC_DRIVER_LENGTH } from '../src/platform/audio/spc-driver.mjs';
 import { readSpcDriver } from './spc700-decode.mjs';
 import { LOOKUP_TABLES, MATRIX_ANIMATIONS, MATRIX_ANIMATIONS_END } from '../src/data/tables.mjs';
 import { MATRIX_LISTS, MATRIX_END } from '../src/data/matrix-texts.mjs';

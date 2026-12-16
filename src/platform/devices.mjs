@@ -114,7 +114,7 @@ const TEXT_DMA_CHANNEL_BIT = 1 << 5;
 // Devices with lag-free frames: each native or main loop call receives an
 // empty observation set whose interrupt channel is the shared source.
 // Writes also go to an optional device (for example PpuBus).
-// With apu (src/apu/apu.mjs) the native audio unit answers 2140-2143; its
+// With apu (src/platform/audio/apu.mjs) the native audio unit answers 2140-2143; its
 // time is driven by LagFreeFrames (one frame per NMI).
 export function isApuPort(address) {
   const offset = address & WORD_MASK;

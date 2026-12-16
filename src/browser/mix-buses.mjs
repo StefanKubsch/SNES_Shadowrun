@@ -5,17 +5,17 @@
 // its own RAM; only voices not owned by song notes enter it (driver $0717/$07A0).
 // The page derives the music bus as the full mix minus this effects mix, so the
 // volume controls and the Tribute soundtrack can weight music and effects apart.
-import { Apu, CoupledDsp } from '../apu/apu.mjs';
-import { SoundDriver } from '../apu/sound-driver.mjs';
+import { Apu, CoupledDsp } from '../platform/audio/apu.mjs';
+import { SoundDriver } from '../platform/audio/sound-driver.mjs';
 import {
   SONG,
   SONG_TABLE,
   SONG_VOICES,
   PARAM_LOW,
   CHOSEN_VOICE_BIT,
-} from '../apu/sound-driver-memory.mjs';
-import { FLG, FLG_ECHO_OFF, FLG_RESET } from '../apu/dsp-registers.mjs';
-import { ARAM_SIZE } from '../apu/spc-io.mjs';
+} from '../platform/audio/sound-driver-memory.mjs';
+import { FLG, FLG_ECHO_OFF, FLG_RESET } from '../platform/audio/dsp-registers.mjs';
+import { ARAM_SIZE } from '../platform/audio/spc-io.mjs';
 import {
   TITLE_SONG_TABLE,
   TITLE_MENU_SONG,

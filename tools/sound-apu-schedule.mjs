@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { soundCatalog, romReader } from './sound-catalog.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { Apu } from '../src/apu/apu.mjs';
+import { Apu } from '../src/platform/audio/apu.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 
 const romFile = new URL('../Shadowrun (E).smc', import.meta.url);

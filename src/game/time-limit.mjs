@@ -8,7 +8,7 @@ import { setTextCursor, printNumber } from './window-text.mjs';
 import { printText } from './text-print.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
-import { playSoundEffect } from '../apu/sound-effect.mjs';
+import { playSoundEffect } from '../system/sound-effects.mjs';
 import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 const FRAMES_PER_HOUR = 0xdd4,

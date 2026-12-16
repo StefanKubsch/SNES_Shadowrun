@@ -1,7 +1,7 @@
 // Shadowrun sound values shared by the game and the audio player. The driver command
 // numbers belong to the platform (src/platform/audio/driver-commands.mjs).
-// Sound directories of 81:F092 (98:FFFA + X, src/data/sound.mjs): the game's, and the one
-// of the title, start menu and intro.
+// Sound directories of 81:F092 (98:FFFA + X, src/platform/audio/sound-records.mjs): the
+// game's, and the one of the title, start menu and intro.
 export const SOUND_DIRECTORY_GAME = 0;
 export const SOUND_DIRECTORY_TITLE = 3;
 // Song pointer tables installed by the European directory base lists ($04E1).

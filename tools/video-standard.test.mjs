@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { NTSC, PAL, videoStandard } from '../src/constants/video-standard.mjs';
-import { Apu } from '../src/apu/apu.mjs';
+import { Apu } from '../src/platform/audio/apu.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { startMenuWaiting } from '../src/game/credits.mjs';

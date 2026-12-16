@@ -1,7 +1,7 @@
 // SPC700 sound driver (docs/ROM-FREE.md, step 2; docs/SOUND-DRIVER.md): F07F
 // sends the 0C55 bytes of ROM 97:8000 through EFA5 and the IPL to ARAM $0200.
-// The native driver src/apu/sound-driver.mjs replaces the code but reads its
-// tables from ARAM, and src/apu/apu.mjs accepts only this exact program
+// The native driver src/platform/audio/sound-driver.mjs replaces the code but reads its
+// tables from ARAM, and src/platform/audio/apu.mjs accepts only this exact program
 // (apu_program_unknown), so the bytes stay the original ones. Native form
 // assets/vm-spc-driver.json:
 // - commands: the 26 targets of the command dispatch, low bytes at $02C8,
@@ -14,12 +14,12 @@
 // - voice_bits: the bit of each voice at $0471,
 // - vibrato_sine: 64 signed steps at $0E14 (vibrato $0DBF),
 // - code: every other byte as one instruction per line, "address text" in
-//   the form of src/data/spc700.mjs. That includes the 16 bytes at $0348, a
+//   the form of src/platform/audio/spc700.mjs. That includes the 16 bytes at $0348, a
 //   port poll no path reaches.
 // Every byte keeps its address (spc_driver_layout_changed).
-import { VmFault } from '../vm/memory.mjs';
+import { VmFault } from '../../vm/memory.mjs';
 import { assembleSpc700 } from './spc700.mjs';
-import { BYTE_MASK, BYTE_BITS, HEX_RADIX, INT8_MAX, INT8_MIN } from '../constants/bits.mjs';
+import { BYTE_MASK, BYTE_BITS, HEX_RADIX, INT8_MAX, INT8_MIN } from '../../constants/bits.mjs';
 import {
   EDL,
   EFB,
@@ -31,7 +31,7 @@ import {
   FIR_TAP_COUNT,
   FIR_COEFFICIENT,
   REGISTER_ROW_SHIFT,
-} from '../apu/dsp-registers.mjs';
+} from './dsp-registers.mjs';
 
 export const SPC_DRIVER_ROM = 0x978000,
   SPC_DRIVER_ARAM = 0x0200,
@@ -44,7 +44,7 @@ export const COMMANDS = 26,
   BITS = 0x0471,
   SINE = 0x0e14,
   SINE_LENGTH = 64;
-// The DSP registers the echo header list may name (src/apu/dsp-registers.mjs).
+// The DSP registers the echo header list may name (src/platform/audio/dsp-registers.mjs).
 export const DSP = {
   EVOL_L,
   EVOL_R,

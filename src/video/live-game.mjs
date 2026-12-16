@@ -24,7 +24,7 @@ import { PictureVideo } from './picture-video.mjs';
 import { DeviceAccess } from '../vm/device-access.mjs';
 import { LagFreeFrames } from '../vm/frame-events.mjs';
 import { LiveDevices } from '../platform/devices.mjs';
-import { Apu } from '../apu/apu.mjs';
+import { Apu } from '../platform/audio/apu.mjs';
 import { videoStandard } from '../constants/video-standard.mjs';
 import { gameplaySettings, ORIGINAL_GAMEPLAY } from '../game/bugfixes.mjs';
 import { serviceTextWait } from '../game/instant-text.mjs';

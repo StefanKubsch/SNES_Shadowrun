@@ -8,7 +8,7 @@ import { drawTextBuffer } from './text-draw.mjs';
 import { tableWord } from '../data/named-tables.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { drawBelowInDirectPage } from '../system/random.mjs';
-import { playSoundEffect } from '../apu/sound-effect.mjs';
+import { playSoundEffect } from '../system/sound-effects.mjs';
 import { lineOfSight } from './line-of-sight.mjs';
 import { turnObject } from './object-turn.mjs';
 import { createObjectAt } from './object-create.mjs';

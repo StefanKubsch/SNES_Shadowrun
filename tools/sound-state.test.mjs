@@ -7,7 +7,7 @@ import { detachCameraMaps } from '../src/state/camera-maps.mjs';
 import { soundState } from '../src/state/sound.mjs';
 import { hitState } from '../src/state/hits.mjs';
 import { fightState } from '../src/state/fight.mjs';
-import { playSoundEffectCall } from '../src/apu/sound-effect.mjs';
+import { playSoundEffectCall } from '../src/system/sound-effects.mjs';
 import {
   playSoundEffectNative,
   panSongLevelToObject,

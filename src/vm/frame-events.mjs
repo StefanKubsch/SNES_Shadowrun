@@ -49,7 +49,7 @@ export const lagFree = (events) =>
 export class LagFreeFrames {
   // onNmi runs at NMI entry before the handler: end of the visible frame.
   // pad(k) returns the word for live NMI k (from zero), read at 9E13.
-  // apu (src/apu/apu.mjs) receives one frame of audio time per NMI.
+  // apu (src/platform/audio/apu.mjs) receives one frame of audio time per NMI.
   // onIdle runs after each picture period of audio time without an NMI (NMI disabled).
   // interruptMask: the register's (src/state/frame-control.mjs), undefined until written.
   constructor({ pad = () => 0, interruptMask, onNmi = null, onIdle = null, apu = null } = {}) {

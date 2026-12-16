@@ -1,6 +1,6 @@
 // Voice and DSP routines of the native sound driver, shared by the commands
-// (src/apu/sound-driver.mjs) and the timer handlers
-// (src/apu/sound-driver-sequencer.mjs): key-on, song header and echo,
+// (src/platform/audio/sound-driver.mjs) and the timer handlers
+// (src/platform/audio/sound-driver-sequencer.mjs): key-on, song header and echo,
 // voice choice, release, reset and the start of a sound on a voice.
 import {
   ADSR2,
@@ -138,7 +138,7 @@ import {
   VIBRATO_ENTRY_PHASE,
   VIBRATO_ENTRY_SPEED,
 } from './sound-driver-memory.mjs';
-import { BYTE_MASK, WORD_MASK, BYTE_BITS, NIBBLE_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK, BYTE_BITS, NIBBLE_MASK } from '../../constants/bits.mjs';
 
 // $02FC: a voice whose ENVX is still at least $1C is not keyed on yet; the
 // key-on writes the eight registers $x0-$x7 of the voice.

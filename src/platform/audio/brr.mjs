@@ -4,7 +4,7 @@
 // A BRR sample (Book I PDF 178/179) is a run of 9-byte blocks: a header byte
 // (bits 4 to 7 shift, bits 2/3 filter, bit 1 loop, bit 0 end) and 16 signed
 // 4-bit nibbles, high nibble first. Decoding follows Dsp.decodeBrr in
-// src/apu/dsp.mjs, here once from silence (p1 = p2 = 0), without pitch,
+// src/platform/audio/dsp.mjs, here once from silence (p1 = p2 = 0), without pitch,
 // envelope or interpolation: each output is a 16-bit value with bit 0 clear.
 //
 // The WAV holds these decoded values. The block headers stay beside it in
@@ -14,14 +14,14 @@
 // 13 to 15 and clipping merge more), the block keeps its 16 nibbles as hex.
 // The encoder accepts a value only if a nibble yields it exactly, so an
 // unchanged WAV gives the original bytes and an edit must stay BRR-exact.
-import { VmFault } from '../vm/memory.mjs';
-import { HEX_RADIX, WORD_BITS, NIBBLE_BITS, NIBBLE_MASK } from '../constants/bits.mjs';
+import { VmFault } from '../../vm/memory.mjs';
+import { HEX_RADIX, WORD_BITS, NIBBLE_BITS, NIBBLE_MASK } from '../../constants/bits.mjs';
 import {
   BRR_BLOCK_BYTES,
   BRR_FILTER_MASK,
   BRR_FILTER_2,
   BRR_RANGE_SHIFT,
-} from '../apu/dsp-registers.mjs';
+} from './dsp-registers.mjs';
 
 export const BRR_BLOCK = BRR_BLOCK_BYTES,
   BRR_VALUES = 16,

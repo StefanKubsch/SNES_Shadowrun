@@ -8,7 +8,7 @@ import { printText } from './text-print.mjs';
 import { showNotice } from './notice-show.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { setMusicMode, setMusicModeInPlace } from '../system/music.mjs';
-import { playSoundEffectCall } from '../apu/sound-effect.mjs';
+import { playSoundEffectCall } from '../system/sound-effects.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';
 import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord } from '../state/objects.mjs';

@@ -1,6 +1,6 @@
 // SPC700-Referenzinterpreter nur für Tests (nie in src/). Er führt die
 // Originalbefehle des Soundtreibers aus, damit der native Treiber
-// (src/apu/sound-driver.mjs) gegen sie verglichen werden kann.
+// (src/platform/audio/sound-driver.mjs) gegen sie verglichen werden kann.
 // Befehlssatz und Flags: Book I Anhang C (PDF 227-236), Längen per
 // Mesen-SPC-Trace bestätigt (tools/sound-driver.test.mjs). Implementiert sind
 // die 104 Opcodes des Treibers; jeder andere ist ein Fehler.
@@ -8,7 +8,7 @@
 // liefert {value: WAIT_PORT|IDLE|IPL}. Wartestellen sind die Portabfragen
 // 0224/0625/0663/0358 (Rücksprung genommen) und das Ende eines
 // Hauptschleifendurchlaufs ohne Wirkung (gleiches Kriterium wie nativ).
-import { WAIT_PORT, IDLE, IPL } from '../src/apu/sound-driver.mjs';
+import { WAIT_PORT, IDLE, IPL } from '../src/platform/audio/sound-driver.mjs';
 
 const N = 0x80,
   V = 0x40,

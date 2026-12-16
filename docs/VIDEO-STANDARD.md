@@ -143,7 +143,7 @@ modelled.
   picture period, sample pairs per picture and PAL flag.
 - Game: `LiveGame.setVideoStandard` sets the PAL flag of the lag-free frames
   ([frame-events.mjs](../src/vm/frame-events.mjs)) and the APU's samples per
-  frame; [apu.mjs](../src/apu/apu.mjs) carries the fraction from picture to
+  frame; [apu.mjs](../src/platform/audio/apu.mjs) carries the fraction from picture to
   picture (532 or 533 pairs, never more than one pair from the exact time).
 - Worker: the page's `video` command applies at the next picture (LiveGame
   `onPicture`, before that picture's audio time), because the game reads no pad

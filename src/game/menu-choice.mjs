@@ -6,7 +6,7 @@ import { soundState } from '../state/sound.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';
 import { takePad } from '../system/live-input-calls.mjs';
 import { waitForCounterWord } from '../system/frame-wait.mjs';
-import { playSoundEffect } from '../apu/sound-effect.mjs';
+import { playSoundEffect } from '../system/sound-effects.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
 import { drawList, markRow, MARK, UNMARK } from './menu-list.mjs';

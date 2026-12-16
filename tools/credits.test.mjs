@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { Apu } from '../src/apu/apu.mjs';
-import { SoundDriver } from '../src/apu/sound-driver.mjs';
+import { Apu } from '../src/platform/audio/apu.mjs';
+import { SoundDriver } from '../src/platform/audio/sound-driver.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { PointerControl } from '../src/game/pointer.mjs';
 import { unpackInput } from '../src/browser/recording.mjs';
-import { SONG_TABLE, PARAM_LOW } from '../src/apu/sound-driver-memory.mjs';
+import { SONG_TABLE, PARAM_LOW } from '../src/platform/audio/sound-driver-memory.mjs';
 import { GAME_SONG_TABLE, TITLE_SONG_TABLE } from '../src/constants/sound-commands.mjs';
 import { buildLanguage, GERMAN, ENGLISH } from '../src/data/language.mjs';
 import { startMenuWaiting, endingMusic, menuCreditsRunning } from '../src/game/credits.mjs';
@@ -33,7 +33,7 @@ const START = 0x1000,
   SHOWN = 1500,
   WINDOW = 200, // NMIs per loudness window
   AUDIBLE = 1000, // peak sample of every window during the credits
-  SONG = 0x8b; // sound driver ARAM: current song (src/apu/sound-driver-memory.mjs)
+  SONG = 0x8b; // sound driver ARAM: current song (src/platform/audio/sound-driver-memory.mjs)
 for (const language of [ENGLISH, GERMAN])
   test(
     `the fourth start-menu row plays the ${language} credits and returns`,

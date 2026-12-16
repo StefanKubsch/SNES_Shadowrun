@@ -2,7 +2,7 @@
 // harnesses (moved from src/, whose live callers run the routines without their JSR and
 // JSL frames). Each runs the lifted sequence or function, then returns through the
 // caller's frame (suffix Jsr for RTS, Jsl for RTL).
-import { playSoundEffectCall } from '../../src/apu/sound-effect.mjs';
+import { playSoundEffectCall } from '../../src/system/sound-effects.mjs';
 import { printText } from '../../src/game/text-print.mjs';
 import { sortDrawListInPlace } from '../../src/game/depth-sort.mjs';
 import { paletteSlotInPlace } from '../../src/platform/object-palettes.mjs';

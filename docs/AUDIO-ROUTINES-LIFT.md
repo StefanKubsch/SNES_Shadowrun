@@ -16,7 +16,7 @@ as lifted code, after the game start
 [MATRIX-LIFT.md](MATRIX-LIFT.md). The lifted sound driver command and music
 code already existed in src/apu and was proved there; this step replaces the
 remaining register-level table entries. The sound effect 80:C46E with its stereo
-levels 80:C416 followed as plain code (src/apu/sound-effect.mjs) for the tables
+levels 80:C416 followed as plain code (src/system/sound-effects.mjs) for the tables
 of the main loop upkeep and the main menu. The register-level versions stay as
 reference in
 proof/apu-reference/audio-routines.mjs (removed)
@@ -32,7 +32,7 @@ reference table).
 | audio-routines.mjs (removed 2026-12-16)                          | The call forms went: lifted callers use setMusicModeInPlace in [music.mjs](../src/system/music.mjs) and the named requests of [driver-commands.mjs](../src/platform/audio/driver-commands.mjs).  |
 | [driver-commands.mjs](../src/platform/audio/driver-commands.mjs) | The sound driver command 81:F007 (sendDriverCommand) and the named sound requests (phase 7, 2026-12-16).                                                                                         |
 | [music.mjs](../src/system/music.mjs)                             | Music change, song start and sample set choice; the transfers are in [sample-transfer.mjs](../src/platform/audio/sample-transfer.mjs).                                                           |
-| [sound-effect.mjs](../src/apu/sound-effect.mjs)                  | The sound effect 80:C46E (`playSoundEffect`, in place `playSoundEffectCall`; RTS form `playSoundEffectJsr` in tools/register-forms/jsr-forms.mjs) and its stereo levels 80:C416 (`soundLevels`). |
+| [sound-effect.mjs](../src/system/sound-effects.mjs)              | The sound effect 80:C46E (`playSoundEffect`, in place `playSoundEffectCall`; RTS form `playSoundEffectJsr` in tools/register-forms/jsr-forms.mjs) and its stereo levels 80:C416 (`soundLevels`). |
 | audio-routines.mjs (removed) (proof)                             | The register-level entries 81:EF47, 81:F007, 81:F229, 81:F1FA, 81:F130, 81:F100, 81:F122, 81:F03A and 80:C46E; the song start 81:F229 moved here from main-scene.mjs.                            |
 
 ## Boundaries

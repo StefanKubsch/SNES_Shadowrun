@@ -1,7 +1,7 @@
 // The sound catalog read from the ROM (tools/extract-sound.mjs, tools/rom-map.mjs): the
-// inverse of soundRecords in src/data/sound.mjs, which keeps the format and its codecs.
+// inverse of soundRecords in src/platform/audio/sound-records.mjs, which keeps the format and its codecs.
 import { VmFault } from '../src/vm/memory.mjs';
-import { decodeBrr } from '../src/data/brr.mjs';
+import { decodeBrr } from '../src/platform/audio/brr.mjs';
 import { hex, label, wordReader } from '../src/data/rom-bytes.mjs';
 import {
   SOUND_POINTERS,
@@ -16,7 +16,7 @@ import {
   span,
   checkBrr,
   sampleFile,
-} from '../src/data/sound.mjs';
+} from '../src/platform/audio/sound-records.mjs';
 import {
   CHUNK_ARGUMENT,
   DIRECTORY_BASE,
@@ -34,8 +34,8 @@ import {
   BYTE_HEX_DIGITS,
   WORD_HEX_DIGITS,
 } from '../src/constants/bits.mjs';
-import { ARAM_SIZE } from '../src/apu/spc-io.mjs';
-import { TRACK_COUNT } from '../src/apu/sound-driver-memory.mjs';
+import { ARAM_SIZE } from '../src/platform/audio/spc-io.mjs';
+import { TRACK_COUNT } from '../src/platform/audio/sound-driver-memory.mjs';
 
 const FILL_COUNT_MASK = WORD_SIGN - 1;
 // Song header: track list pointers from +1, the tempo list pointer at +11.

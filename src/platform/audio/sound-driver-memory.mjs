@@ -1,11 +1,11 @@
-// Memory access of the native sound driver (src/apu/sound-driver.mjs).
+// Memory access of the native sound driver (src/platform/audio/sound-driver.mjs).
 // Addressing as in the original: direct page+X wraps within page 0,
 // $F0-$FF are registers; X and Y are 8 bits. A write into driver code that
 // still runs after the start, or into the stack area, is a limit: the
 // original would then execute changed instructions or returns.
-import { VmFault } from '../vm/memory.mjs';
+import { VmFault } from '../../vm/memory.mjs';
 import { DSP_ADDRESS, DSP_DATA, ARAM_SIZE, IO_BASE, IO_PAGE_MASK } from './spc-io.mjs';
-import { BYTE_MASK, WORD_MASK, BYTE_BITS, NIBBLE_BITS } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK, BYTE_BITS, NIBBLE_BITS } from '../../constants/bits.mjs';
 
 export const WAIT_PORT = 1,
   IDLE = 2,
@@ -78,7 +78,7 @@ export const TRACK_VOICE = 0x5d,
 // Song volume L/R (command 0D), applied to every note ($0B55).
 export const SONG_VOLUME_L = 0x89,
   SONG_VOLUME_R = 0x8a;
-// Key-on bits still pending (also read by src/apu/apu.mjs to resume the driver
+// Key-on bits still pending (also read by src/platform/audio/apu.mjs to resume the driver
 // at a DSP latch) and key-off bits for the next main loop pass.
 export const KEY_ON_PENDING = 0x49,
   KEY_OFF_PENDING = 0x4a;

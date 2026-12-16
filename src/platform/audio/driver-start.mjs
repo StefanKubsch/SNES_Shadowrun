@@ -1,5 +1,5 @@
-// The SNES sound driver upload through the IPL. The IPL protocol is in Book I appendix D (PDF 237/238)
-// and docs/SOUND-DRIVER.md: the IPL reports AA/BB on ports 0/1; CC on port 0 starts a
+// The SNES sound driver upload through the IPL. The IPL protocol is in Book I appendix D
+// (PDF 237/238) and docs/SOUND-DRIVER.md: the IPL reports AA/BB on ports 0/1; CC on port 0 starts a
 // block at the ARAM address on ports 2/3 (port 1 not zero: data follows); each byte
 // goes on port 1 with its counter on port 0, which the IPL echoes. Port 1 zero with a
 // new counter ends the transfer and starts the program at the port 2/3 address. The

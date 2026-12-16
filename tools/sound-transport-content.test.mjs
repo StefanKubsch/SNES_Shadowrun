@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge, cartridgeMemory } from './cartridge-harness.mjs';
-import { SOUND_POINTERS } from '../src/data/sound.mjs';
+import { SOUND_POINTERS } from '../src/platform/audio/sound-records.mjs';
 
 const raw = cartridgeMemory();
 raw.gameContent = null;

@@ -10,7 +10,7 @@ const read8 = (cpu) => rom[romOffset(cpu)];
 const asset = JSON.parse(readFileSync('assets/vm-fillers.json', 'utf8'));
 
 test('Every filler is a ROM run of its value and kind, and placing it restores the original bytes', () => {
-  // The zero byte 99:FFD6 is the empty mode list of sound directory 3 (src/data/sound.mjs), no filler.
+  // The zero byte 99:FFD6 is the empty mode list of sound directory 3 (src/platform/audio/sound-records.mjs), no filler.
   assert.deepEqual(asset.counts, { script_end: 99, bank_end: 16, zero_run: 2, ff_run: 0 });
   const out = new Uint8Array(rom.length),
     present = new Uint8Array(rom.length);

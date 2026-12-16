@@ -1,6 +1,6 @@
 import { tableOrMemoryWord } from '../data/named-tables.mjs';
 import { soundState } from '../state/sound.mjs';
-import { setDataBankOf } from '../system/data-bank.mjs';
+import { setDataBankOf } from './data-bank.mjs';
 // Sound effects (lifted from 80:C46E with its stereo levels 80:C416; register-level
 // versions in proof/replay/native-audio-compose.mjs and native-input-apu.mjs, references
 // in proof/apu-reference/audio-routines.mjs).
@@ -11,10 +11,10 @@ import { setDataBankOf } from '../system/data-bank.mjs';
 // (from the level and the object's position on screen), the voices it may use
 // (only when they changed) and then the sound (low byte; FF in the high byte).
 import { playSound, setSoundLevels, setSoundVoices } from '../platform/audio/driver-commands.mjs';
-import { loadSampleSet } from '../system/music.mjs';
-import { accessorPort } from '../system/hardware-port.mjs';
-import { taskStop } from '../system/task-stop.mjs';
-import { byteProduct } from '../system/arithmetic.mjs';
+import { loadSampleSet } from './music.mjs';
+import { accessorPort } from './hardware-port.mjs';
+import { taskStop } from './task-stop.mjs';
+import { byteProduct } from './arithmetic.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWordIn } from '../state/objects.mjs';
 

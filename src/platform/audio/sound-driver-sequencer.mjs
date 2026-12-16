@@ -78,7 +78,7 @@ import {
   VOICE_NOTE_OWNER,
 } from './sound-driver-memory.mjs';
 import { DriverVoices } from './sound-driver-voices.mjs';
-import { BYTE_MASK, WORD_MASK, BYTE_BITS, BYTE_SIGN, NIBBLE_MASK } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK, BYTE_BITS, BYTE_SIGN, NIBBLE_MASK } from '../../constants/bits.mjs';
 
 // Tempo and volume list ($0A1C) and sound sequences ($0C9F): bytes with bit 7
 // clear are waits; $FF ends the tempo list, $F8 sets the tempo; $80 plays a

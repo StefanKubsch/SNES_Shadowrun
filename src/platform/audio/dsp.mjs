@@ -23,7 +23,7 @@
 // internal DSP state of the original in Mesen at every frame, against every DSP read
 // and against the echo buffer in ARAM. The periods give the manual times (AR=0:
 // 64 steps of 2048 Ts = 4.1 s; release 256 Ts = 8 ms; NCK as in table 3-7-4).
-import { VmFault } from '../vm/memory.mjs';
+import { VmFault } from '../../vm/memory.mjs';
 import {
   VOL_L,
   PITCH_L,
@@ -81,7 +81,7 @@ import {
   BRR_RANGE_SHIFT,
 } from './dsp-registers.mjs';
 import { ARAM_SIZE } from './spc-io.mjs';
-import { WORD_MASK, BYTE_MASK, BYTE_BITS } from '../constants/bits.mjs';
+import { WORD_MASK, BYTE_MASK, BYTE_BITS } from '../../constants/bits.mjs';
 
 const RATES = [
   0, 2048, 1536, 1280, 1024, 768, 640, 512, 384, 320, 256, 192, 160, 128, 96, 80, 64, 48, 40, 32,

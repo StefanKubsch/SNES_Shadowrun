@@ -220,7 +220,7 @@ in the repository root.
     source references to the original code and are not reported; neither is
     the instruction address passed as the last argument of the sound
     processor calls `io.read(address, pc)` and `io.write(address, value, pc)`
-    (IPL ROM and sound driver, [src/apu/](../src/apu/)). Mark a
+    (IPL ROM and sound driver, [src/platform/audio/](../src/platform/audio/)). Mark a
     justified exception with `// magic-number-ok: <reason>`. Shared
     constants live in [src/constants/](../src/constants/) (bits, CPU flags,
     hardware registers, memory map, PPU, CRT); WRAM fields stay in
