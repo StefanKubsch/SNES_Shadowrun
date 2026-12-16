@@ -50,9 +50,12 @@ async function measure(samples) {
   const allocate = gl.texStorage2D.bind(gl);
   gl.texStorage2D = (target, levels, format, width, height) => {
     const [name, bytesPerTexel] =
-      { [gl.RGBA32F]: ['RGBA32F', 16], [gl.RGBA16F]: ['RGBA16F', 8], [gl.RGBA8]: ['RGBA8', 4] }[
-        format
-      ] ?? [];
+      {
+        [gl.RGBA32F]: ['RGBA32F', 16],
+        [gl.RGBA16F]: ['RGBA16F', 8],
+        [gl.RGBA8]: ['RGBA8', 4],
+        [gl.R32F]: ['R32F', 4],
+      }[format] ?? [];
     if (levels !== 1 || !name) throw Error('Unaccounted texture format');
     textures.push({
       format: name,

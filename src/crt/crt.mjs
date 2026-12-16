@@ -20,7 +20,13 @@
 // and only where the browser can tag the drawing buffer accordingly.
 import { crtContext } from './context.mjs';
 import { monitorSurface, outputLayout, outputToSource, pictureInRaster } from './geometry.mjs';
-import { bandwidthSigma, lightResponse, sourceResponse, voltageReach } from './signal.mjs';
+import {
+  DITHER_OFFSETS,
+  bandwidthSigma,
+  lightResponse,
+  sourceResponse,
+  voltageReach,
+} from './signal.mjs';
 import { MIN_DEFLECTION, MIN_RASTER_DEFLECTION, normalizeControls } from './controls.mjs';
 import {
   OVERSAMPLE,
@@ -65,6 +71,8 @@ const OUTPUTS = new Set(['auto', 'srgb', 'display-p3']);
 const SHADER_LIMITS = { spotReach: 64, haloReach: 128, oversample: 16, wires: 2 };
 const PREPARED_PROGRAMS = new WeakMap();
 const PREPARE_FRAGMENTS = [PLAIN, LIGHT, SPOT, HALO_BASE, HALO_BLUR, HALO_BLUR, BEAM];
+// BEAM's texture unit for the output dither tile (units 0 to 2: spread, halo, widths).
+const DITHER_UNIT = 3;
 const COMPILE_POLL_MS = 16;
 
 // KHR_parallel_shader_compile permits status polling without stalling rendering.
@@ -269,7 +277,7 @@ export function createCrt(
       pass(plain, null, frame, { picture });
       return;
     }
-    const { light, spread, halo, beam } = passes;
+    const { light, spread, halo, beam, ditherTile } = passes;
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, light.response.texture);
     pass(light.program, light, frame, settings);
@@ -287,6 +295,8 @@ export function createCrt(
     // Without spot growth BEAM reads no widths; any complete texture serves.
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, (spread.second ?? frame).texture);
+    gl.activeTexture(gl.TEXTURE0 + DITHER_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, ditherTile.texture);
     pass(beam, null, spread, {
       picture,
       sigma: deflection.lines,
@@ -684,15 +694,19 @@ function tubePasses(gl, owned, make, source, monitor, kernels, space, surface) {
     curvature: [surface?.radius ?? 0, surface?.distance ?? 0],
     haloMargin,
     haloEnergy: halo.energy,
-    // Dithered 8-bit output step (signal.mjs outputByte).
+    // Dithered 8-bit output step (signal.mjs outputByte) with its tile.
     dither: 1,
+    ditherTile: DITHER_UNIT,
     ...grown,
     redX: red.x,
     redY: red.y,
     blueX: blue.x,
     blueY: blue.y,
   });
-  return { light, spread, halo: scattered, beam };
+  const side = Math.sqrt(DITHER_OFFSETS.length);
+  const ditherTile = texture(gl, owned, gl.R32F, side, side);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, side, side, gl.RED, gl.FLOAT, DITHER_OFFSETS);
+  return { light, spread, halo: scattered, beam, ditherTile };
 }
 
 // BEAM wires uniform: two positions (fractions of screen height), shared
@@ -781,24 +795,31 @@ function program(gl, owned, fragment, values) {
 }
 
 // Named uniforms: nine values as a row-major mat3, other lists as vectors;
-// samplers and reach as integers, other scalars as floats.
-const INTEGER = new Set([
-  'frame',
-  'response',
-  'light',
-  'spread',
-  'halo',
-  'widths',
-  'image',
-  'reach',
-]);
+// scalars follow the uniform's declared type in the linked program (samplers
+// and ints as integers, floats as floats), so no name list can drift from the
+// shaders. Inactive or unknown names are skipped.
+const UNIFORM_TYPES = new WeakMap();
+function uniformTypes(gl, linked) {
+  let types = UNIFORM_TYPES.get(linked);
+  if (types) return types;
+  types = new Map();
+  const count = gl.getProgramParameter(linked, gl.ACTIVE_UNIFORMS);
+  for (let index = 0; index < count; index++) {
+    const { name, type } = gl.getActiveUniform(linked, index);
+    types.set(name, type);
+  }
+  UNIFORM_TYPES.set(linked, types);
+  return types;
+}
 function set(gl, linked, values) {
+  const types = uniformTypes(gl, linked);
   for (const [name, value] of Object.entries(values)) {
+    const type = types.get(name);
+    if (type === undefined) continue;
     const at = gl.getUniformLocation(linked, name);
-    if (!at) continue;
     if (value.length === MATRIX_ENTRIES) gl.uniformMatrix3fv(at, true, value);
     else if (Array.isArray(value)) gl[`uniform${value.length}f`](at, ...value);
-    else if (INTEGER.has(name)) gl.uniform1i(at, value);
-    else gl.uniform1f(at, value);
+    else if (type === gl.FLOAT) gl.uniform1f(at, value);
+    else gl.uniform1i(at, value);
   }
 }

@@ -4,11 +4,11 @@
 // transfer functions. Source RC and monitor Gaussian electronics stay separate.
 // Signal coordinates use source pixel edges; see docs/VIDEO-OUTPUT.md.
 import { DEFAULT_CONTROLS } from './controls.mjs';
+import { DITHER_TILE_RANKS, DITHER_TILE_SIZE } from './dither-tile.mjs';
 import {
   CENTRE,
   GAUSSIAN_REACH_SIGMAS,
   RC_REACH_TAUS,
-  RGB_CHANNELS,
   SOURCE_LEVEL_BITS,
 } from '../constants/crt.mjs';
 
@@ -212,30 +212,23 @@ export const pictureCoverage = (x, width, sigma, tau = 0) =>
 // Output dither (shaders.mjs DITHER): the analogue picture has no 8-bit steps,
 // so each encoded channel is rounded up with probability equal to its
 // fraction: floor(255 * value + offset) with offset in (0, 1). The mean is
-// unchanged, black stays 0 and white stays 255. The offsets are a fixed
-// pattern from an integer hash (lowbias32, Chris Wellons) of the pixel, with
-// rows counted from the top, and three 10-bit lanes for the three channels.
-// Integer arithmetic makes the JS and GLSL offsets identical.
-const DITHER_ROW_SHIFT = 16,
-  DITHER_LANE_BITS = 10,
-  DITHER_LANE_MASK = (1 << DITHER_LANE_BITS) - 1,
-  DITHER_LANES = 1 << DITHER_LANE_BITS,
-  OUTPUT_LEVELS = 255;
-export function ditherOffsets(x, y) {
-  let h = (x | (y << DITHER_ROW_SHIFT)) >>> 0;
-  h ^= h >>> 16; // magic-number-ok: lowbias32 shift
-  h = Math.imul(h, 0x7feb352d) >>> 0; // magic-number-ok: lowbias32 multiplier
-  h ^= h >>> 15; // magic-number-ok: lowbias32 shift
-  h = Math.imul(h, 0x846ca68b) >>> 0; // magic-number-ok: lowbias32 multiplier
-  h ^= h >>> 16; // magic-number-ok: lowbias32 shift
-  return Array.from(
-    { length: RGB_CHANNELS },
-    (_, lane) => (((h >>> (lane * DITHER_LANE_BITS)) & DITHER_LANE_MASK) + CENTRE) / DITHER_LANES,
-  );
-}
+// unchanged, black stays 0 and white stays 255. The offsets are a static
+// blue-noise tile (dither-tile.mjs), repeated over the output with rows from
+// the top; all three channels share the pixel's offset, so neutral colours
+// get no coloured speckles. Offsets (2r + 1) / 8192 are exact in float32, so
+// JS and GLSL read identical values.
+const OUTPUT_LEVELS = 255,
+  TILE_PIXELS = DITHER_TILE_SIZE * DITHER_TILE_SIZE;
+export const DITHER_OFFSETS = Float32Array.from(
+  DITHER_TILE_RANKS,
+  (rank) => (rank + CENTRE) / TILE_PIXELS,
+);
+const tileIndex = (value) => ((value % DITHER_TILE_SIZE) + DITHER_TILE_SIZE) % DITHER_TILE_SIZE;
+export const ditherOffset = (x, y) =>
+  DITHER_OFFSETS[tileIndex(y) * DITHER_TILE_SIZE + tileIndex(x)];
 // Output byte of an sRGB/Display P3 encoded value at pixel (x, y from the top).
-export const outputByte = (encoded, x, y, channel) =>
-  Math.floor(Math.min(Math.max(encoded, 0), 1) * OUTPUT_LEVELS + ditherOffsets(x, y)[channel]);
+export const outputByte = (encoded, x, y) =>
+  Math.floor(Math.min(Math.max(encoded, 0), 1) * OUTPUT_LEVELS + ditherOffset(x, y));
 
 export function srgbEncode(light) {
   const clippedLight = Math.min(Math.max(light, 0), 1);

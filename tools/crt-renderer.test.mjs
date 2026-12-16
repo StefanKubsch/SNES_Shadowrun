@@ -232,10 +232,12 @@ test(
       const compare=(crt,canvas,monitor,space,step=17)=>{
         crt.draw(pattern);const bytes=crt.snapshot(),reference=tubeReference(pattern,SNES_PAL_RGB,monitor,space),W=canvas.width,H=canvas.height;
         let diff=0;for(let y=0;y<H;y+=step)for(let x=0;x<W;x++){const light=reference.pixel(crt.layout,W,H,x,y);
-          for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*W+x)*4+c]-outputByte(srgbEncode(light[c]),x,y,c)));}
+          for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*W+x)*4+c]-outputByte(srgbEncode(light[c]),x,y)));}
         return diff;
       };
       out.p3.diff=compare(view.crt,view.canvas,SONY_PVM_20M2E,DISPLAY_P3);
+      // Every tube pass and uniform so far was valid (a wrong uniform type is a GL error).
+      out.p3.glError=view.gl.getError();
       for(const key of Object.keys(counts))counts[key]=0;
       view.crt.destroy();view.crt.destroy();out.p3.deleted={...counts};
       try{view.crt.draw(flat);out.p3.afterDestroy='drawn';}catch(error){out.p3.afterDestroy=error.message;}
@@ -276,7 +278,7 @@ test(
       const bytes=view.crt.snapshot(),ref=tubeReference(pixels,source,broad,SRGB,{brightness:0.1,contrast:1.2});
       let diff=0;for(let y=0;y<view.canvas.height;y++)for(let x=0;x<view.canvas.width;x++){
         const light=ref.pixel(view.crt.layout,view.canvas.width,view.canvas.height,x,y);
-        for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*view.canvas.width+x)*4+c]-outputByte(srgbEncode(light[c]),x,y,c)));}
+        for(let c=0;c<3;c++)diff=Math.max(diff,Math.abs(bytes[(y*view.canvas.width+x)*4+c]-outputByte(srgbEncode(light[c]),x,y)));}
       out.broadDiff=diff;view.crt.destroy();view.canvas.remove();
       return out;})()`),
     );
@@ -332,10 +334,10 @@ test(
     assert.deepEqual(srgb.off, ['srgb', { raw: [200, 60, 120], copied: [200, 60, 120] }]);
 
     // Frame, LIGHT response table, light, spot with its spot-width texture (spot
-    // growth) and three halo targets; programs PLAIN, LIGHT, SPOT, HALO_BASE, two
+    // growth), three halo targets and the dither tile; programs PLAIN, LIGHT, SPOT, HALO_BASE, two
     // HALO_BLUR and BEAM. destroy() deletes each exactly once.
     assert.deepEqual(p3.created, {
-      texStorage2D: 8,
+      texStorage2D: 9,
       deleteTexture: 0,
       createFramebuffer: 5,
       deleteFramebuffer: 0,
@@ -344,16 +346,17 @@ test(
     });
     assert.deepEqual(p3.deleted, {
       texStorage2D: 0,
-      deleteTexture: 8,
+      deleteTexture: 9,
       createFramebuffer: 0,
       deleteFramebuffer: 5,
       createProgram: 0,
       deleteProgram: 7,
     });
+    assert.equal(p3.glError, 0, 'the tube raised a WebGL error');
     assert.equal(p3.afterDestroy, 'crt: renderer was destroyed');
     // No halo targets or programs; spot growth keeps the spot-width texture.
     assert.deepEqual(reduced.created, {
-      texStorage2D: 5,
+      texStorage2D: 6,
       deleteTexture: 0,
       createFramebuffer: 2,
       deleteFramebuffer: 0,

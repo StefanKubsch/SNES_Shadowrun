@@ -12,6 +12,9 @@ separate experiment because they change how the renderer retains a picture.
 Progress: steps 1 and 2 shipped on 2026-12-16; results are in
 [CRT-FILTER.md](CRT-FILTER.md#exact-beam-shortcuts-2026-12-16) and
 [the spot width section](CRT-FILTER.md#spot-width-at-sharp-edges-2026-12-16).
+Step 3 is measured; whether to redistribute is the user's decision. Step 4
+shipped the blue-noise pattern and kept the rounding rule
+([Output dither](CRT-FILTER.md#output-dither)).
 Byte comparisons of later steps use `npm run snapshots:crt` (render, compare).
 
 ## What the picture must preserve
@@ -157,6 +160,25 @@ Report the extra time and memory against the accepted step 1 baseline.
 
 ## 3. Redistribute light in the glass
 
+Measured on 2026-12-16; the product is unchanged until the user decides.
+The study (`.cache/crt-halo-study.mjs`, local) rendered direct light `D`
+with the CPU reference at 512 x 384 on a flat screen, blurred it with the
+exact 10 mm Gaussian (13.3 output pixels) and compared that with the small
+halo path. Output codes are 8-bit sRGB without dither.
+
+| Picture                 | Halo path error, relative / codes | Redistribution vs additive, codes max / mean |
+| ----------------------- | --------------------------------- | -------------------------------------------- |
+| White point             | 0.9% / 0                          | 4 / 0                                        |
+| Flat white              | 1.6% / max 1, mean 0.03           | 4 / 2.5                                      |
+| Red edge                | 1.0% / max 1, mean 0.01           | 5 / 0.5                                      |
+| Game, NMI 2500 and 4800 | 0.9–1.0% / max 1, mean < 0.01     | 4 / 0.3–0.5                                  |
+
+The halo path carries 99.8–100.1% of the blurred energy; the canvas crops at
+most 0.02% of it. Its low-resolution input therefore needs no improvement.
+Redistribution with the original gain scales the total light by 1 / 1.05
+(0.952) for every picture; the white point's core loses 5%. The study does
+not cover the curved surface.
+
 Use the [crt-beans mixing idea](https://github.com/aduffey/crt-beans/blob/main/slang-shaders/shaders/composite_output.slang)
 to test a physical interpretation of our existing assumptions. Today the
 renderer adds a halo to the full direct term. For the trial, let `D` be the
@@ -178,6 +200,9 @@ finite support and cropping. Verify zero scattering and size controls. Report
 the brightness change with the original gain and the cost of the chosen path.
 
 ## 4. Evaluate static output dithering
+
+Done (2026-12-16): 4.1 showed no benefit (mean-light bias at most 0.08%) and
+was not made; 4.2 shipped a void-and-cluster tile with a shared RGB threshold.
 
 Separate the rounding rule from the pattern in [signal.mjs](../src/crt/signal.mjs)
 and its [GLSL counterpart](../src/crt/shaders.mjs). Compare each change with

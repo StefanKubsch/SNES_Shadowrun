@@ -7,7 +7,7 @@ import { testTempDir } from './temp-dir.mjs';
 import { probeCrtShaders } from './crt-shader-probe.mjs';
 import * as shaders from '../src/crt/shaders.mjs';
 import { heldCircuitVoltage } from './crt-video-oracle.mjs';
-import { lightResponse, outputByte } from '../src/crt/signal.mjs';
+import { DITHER_OFFSETS, lightResponse, outputByte } from '../src/crt/signal.mjs';
 
 // These expectations use spatial quadrature and known rational coefficients,
 // not production signal/beam/screen helpers or the full renderer reference.
@@ -495,10 +495,11 @@ for (const footprint of [
 }
 
 // The production DITHER block in a minimal pass. Each value's 255 multiple
-// has a fraction j/1024, so adding an offset (k + 0.5)/1024 stays at least
-// 0.5/1024 away from an integer: float rounding cannot move the floor, and
-// the GPU must reproduce outputByte's integer-hash pattern byte for byte.
-const ditherSize = [37, 23];
+// has a fraction j/1024, so adding a tile offset (2r + 1)/8192 stays at least
+// 1/8192 away from an integer: float rounding cannot move the floor, and the
+// GPU must reproduce outputByte's tile pattern byte for byte. The probe is
+// wider and taller than the 64-pixel tile, so it also checks the repetition.
+const ditherSize = [70, 67];
 const ditherValue = (x, y, channel) =>
   (((x * 7 + y * 13 + channel * 101) % 256) + ((x * 31 + y * 17 + channel * 5) % 1024) / 1024) /
   255;
@@ -528,13 +529,19 @@ void main() {
         [0, 1, 2].map((channel) => Math.min(1, ditherValue(x, y, channel))),
       ),
     },
+    // The production offsets in the red channel, rows from the top.
+    {
+      name: 'ditherTile',
+      width: 64,
+      height: 64,
+      floats: rgba(64, 64, (x, y) => [DITHER_OFFSETS[y * 64 + x], 0, 0]),
+    },
   ],
   // Probe row y is the bottom-up framebuffer row; outputByte counts from the top.
   expected: (x, y) =>
     [0, 1, 2].map(
       (channel) =>
-        outputByte(Math.min(1, ditherValue(x, y, channel)), x, ditherSize[1] - 1 - y, channel) /
-        255,
+        outputByte(Math.min(1, ditherValue(x, y, channel)), x, ditherSize[1] - 1 - y) / 255,
     ),
 });
 

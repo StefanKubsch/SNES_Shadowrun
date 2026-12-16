@@ -134,7 +134,7 @@ test(
             actual = result.pixels.slice((y * W + x) * 4, (y * W + x) * 4 + 3),
             local = probe
               .pixel(W, H, x, y, 'local', 12, true)
-              .map((v, c) => outputByte(srgbEncode(v), x, y, c));
+              .map((v) => outputByte(srgbEncode(v), x, y));
           assert.ok(
             maxError(actual, local) <= 1,
             `${pattern} ${W}x${H} (${x},${y}): ${actual} vs ${local}`,

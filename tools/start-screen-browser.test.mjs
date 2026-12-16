@@ -32,7 +32,7 @@ test(
       const ref=tubeReference(overlay,SNES_PAL_RGB,SONY_PVM_20M2E,crt.output==='display-p3'?DISPLAY_P3:SRGB,crt.controls);
       let difference=0;
       for(let y=0;y<H;y+=31)for(let x=0;x<W;x+=11){const light=ref.pixel(crt.layout,W,H,x,y),at=(y*W+x)*4;
-        for(let channel=0;channel<3;channel++)difference=Math.max(difference,Math.abs(shown[at+channel]-outputByte(srgbEncode(light[channel]),x,y,channel)));}
+        for(let channel=0;channel<3;channel++)difference=Math.max(difference,Math.abs(shown[at+channel]-outputByte(srgbEncode(light[channel]),x,y)));}
       const {START_BUTTON}=await import('/src/browser/start-screen.mjs');
       const {sourceToOutput}=await import('/src/crt/geometry.mjs');
       const point=sourceToOutput(crt.layout,SNES_PAL_RGB,START_BUTTON.x+START_BUTTON.width/2,START_BUTTON.y+START_BUTTON.height/2);

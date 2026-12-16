@@ -19,18 +19,15 @@ const ERF = `float erf(float x) {
 `;
 
 // Output dither, identical to signal.mjs outputByte: floor(255 * value +
-// offset) / 255 with the integer-hash offsets of ditherOffsets. pixel counts
-// rows from the top. dither 0 (the uniform default) returns the value as is.
+// offset) / 255 with the pixel's offset from the repeated blue-noise tile
+// (ditherTile, signal.mjs DITHER_OFFSETS in its red channel), shared by all
+// channels. pixel counts rows from the top. dither 0 (the uniform default)
+// returns the value as is and reads no tile.
 export const DITHER = `uniform float dither;
+uniform sampler2D ditherTile;
 vec3 quantize(vec3 encoded, ivec2 pixel) {
   if (dither == 0.0) return encoded;
-  uint h = uint(pixel.x) | (uint(pixel.y) << 16u);
-  h ^= h >> 16u;
-  h *= 0x7feb352du;
-  h ^= h >> 15u;
-  h *= 0x846ca68bu;
-  h ^= h >> 16u;
-  vec3 offset = (vec3(uvec3(h, h >> 10u, h >> 20u) & 1023u) + 0.5) / 1024.0;
+  float offset = texelFetch(ditherTile, pixel % textureSize(ditherTile, 0), 0).r;
   return floor(clamp(encoded, 0.0, 1.0) * 255.0 + offset) / 255.0;
 }
 `;
