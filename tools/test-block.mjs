@@ -40,6 +40,7 @@ export const SLOW_FILES = new Map([
   ['tools/live-cold-start.test.mjs', 'live cold start from reset to the title'],
   ['tools/recording.test.mjs', 'recorded session replays'],
   ['tools/save-anywhere.test.mjs', 'recorded save replay'],
+  ['tools/mixer-reference.test.mjs', 'full sound schedule against the register-level DSP model'],
 ]);
 // Single slow tests in otherwise fast files: name → declaring file.
 export const SLOW_TESTS = new Map([

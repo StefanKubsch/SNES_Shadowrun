@@ -5,7 +5,7 @@ import { cartridge } from './cartridge-harness.mjs';
 import { romOffset } from '../src/data/rom-bytes.mjs';
 import { BRR_BLOCK, brrValue, decodeBrr, encodeBrr, readWav } from '../src/platform/audio/brr.mjs';
 import { writeWav } from './wav-write.mjs';
-import { Dsp } from '../src/platform/audio/dsp.mjs';
+import { Dsp } from './reference-dsp.mjs';
 
 // Samples as WAV (docs/ROM-FREE.md, step 2: samples; src/platform/audio/brr.mjs).
 const sound = JSON.parse(readFileSync(new URL('../assets/vm-sound.json', import.meta.url), 'utf8'));

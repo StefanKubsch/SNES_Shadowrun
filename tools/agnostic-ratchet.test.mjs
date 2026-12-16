@@ -49,7 +49,10 @@ const CEILINGS = Object.freeze({
 // Raised by 239 lines to 71,526 for the pointer control (phase 6 step 630, user permission
 // 2026-12-15): the glove following and click meanings move from the exempt src/browser/ into
 // src/game/pointer.mjs, as the accepted phase 6 plan requires.
-const LINE_CEILING = 66481;
+// Raised by 665 lines to 67,146 for the mixer (phase 7 part B, b-mixer; READABLE-GAME.md part B
+// rule 4): the portable mixer in src/audio/ replaces the DSP model of the exempt src/platform/,
+// which falls by 492 lines (the model moves to tools/reference-dsp.mjs).
+const LINE_CEILING = 67146;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

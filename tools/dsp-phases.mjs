@@ -1,5 +1,5 @@
 // Phase-by-phase DSP stepping for cycle-exact comparisons (tools only, block 425). The
-// product runs whole Ts through Dsp.sample() (src/platform/audio/dsp.mjs); the Mesen comparison
+// reference model runs whole Ts through Dsp.sample() (tools/reference-dsp.mjs); the Mesen comparison
 // in tools/sound-apu.test.mjs advances the DSP to each observed cycle and therefore
 // steps single phases through this table, which follows sample()'s order.
 import { VOICE_COUNT } from '../src/platform/audio/dsp-registers.mjs';

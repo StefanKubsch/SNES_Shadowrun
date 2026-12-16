@@ -138,10 +138,12 @@
       },
       {
         "id": "b-mixer",
-        "status": "planned",
+        "status": "done",
         "scope": "src/platform/audio/dsp.mjs and dsp-registers.mjs: envelopes, key on and off coupling, BRR samples, interpolation, noise, pitch modulation, echo and FIR.",
         "completion": "A mixer in src/audio/ with named voice and echo state plays sample records; its echo buffer is its own. Equal samples with the old DSP on the full schedule; the DSP model leaves the product.",
-        "delivered": []
+        "delivered": [
+          "642: src/audio/mixer.mjs is the mixer: eight voices with named settings and playing state play BRR sample records ({ bytes, offset } from an instrument source), with the original envelopes, Gaussian interpolation, noise, pitch modulation, echo, feedback and FIR in the phase order of the DSP; its echo memory is its own and starts silent (user decision 2026-12-16), and an optional effects bus serves the browser mix buses. src/platform/audio/dsp-port.mjs turns the native driver's DSP register writes into mixer settings and gives the instruments as views of the sample directory in ARAM. The DSP model moved to tools/reference-dsp.mjs; tools/mixer-reference.test.mjs (slow tier) plays the full schedule (10,003 frames) sample for sample equal to the reference with its echo reads limited to its own writes, and the plain reference differs only in twelve frames after the two echo starts. Golden audio column re-recorded once (6 to 485 frames per scenario; replays with that reference match all new traces); the other columns, inputs and snapshots are unchanged. Line ceiling 66,481 to 67,146 (rule 4); src/platform/ 10,057 to 9,565 lines. Audio 0.30 ms per NMI (baseline 0.447 to 0.460), loaded heap about 41.25 MB."
+        ]
       },
       {
         "id": "b-sequencer",

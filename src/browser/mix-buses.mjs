@@ -1,8 +1,8 @@
 // Music and sound-effect buses for presentation (docs/AUDIO-OUTPUT.md, "Volume
 // controls"). The original DSP, driver and ARAM run unchanged, including music
 // beats, voice allocation, ENVX/OUTX and echo writes, and the full output stays the
-// original mix. A second output mix reuses the established DSP echo equations with
-// its own RAM; only voices not owned by song notes enter it (driver $0717/$07A0).
+// original mix. The mixer's effects bus (src/audio/mixer.mjs) reuses the echo equations
+// with its own memory; only voices not owned by song notes enter it (driver $0717/$07A0).
 // The page derives the music bus as the full mix minus this effects mix, so the
 // volume controls and the Tribute soundtrack can weight music and effects apart.
 import { Apu, CoupledDsp } from '../platform/audio/apu.mjs';
@@ -15,7 +15,6 @@ import {
   CHOSEN_VOICE_BIT,
 } from '../platform/audio/sound-driver-memory.mjs';
 import { FLG, FLG_ECHO_OFF, FLG_RESET } from '../platform/audio/dsp-registers.mjs';
-import { ARAM_SIZE } from '../platform/audio/spc-io.mjs';
 import {
   TITLE_SONG_TABLE,
   TITLE_MENU_SONG,
@@ -27,27 +26,22 @@ export class BusDsp extends CoupledDsp {
     super(ram);
     this.menuMusicVoices = 0;
   }
-  // The effects DSP has the same class and fields, so the shared steps see one shape.
   enableEffectsOutput(length) {
-    this.effects = new BusDsp(new Uint8Array(ARAM_SIZE));
-    this.effects.regs = this.regs;
-    this.effects.out = new Int16Array(length);
+    this.mixer.enableEffects(length);
   }
-  voiceOutput(voice, channel) {
-    super.voiceOutput(voice, channel);
-    const effects = this.effects;
-    if (!this.output || !effects || (this.ram[SONG_VOICES] | this.menuMusicVoices) & voice.bit)
-      return;
-    effects.output = this.output;
-    effects.eon = this.eon;
-    effects.voiceOutput(voice, channel);
+  // The song's voices and the menu's music accents stay out of the effects bus; the
+  // driver runs between samples, so its voice mask holds for a whole sample.
+  sample() {
+    this.mixer.musicVoices = this.ram[SONG_VOICES] | this.menuMusicVoices;
+    super.sample();
   }
   write(address, value) {
     // The driver disables echo and clears its memory in $0366 before changing
     // headers. Clear only the private presentation buffer at the same boundary.
-    if (this.effects && address === FLG && value & (FLG_ECHO_OFF | FLG_RESET)) {
-      this.effects.ram.fill(0);
-      this.effects.history.fill(0);
+    const effects = this.effects;
+    if (effects && address === FLG && value & (FLG_ECHO_OFF | FLG_RESET)) {
+      effects.memory.fill(0);
+      effects.history.fill(0);
     }
     super.write(address, value);
   }

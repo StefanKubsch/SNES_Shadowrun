@@ -37,7 +37,7 @@
 // $01-$EF, pointer in $00/$01, sign test of the counter distance) is proven by
 // the Mesen comparison of the boot transfer (tools/sound-apu.test.mjs).
 import { VmFault } from '../../vm/memory.mjs';
-import { Dsp } from './dsp.mjs';
+import { DspPort } from './dsp-port.mjs';
 import {
   KON,
   KOF,
@@ -82,53 +82,57 @@ export const DRIVER_LENGTH = 0x0c55,
 // DSP coupling of the infinitely fast driver: KON ($4C) and KOF ($5C) one
 // value per latch each, further ones wait in a shared write order; echo registers (FLG $6C,
 // ESA $6D, EDL $7D) from an enabling FLG until the echo length is latched.
+// The coupling wraps any DSP with the port interface (the mixer's port here, the
+// register-level reference model in tools/reference-dsp.mjs).
 const ECHO_REGISTER = new Set([FLG, ESA, EDL]);
-export class CoupledDsp extends Dsp {
-  constructor(ram) {
-    super(ram);
-    this.keyQueue = [];
-    this.fresh = [false, false];
-    this.echoQueue = [];
-  }
-  write(address, value) {
-    const k = address === KON ? 0 : address === KOF ? 1 : -1;
-    if (k >= 0) {
-      if (this.keyQueue.length || this.fresh[k]) {
-        this.keyQueue.push(address, value);
+export const coupled = (Base) =>
+  class extends Base {
+    constructor(ram) {
+      super(ram);
+      this.keyQueue = [];
+      this.fresh = [false, false];
+      this.echoQueue = [];
+    }
+    write(address, value) {
+      const k = address === KON ? 0 : address === KOF ? 1 : -1;
+      if (k >= 0) {
+        if (this.keyQueue.length || this.fresh[k]) {
+          this.keyQueue.push(address, value);
+          return;
+        }
+        this.fresh[k] = true;
+      }
+      if (
+        ECHO_REGISTER.has(address) &&
+        (this.echoQueue.length || (address === FLG && !(value & FLG_ECHO_OFF) && this.echoStale()))
+      ) {
+        this.echoQueue.push(address, value);
         return;
       }
-      this.fresh[k] = true;
+      super.write(address, value);
     }
-    if (
-      ECHO_REGISTER.has(address) &&
-      (this.echoQueue.length || (address === FLG && !(value & FLG_ECHO_OFF) && this.echoStale()))
-    ) {
-      this.echoQueue.push(address, value);
-      return;
+    echoStale() {
+      return this.echoLength !== (this.read(EDL) & EDL_MASK) << EDL_BYTES_SHIFT;
     }
-    super.write(address, value);
-  }
-  echoStale() {
-    return this.echoLength !== (this.regs[EDL] & EDL_MASK) << EDL_BYTES_SHIFT;
-  }
-  sample() {
-    super.sample();
-    const q = this.echoQueue;
-    while (q.length && !(q[0] === FLG && !(q[1] & FLG_ECHO_OFF) && this.echoStale()))
-      super.write(q.shift(), q.shift());
-  }
-  latched() {
-    const q = this.keyQueue;
-    this.fresh[0] = false;
-    this.fresh[1] = false;
-    while (q.length) {
-      const k = q[0] === KON ? 0 : 1;
-      if (this.fresh[k]) break;
-      super.write(q.shift(), q.shift());
-      this.fresh[k] = true;
+    sample() {
+      super.sample();
+      const q = this.echoQueue;
+      while (q.length && !(q[0] === FLG && !(q[1] & FLG_ECHO_OFF) && this.echoStale()))
+        super.write(q.shift(), q.shift());
     }
-  }
-}
+    latched() {
+      const q = this.keyQueue;
+      this.fresh[0] = false;
+      this.fresh[1] = false;
+      while (q.length) {
+        const k = q[0] === KON ? 0 : 1;
+        if (this.fresh[k]) break;
+        super.write(q.shift(), q.shift());
+        this.fresh[k] = true;
+      }
+    }
+  };
+export class CoupledDsp extends coupled(DspPort) {}
 
 export class Apu {
   // dsp/io/driver: replaceable for oracle comparisons (exact DSP with original timing,

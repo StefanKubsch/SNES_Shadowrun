@@ -4,7 +4,7 @@
 // A BRR sample (Book I PDF 178/179) is a run of 9-byte blocks: a header byte
 // (bits 4 to 7 shift, bits 2/3 filter, bit 1 loop, bit 0 end) and 16 signed
 // 4-bit nibbles, high nibble first. Decoding follows Dsp.decodeBrr in
-// src/platform/audio/dsp.mjs, here once from silence (p1 = p2 = 0), without pitch,
+// src/audio/mixer.mjs, here once from silence (p1 = p2 = 0), without pitch,
 // envelope or interpolation: each output is a 16-bit value with bit 0 clear.
 //
 // The WAV holds these decoded values. The block headers stay beside it in

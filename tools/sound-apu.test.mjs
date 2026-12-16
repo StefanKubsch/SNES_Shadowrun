@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Apu, DRIVER_LENGTH, DRIVER_FNV, fnv1a } from '../src/platform/audio/apu.mjs';
-import { Dsp, GAUSS } from '../src/platform/audio/dsp.mjs';
+import { Dsp, GAUSS } from './reference-dsp.mjs';
 import { phased, PHASES_PER_SAMPLE } from './dsp-phases.mjs';
 import { SpcIo } from '../src/platform/audio/spc-io.mjs';
 import { SoundDriver, spcDivide, WAIT_PORT, IDLE } from '../src/platform/audio/sound-driver.mjs';
@@ -405,7 +405,7 @@ test('KON/KOF writes of one instant take effect one latch after another', () => 
   for (let n = 0; n < 12; n++) {
     const before = d.latches;
     unit.advance(1);
-    if (d.latches !== before) latched.push([d.koff, d.kon]);
+    if (d.latches !== before) latched.push([d.mixer.koff, d.mixer.kon]);
   }
   assert.deepEqual(latched.slice(0, 4), [
     [0x80, 0],

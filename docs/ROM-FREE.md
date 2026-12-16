@@ -942,7 +942,7 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
   - Samples as WAV (2026-11-01, format `shadowrun-sound-v6`): the bin file
     is gone. Each sample is a 16-bit mono WAV `vm-samples/<address>.wav`
     at a nominal 32 kHz (the sounds set the pitch): the BRR decoding of
-    Dsp.decodeBrr (src/platform/audio/dsp.mjs, Book I PDF 178/179) from silence,
+    Dsp.decodeBrr (tools/reference-dsp.mjs, Book I PDF 178/179) from silence,
     without pitch, envelope or interpolation, loop part once. Code:
     [src/platform/audio/brr.mjs](../src/platform/audio/brr.mjs). The PCM does not name the block
     headers, so each sample keeps them as a hex string (`blocks`, one byte

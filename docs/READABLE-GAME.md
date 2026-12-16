@@ -434,6 +434,10 @@ Decisions (user, 2026-12-16, phase 7):
 - Part B: the golden audio hash becomes the mixed samples per frame in the first block
   (re-recorded once with the current player); the transport bytes (token, byte pair,
   directory bank) leave the golden projection, with one state re-recording.
+- b-mixer: the mixer's echo memory is its own and starts silent. The original DSP reads
+  its four-byte echo from the driver's direct page while the driver has set the echo
+  volumes but not yet the echo start and delay; the golden audio column is re-recorded
+  once in b-mixer for these frames (tools/mixer-reference.test.mjs).
 
 Decisions (user, 2026-12-16):
 

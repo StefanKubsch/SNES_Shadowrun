@@ -163,9 +163,15 @@ function dspFixture(Type, mask) {
   dsp.write(0x4c, 3);
   return dsp;
 }
+// The full mix of the voices outside the song: the mixer's voice output without them.
 class EffectsReference extends CoupledDsp {
-  voiceOutput(voice, channel) {
-    if (!(this.ram[SONG_VOICES] & voice.bit)) super.voiceOutput(voice, channel);
+  constructor(ram) {
+    super(ram);
+    const mixer = this.mixer,
+      voiceOutput = mixer.voiceOutput;
+    mixer.voiceOutput = (voice, channel) => {
+      if (!(ram[SONG_VOICES] & voice.bit)) voiceOutput.call(mixer, voice, channel);
+    };
   }
 }
 test('separating song voices preserves the original DSP and SFX, including their private echo', () => {
