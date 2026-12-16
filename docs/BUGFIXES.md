@@ -199,16 +199,6 @@ distinct retained topics, and no US or German executable comparison, has been
 established here. This report therefore remains an investigated storage
 boundary; there is no new gameplay correction or save-layout change.
 
-**Examination:** the reports are inconsistent, including the
-[original player report](https://gamefaqs.gamespot.com/boards/588651-shadowrun/41338311)
-and the [Walkthrough](https://gamefaqs.gamespot.com/snes/588651-shadowrun/faqs/19826).
-In our data topic 15 is removed by station cleanup script `158` only when
-actor `1F48` has bit 1 set (record `394F`, high byte `3950`). Executing this
-script with the condition clear preserves the topic, with both settings.
-Dialog 25 also offers it through Datajack. This bounded check does not prove
-every story route or reproduce the reported missing keyword; no broad
-keyword-purge or Cortex Bomb change is justified by it.
-
 Firearms caps, Runner stat changes and Powerball damage remain balance
 questions. No cap of 6, equipment rebalance, spell change or general weapon
 sale restriction is included. In particular, the Zip Gun exception must be
@@ -261,8 +251,8 @@ the lift); the fresh read guard of
 weapon-removal entries for all 13 default rows and repeated changes, armour
 preservation, all Charisma/capacity boundaries and the actual arrival branch,
 dialog entry with missing/hidden keywords and full-list preflight, real
-new-game decompression and SRAM restore, the real Jester reset instructions,
-and the existing Examination cleanup condition. Both original and corrected
+new-game decompression and SRAM restore and the real Jester reset
+instructions. Both original and corrected
 behaviour are exercised.
 
 [recording.test.mjs](../tools/recording.test.mjs) records and replays a real

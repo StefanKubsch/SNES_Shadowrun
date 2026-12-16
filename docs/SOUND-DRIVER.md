@@ -304,11 +304,12 @@ limit and are not measured by the input recording.
   `_stack_read` ($01E0-$01EF, lowest SP $E6), `apu_program_unknown` (a program
   other than the 0C55 bytes from 97:8000 at $0200).
 - In the intro the CPU waits at 81:E1B4 and 81:E50E for port 2 = 2 or 3 (music
-  beat $8D, written at $0256). In the lag-free model this wait would need driver
-  time without NMI; in the replay the observations supply it.
-- Audio time passes only per lag-free frame (NMI). If the game loads without
-  NMI, the unit stands still; in the original the sound continues. In the
-  browser this results in silence.
+  beat $8D, written at $0256). The live game reads the beat from its sound
+  player ([sequencer.mjs](../src/audio/sequencer.mjs) `musicBeat`; title.mjs,
+  start-menu.mjs).
+- Loads with the NMI disabled pass their measured master clocks as audio time
+  (`LagFreeFrames.elapse`), delivered as idle pictures with their sound, so
+  the music continues as in the original ([VIDEO-STANDARD.md](VIDEO-STANDARD.md)).
 - Playback: the frame clock (display, 50 Hz) and the audio clock (32 kHz) run
   separately. The page requests frames on a schedule (frame n at n·20 ms, up to
   four per request when behind); before, it only held every second frame of a
@@ -333,9 +334,6 @@ limit and are not measured by the input recording.
   real-worklet case in [audio-output-browser.test.mjs](../tools/audio-output-browser.test.mjs).
 
 ## Next steps
-
-Sound output and AudioWorklet are delivered (2026-10-20). Still open are the
-CPU waiting for the music beat and an audio time for load phases without NMI.
 
 Data accesses stay encapsulated so that driver, music and samples can later
 come from native data without the ROM.

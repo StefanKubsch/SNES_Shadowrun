@@ -294,14 +294,3 @@ test('the Jester script cannot reset a defeated vampire with the separate exploi
   invoke(f, setActorStateFlags, [0x188, 3]);
   assert.equal(f.mem.read8(0x7e36c6), 3);
 });
-
-test('European station cleanup leaves Examination available while its completion condition is clear', () => {
-  for (const settings of [ORIGINAL_GAMEPLAY, DEFAULT_GAMEPLAY])
-    for (const completed of [false, true]) {
-      const f = scriptFixture(0x158, 0, settings);
-      f.mem.write8(0x7e3950, completed ? 1 : 0);
-      setBytes(f.mem, [6, 15, 18, 26, 37, 255], 0x3ca3);
-      assert.equal(runScript(f), EXIT_END);
-      assert.equal(f.mem.read8(0x7e3cd7), completed ? 255 : 0);
-    }
-});

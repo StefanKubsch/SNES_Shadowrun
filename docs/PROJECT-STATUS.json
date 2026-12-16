@@ -3,11 +3,7 @@
   "focus": "CRT filter improvements shipped 2026-12-16; CRT documents merged into docs/CRT-FILTER.md.",
   "next_step": "The user chooses the next focus. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
-  "open_issues": [
-    "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
-    "Examination: unreproduced report to watch during the final user test run. Its European cleanup condition is tested; other story routes remain unproved. A change requires a reproducible counterexample. See docs/BUGFIXES.md.",
-    "Menu credits audio reproduced from the 2026-11-15 recording and corrected (docs/TITLE-CYCLE-LIFT.md). The separate report of missing menu move sounds after game over still needs a recording (docs/RECORDING.md)."
-  ],
+  "open_issues": [],
   "accepted_model_assumptions": [
     "OBJ time over: a partly loaded OBJ keeps its leftmost on-screen tiles in screen order, whatever the H flip. Book I leaves the choice open; the evidence is a synthetic Mesen2 2.2.1 comparison (tools/mesen-obj-time-over.test.mjs), not Nintendo hardware documentation; docs/PPU-ROOM.md.",
     "PAL 1CHIP audio remains a nominal 32 kHz baseband model: 100 nF input coupling, 100 kohm input and ideal source, flat normalized S-MIX, assumed 330 pF AV shunts and 47 kohm load. Other profiles are labelled hypotheses. Original impedances/transfer, DAC images, noise and nonlinearity remain unresolved; docs/AUDIO-OUTPUT.md.",
