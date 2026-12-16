@@ -21,12 +21,7 @@ import {
 import { introSceneState } from '../state/intro-scene.mjs';
 import { prioritizeIntroMap } from '../platform/frontend-map-buffers.mjs';
 import {
-  APU_COMMAND_FADE_STEP,
-  APU_COMMAND_SOUND_VOICES,
-  APU_COMMAND_SOUND_VOLUME,
-  APU_COMMAND_VOLUME,
-  APU_COMMAND_VOLUME_TARGET,
-  APU_FULL_VOLUME,
+  FULL_VOLUME,
   SOUND_DIRECTORY_GAME,
   SOUND_DIRECTORY_TITLE,
 } from '../constants/sound-commands.mjs';
@@ -89,10 +84,10 @@ export function setUpIntroWindow(m) {
 }
 // The title's audio : fade step, sounds on voices 0 and 1, full volume.
 export function setUpTitleAudio(m) {
-  m.sound(APU_COMMAND_FADE_STEP, TITLE_FADE_STEP);
-  m.sound(APU_COMMAND_SOUND_VOICES, VOICES_0_1);
-  m.sound(APU_COMMAND_VOLUME, APU_FULL_VOLUME);
-  m.sound(APU_COMMAND_VOLUME_TARGET, APU_FULL_VOLUME);
+  m.audio.fadeStep(TITLE_FADE_STEP);
+  m.audio.soundVoices(VOICES_0_1);
+  m.audio.volume(FULL_VOLUME);
+  m.audio.volumeTarget(FULL_VOLUME);
 }
 // The game's audio : no music, the game's sound directory, sounds on
 // voices 0 and 1, its fade step.
@@ -104,8 +99,8 @@ export function setUpGameAudio(m) {
   startSong(mem, port, 0);
   loadSoundDirectory(mem, port, SOUND_DIRECTORY_GAME);
   state.soundVoices = VOICES_0_1;
-  m.sound(APU_COMMAND_SOUND_VOICES, VOICES_0_1);
-  m.sound(APU_COMMAND_FADE_STEP, GAME_FADE_STEP);
+  m.audio.soundVoices(VOICES_0_1);
+  m.audio.fadeStep(GAME_FADE_STEP);
 }
 
 // 81:DFE7: play the intro; it ends with the cutscene 81:CDF8 of its end scene.
@@ -140,11 +135,11 @@ function* introPlayback(h, events, ending) {
     state.objects.far.slot(1).y = FREE;
     setUpTitleAudio(m);
     setUpIntroWindow(m);
-    m.sound(APU_COMMAND_SOUND_VOICES, VOICE_0);
+    m.audio.soundVoices(VOICE_0);
     loadSampleSet(mem, port, INTRO_SOUND_SET);
     startSong(mem, port, INTRO_SONG);
-    m.sound(APU_COMMAND_SOUND_VOLUME, INTRO_SOUND);
-    m.sound(APU_COMMAND_SOUND_VOICES, VOICES_6_7);
+    m.audio.soundAtVolume(INTRO_SOUND);
+    m.audio.soundVoices(VOICES_6_7);
     enableNmiAndJoypad(wram, port);
   };
   yield* fadeIn(m.video, wait);

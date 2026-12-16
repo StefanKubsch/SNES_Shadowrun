@@ -29,23 +29,23 @@ transition aliases still prevent completion of the Matrix state group.
 
 ## Modules
 
-| Module                                                 | Content                                                                                           |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| [matrix-scene.mjs](../src/matrix/matrix-scene.mjs)     | Scene 81:C3CA as a generator (pauses at frame waits), screen set-up, fades, NMI callback 81:BEC3. |
-| [matrix-world.mjs](../src/matrix/matrix-world.mjs)     | Map upload and tiles, objects and sprites, persona states, actions of A and B on the node ahead.  |
-| [matrix-text.mjs](../src/matrix/matrix-text.mjs)       | Message ring, typing and text commands, language edits of matrix texts, gauges.                   |
-| [matrix-runtime.mjs](../src/matrix/matrix-runtime.mjs) | Encoded content access and bridge to shared routines (phase 4).                                   |
-| [matrix-tables.mjs](../src/matrix/matrix-tables.mjs)   | The control tables of bank 81 and the animation lists as named data (`m.tables`).                 |
-| `video-port.mjs` (removed)                             | Video interface: VRAM words and copies, OAM copy, colours, scroll, layers, colour math, H-DMA.    |
-| [hardware-port.mjs](../src/system/hardware-port.mjs)   | Hardware interface: system register reads and writes, each with the site of the original.         |
-| [joypad.mjs](../src/system/joypad.mjs)                 | Joypad word after the automatic read (80:9E0B), newly pressed buttons (80:9E1A).                  |
-| [nmi.mjs](../src/system/nmi.mjs)                       | NMI enable and disable, NMI callback, hidden sprites, scene screen start (81:EB97).               |
-| [unpack.mjs](../src/system/unpack.mjs)                 | The unpacker of packed streams (80:9E9B-A032).                                                    |
-| [random.mjs](../src/system/random.mjs)                 | Random numbers below a range (80:C51F, 80:C560).                                                  |
-| [apu-command.mjs](../src/apu/apu-command.mjs)          | Sound driver command through the port handshake (81:F007).                                        |
-| [music-mode.mjs](../src/apu/music-mode.mjs)            | Music modes and the sample loader with its byte pairs (81:EF47, 81:F130, 81:F03A).                |
-| [scene-list.mjs](../src/system/scene-list.mjs)         | Scene command lists (81:EC16) and the palette copy (81:ECF2).                                     |
-| [display.mjs](../src/platform/display.mjs)             | Fade in and out, one brightness step per frame (81:EEDD, 81:EEF1).                                |
+| Module                                                           | Content                                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [matrix-scene.mjs](../src/matrix/matrix-scene.mjs)               | Scene 81:C3CA as a generator (pauses at frame waits), screen set-up, fades, NMI callback 81:BEC3. |
+| [matrix-world.mjs](../src/matrix/matrix-world.mjs)               | Map upload and tiles, objects and sprites, persona states, actions of A and B on the node ahead.  |
+| [matrix-text.mjs](../src/matrix/matrix-text.mjs)                 | Message ring, typing and text commands, language edits of matrix texts, gauges.                   |
+| [matrix-runtime.mjs](../src/matrix/matrix-runtime.mjs)           | Encoded content access and bridge to shared routines (phase 4).                                   |
+| [matrix-tables.mjs](../src/matrix/matrix-tables.mjs)             | The control tables of bank 81 and the animation lists as named data (`m.tables`).                 |
+| `video-port.mjs` (removed)                                       | Video interface: VRAM words and copies, OAM copy, colours, scroll, layers, colour math, H-DMA.    |
+| [hardware-port.mjs](../src/system/hardware-port.mjs)             | Hardware interface: system register reads and writes, each with the site of the original.         |
+| [joypad.mjs](../src/system/joypad.mjs)                           | Joypad word after the automatic read (80:9E0B), newly pressed buttons (80:9E1A).                  |
+| [nmi.mjs](../src/system/nmi.mjs)                                 | NMI enable and disable, NMI callback, hidden sprites, scene screen start (81:EB97).               |
+| [unpack.mjs](../src/system/unpack.mjs)                           | The unpacker of packed streams (80:9E9B-A032).                                                    |
+| [random.mjs](../src/system/random.mjs)                           | Random numbers below a range (80:C51F, 80:C560).                                                  |
+| [driver-commands.mjs](../src/platform/audio/driver-commands.mjs) | Named sound requests as sound driver commands through the port handshake (81:F007).               |
+| [music-mode.mjs](../src/apu/music-mode.mjs)                      | Music modes and the sample loader with its byte pairs (81:EF47, 81:F130, 81:F03A).                |
+| [scene-list.mjs](../src/system/scene-list.mjs)                   | Scene command lists (81:EC16) and the palette copy (81:ECF2).                                     |
+| [display.mjs](../src/platform/display.mjs)                       | Fade in and out, one brightness step per frame (81:EEDD, 81:EEF1).                                |
 
 Functions take parameters and return values; no register, flag, stack frame
 or direct page scratch word is modelled. Persistent game state stays at its

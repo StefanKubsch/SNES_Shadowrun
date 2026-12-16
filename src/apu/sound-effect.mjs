@@ -10,15 +10,10 @@ import { setDataBankOf } from '../system/data-bank.mjs';
 // unless it is the set loaded last. The effect sends its left and right levels
 // (from the level and the object's position on screen), the voices it may use
 // (only when they changed) and then the sound (low byte; FF in the high byte).
-import { sendApuCommand } from './apu-command.mjs';
+import { playSound, setSoundLevels, setSoundVoices } from '../platform/audio/driver-commands.mjs';
 import { loadSampleSet } from './music-mode.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { taskStop } from '../system/task-stop.mjs';
-import {
-  APU_COMMAND_SOUND,
-  APU_COMMAND_SOUND_LEVEL,
-  APU_COMMAND_SOUND_VOICES,
-} from '../constants/sound-commands.mjs';
 import { byteProduct } from '../system/arithmetic.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWordIn } from '../state/objects.mjs';
@@ -26,7 +21,7 @@ import { objectWordIn } from '../state/objects.mjs';
 const SOUND_EFFECTS = 0x80c4b3,
   // A sound word with bit 15 set loads its sample set first.
   SAMPLE_SET_FLAG = WORD_SIGN,
-  // The sound command sends the sound with FF in its high byte.
+  // The sound request sends the sound with FF in its high byte.
   SOUND_HIGH_BYTE = 0xff00,
   // Stereo position: centre without an object; the object's distance (its Y word
   // minus its X word, plus 600) from the camera's X, a quarter of it, clamped to
@@ -70,14 +65,14 @@ export function playSoundEffect(mem, port, { object, effect, level, voices }) {
     state.loadedSet = sound;
     loadSampleSet(mem, port, sound);
   }
-  sendApuCommand(wram, port, APU_COMMAND_SOUND_LEVEL, soundLevels(wram, object, level));
+  setSoundLevels(wram, port, soundLevels(wram, object, level));
   // Voices 0: the original returns with the sound word still on its stack.
   if (voices === 0) taskStop('task_audio_return_required', { pc: 0x80c4b2, voice: 0 });
   if (voices !== state.voiceMask) {
     state.voiceMask = voices;
-    sendApuCommand(wram, port, APU_COMMAND_SOUND_VOICES, voices);
+    setSoundVoices(wram, port, voices);
   }
-  sendApuCommand(wram, port, APU_COMMAND_SOUND, sound | SOUND_HIGH_BYTE);
+  playSound(wram, port, sound | SOUND_HIGH_BYTE);
   return sound;
 }
 

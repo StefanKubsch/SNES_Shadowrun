@@ -7,7 +7,7 @@ import { setTextCursor, printNumber } from './window-text.mjs';
 import { printText } from './text-print.mjs';
 import { showNotice } from './notice-show.mjs';
 import { drawTextBuffer } from './text-draw.mjs';
-import { setMusicModeInPlace } from '../apu/audio-routines.mjs';
+import { setMusicModeInPlace } from '../apu/music-mode.mjs';
 import { playSoundEffectCall } from '../apu/sound-effect.mjs';
 import { setMusicMode } from '../apu/music-mode.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';

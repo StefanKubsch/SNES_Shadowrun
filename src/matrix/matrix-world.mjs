@@ -21,12 +21,6 @@ import {
 } from '../platform/matrix-video.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { BUTTON } from '../constants/buttons.mjs';
-import {
-  APU_COMMAND_SOUND,
-  APU_COMMAND_SOUND_LEVEL,
-  APU_COMMAND_SOUND_VOICES,
-  APU_COMMAND_SOUND_VOLUME,
-} from '../constants/sound-commands.mjs';
 
 // The 32 x 32 Matrix map: tile 59 starts the persona; nodes 21-27 retain
 // their column and row. Map edits show on the near layer.
@@ -229,8 +223,8 @@ function showMapEdit(m, slot, tileStep, value, palette = 0) {
 
 // Sound at full volume on the matrix voices.
 function playSound(m, sound) {
-  m.sound(APU_COMMAND_SOUND_VOICES, SOUND_VOICES);
-  m.sound(APU_COMMAND_SOUND_VOLUME, sound | FULL_VOLUME);
+  m.audio.soundVoices(SOUND_VOICES);
+  m.audio.soundAtVolume(sound | FULL_VOLUME);
 }
 // Add an object of kind at x, y in the first free slot.
 function addObject(m, x, y, kind) {
@@ -465,12 +459,9 @@ function announceNearbyIcs(m) {
   state.writeIcCount(ics + DIGIT_ZERO_AND_SPACE);
   queueText(m, MATRIX_WORLD_CONTENT.countText);
   advanceField(state, 'icCounted', 1);
-  m.sound(APU_COMMAND_SOUND_VOICES, SOUND_VOICES);
-  m.sound(APU_COMMAND_SOUND_LEVEL, FOUND_IC_LEVELS);
-  m.sound(
-    APU_COMMAND_SOUND,
-    (((ics * 2 + FOUND_IC_PITCH) & BYTE_MASK) << BYTE_BITS) | FOUND_IC_SOUND,
-  );
+  m.audio.soundVoices(SOUND_VOICES);
+  m.audio.soundLevels(FOUND_IC_LEVELS);
+  m.audio.sound((((ics * 2 + FOUND_IC_PITCH) & BYTE_MASK) << BYTE_BITS) | FOUND_IC_SOUND);
 }
 // On an IC tile the persona takes random damage, is pushed back one tile and blinks
 //.

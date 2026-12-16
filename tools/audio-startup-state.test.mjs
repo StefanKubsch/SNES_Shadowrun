@@ -101,15 +101,19 @@ test('driver failures retain music and old token', () => {
 });
 test('driver start commands follow upload and frontend startup defers shared state writes', () => {
   const { wram, state, mem, port } = fixture(),
-    commands = [];
+    commands = [],
+    request = (command, value) => {
+      assert.equal(state.music, 0xffff);
+      assert.equal(state.commandToken, 0);
+      commands.push([command, value]);
+    };
   startSoundDriver({
     wram,
     mem,
     port,
-    sound(command, value) {
-      assert.equal(state.music, 0xffff);
-      assert.equal(state.commandToken, 0);
-      commands.push([command, value]);
+    audio: {
+      volume: (value) => request(8, value),
+      songLevel: (value) => request(13, value),
     },
   });
   assert.deepEqual(commands, [

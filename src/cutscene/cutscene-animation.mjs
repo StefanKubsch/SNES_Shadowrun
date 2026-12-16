@@ -15,11 +15,6 @@ import {
   showCutscenePitchScroll,
 } from '../platform/cutscene-programs.mjs';
 import { cutsceneCredits, cutsceneState, CUTSCENE_RESOURCES } from '../state/cutscene.mjs';
-import {
-  APU_COMMAND_SOUND_VOICES,
-  APU_COMMAND_SOUND_VOLUME,
-  APU_COMMAND_VOICE_PITCH,
-} from '../constants/sound-commands.mjs';
 import { BYTE_BITS, BYTE_MASK, NIBBLE_BITS, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
 const ANIMATION_BANK = 0x810000;
@@ -69,12 +64,12 @@ function shake(m, table, mask, step) {
 function animateEngine(m) {
   const state = cutsceneState(m.wram);
   if ((state.random & ENGINE_SOUND_FRAMES_MASK) === 0) {
-    m.sound(APU_COMMAND_SOUND_VOICES, ENGINE_VOICES);
+    m.audio.soundVoices(ENGINE_VOICES);
     const speed = state.speed,
       levels = ((((speed & SPEED_VOLUME_BITS) << NIBBLE_BITS) & WORD_MASK) | speed) << 2,
       // The second shift's carry goes into the sum.
       carry = (levels >>> WORD_BITS) & 1;
-    m.sound(APU_COMMAND_SOUND_VOLUME, ((levels & 0xff00) + ENGINE_SOUND + carry) & WORD_MASK); // magic-number-ok: the high byte
+    m.audio.soundAtVolume(((levels & 0xff00) + ENGINE_SOUND + carry) & WORD_MASK); // magic-number-ok: the high byte
   }
   const step = (state.position >>> ENGINE_STEP_SHIFT) & ENGINE_STEPS_MASK;
   shake(m, cutsceneTables(m.mem).engineDisplacements, ENGINE_DISPLACEMENT_MASK, step);
@@ -83,12 +78,12 @@ function animateEngine(m) {
 function animatePitch(m) {
   const state = cutsceneState(m.wram);
   const { mem, wram, video } = m;
-  m.sound(APU_COMMAND_SOUND_VOICES, PITCH_VOICES);
-  m.sound(APU_COMMAND_SOUND_VOLUME, PITCH_SOUND);
+  m.audio.soundVoices(PITCH_VOICES);
+  m.audio.soundAtVolume(PITCH_SOUND);
   showCutscenePitchScroll(mem, wram, video);
   const step = (state.position >>> BYTE_BITS) & PITCH_STEPS_MASK,
     displacement = shake(m, cutsceneTables(mem).pitchDisplacements, PITCH_DISPLACEMENT_MASK, step);
-  m.sound(APU_COMMAND_VOICE_PITCH, ((displacement << NIBBLE_BITS) + PITCH_BASE) & WORD_MASK);
+  m.audio.voicePitch(((displacement << NIBBLE_BITS) + PITCH_BASE) & WORD_MASK);
 }
 // 81:D160: the per-line BG2 scroll alone.
 function animateLineScroll(m) {

@@ -9,7 +9,6 @@ import {
   sendIntroSprites,
   drawIntroSpriteGrid,
 } from '../platform/intro-sprites.mjs';
-import { APU_COMMAND_SOUND_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
 // Slots: eight per list, a word each; the NMI draws slots 0-8, so slot 8 is the
@@ -110,8 +109,7 @@ export function addNearObject(m, x, y, scroll) {
   state.near.slot(slot).y = y;
   state.near.slot(slot).x = x;
   const column = ((((x - scroll) & WORD_MASK) + PAN_BIAS) & WORD_MASK) >>> PAN_SHIFT;
-  m.sound(
-    APU_COMMAND_SOUND_VOLUME,
+  m.audio.soundAtVolume(
     tableAt(t.soundPans, column & PAN_STEP_MASK) | tableAt(t.soundLevels, slot & SOUND_SLOT_MASK),
   );
 }

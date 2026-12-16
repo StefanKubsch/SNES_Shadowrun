@@ -47,11 +47,7 @@ import {
   stopTitlePrograms,
 } from '../platform/title-video.mjs';
 import { APUIO2 } from '../constants/hardware-registers.mjs';
-import {
-  APU_COMMAND_VOLUME,
-  APU_COMMAND_VOLUME_TARGET,
-  APU_FULL_VOLUME,
-} from '../constants/sound-commands.mjs';
+import { FULL_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import {
@@ -234,7 +230,7 @@ export function* playTitle(h, events) {
   };
   const finish = function* (key) {
     yield () => {
-      if (key) m.sound(APU_COMMAND_VOLUME_TARGET, 0);
+      if (key) m.audio.volumeTarget(0);
     };
     yield* fadeOut(m.video, wait);
     yield () => {
@@ -248,7 +244,7 @@ export function* playTitle(h, events) {
   yield () => {
     m = sceneRuntime(h);
     state = titleState(m.wram);
-    m.sound(APU_COMMAND_VOLUME_TARGET, APU_FULL_VOLUME);
+    m.audio.volumeTarget(FULL_VOLUME);
     state.tileSlots = 0;
     clearIntroObjects(m.wram);
   };
@@ -359,8 +355,8 @@ export function* playTitle(h, events) {
       if (held()) return true;
       if (frame === PROLOGUE_MUSIC_FRAME)
         yield () => {
-          m.sound(APU_COMMAND_VOLUME, 0);
-          m.sound(APU_COMMAND_VOLUME_TARGET, APU_FULL_VOLUME);
+          m.audio.volume(0);
+          m.audio.volumeTarget(FULL_VOLUME);
           startSong(m.mem, m.port, SONG_TITLE);
         };
       if (--frame === 0) {

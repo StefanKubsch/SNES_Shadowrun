@@ -27,13 +27,13 @@ reference table).
 
 ## Modules
 
-| Module                                              | Content                                                                                                                                                                                  |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [audio-routines.mjs](../src/apu/audio-routines.mjs) | The call forms on top of the lifted code; the table entries 81:F007 (`sendApuCommandRoutine`) and 81:EF47 (`setMusicModeRoutine`) are in tools/register-forms/audio-routines.mjs.                |
-| [apu-command.mjs](../src/apu/apu-command.mjs)       | The sound driver command 81:F007 (unchanged).                                                                                                                                            |
-| [music-mode.mjs](../src/apu/music-mode.mjs)         | Music change, song start and sample loader (unchanged).                                                                                                                                  |
-| [sound-effect.mjs](../src/apu/sound-effect.mjs)     | The sound effect 80:C46E (`playSoundEffect`, in place `playSoundEffectCall`; RTS form `playSoundEffectJsr` in tools/register-forms/jsr-forms.mjs) and its stereo levels 80:C416 (`soundLevels`). |
-| audio-routines.mjs (removed) (proof)                | The register-level entries 81:EF47, 81:F007, 81:F229, 81:F1FA, 81:F130, 81:F100, 81:F122, 81:F03A and 80:C46E; the song start 81:F229 moved here from main-scene.mjs.                    |
+| Module                                                           | Content                                                                                                                                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| audio-routines.mjs (removed 2026-12-16)                          | The call forms went: lifted callers use setMusicModeInPlace in [music-mode.mjs](../src/apu/music-mode.mjs) and the named requests of [driver-commands.mjs](../src/platform/audio/driver-commands.mjs). |
+| [driver-commands.mjs](../src/platform/audio/driver-commands.mjs) | The sound driver command 81:F007 (sendDriverCommand) and the named sound requests (phase 7, 2026-12-16).                                                                                               |
+| [music-mode.mjs](../src/apu/music-mode.mjs)                      | Music change, song start and sample loader (unchanged).                                                                                                                                                |
+| [sound-effect.mjs](../src/apu/sound-effect.mjs)                  | The sound effect 80:C46E (`playSoundEffect`, in place `playSoundEffectCall`; RTS form `playSoundEffectJsr` in tools/register-forms/jsr-forms.mjs) and its stereo levels 80:C416 (`soundLevels`).       |
+| audio-routines.mjs (removed) (proof)                             | The register-level entries 81:EF47, 81:F007, 81:F229, 81:F1FA, 81:F130, 81:F100, 81:F122, 81:F03A and 80:C46E; the song start 81:F229 moved here from main-scene.mjs.                                  |
 
 ## Boundaries
 

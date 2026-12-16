@@ -11,7 +11,7 @@
 // Then the main menu runs until Exit or until something ends the dialog: Talk shows the
 // talk text, Ask about shows the text for a topic chosen from the known topics. At the
 // end the dialog's screen closes, both windows are released and the old music returns.
-import { setMusicModeInPlace } from '../apu/audio-routines.mjs';
+import { setMusicModeInPlace } from '../apu/music-mode.mjs';
 import { showDialogText, GREETING_KEY, TALK_KEY } from './dialog-text.mjs';
 import { chooseDialogAction, chooseDialogTopic } from './dialog-menus.mjs';
 import { drawTextBuffer } from './text-draw.mjs';

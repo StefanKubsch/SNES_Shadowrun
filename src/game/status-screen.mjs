@@ -21,7 +21,8 @@ import { drawTextBuffer } from './text-draw.mjs';
 import { equipmentRows } from './equipment-window.mjs';
 import { memberPortrait } from './member-portrait.mjs';
 import { closeDialog, clearFixedColourInPlace } from './dialog-screen.mjs';
-import { sendApuCommandInPlace } from '../apu/audio-routines.mjs';
+import { setVolumeTarget } from '../platform/audio/driver-commands.mjs';
+import { accessorPort } from '../system/hardware-port.mjs';
 import { chooseFromMenu, MENU } from './menu-choice.mjs';
 import { itemMenu, ITEM_ENTRIES } from './item-menu.mjs';
 import { spellMenu, STATUS_ENTRY } from './member-spell-menu.mjs';
@@ -38,7 +39,6 @@ import {
   translatedMenuWindow,
 } from '../system/native-status-screen.mjs';
 import { JAKE_ALTERNATE_PORTRAIT_DIALOG, JAKE_OBJECT_NUMBER } from '../data/runners.mjs';
-import { APU_COMMAND_VOLUME_TARGET } from '../constants/sound-commands.mjs';
 import { CODE_BANK, CODE_BANK_BASE } from '../constants/memory-map.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { objectWord } from '../state/objects.mjs';
@@ -98,7 +98,7 @@ export function* statusScreen(h, events, entry = NATIVE_ENTRY, renderBuffer = dr
   yield () => {
     memberMenuState(mem).itemsAtOnce = entry === ITEMS_ENTRY ? MARK_SET : 0;
   };
-  yield () => sendApuCommandInPlace(h, APU_COMMAND_VOLUME_TARGET, STATUS_VOLUME_TARGET);
+  yield () => setVolumeTarget(mem.wram, accessorPort(h.a), STATUS_VOLUME_TARGET);
   // Capture the native's object before notice cleanup changes shared arguments.
   let object;
   yield () => {
@@ -276,5 +276,5 @@ function* closeSequence(h, events) {
   yield () => {
     memberMenuState(mem).active = 0;
   };
-  yield () => sendApuCommandInPlace(h, APU_COMMAND_VOLUME_TARGET, FULL_VOLUME);
+  yield () => setVolumeTarget(mem.wram, accessorPort(h.a), FULL_VOLUME);
 }

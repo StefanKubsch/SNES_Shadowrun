@@ -16,7 +16,6 @@ import { startSceneScreen } from '../system/nmi.mjs';
 import { loadSoundDirectory, setMusicMode, startSong } from '../apu/music-mode.mjs';
 import { setUpGameAudio, setUpTitleAudio } from '../intro/intro-scene.mjs';
 import { playCutscene } from '../cutscene/cutscene-scene.mjs';
-import { sendApuCommandInPlace } from '../apu/audio-routines.mjs';
 import {
   CREDITS_ARGUMENT,
   CREDITS_SEQUENCE,
@@ -26,7 +25,7 @@ import {
 } from '../game/credits.mjs';
 import { soundState } from '../state/sound.mjs';
 import { gameStartupState, STOPPED_STARTUP_TIMER } from '../state/game-start.mjs';
-import { APU_COMMAND_VOLUME_TARGET, SOUND_DIRECTORY_TITLE } from '../constants/sound-commands.mjs';
+import { SOUND_DIRECTORY_TITLE } from '../constants/sound-commands.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
 // The title song; the start menu's answer of a cancel or timeout; the attract room.
@@ -106,7 +105,7 @@ function* playMenuCredits(h, events, m) {
   // The music stop 81:EF94 with its sound command 81:F007.
   yield () => {
     soundState(h.a.mem.wram).music = WORD_MASK;
-    sendApuCommandInPlace(h, APU_COMMAND_VOLUME_TARGET, 0);
+    m.audio.volumeTarget(0);
   };
   yield () => {
     startSong(m.mem, m.port, SONG_NONE);

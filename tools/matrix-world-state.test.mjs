@@ -18,7 +18,7 @@ function fixture() {
   detachObjectStorage(mem.wram);
   detachMatrix(mem.wram);
   detachSceneRoom(mem.wram);
-  return { mem, wram: mem.wram, sound: () => {} };
+  return { mem, wram: mem.wram, audio: new Proxy({}, { get: () => () => {} }) };
 }
 test(`matrix gates retain no-side displacement and late node reads`, () => {
   const m = fixture(),

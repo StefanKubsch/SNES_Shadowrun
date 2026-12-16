@@ -1,7 +1,6 @@
 // The game-facing settings: defaults and the sound driver's output-mode command.
 // The .srm serializer owns their persistence and checksum.
 import { SETTINGS_MUSIC_FULL, SETTINGS_STEREO_ON } from '../data/wram.mjs';
-import { APU_COMMAND_OUTPUT_MODE } from '../constants/sound-commands.mjs';
 import {
   readSaveSettings,
   writeSaveSettings,
@@ -24,6 +23,6 @@ export function restoreDefaultSettings(mem) {
 export const settingsWord = (mem) => readSaveSettings(mem.sram).outputControlWord;
 export function sendOutputMode(m) {
   const word = settingsWord(m.mem);
-  m.sound(APU_COMMAND_OUTPUT_MODE, word);
+  m.audio.outputMode(word);
   return word;
 }

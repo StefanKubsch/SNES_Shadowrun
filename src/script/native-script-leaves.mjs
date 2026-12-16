@@ -15,12 +15,11 @@ import { randomState } from '../state/random.mjs';
 // 80:8C8D, 80:8CCF, 80:8D7F, 80:8D3F, 80:8D4E).
 import { finishLeaf } from '../system/native-leaf-support.mjs';
 import { appendToFightList } from '../game/fight-list.mjs';
-import { sendApuCommand } from '../apu/apu-command.mjs';
 import { playSoundEffect, soundLevels } from '../apu/sound-effect.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { randomBelow, randomWord, rangeMask } from '../system/random.mjs';
 import { addRise, listPoint, objectPoint, setVelocityTowards } from '../game/object-velocity.mjs';
-import { APU_COMMAND_SONG_LEVEL } from '../constants/sound-commands.mjs';
+import { setSongLevel } from '../platform/audio/driver-commands.mjs';
 import {
   NO_TARGET,
   canAttack,
@@ -46,12 +45,12 @@ export function appendToFightListNative(a) {
   return finishLeaf(a);
 }
 // 80:C461: the song level (second argument) panned to the screen position of the object
-// (first argument), sent as the sound driver's song level command.
+// (first argument), sent as the song level.
 export function panSongLevelToObject(a) {
   const { wram, port } = leafRuntime(a),
     state = soundState(wram),
     levels = soundLevels(wram, state.object, state.songLevel);
-  sendApuCommand(wram, port, APU_COMMAND_SONG_LEVEL, levels);
+  setSongLevel(wram, port, levels);
   return finishLeaf(a);
 }
 // 80:C46E: the sound effect with the object, effect, level and voices in the direct

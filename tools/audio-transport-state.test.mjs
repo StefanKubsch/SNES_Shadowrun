@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { soundState } from '../src/state/sound.mjs';
 import { detachFrontend } from '../src/state/frontend.mjs';
-import { sendApuCommand } from '../src/apu/apu-command.mjs';
+import { sendDriverCommand } from '../src/platform/audio/driver-commands.mjs';
 import { sendSampleByte } from '../src/apu/byte-pairs.mjs';
 
 const fixture = () => {
@@ -28,7 +28,7 @@ const fixture = () => {
 };
 test('audio commands capture tokens, wrap and publish after output', () => {
   const { wram, state, port, writes } = fixture();
-  sendApuCommand(wram, port, 0x1234, 0xabcd);
+  sendDriverCommand(wram, port, 0x1234, 0xabcd);
   assert.deepEqual(
     writes.map((v) => v.slice(0, 3)),
     [
@@ -42,7 +42,7 @@ test('audio commands capture tokens, wrap and publish after output', () => {
   port.write = () => {
     throw new Error('output');
   };
-  assert.throws(() => sendApuCommand(wram, port, 1, 2), /output/);
+  assert.throws(() => sendDriverCommand(wram, port, 1, 2), /output/);
   assert.equal(state.commandToken, 0x33);
 });
 test('sample pairs reread the first byte after waiting and clear pending before failures', () => {

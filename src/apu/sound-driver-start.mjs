@@ -5,7 +5,6 @@
 // new counter ends the transfer and starts the program at the port 2/3 address. The
 // driver reports CA on port 1 when it is ready.
 import { soundState } from '../state/sound.mjs';
-import { APU_COMMAND_SONG_LEVEL, APU_COMMAND_VOLUME } from '../constants/sound-commands.mjs';
 import { APUIO0, APUIO1, APUIO2, APUIO3 } from '../constants/hardware-registers.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../constants/bits.mjs';
 
@@ -79,6 +78,6 @@ export function uploadToApu(mem, port, data, aram) {
 export function startSoundDriver(m) {
   soundState(m.wram).music = NO_MUSIC;
   uploadToApu(m.mem, m.port, m.mem.gameContent.soundDriver, SOUND_DRIVER_ARAM);
-  m.sound(APU_COMMAND_VOLUME, START_VOLUME);
-  m.sound(APU_COMMAND_SONG_LEVEL, START_SONG_LEVEL);
+  m.audio.volume(START_VOLUME);
+  m.audio.songLevel(START_SONG_LEVEL);
 }

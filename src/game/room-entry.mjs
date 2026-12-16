@@ -10,7 +10,6 @@ import { tasksOf } from '../script/task-api.mjs';
 import { waitForCounterWord } from '../system/frame-wait.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { setMusicMode } from '../apu/music-mode.mjs';
-import { APU_COMMAND_VOLUME_TARGET } from '../constants/sound-commands.mjs';
 import { resetObjectSlots } from './game-screen.mjs';
 import { resetFixedColour } from '../platform/fixed-colour.mjs';
 import { createGroupSequence, placeRoomActorsSequence } from './room-actors.mjs';
@@ -175,7 +174,7 @@ function* jumpCameraSequence(h, events) {
 function stopMusic(m) {
   const state = roomTransitionState(m.wram);
   state.currentMusic = NONE;
-  m.sound(APU_COMMAND_VOLUME_TARGET, 0);
+  m.audio.volumeTarget(0);
 }
 
 // Enter room (80:A4BF) through loaded content and the live frame services.

@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game, phase 7 part A: audio platform boundary (phase7_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "commands: game code calls named sound functions; driver commands, token and handshake move to src/platform/audio/. See HANDOFF.md.",
+  "next_step": "samples: game code names music modes, songs and sample sets; the platform resolves directories and block lists into transfers. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -67,7 +67,7 @@
   "phase7_completion": {
     "baseline_commit": "62504b7",
     "baseline_date": "2026-12-16",
-    "status": "accepted",
+    "status": "in_progress",
     "interpretation": "Groups define sound ownership and closure criteria, not commit counts. Part A: game code asks for sound in neutral terms (songs, music modes, sounds with levels and voices, volume, song level, sample sets, audio start, music beat); the SNES audio player in src/platform/audio/ owns driver commands, the port handshake, the IPL upload, the native driver, the DSP and the sound processor memory. Golden traces stay unchanged; the audio hash stays binding. Part B (neutral sequencer and mixer of decision 7, golden check on mixed samples) is planned in detail when part A closes. Approach and block rules: docs/READABLE-GAME.md, 'Phase 7 completion'.",
     "measurements": {
       "audio_port_references": 31,
@@ -84,10 +84,12 @@
     "groups": [
       {
         "id": "commands",
-        "status": "planned",
+        "status": "done",
         "scope": "sendApuCommand and its callers: the scene runtime sound call (38 calls in 9 files), driver command and directory names in 13 files, audio-routines.mjs, the sound effect transport of sound-effect.mjs; the command token in the audio work owner.",
         "completion": "Game code calls named sound functions (song, sound with levels and voices, volume, volume target and fade step, song level and the remaining used commands); driver command numbers, the token and the command handshake live in src/platform/audio/. The token is projected byte-identically from its new owner. Golden traces unchanged.",
-        "delivered": []
+        "delivered": [
+          "636: src/platform/audio/driver-commands.mjs holds the driver command numbers, the command handshake (sendDriverCommand) and the named requests (volume, volume target, fade step, sound, sound levels, sound at volume, song level, sound voices, output mode, voice pitch). Scene runtimes call m.audio.<request>; sound effects, the song level leaf, music modes and the driver start use the named requests. apu-command.mjs and audio-routines.mjs are deleted (setMusicModeInPlace moved to music-mode.mjs); the APU_COMMAND_* constants left src/constants/. The command token stays in the audio work owner, written only by the platform. Golden references unchanged. ROM literals 773 to 769, hardware imports 6 to 5, line ceiling 70,922."
+        ]
       },
       {
         "id": "samples",

@@ -29,10 +29,6 @@ import { cutsceneState, CUTSCENE_SKIP_BUTTONS } from '../state/cutscene.mjs';
 import { FULL_BRIGHTNESS, showBrightness } from '../platform/display.mjs';
 import { showCutsceneWindow } from '../platform/scene-window.mjs';
 import { resetCutsceneTextLayer, stopCutscenePrograms } from '../platform/cutscene-programs.mjs';
-import {
-  APU_COMMAND_SOUND_VOICES,
-  APU_COMMAND_SOUND_VOLUME,
-} from '../constants/sound-commands.mjs';
 import { BYTE_MASK, BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import {
@@ -102,9 +98,9 @@ export function* playCutscene(h, events, scene, argument) {
     if (!(mode & WORD_SIGN)) setMusicMode(m.mem, m.port, mode);
     const sound = tableAt(t.sounds, n);
     if (sound !== 0) {
-      m.sound(APU_COMMAND_SOUND_VOICES, SCENE_SOUND_VOICE);
+      m.audio.soundVoices(SCENE_SOUND_VOICE);
       loadSampleSet(m.mem, m.port, LOAD_SET | (sound & BYTE_MASK));
-      m.sound(APU_COMMAND_SOUND_VOLUME, sound);
+      m.audio.soundAtVolume(sound);
     }
     animateCutscene(m);
     enableNmiAndJoypad(wram, m.port);
@@ -137,7 +133,7 @@ export function* playCutscene(h, events, scene, argument) {
   }
   yield () => {
     startSong(m.mem, m.port, 0);
-    m.sound(APU_COMMAND_SOUND_VOLUME, SCENE_END_SOUND);
+    m.audio.soundAtVolume(SCENE_END_SOUND);
     state.brightnessTarget = 0;
   };
   // Wait until the NMI callback has faded the brightness to 0 (a recorded run polls

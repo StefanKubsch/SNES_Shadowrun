@@ -45,12 +45,7 @@ import {
   showMenuTitleLayers,
 } from '../platform/start-menu-video.mjs';
 import { APUIO2 } from '../constants/hardware-registers.mjs';
-import {
-  APU_COMMAND_SOUND_VOICES,
-  APU_COMMAND_SOUND_VOLUME,
-  APU_COMMAND_VOLUME_TARGET,
-  APU_FULL_VOLUME,
-} from '../constants/sound-commands.mjs';
+import { FULL_VOLUME } from '../constants/sound-commands.mjs';
 import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { MENU_TEXTS } from '../content/frontend.mjs';
@@ -216,9 +211,9 @@ export function updateStartMenuFrame(h, carry) {
       const roll = nextRandom(mem, 1).value & RESTART_ROLL_MASK;
       if (roll < RESTART_CHANCE) {
         animation.value = 0;
-        m.sound(APU_COMMAND_SOUND_VOICES, RESTART_VOICES);
-        m.sound(APU_COMMAND_SOUND_VOLUME, tableAt(t.sounds, index >>> 1));
-        m.sound(APU_COMMAND_SOUND_VOICES, 1);
+        m.audio.soundVoices(RESTART_VOICES);
+        m.audio.soundAtVolume(tableAt(t.sounds, index >>> 1));
+        m.audio.soundVoices(1);
       }
     }
   }
@@ -233,7 +228,7 @@ function showTitleObjects(m) {
     t = mem.gameContent.frontendTables.menu;
   setTitleSprites(mem);
   for (let n = 0; n < ANIMATIONS; n++) state.frame(n * 2).value = 0;
-  for (const n of TITLE_START_SOUNDS) m.sound(APU_COMMAND_SOUND_VOLUME, tableAt(t.sounds, n));
+  for (const n of TITLE_START_SOUNDS) m.audio.soundAtVolume(tableAt(t.sounds, n));
   setAnimationSources(mem);
   setMenuObjectSizes(video);
   showMenuTitleLayers(video, true);
@@ -296,13 +291,13 @@ export function* chooseStartGame(h, events, afterTitle) {
       if (pressed() & MENU_CONFIRM) break;
       yield () => {
         if (pressed() & MENU_PREVIOUS) {
-          m.sound(APU_COMMAND_SOUND_VOLUME, MENU_MOVE_SOUND);
+          m.audio.soundAtVolume(MENU_MOVE_SOUND);
           state.timeout = MENU_TIMEOUT;
           do moveArrow(m, ((cursor() === 0 ? rows : cursor()) - 1) & WORD_MASK, menuBank());
           while (disabled());
         }
         if (pressed() & MENU_NEXT) {
-          m.sound(APU_COMMAND_SOUND_VOLUME, MENU_MOVE_SOUND);
+          m.audio.soundAtVolume(MENU_MOVE_SOUND);
           state.timeout = MENU_TIMEOUT;
           do next(rows);
           while (disabled());
@@ -312,7 +307,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     yield () => {
       markStartMenu(h.a.vm, false);
       drawMenuArrow(m.mem, menuBank(), false);
-      m.sound(APU_COMMAND_SOUND_VOLUME, MENU_CHOOSE_SOUND);
+      m.audio.soundAtVolume(MENU_CHOOSE_SOUND);
     };
   };
   // Blink the chosen row.
@@ -326,7 +321,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     state.text = 0;
   };
   const finish = function* (result) {
-    yield () => m.sound(APU_COMMAND_VOLUME_TARGET, 0);
+    yield () => m.audio.volumeTarget(0);
     yield* fadeOut(m.video, wait);
     yield () => {
       disableNmi(m.wram, m.port);
@@ -338,7 +333,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     m = sceneRuntime(h);
     state = startMenuState(m.mem);
     const { mem, wram, video, port } = m;
-    m.sound(APU_COMMAND_VOLUME_TARGET, APU_FULL_VOLUME);
+    m.audio.volumeTarget(FULL_VOLUME);
     startSong(mem, port, SONG_START_MENU);
     startSceneScreen(wram, video, port);
     clearIntroObjects(wram);

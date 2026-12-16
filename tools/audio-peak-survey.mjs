@@ -18,7 +18,14 @@ import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { Apu } from '../src/apu/apu.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
-import { sendApuCommand } from '../src/apu/apu-command.mjs';
+import {
+  playSongRequest,
+  playSound,
+  setSongLevel,
+  setSoundLevels,
+  setSoundVoices,
+  setVolumeTarget,
+} from '../src/platform/audio/driver-commands.mjs';
 import {
   loadSampleSet,
   loadSoundDirectory,
@@ -30,13 +37,7 @@ import { soundState } from '../src/state/sound.mjs';
 import { AudioPlaybackOutput, RENDER_QUANTUM } from '../src/browser/audio-output.mjs';
 import { APUIO0 } from '../src/constants/hardware-registers.mjs';
 import {
-  APU_COMMAND_SONG,
-  APU_COMMAND_SONG_LEVEL,
-  APU_COMMAND_SOUND,
-  APU_COMMAND_SOUND_LEVEL,
-  APU_COMMAND_SOUND_VOICES,
-  APU_COMMAND_VOLUME_TARGET,
-  APU_FULL_VOLUME,
+  FULL_VOLUME,
   SOUND_DIRECTORY_GAME,
   SOUND_DIRECTORY_TITLE,
 } from '../src/constants/sound-commands.mjs';
@@ -194,7 +195,7 @@ function render(frames, meter, each = null) {
   }
 }
 const silence = () => {
-  sendApuCommand(wram, port, APU_COMMAND_SONG, 0);
+  playSongRequest(wram, port, 0);
   render(FRAMES_PER_SECOND, new Meter());
 };
 function playEffect(index, levels) {
@@ -204,12 +205,12 @@ function playEffect(index, levels) {
     state.loadedSet = sound;
     loadSampleSet(mem, port, sound);
   }
-  sendApuCommand(wram, port, APU_COMMAND_SOUND_LEVEL, levels);
+  setSoundLevels(wram, port, levels);
   if (state.voiceMask !== ALL_VOICES) {
     state.voiceMask = ALL_VOICES;
-    sendApuCommand(wram, port, APU_COMMAND_SOUND_VOICES, ALL_VOICES);
+    setSoundVoices(wram, port, ALL_VOICES);
   }
-  sendApuCommand(wram, port, APU_COMMAND_SOUND, sound | SOUND_HIGH_BYTE);
+  playSound(wram, port, sound | SOUND_HIGH_BYTE);
   return sound;
 }
 
@@ -258,8 +259,8 @@ silence();
 loadSoundDirectory(mem, port, SOUND_DIRECTORY_TITLE);
 for (let song = 1; song <= TITLE_SONGS; song++) {
   startSong(mem, port, song);
-  sendApuCommand(wram, port, APU_COMMAND_SONG_LEVEL, SONG_LEVELS);
-  sendApuCommand(wram, port, APU_COMMAND_VOLUME_TARGET, APU_FULL_VOLUME);
+  setSongLevel(wram, port, SONG_LEVELS);
+  setVolumeTarget(wram, port, FULL_VOLUME);
   const meter = new Meter();
   render(songFrames, meter);
   songs.push({ directory: 'title', song, ...meter.result(`title song ${song}`) });

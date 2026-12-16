@@ -7,18 +7,18 @@
 //
 // Directories and block lists are loaded records (src/data/sound.mjs soundRecords); the
 // directory pointer and playback fields are shared sound state.
-import { sendApuCommand } from './apu-command.mjs';
+import {
+  DRIVER_COMMAND,
+  playSongRequest,
+  sendDriverCommand,
+  setSongLevel,
+  setVolumeTarget,
+} from '../platform/audio/driver-commands.mjs';
+import { accessorPort } from '../system/hardware-port.mjs';
 import { sendSampleByte } from './byte-pairs.mjs';
 import { soundState } from '../state/sound.mjs';
 import { usTitleArrangement } from './title-arrangement.mjs';
-import {
-  APU_COMMAND_SONG,
-  APU_COMMAND_SONG_LEVEL,
-  APU_COMMAND_TRANSFER,
-  APU_COMMAND_UPLOAD,
-  APU_COMMAND_VOLUME_TARGET,
-  SOUND_DIRECTORY_TITLE,
-} from '../constants/sound-commands.mjs';
+import { SOUND_DIRECTORY_TITLE } from '../constants/sound-commands.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { VmFault } from '../vm/memory.mjs';
 
@@ -58,10 +58,10 @@ function loader(mem, port) {
     if (!item) return;
     let destination = item.list.destination;
     for (const { bytes, fill, word } of item.list.chunks) {
-      sendApuCommand(
+      sendDriverCommand(
         wram,
         port,
-        APU_COMMAND_TRANSFER,
+        DRIVER_COMMAND.transfer,
         bytes ? bytes.length : (fill * 2) & WORD_MASK,
       );
       state.pairPending = 0;
@@ -92,7 +92,7 @@ function loader(mem, port) {
   // Send a block list as one upload (81:F092): command 01 with the byte count, the
   // destination word, the raw bytes and repeated words of its chunks, then a zero byte.
   const uploadBlockList = (list) => {
-    sendApuCommand(wram, port, APU_COMMAND_UPLOAD, list.total);
+    sendDriverCommand(wram, port, DRIVER_COMMAND.upload, list.total);
     state.pairPending = 0;
     pairWord(list.destination);
     for (const { bytes, fill, word } of list.chunks)
@@ -124,16 +124,16 @@ export function setMusicMode(mem, port, mode) {
   const { wram } = mem;
   soundState(wram).music = mode;
   // 81:F25A: stop the song; a nonzero mode loads its samples and restarts it.
-  sendApuCommand(wram, port, APU_COMMAND_SONG, 0);
+  playSongRequest(wram, port, 0);
   const modeByte = mode & BYTE_MASK;
   if (modeByte !== 0) {
     const { loadModeSamples, loadSamples } = loader(mem, port),
       loaded = loadModeSamples(modeByte);
     loadSamples((MODE_SET_BASE - loaded) & WORD_MASK);
-    sendApuCommand(wram, port, APU_COMMAND_SONG, loaded | SONG_REPEAT);
+    playSongRequest(wram, port, loaded | SONG_REPEAT);
   }
-  sendApuCommand(wram, port, APU_COMMAND_SONG_LEVEL, SONG_LEVELS);
-  sendApuCommand(wram, port, APU_COMMAND_VOLUME_TARGET, VOLUME_TARGET);
+  setSongLevel(wram, port, SONG_LEVELS);
+  setVolumeTarget(wram, port, VOLUME_TARGET);
 }
 
 // Load one sample set (bit 15 set; 81:F130).
@@ -141,11 +141,16 @@ export const loadSampleSet = (mem, port, set) => loader(mem, port).loadSamples(s
 // Start the song in the low byte of song (81:F229): stop the song; a nonzero song
 // loads its samples and set 80FF minus it, then starts.
 export function startSong(mem, port, song) {
-  sendApuCommand(mem.wram, port, APU_COMMAND_SONG, 0);
+  playSongRequest(mem.wram, port, 0);
   const songByte = song & BYTE_MASK;
   if (songByte === 0) return;
   const { loadModeSamples, loadSamples } = loader(mem, port),
     loaded = loadModeSamples(songByte);
   loadSamples((MODE_SET_BASE - loaded) & WORD_MASK);
-  sendApuCommand(mem.wram, port, APU_COMMAND_SONG, loaded);
+  playSongRequest(mem.wram, port, loaded);
+}
+
+// 81:EF47 for lifted callers without the JSL frame: switch the music to the mode.
+export function setMusicModeInPlace(h, mode) {
+  setMusicMode(h.a.mem, accessorPort(h.a), mode);
 }

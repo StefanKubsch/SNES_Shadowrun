@@ -25,7 +25,7 @@ const fixture = () => {
   detachObjectStorage(side.mem.wram);
   detachFrontend(side.mem.wram);
   detachSpriteBuffer(side.mem.wram);
-  return { mem: side.mem, wram: side.mem.wram, sound: () => {} };
+  return { mem: side.mem, wram: side.mem.wram, audio: new Proxy({}, { get: () => () => {} }) };
 };
 test(`intro lists retain last-free allocation, adjacent slots and departure fractions`, () => {
   const m = fixture(),
