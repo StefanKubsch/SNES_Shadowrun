@@ -23,7 +23,7 @@
 // assets/vm-actions.json, src/data/actions.mjs; object pictures:
 // assets/vm-pictures.json, src/data/pictures.mjs; dialog topics:
 // assets/vm-topics.json, src/data/topics.mjs; sound data: assets/vm-sound.json
-// and the WAVs in assets/vm-samples/, src/platform/audio/sound-records.mjs and src/platform/audio/brr.mjs;
+// and the WAVs in assets/vm-samples/, src/platform/audio/sound-layout.mjs and src/platform/audio/brr.mjs;
 // dialog portraits: assets/vm-portraits.json,
 // src/data/portraits.mjs; dialog records: assets/vm-dialogs.json,
 // src/data/dialogs.mjs; runner table: assets/vm-runners.json,

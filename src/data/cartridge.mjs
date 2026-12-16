@@ -39,7 +39,7 @@ import {
 import { tilesetReferences } from '../content/tileset-records.mjs';
 import { graphicReferences } from '../content/graphic-records.mjs';
 import { topicWords } from './topics.mjs';
-import { soundRecords } from '../platform/audio/sound-records.mjs';
+import { soundLayout } from '../platform/audio/sound-layout.mjs';
 import { readWav } from '../platform/audio/brr.mjs';
 import { portraitRecords } from './portraits.mjs';
 import { dialogRecords } from './dialogs.mjs';
@@ -170,9 +170,9 @@ export async function loadCartridge(readFile, onProgress = () => {}, { keepSourc
   const topicNames = place(topicWords, await text(manifest.topics.file));
   const sound = await text(manifest.sound.file);
   const samples = {};
-  for (const d of sound.data)
-    if (d.file) samples[d.file] = readWav(await readFile(d.file), d.address);
-  decodedContent.soundDirectories = place(soundRecords, sound, samples);
+  for (const [n, s] of (sound.samples ?? []).entries())
+    samples[s.file] = readWav(await readFile(s.file), n);
+  decodedContent.soundDirectories = place(soundLayout, sound, samples);
   decodedContent.portraits = place(portraitRecords, await text(manifest.portraits.file));
   decodedContent.paletteRanges = [
     ...paletteRanges,

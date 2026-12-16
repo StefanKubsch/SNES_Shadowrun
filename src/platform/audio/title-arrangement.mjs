@@ -4,14 +4,13 @@
 // note earlier, so the song fits the shorter title at 60 Hz. At 60 Hz the title's
 // base list goes to the driver with these track lists; the European bytes stay as
 // they are for 50 Hz.
-import { SONG_PIECES } from './sound-records.mjs';
+import { encodePattern } from './sound-layout.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../../constants/bits.mjs';
 import { VmFault } from '../../vm/memory.mjs';
 
-// Song 1 of the title directory: its header (tempo, eight track list pointers, the
-// tempo list pointer) in the driver's memory.
-const TITLE_SONG_HEADER = 0x767c,
-  TRACK_LISTS = 8,
+// Song 1 of the title set is the first of its base songs: its header (tempo, eight
+// track list pointers, the tempo list pointer) starts the base songs chunk.
+const TRACK_LISTS = 8,
   TEMPO_LIST_ENTRY = 1 + 2 * TRACK_LISTS;
 // Per track the European list entries the US list leaves out, and the entries it
 // plays as another pattern (new patterns below).
@@ -38,32 +37,31 @@ export function usTitleArrangement(base) {
 }
 
 function arrange(base) {
-  let at = base.destination;
+  let songAt = base.destination;
   const chunks = base.chunks.map((c) => ({ ...c })),
     song = chunks.find((c) => {
-      const start = at;
-      at += c.bytes ? c.bytes.length : 2 * c.fill;
-      return c.bytes && TITLE_SONG_HEADER >= start && TITLE_SONG_HEADER < at;
+      if (c.source?.table === 'songs') return true;
+      songAt += c.bytes ? c.bytes.length : 2 * c.fill;
+      return false;
     });
-  if (!song) throw new VmFault('title_song_required', TITLE_SONG_HEADER);
-  const start = TITLE_SONG_HEADER - (at - song.bytes.length),
-    bytes = (song.bytes = song.bytes.slice()),
-    aram = (offset) => offset - start + TITLE_SONG_HEADER,
-    offset = (address) => address - TITLE_SONG_HEADER + start,
+  if (!song) throw new VmFault('title_song_required', base.destination);
+  const bytes = (song.bytes = song.bytes.slice()),
+    aram = (offset) => offset + songAt,
+    offset = (address) => address - songAt,
     word = (k) => bytes[k] | (bytes[k + 1] << BYTE_BITS),
-    patterns = US_PATTERNS.map((p) => SONG_PIECES.pattern.encode(p, TITLE_SONG_HEADER)),
+    patterns = US_PATTERNS.map((p) => encodePattern(p, songAt)),
     lists = US_TRACK_EDITS.map(({ drop, replace = {} }, track) => {
       const entries = [];
-      for (let k = offset(word(start + 1 + 2 * track)); word(k); k += 2) entries.push(word(k));
+      for (let k = offset(word(1 + 2 * track)); word(k); k += 2) entries.push(word(k));
       return entries
         .map((pattern, n) => (n in replace ? -1 - replace[n] : pattern))
         .filter((_, n) => !drop.includes(n));
     });
   // The lists, then the new patterns, from the first European list on; they must end
   // before the tempo list, as the European lists do.
-  let k = Math.min(...lists.map((_, t) => offset(word(start + 1 + 2 * t))));
+  let k = Math.min(...lists.map((_, t) => offset(word(1 + 2 * t))));
   const patternAt = [],
-    end = offset(word(start + TEMPO_LIST_ENTRY)),
+    end = offset(word(TEMPO_LIST_ENTRY)),
     put = (w) => {
       bytes[k++] = w & BYTE_MASK;
       bytes[k++] = w >> BYTE_BITS;
@@ -76,11 +74,11 @@ function arrange(base) {
     bytes.set(pattern, p);
     p += pattern.length;
   }
-  if (p > end) throw new VmFault('title_song_space_required', TITLE_SONG_HEADER);
+  if (p > end) throw new VmFault('title_song_space_required', songAt);
   lists.forEach((list, track) => {
     const listAt = aram(k);
-    bytes[start + 1 + 2 * track] = listAt & BYTE_MASK;
-    bytes[start + 2 + 2 * track] = listAt >> BYTE_BITS;
+    bytes[1 + 2 * track] = listAt & BYTE_MASK;
+    bytes[2 + 2 * track] = listAt >> BYTE_BITS;
     for (const entry of list) put(entry < 0 ? patternAt[-1 - entry] : entry);
     put(0);
   });

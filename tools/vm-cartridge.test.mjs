@@ -32,7 +32,7 @@ import {
 import { placeTopics } from './image-dialogs.mjs';
 import { readTopics } from './read-dialogs.mjs';
 import { placeSound } from './image-sound.mjs';
-import { readSound } from './read-sound.mjs';
+import { readSound, soundAsset } from './read-sound.mjs';
 import { readWav } from '../src/platform/audio/brr.mjs';
 import { placePortraits } from './image-dialogs.mjs';
 import { readPortraits } from './read-dialogs.mjs';
@@ -771,84 +771,66 @@ test('sound data comes from vm-sound.json and the sample WAVs and keeps its layo
     readFileSync(new URL('../assets/vm-sound.json', import.meta.url), 'utf8'),
   );
   const wavs = Object.fromEntries(
-    file.data
-      .filter((d) => d.file)
-      .map((d) => [
-        d.file,
-        readWav(
-          new Uint8Array(readFileSync(new URL('../assets/' + d.file, import.meta.url))),
-          d.address,
-        ),
-      ]),
+    file.samples.map((s, n) => [
+      s.file,
+      readWav(new Uint8Array(readFileSync(new URL('../assets/' + s.file, import.meta.url))), n),
+    ]),
   );
-  const { samples, ...read } = readSound((c) => cartridge.rom[romOffset(c)]);
-  assert.deepEqual(read, { directories: file.directories, lists: file.lists, data: file.data });
-  assert.deepEqual(samples, wavs);
+  const catalog = readSound((c) => cartridge.rom[romOffset(c)]);
+  assert.deepEqual(soundAsset(catalog), { samples: file.samples, sets: file.sets, rom: file.rom });
+  assert.deepEqual(catalog.samples, wavs);
   assert.deepEqual(
-    file.directories.map((d) => d.address),
+    file.rom.sets.map((d) => d.directory),
     ['9F:FEAC', '99:FFC8'],
   );
   // The mode lists behind the directories, read by F1FA from directory + its length word.
   assert.deepEqual(
-    file.directories.map((d) => d.modes.map((m) => m.mode + '/' + m.item)),
+    file.sets.map((d) => d.modes.map((m) => m.mode + '/' + m.item)),
     [['02/38', '05/37', '06/39', '0C/38'], []],
   );
-  assert.equal(file.data.find((d) => d.address === '99:C5D8').role, 'samples');
-  const directory = file.data.find((d) => d.address === '9F:FD6F');
-  assert.equal(directory.entries.length, 41);
-  assert.deepEqual(directory.entries[1], { start: '183A', loop: '1843' });
-  // Each song header holds exactly the sounds its patterns use.
-  for (const d of file.data.filter(
-    (x) => x.role === 'songs' && x.pieces.filter((p) => p.song).length === 1,
-  )) {
-    const used = d.pieces
+  const sample = (name) => file.samples.findIndex((s) => s.name === name);
+  assert.ok(file.sets[0].samples.includes(sample('99C5D8')));
+  assert.equal(file.sets[0].instruments.length, 41);
+  assert.deepEqual(file.sets[0].instruments[1], { sample: sample('99F13A'), loop: 1 });
+  // Each song bank's header holds exactly the sounds its patterns use.
+  for (const bank of file.sets.flatMap((s) => s.items.filter((i) => i.songs))) {
+    const used = bank.songs
       .flatMap((p) => p.pattern ?? [])
       .filter((e) => /^[no] /.test(e))
       .map((e) => +e.split(' ')[2]);
-    assert.equal(Math.max(...used) + 1, d.pieces.find((p) => p.song).song.sounds.length, d.address);
+    if (!used.length) continue;
+    assert.equal(Math.max(...used) + 1, bank.songs.find((p) => p.song).song.sounds.length, bank.id);
   }
-  // Per base: the vibrato pointers name the records, the note words name the tables.
-  for (const d of file.directories) {
-    const own = new Set(file.lists.find((l) => l.address === d.base).chunks.map((c) => c.data));
-    const part = (role) => file.data.find((x) => x.role === role && own.has(x.address));
-    const vp = part('vibrato_pitch'),
-      start = parseInt(vp.aram[0], 16);
-    assert.deepEqual(
-      part('vibrato_table').words,
-      vp.vibratos.map((_, n) => (start + 6 * n).toString(16).toUpperCase().padStart(4, '0')),
-    );
-    const tables = new Set(
-      vp.pitches.map((_, n) =>
-        (start + 6 * vp.vibratos.length + 24 * n).toString(16).toUpperCase().padStart(4, '0'),
-      ),
-    );
-    assert.ok(part('sounds').sounds.every((s) => s.notes === '0000' || tables.has(s.notes)));
-    assert.ok(part('sounds').sounds.every((s) => s.vibrato <= vp.vibratos.length));
+  // Per set: the sounds name existing note tables and vibratos.
+  for (const set of file.sets) {
+    assert.ok(set.sounds.every((s) => s.notes === null || s.notes < set.note_tables.length));
+    assert.ok(set.sounds.every((s) => s.vibrato <= set.vibratos.length));
   }
   assert.ok(![...rawClasses].some((kind) => kind === 'sound'));
   const rom = new Uint8Array(0x100000),
     present = new Uint8Array(0x100000);
   // A missing WAV, and an end bit in the first of several blocks.
   const missing = { ...wavs };
-  delete missing[file.data.find((d) => d.file).file];
+  delete missing[file.samples[0].file];
   assert.throws(
     () => placeSound(new Uint8Array(0x100000), new Uint8Array(0x100000), file, missing),
     (error) => error.reason === 'sound_bytes_required',
   );
   const brr = structuredClone(file),
-    sample = brr.data.find((d) => d.file && d.blocks.length > 2);
-  sample.blocks =
-    (parseInt(sample.blocks.slice(0, 2), 16) | 1).toString(16).toUpperCase().padStart(2, '0') +
-    sample.blocks.slice(2);
+    long = brr.samples.find((s) => s.blocks.length > 2);
+  long.blocks =
+    (parseInt(long.blocks.slice(0, 2), 16) | 1).toString(16).toUpperCase().padStart(2, '0') +
+    long.blocks.slice(2);
   const louder = structuredClone(file);
-  louder.data.find((d) => d.sounds).sounds[0].volume = 1;
+  louder.sets[0].sounds[0].volume = 1;
   placeSound(rom, present, louder, wavs);
   assert.equal(rom[romOffset(0x9ad567)], 1);
-  const longer = structuredClone(file),
-    song = longer.data.find((d) => d.address === '9F:E157');
-  song.pieces.find((p) => p.pattern).pattern.unshift('w 3');
+  // A track list entry must name a pattern piece.
+  const wrong = structuredClone(file),
+    bank = wrong.sets[0].items.find((i) => i.songs);
+  bank.songs.find((p) => p.track).track[0] = 0;
   assert.throws(
-    () => placeSound(new Uint8Array(0x100000), new Uint8Array(0x100000), longer, wavs),
+    () => placeSound(new Uint8Array(0x100000), new Uint8Array(0x100000), wrong, wavs),
     (error) => error.reason === 'sound_song_layout_changed',
   );
   assert.throws(

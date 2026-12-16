@@ -847,7 +847,8 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
 - **Sound data catalog (delivered 2026-10-31):** `assets/vm-sound.json`
   and, since 2026-11-01, one WAV per sample in `assets/vm-samples/`
   (formerly `vm-sound.bin`; generator `extract:vm-sound`, code
-  [src/platform/audio/sound-records.mjs](../src/platform/audio/sound-records.mjs); data path in
+  [src/platform/audio/sound-layout.mjs](../src/platform/audio/sound-layout.mjs) and
+  [tools/read-sound.mjs](../tools/read-sound.mjs); data path in
   [SOUND-DRIVER.md](SOUND-DRIVER.md)). 81:F092 takes directory X (0 or 3)
   from the long pointer at 98:FFFA + X and sends the block list at
   directory + 2 with driver command 01; F130 sends the entries from
@@ -878,6 +879,12 @@ tools/live-*.test.mjs`, then `node tools/rom-vram.mjs` wrote
     106.972 bytes; the raw part has 86.545 bytes. Still raw in banks 96 to
     98: seven single bytes (the SPC driver 97:8000 has its own file since
     2026-10-31, see below).
+  - Index records (2026-12-16, b-song-data, format v7): the JSON names samples,
+    instruments (a sample or a sample set slot, loop start in blocks), sounds, vibratos,
+    note tables, songs and song pieces by index instead of sound processor addresses.
+    The SNES player's layout (src/platform/audio/sound-layout.mjs) places them in the
+    driver's memory; the original directories, lists and chunk addresses stay in the
+    `rom` part, which only tools/image-sound.mjs reads.
   - Samples (2026-10-31, format `shadowrun-sound-v2`): the two sample
     directories (DSP DIR at 0F00, Book I PDF 176/178; 41 and 15 entries) are
     readable in the JSON as start and loop address per sample number and

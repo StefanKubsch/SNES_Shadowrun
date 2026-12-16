@@ -129,10 +129,12 @@
       },
       {
         "id": "b-song-data",
-        "status": "planned",
+        "status": "done",
         "scope": "Songs, track lists, patterns, sounds, instruments (sample directory, header), vibrato and note tables in sound-records.mjs and assets/vm-sound.json, addressed today by sound processor addresses.",
         "completion": "Content records reference each other by index; samples, loop points and instruments are named records. tools/ re-encodes them to the original bytes; the product reads no sound processor address.",
-        "delivered": []
+        "delivered": [
+          "641: assets/vm-sound.json is format v7: samples are named records (WAV, block headers, kept nibbles); each sound set (game 0, title 3) names its loaded samples, sample set slots (in blocks), instruments (a sample or a slot with the loop start in blocks), echo setting, sounds (instrument, vibrato, note table index), vibratos, note tables, song table (base song index or the loaded bank), base songs, items (song banks and sample sets) and modes; song pieces name each other by index ({ base: n } for the base songs a bank reuses). src/platform/audio/sound-layout.mjs is the SNES player side: it places the records in the driver memory and encodes the base and item lists byte-identically (checked against the old reader before its deletion); sound-records.mjs is deleted, its decoders moved to tools/read-sound.mjs (soundAsset), and tools/image-sound.mjs writes the ROM from the layout and the asset rom part (tools only). The title arrangement finds the title song as the start of the base songs. Golden references unchanged. src/platform/audio/ code lines 3,839 to 3,727; line ceiling unchanged at 66,481."
+        ]
       },
       {
         "id": "b-mixer",

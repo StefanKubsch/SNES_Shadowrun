@@ -86,7 +86,7 @@
 // streams (src/data/portraits.mjs).
 //
 // Sound data: the pointer table 98:FFFA, both directories, their block lists
-// and the data chunks (src/platform/audio/sound-records.mjs).
+// and the data chunks (tools/read-sound.mjs, tools/image-sound.mjs).
 //
 // Part graphics: the nine runs and the table 96:C3FA; the 64 bytes at 8D:FD78
 // stay vram_tile, the DMA reads them as OBJ characters (src/data/object-graphics.mjs).
@@ -132,17 +132,8 @@ import { mergeVramRanges } from './tile-sheets.mjs';
 import { TOPIC_TABLE, TOPIC_END } from '../src/data/topics.mjs';
 import { readTopics } from './read-dialogs.mjs';
 import { readSound } from './read-sound.mjs';
-import {
-  listBytes,
-  CODECS,
-  SOUND_POINTERS,
-  SOUND_DIRECTORIES,
-} from '../src/platform/audio/sound-records.mjs';
-import { BRR_BLOCK } from '../src/platform/audio/brr.mjs';
-// The encoded length of a sound data entry.
-const dataLength = (d) =>
-  CODECS[d.role] ? CODECS[d.role].encode(d, d.address).length : (d.blocks.length / 2) * BRR_BLOCK;
-import { requireRomAddress, wordReader } from '../src/data/rom-bytes.mjs';
+import { SOUND_POINTERS, SOUND_DIRECTORIES } from './image-sound.mjs';
+import { wordReader } from '../src/data/rom-bytes.mjs';
 import { LONG_BYTES } from '../src/constants/bits.mjs';
 import { PORTRAIT_SIZE, DIALOG_TABLE, DIALOGS } from '../src/data/portraits.mjs';
 import { readPortraits, portraitStreams, outsidePortraits } from './read-dialogs.mjs';
@@ -718,16 +709,12 @@ claim(TOPIC_TABLE, TOPIC_END - TOPIC_TABLE, TOPIC);
 // mode lists, lists, data.
 const soundRanges = () => {
   const word = wordReader(read8),
-    sound = readSound(read8),
-    parse = (text) => requireRomAddress(text, 'sound_value_required');
+    sound = readSound(read8);
   return [
     [SOUND_POINTERS, LONG_BYTES * SOUND_DIRECTORIES.length],
-    ...sound.directories.map((d) => [
-      parse(d.address),
-      word(parse(d.address)) + 2 * d.modes.length + 1,
-    ]),
-    ...sound.lists.map((l) => [parse(l.address), listBytes(l.chunks)]),
-    ...sound.data.map((d) => [parse(d.address), dataLength(d)]),
+    ...sound.directories.map((d) => [d.address, word(d.address) + 2 * d.modes.length + 1]),
+    ...sound.lists.map((l) => [l.address, l.length]),
+    ...sound.data.map((d) => [d.address, d.length]),
   ];
 };
 for (const [start, length] of soundRanges()) claim(start, length, SOUND);

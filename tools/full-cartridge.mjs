@@ -31,7 +31,8 @@ import { placeRaw } from './image-raw.mjs';
 import { placeTableBytes } from './image-tables.mjs';
 import { placeFillers } from './image-fillers.mjs';
 import { placeSourceBytes, placeTileTable } from './image-streams.mjs';
-import { placeSoundBytes, placeSpcDriverBytes } from './image-sound.mjs';
+import { placeSound, placeSpcDriverBytes } from './image-sound.mjs';
+import { readWav } from '../src/platform/audio/brr.mjs';
 import {
   placeActionBytes,
   placeCharacterBytes,
@@ -64,7 +65,11 @@ export async function loadFullCartridge(readFile, onProgress, { originalOnly = f
   placeObjectGraphicBytes(rom, present, gameContent.graphicRecords);
   const manifest = await json(readFile, 'vm-cartridge.json');
   placeTilesetBytes(rom, present, gameContent.tilesetRecords);
-  placeSoundBytes(rom, present, gameContent.soundDirectories);
+  const sound = await json(readFile, manifest.sound.file),
+    samples = {};
+  for (const [n, sample] of sound.samples.entries())
+    samples[sample.file] = readWav(await readFile(sample.file), n);
+  placeSound(rom, present, sound, samples);
   placeSpcDriverBytes(rom, present, gameContent.soundDriver);
   placeMenuTextBytes(rom, present, gameContent.menuTexts);
   placeMatrixTextBytes(rom, present, gameContent.matrixContent);

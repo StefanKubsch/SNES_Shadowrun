@@ -2,15 +2,17 @@
 // block lists of its sample sets go to the driver as byte pairs: an upload or transfer
 // command with the byte count, the destination word, then the data (81:F092, 81:F130).
 // Pairs wait for the driver's echo of the command token on port 0 (81:F03A). Directory
-// and block list records: src/platform/audio/sound-records.mjs soundRecords.
+// and block list records: src/platform/audio/sound-layout.mjs soundLayout.
 //
 // The buffered pair and the directory bank are audio work owner fields
-// (src/state/audio-work.mjs), projected unchanged.
+// (src/state/audio-work.mjs), projected unchanged; the bank is the ROM bank of the
+// original directory, which the content keeps until the transport bytes leave the
+// projection (b-sequencer).
 import { DRIVER_COMMAND, sendDriverCommand } from './driver-commands.mjs';
 import { usTitleArrangement } from './title-arrangement.mjs';
 import { soundState } from '../../state/sound.mjs';
 import { APUIO0, APUIO1, APUIO2 } from '../../constants/hardware-registers.mjs';
-import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK } from '../../constants/bits.mjs';
+import { BYTE_BITS, BYTE_MASK, WORD_MASK } from '../../constants/bits.mjs';
 
 const ECHO_SITE = 0x81f046,
   FIRST_SITE = 0x81f050,
@@ -47,7 +49,7 @@ function sendWord(wram, port, value) {
 // zero byte. The directory bank keeps the bank of the directory's original address.
 // With usTitleSong the title directory's list carries the US title song arrangement.
 export function uploadSoundDirectory(wram, port, directory, usTitleSong = false) {
-  soundState(wram).directory.bank = directory.address >>> WORD_BITS;
+  soundState(wram).directory.bank = directory.bank;
   const list = usTitleSong ? usTitleArrangement(directory.base) : directory.base;
   sendDriverCommand(wram, port, DRIVER_COMMAND.upload, list.total);
   soundState(wram).pairPending = 0;

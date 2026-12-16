@@ -27,7 +27,7 @@ const fixture = () => {
     },
     directory = {
       number: 0,
-      address: 0x1000,
+      bank: 0,
       base: list,
       items: [{ id: 7, list }],
       modes: [{ mode: 3, item: 7 }],
@@ -102,7 +102,7 @@ test('music loading keeps full mode publication, live mode matches and stop boun
 });
 test('a loaded directory publishes its index and bank and uploads its base list', () => {
   const { mem, state, port, commands } = fixture();
-  mem.gameContent.soundDirectories[0].address = 0x981000;
+  mem.gameContent.soundDirectories[0].bank = 0x98;
   state.directory.offset = 0;
   loadSoundDirectory(mem, port, 0);
   assert.deepEqual([state.directory.offset, state.directory.bank], [1, 0x98]);

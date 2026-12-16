@@ -9,7 +9,8 @@ import { Dsp } from '../src/platform/audio/dsp.mjs';
 
 // Samples as WAV (docs/ROM-FREE.md, step 2: samples; src/platform/audio/brr.mjs).
 const sound = JSON.parse(readFileSync(new URL('../assets/vm-sound.json', import.meta.url), 'utf8'));
-const samples = sound.data.filter((d) => d.role === 'samples');
+// Each sample record with the ROM address of its original bytes.
+const samples = sound.samples.map((s, n) => ({ ...s, address: sound.rom.samples[n] }));
 const romBytes = (d) => {
   const cpu = parseInt(d.address.replace(':', ''), 16);
   return cartridge.rom.subarray(romOffset(cpu), romOffset(cpu) + (d.blocks.length / 2) * BRR_BLOCK);

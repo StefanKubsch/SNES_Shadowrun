@@ -2,8 +2,8 @@
 //
 // A music mode starts its song, loads the sample sets its mode list names and sets the
 // song level and volume. The sound directory (the game's or the title's) names its mode
-// list and sample sets; the loaded directory records come from src/platform/audio/sound-records.mjs
-// soundRecords. The audio player (src/platform/audio/) sends the requests and the
+// list and sample sets; the loaded directory records come from
+// src/platform/audio/sound-layout.mjs soundLayout. The audio player (src/platform/audio/) sends the requests and the
 // sample data to the sound driver.
 import {
   playSongRequest,
