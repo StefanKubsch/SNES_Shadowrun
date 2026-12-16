@@ -8,11 +8,12 @@ import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 
+// The route's random counter seed and pad input (also used by crt-snapshots.mjs).
 // Start on the title and in the menu, then A taps through the opening dialog, then a
 // walk in a square (up, right, down, left).
+export const COUNTER_SEED = 12345;
 const GC_SETTLE_PASSES = 3,
   DEFAULT_NMIS = 9000,
-  COUNTER_SEED = 12345,
   AUDIO_BUFFER_SAMPLES = 256,
   TIMING_DIGITS = 3,
   MS_PER_SECOND = 1000;
@@ -28,7 +29,7 @@ const INPUT = Object.freeze({
   confirm: 0x0080,
 });
 const DIRECTIONS = [0x0800, 0x0100, 0x0400, 0x0200];
-const pad = (k) =>
+export const pad = (k) =>
   k >= INPUT.menuStart && k < INPUT.dialogStart
     ? k % INPUT.menuPeriod < INPUT.pulseWidth
       ? INPUT.start

@@ -328,41 +328,46 @@ float grilleHat(Box box, int index) {
     + maskedSegment(box.channel, box.screenX, rightStart, last, b, -box.width);
 }
 
-Box horizontalBox(float x, int channel, float screenX) {
+// Texels from..to touched by the box, without the costly grille moments.
+Box boxSpan(float x) {
   Box box;
-  float centre = (x + margin) * oversample - 0.5;
-  box.centre = centre;
+  box.centre = (x + margin) * oversample - 0.5;
+  box.width = sampleFootprint.x * oversample;
+  if (box.width < ${glslFloat(BOX_MINIMUM)}) {
+    box.from = int(floor(box.centre));
+    box.to = box.from + 1;
+  } else {
+    box.first = box.centre - 0.5 * box.width;
+    box.last = box.centre + 0.5 * box.width;
+    box.from = int(floor(box.first));
+    box.to = int(ceil(box.last));
+  }
+  return box;
+}
+
+void fillBox(inout Box box, int channel, float screenX) {
+  float centre = box.centre;
   box.channel = float(channel);
   box.screenX = screenX;
-  box.width = sampleFootprint.x * oversample;
   box.near = vec4(0.0);
   if (box.width < ${glslFloat(BOX_MINIMUM)}) {
     float left = floor(centre);
-    box.from = int(left);
-    box.to = box.from + 1;
     float mean = maskMoments(float(channel), screenX, -0.5, 0.5).x;
     box.near.xy = mean * vec2(1.0 - (centre - left), centre - left);
-  } else {
-    box.first = centre - 0.5 * box.width;
-    box.last = centre + 0.5 * box.width;
-    box.from = int(floor(box.first));
-    box.to = int(ceil(box.last));
-    if (box.to - box.from < 4) {
-      // Adjacent hats share a linear interval. Evaluate its two mask moments
-      // once and distribute them to both samples, keeping the exact integral.
-      for (int i = 0; i < 3; i++) {
-        float index = float(box.from + i);
-        float first = max(-0.5, (index - centre) / box.width);
-        float last = min(0.5, (index + 1.0 - centre) / box.width);
-        if (last <= first) continue;
-        vec2 moments = maskMoments(float(channel), screenX, first, last);
-        float fraction = centre + box.width * 0.5 * (first + last) - index;
-        box.near[i] += (1.0 - fraction) * moments.x - box.width * moments.y;
-        box.near[i + 1] += fraction * moments.x + box.width * moments.y;
-      }
+  } else if (box.to - box.from < 4) {
+    // Adjacent hats share a linear interval. Evaluate its two mask moments
+    // once and distribute them to both samples, keeping the exact integral.
+    for (int i = 0; i < 3; i++) {
+      float index = float(box.from + i);
+      float first = max(-0.5, (index - centre) / box.width);
+      float last = min(0.5, (index + 1.0 - centre) / box.width);
+      if (last <= first) continue;
+      vec2 moments = maskMoments(float(channel), screenX, first, last);
+      float fraction = centre + box.width * 0.5 * (first + last) - index;
+      box.near[i] += (1.0 - fraction) * moments.x - box.width * moments.y;
+      box.near[i + 1] += fraction * moments.x + box.width * moments.y;
     }
   }
-  return box;
 }
 
 // Mean of interpolated spot light times the filtered grille over the box.
@@ -459,13 +464,21 @@ float wiredLine(float distance, float y, float bound) {
 
 float beam(int channel, vec2 at, float screenX, float screenY, float wireBound) {
   float line = at.y * size.y, sum = 0.0;
-  Box box = horizontalBox(at.x * size.x, channel, screenX);
   float reach = ${glslFloat(LINE_REACH)} * sigma * max(1.0, spotScaleMax) + 0.5 * sampleFootprint.y;
-  float transmission = growth != 0.0 ? boxTransmission(box) : 0.0;
   int first = max(0, int(ceil(line - reach - 0.5)));
   int last = min(int(size.y) - 1, int(floor(line + reach - 0.5)));
+  // Exact shortcuts outside the direct beam (the halo stays active): with no
+  // row in reach, or a box whose texels all lie outside the spread texture
+  // (texel() reads them as 0; along() reads up to from + 3), the sum stays 0.
+  if (first > last) return 0.0;
+  Box box = boxSpan(at.x * size.x);
+  if (max(box.to, box.from + 3) < 0 || box.from >= textureSize(spread, 0).x) return 0.0;
+  fillBox(box, channel, screenX);
+  float transmission = growth != 0.0 ? boxTransmission(box) : 0.0;
   for (int row = first; row <= last; row++) {
     float value = along(box, row, channel);
+    // A row without light adds exactly nothing; skip its spot and wire terms.
+    if (value == 0.0) continue;
     // Local light: grille-weighted mean over the box divided by its transmission.
     rowSigma = growth == 0.0 ? sigma
       : sigma * spotScale(transmission > 1e-6 ? value / transmission : 0.0);

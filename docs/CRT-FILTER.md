@@ -1530,6 +1530,48 @@ light/spot targets of 2096 instead of 2080 samples; the halo targets stay
 `.cache/logs/crt-bloom-off-benchmark.log` and
 `.cache/logs/crt-bloom-after-benchmark.log`.
 
+## Exact BEAM shortcuts (2026-12-16)
+
+Step 1 of [CRT-IMPROVEMENT-PLAN.md](CRT-IMPROVEMENT-PLAN.md). BEAM now skips
+work whose contribution is exactly zero; no threshold discards faint light,
+and the CPU reference is unchanged.
+
+- **Zero row.** A row whose `along()` value is exactly 0 adds `0 * wiredLine`;
+  its spot growth and wire terms are no longer evaluated.
+- **Outside the direct beam.** With no source row in reach, or a horizontal
+  box whose texels all lie outside the spread texture, the channel's direct
+  term is 0 before the grille moments are built. The test uses the same
+  `boxSpan()` indices as the box itself, including the four reads of the
+  narrow path, and `texel()` already reads every index outside the texture
+  as 0. The halo is evaluated as before.
+
+Edge 159.0.4402.55, ANGLE/D3D11, RTX 4070, `npm run benchmark:crt -- 80`
+(ramp pattern, factory controls), GPU medians in ms per changed draw, one
+value per run:
+
+| CRT output  | Before       | After        |
+| ----------- | ------------ | ------------ |
+| 1440 x 1080 | 0.656        | 0.596, 0.599 |
+| 2880 x 2160 | 2.083, 2.012 | 1.792, 1.876 |
+
+The p95 values follow the medians (4K: 2.058–2.133 before, 1.844 after).
+
+The earlier isolated game-picture measurement in the plan found 13.5–15.9%
+saved at 1080p and 16.9–19.5% at 4K. Texture allocation is unchanged.
+
+**Byte comparison.** `npm run snapshots:crt -- render <dir>` renders 28 cases:
+the game pictures at NMIs 2500, 4800 and 7900 of the live-benchmark route and
+the ramp pattern, at 1080p and 4K with factory, preset (V.SIZE 110%) and
+largest sizes, the 60 Hz source and two small windows; `compare` reports every
+differing channel. Repeated renders of the old and the new shader are each
+byte-identical. Between them, 15 of 28 snapshots differ in 1 to 7 channels by
+exactly one code. Every difference lies in the rows of the two damper wires
+(4K rows 588–599 and 1561–1571, 1080p rows 783–785 and one at 296), and they
+also occur in the middle of the ramp pattern, where every row in reach is lit
+and neither shortcut applies. They therefore come from the shader compiler's
+changed code generation in the wire path near rounding thresholds, not from a
+skipped contribution. The plan's three reported channels are among them.
+
 ## Model assumptions and source limits
 
 User decision of 2026-11-02: real-device measurements are not feasible.
