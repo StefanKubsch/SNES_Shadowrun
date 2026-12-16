@@ -376,6 +376,51 @@ Rules for the part A blocks:
    Book I (sound part, appendix D) in their source contract.
 7. Replace and delete in the same block and the line ratchet apply as in phases 4 to 6.
 
+Part A closed on 2026-12-16 (blocks 636 to 639, cdc753e).
+
+#### Part B: neutral sequencer and mixer
+
+Accepted by the user on 2026-12-16 after part A; the groups are in `phase7_completion` (ids starting
+with `b-`). Part B applies decision 7: songs, tracks, patterns, sounds and instruments
+become records addressed by index; a sequencer with named state (tracks, voices, sounds,
+volumes, fades) plays them; a mixer with named voice state reproduces the original
+envelopes, pitch interpolation, noise, pitch modulation, echo and FIR filter. Neither
+knows sound processor memory, the IPL, the ports or the driver's direct page.
+
+Starting point (2026-12-16, cdc753e): `src/platform/audio/` holds 3,839 code lines in
+16 files: the driver (memory, voices, sequencer, commands: 1,805), the DSP with its
+register names (665), the IPL, transfers and command handshake (240), the content
+readers (sound records, driver bytes, SPC700 text, BRR, title arrangement: 851) and
+the sound processor I/O (127).
+
+Rules for the part B blocks:
+
+1. **Mixed samples are the reference** (user decision 2026-12-16). The first block
+   changes the golden audio hash to the mixed 32 kHz samples of each frame, before the
+   analogue output model, and re-records that column once with the current player.
+   Every later block must produce exactly these samples. Comparisons of sound processor
+   memory and DSP registers stay in `tools/` as diagnosis.
+2. **The transport bytes leave the projection** (user decision 2026-12-16). The command
+   token, the buffered byte pair and the directory bank have no meaning without the
+   port handshake; the block that retires them re-records the state column of the
+   golden traces once and names it in its commit. Older recordings keep replaying:
+   their state checks leave these bytes out.
+3. **The original stays the reference in `tools/`.** Before a block deletes a driver or
+   DSP part, its test compares the new code with the original SPC700 instructions
+   (tools/spc700-reference.mjs) and the old DSP on the full schedule of
+   tools/sound-apu-schedule.mjs (all songs, sounds and commands), sample for sample.
+4. **Portable code is counted.** The sequencer and mixer live in `src/audio/`, outside
+   the platform, because another system reuses them; the line ceiling rises once by
+   the lines moved there, stated in the commit, and falls with every deletion after
+   it. The platform keeps only the sample output to the browser.
+5. **Hardware sources.** The mixer keeps the Book I chapter 7 citations of the DSP
+   model (PDF 168 to 179); a changed calculation needs its page.
+6. **Optional soundtrack.** The Tribute soundtrack and the mix buses follow the new
+   player's song and voice state in the same blocks.
+7. **Lean runtime.** Measure audio CPU time per frame, startup and retained memory
+   before the first and after the last block; sample sets no longer copy bytes.
+8. Replace and delete in the same block applies.
+
 ## Open decisions
 
 - None.
@@ -385,6 +430,9 @@ Decisions (user, 2026-12-16, phase 7):
 - Phase 7 first draws the platform boundary (part A: neutral sound calls, the SNES
   driver and DSP as the platform's audio player, golden traces unchanged), then
   builds the neutral sequencer and mixer of decision 7 as part B.
+- Part B: the golden audio hash becomes the mixed samples per frame in the first block
+  (re-recorded once with the current player); the transport bytes (token, byte pair,
+  directory bank) leave the golden projection, with one state re-recording.
 
 Decisions (user, 2026-12-16):
 

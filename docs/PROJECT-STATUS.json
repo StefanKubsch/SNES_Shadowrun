@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
-  "focus": "Readable game: phase 7 part A (audio boundary) done 2026-12-16. Next: plan part B. Plan: docs/READABLE-GAME.md.",
-  "next_step": "Plan phase 7 part B (neutral sequencer and mixer, golden check on mixed samples) in READABLE-GAME.md and present it to the user. See HANDOFF.md.",
+  "focus": "Readable game: phase 7 part B (neutral sequencer and mixer, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
+  "next_step": "b-golden-audio: hash the mixed samples per frame in the golden traces and re-record the audio column once. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -117,8 +117,48 @@
         "delivered": [
           "639: the SNES audio player moved unchanged to src/platform/audio/ (apu, dsp, dsp-registers, spc-io, the four sound driver modules) together with its data readers (spc-driver.mjs, spc700.mjs, brr.mjs, and src/data/sound.mjs as sound-records.mjs); src/apu/ is gone. Sound effects (effect table, levels from the screen position) stay game code as src/system/sound-effects.mjs. Browser mix buses, the Tribute soundtrack, cartridge loading and tools import from the new paths. The audio hash stays binding; golden references unchanged. ROM literals 750 to 748, address comments 1,307 to 1,299, line ceiling 66,481 (src/platform/ 10,200 lines)."
         ]
+      },
+      {
+        "id": "b-golden-audio",
+        "status": "planned",
+        "scope": "The golden audio column (tools/golden/trace.mjs: DSP registers and sound processor memory) and the sample output it needs per frame.",
+        "completion": "The golden audio hash is the mixed 32 kHz samples of each frame before the analogue output model, re-recorded once with the current player (user decision 2026-12-16); memory and register comparisons remain diagnosis in tools/.",
+        "delivered": []
+      },
+      {
+        "id": "b-song-data",
+        "status": "planned",
+        "scope": "Songs, track lists, patterns, sounds, instruments (sample directory, header), vibrato and note tables in sound-records.mjs and assets/vm-sound.json, addressed today by sound processor addresses.",
+        "completion": "Content records reference each other by index; samples, loop points and instruments are named records. tools/ re-encodes them to the original bytes; the product reads no sound processor address.",
+        "delivered": []
+      },
+      {
+        "id": "b-mixer",
+        "status": "planned",
+        "scope": "src/platform/audio/dsp.mjs and dsp-registers.mjs: envelopes, key on and off coupling, BRR samples, interpolation, noise, pitch modulation, echo and FIR.",
+        "completion": "A mixer in src/audio/ with named voice and echo state plays sample records; its echo buffer is its own. Equal samples with the old DSP on the full schedule; the DSP model leaves the product.",
+        "delivered": []
+      },
+      {
+        "id": "b-sequencer",
+        "status": "planned",
+        "scope": "The native driver (sound-driver*.mjs, 1,805 code lines): requests, sequencer, effects, voice choice and priorities, fades, the music beat; the command handshake, transfers and token.",
+        "completion": "A sequencer in src/audio/ with named state plays the song and sound records on the mixer; game requests call it directly and the music beat is its state. Equal samples with the original SPC700 instructions on the full schedule. The transport bytes leave the golden projection with one state re-recording (user decision 2026-12-16).",
+        "delivered": []
+      },
+      {
+        "id": "b-retirement",
+        "status": "planned",
+        "scope": "IPL upload, sample transfers, driver bytes and SPC700 text, sound processor I/O, the title arrangement as driver memory, the Tribute soundtrack and mix buses as consumers.",
+        "completion": "No product module knows the IPL, ports, sound processor memory or driver bytes; the Tribute soundtrack follows the sequencer state. Audio CPU time, startup and retained memory measured against the part B baseline.",
+        "delivered": []
       }
-    ]
+    ],
+    "part_b_baseline": {
+      "commit": "cdc753e",
+      "date": "2026-12-16",
+      "platform_audio_code_lines": 3839
+    }
   },
   "system_completion": {
     "baseline_commit": "ca4f6ea",
