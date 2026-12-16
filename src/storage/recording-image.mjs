@@ -12,7 +12,7 @@
 import { readStateByte } from '../state/objects.mjs';
 import { fnv1a } from '../data/fnv.mjs';
 
-// WRAM that is not game state (docs/MATRIX-LIFT.md, "What the same result means"):
+// WRAM that is not game state (docs/STRATEGY.md, "Lifted code"):
 // direct page scratch, the unpacker and sample loader state, the main stack, the
 // interrupted A and S saved by the NMI and the NMI stack. Half-open ranges.
 export const STATE_SCRATCH = Object.freeze([

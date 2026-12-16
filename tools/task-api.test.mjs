@@ -1,4 +1,4 @@
-// Script VM lift phase 4 (docs/SCRIPT-VM-LIFT.md): the task API of game code
+// Script VM lift phase 4: the task API of game code
 // (src/script/task-api.mjs) on the WRAM tables and on the JS scheduler. Random sequences
 // of API calls (appends, wait masks with halts and child waits, events, the task that
 // runs for a waiting parent, the script of a task, resets) run on WramTasks over one

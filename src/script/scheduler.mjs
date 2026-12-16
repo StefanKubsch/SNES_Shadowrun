@@ -1,4 +1,4 @@
-// Task scheduler of the script VM over JS tasks (docs/SCRIPT-VM-LIFT.md, phase 2), lifted
+// Task scheduler of the script VM over JS tasks, lifted
 // from bank 80 (register-level form: proof/vm/scheduler.mjs):
 //
 //   C1A6 init     C1CA head visit   C1E3 round      C1F9 visit     C20B after a task

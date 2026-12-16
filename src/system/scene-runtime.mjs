@@ -1,4 +1,4 @@
-// The runtime of a lifted scene (docs/MATRIX-LIFT.md): its memory and the video,
+// The runtime of a lifted scene: its memory and the video,
 // hardware, sound and random interfaces, built on the native call accessor h of
 // the running scene or NMI callback.
 import { accessorPort, soundOf } from './hardware-port.mjs';

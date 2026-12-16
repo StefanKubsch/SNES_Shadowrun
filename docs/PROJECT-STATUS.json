@@ -18,11 +18,6 @@
   "optional_quality_checks": [],
   "references": [
     "docs/FRAME-DESCRIPTION.md",
-    "docs/REGISTER-COMPAT-BOUNDARY.md",
-    "docs/LIVE-LOOP-SERVICES.md",
-    "docs/FRONTEND-SERVICE-COMPOSITION.md",
-    "docs/NATIVE-SERVICE-COMPOSITION.md",
-    "docs/SCHEDULER-SERVICE-COMPOSITION.md",
     "docs/STATE-MODEL-REBUILD.md",
     "docs/PPU-BROWSER.md",
     "docs/LANGUAGES.md",
@@ -52,11 +47,7 @@
     "docs/AUDIO-OUTPUT.md",
     "docs/MAP-STREAM-EDITING.md",
     "docs/SCENE-STREAM-EDITING.md",
-    "docs/SCENE-SHAPE-EDITING.md",
-    "docs/SCRIPT-VM-LIFT.md",
-    "docs/GLOVE-MOVEMENT-COMPOSITION.md",
-    "docs/HIT-SCENE-COMPOSITION.md",
-    "docs/DIALOG-SERVICE-COMPOSITION.md"
+    "docs/SCENE-SHAPE-EDITING.md"
   ],
   "phase7_completion": {
     "baseline_commit": "62504b7",

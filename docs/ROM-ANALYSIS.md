@@ -5,7 +5,7 @@ File examined: `Shadowrun (E).smc`, 2026-10-03.
 This document records the initial analysis. The subsequent decoder,
 extracted asset package and first executable script component are described
 in [SCRIPT-LANGUAGE.md](SCRIPT-LANGUAGE.md). Script calls and wait checks added
-afterward are described in [SCHEDULER.md](SCHEDULER.md). Implementation and
+afterward are described in `SCHEDULER.md` (removed). Implementation and
 test coverage statements below refer to that early stage, including its
 recorded follow-up work; they do not describe the current project status.
 
@@ -84,11 +84,11 @@ the script and adds `$17`. Their association with scratch space and maximum
 stack size initially came from the US reference. The European code confirms
 their contribution to the allocation size, but not every detail of their
 meaning. The exact script length cannot be derived from this header.
-The subsequent [task heap analysis](reference/task-system.md#taskallokation) models the size
+The subsequent `task heap analysis` (removed) models the size
 calculation exactly: two 8-bit ADCs, preserved Carry when adding `$17` and
 byte overflows. At that stage, the heap was implemented separately but was
 not yet connected to running script frames or their original slot management.
-The [separate frame initialization](reference/task-system.md#frameinitialisierung) subsequently
+The `separate frame initialization` (removed) subsequently
 used the heap for the proved data writes and allocation of free task slots.
 
 The native dispatch routine at `$80:F52F` is `JMP ($00A2)`.

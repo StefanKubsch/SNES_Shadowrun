@@ -3,7 +3,7 @@ import { combatQueryState } from '../state/combat-query.mjs';
 import { soundState } from '../state/sound.mjs';
 import { velocityState } from '../state/velocity.mjs';
 import { randomState } from '../state/random.mjs';
-// Script natives without frame waits that run lifted code (docs/MAIN-LOOP-LIFT.md):
+// Script natives without frame waits that run lifted code:
 // each takes its arguments from the direct page words the script interpreter fills,
 // calls the lifted function and returns with the native's RTS. The interpreter's
 // $F509 replaces A, X, Y and the direct page afterwards and reads the result from the

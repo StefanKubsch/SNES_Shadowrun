@@ -1,4 +1,4 @@
-// The task API of game code (docs/SCRIPT-VM-LIFT.md, phase 4). Game code reaches the
+// The task API of game code. Game code reaches the
 // script tasks only through it: the current task, the wait mask and event bits of a
 // task, the task a waiting parent waits for, the script number of a task, a new task for a
 // script (80:C34A) and the reset of all tasks (80:C1A6).

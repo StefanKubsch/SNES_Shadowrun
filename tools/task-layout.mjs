@@ -1,5 +1,5 @@
 // Conversion layer between the JS scheduler (src/script/scheduler.mjs) and the original
-// WRAM layout of the task tables, the heap and the task frames (docs/SCRIPT-VM-LIFT.md).
+// WRAM layout of the task tables, the heap and the task frames.
 //
 // loadScheduler reads a state the original scheduler left in WRAM (after C1A6) into a JS
 // scheduler. Its observers replay the original heap allocator (80:C242, 80:C2BD) on a copy

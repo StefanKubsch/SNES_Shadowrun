@@ -40,7 +40,7 @@ becomes the reference for the rebuild ([tools/golden/](../tools/golden/)):
 - The inputs are layout free: the pad word per frame, the stream of random counter
   bytes, and the WRAM writes a test plan makes itself (pokes), each at its frame.
 - Each frame stores five hashes: picture, game state (WRAM without the CPU stacks and
-  the scratch listed in [MATRIX-LIFT.md](MATRIX-LIFT.md)), video memory (VRAM, CGRAM,
+  the scratch listed in `MATRIX-LIFT.md` (removed)), video memory (VRAM, CGRAM,
   OAM), audio and SRAM. Since 2026-12-16 the audio hash covers the 32 kHz sample pairs
   mixed since the previous frame (before the analogue output model); before, it covered
   the sound RAM and the DSP registers ([READABLE-GAME.md](READABLE-GAME.md), phase 7).
@@ -100,7 +100,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
 
 - 2026-11-25, register compatibility removal, step 2: the 54 frozen lift-function tests no longer run or import their references; the one hand-written comparison (game-nmi portrait channel) uses the new `matchesFrozen`. 34 proof modules (game-reference and apu-reference) went. A first scripted pass had shortened a helper signature without its calls in item-menu, so the reference ran on the lifted side and still passed; a per-call argument check over all 54 files found only that case, now fixed.
 
-- 2026-11-25, register compatibility removal, step 1 (user decisions: remove the register compatibility code with its proof callers; keep uncovered paths by freezing the references' outcomes): the 54 lift-function tests compare the lifted side with frozen reference vectors (tools/lift-vectors/, 294 cases, 116,290 samples, 985 KB); recorded and frozen runs both 297/297, and a deliberate change to the karma sum fails its case. Plan: [REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md#removal-plan-user-decisions-2026-11-25).
+- 2026-11-25, register compatibility removal, step 1 (user decisions: remove the register compatibility code with its proof callers; keep uncovered paths by freezing the references' outcomes): the 54 lift-function tests compare the lifted side with frozen reference vectors (tools/lift-vectors/, 294 cases, 116,290 samples, 985 KB); recorded and frozen runs both 297/297, and a deliberate change to the karma sum fails its case. Plan: `REGISTER-COMPAT-BOUNDARY.md` (removed).
 
 - 2026-11-25, phase 5, one picture path: a call count over the golden replays shows no picture register traffic left (only APU ports and system registers), and palettes go from ROM to CGRAM by DMA with no WRAM buffer to convert. LiveGame lost its unused `video` and `loop` options; it always runs the plain game loop and draws through the picture back end ([FRAME-DESCRIPTION.md](FRAME-DESCRIPTION.md), step 9). The phase 5 producers are done; character and map memory stay a byte store as planned.
 
@@ -162,7 +162,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   the path (src/matrix 80 of 86 functions); the shared routine cases moved to
   tools/scene-shared-lift-functions.test.mjs, the text writer contracts run the lifted
   writer, and rom-map and extract-tables take the jump table targets from
-  src/matrix/matrix-tables.mjs ([MATRIX-LIFT.md](MATRIX-LIFT.md)).
+  src/matrix/matrix-tables.mjs (`MATRIX-LIFT.md` (removed)).
 
 - 2026-11-25, intro proof retirement: the register-level intro playback
   (proof/intro-reference/intro-scene.mjs, 333 lines) and tools/intro-lift.test.mjs are
@@ -171,7 +171,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   routines stay: the frontend references run them, and the recorded Mesen chronologies
   of the boot place NMIs inside their unpack calls, which lifted entries cannot replay
   (a first attempt with lifted adapters failed 22 release tests)
-  ([INTRO-LIFT.md](INTRO-LIFT.md)).
+  (`INTRO-LIFT.md` (removed)).
 
 - 2026-11-25, first proof retirement (user decision: ROM proofs may go where golden
   traces cover the lifted path): proof/cutscene-reference/ (1190 lines),
@@ -179,7 +179,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   gone, with the CDF8, D479 and nested DFE7 cases of the ROM proofs. The golden traces
   cutscenes and intro cover the path; the credits text contracts run the lifted code;
   rom-map and extract-tables take the animation table from src
-  ([CUTSCENE-LIFT.md](CUTSCENE-LIFT.md)).
+  (`CUTSCENE-LIFT.md` (removed)).
 
 - 2026-11-25, golden coverage: three new scenarios (spell, bed, cutscenes) and
   `npm run golden:coverage`; the traces reach 1929 of 2573 src functions (was 1814).
@@ -234,7 +234,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
 - 2026-11-24, user decision: phase 4 is complete. Live play composes services and
   frame jobs without CPU context, and its import graph holds no register adapter.
   The remaining recorded branches in src/ stay a documented compatibility boundary
-  ([REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md)) until the frozen
+  (`REGISTER-COMPAT-BOUNDARY.md` (removed)) until the frozen
   proof modules that call them are deleted. Phase 5 starts.
 
 - 2026-11-24, phase 4, register compatibility boundary: the browser game's import
@@ -242,7 +242,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   main-wait-interrupt, native-call-continuation, native-dialog-support). Live
   modules reach their recorded branches through src/system/register-compat.mjs,
   where those modules install themselves; frozen proof keeps its import paths.
-  Contract: [REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md).
+  Contract: `REGISTER-COMPAT-BOUNDARY.md` (removed).
 - Block check: 6890/6897 in 645 seconds, all five golden traces unchanged; seven
   register-path native cases loaded no compatibility module and now import it
   (7/7). The 16 further tests without such a module passed 93/93.
@@ -250,7 +250,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
 - 2026-11-24, phase 4, live accessor: the live GameLoop never reads or writes
   its accessor's CPU context; live play reads data bank 80 as a value, which
   object creation during room entry needed. Only injected recorded loops receive
-  `STARTUP_CONTEXT`. Contract: [LIVE-LOOP-SERVICES.md](LIVE-LOOP-SERVICES.md).
+  `STARTUP_CONTEXT`. Contract: `LIVE-LOOP-SERVICES.md` (removed).
 - The live-loop contracts now poison every context register from construction
   on; all five golden traces passed with that poisoning during development.
   Block check: 408/408 in 358 seconds; edited-file ESLint and format passed.
@@ -259,7 +259,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   `{ a }` service object to startup, owner, game start and the main loop phases;
   the game start returns no PC in live play. Recorded callers keep the 80:96AB
   end; tools/startup-entry-adapter.mjs supplies it for the owner comparison.
-  Contract: [LIVE-LOOP-SERVICES.md](LIVE-LOOP-SERVICES.md).
+  Contract: `LIVE-LOOP-SERVICES.md` (removed).
 - Two contracts run power-on to NMI 4200 of a new game with only `h.a` reachable
   and the CPU context frozen. All five golden traces passed with that guard.
   Block check: 3675/3675 in 420 seconds; edited-file ESLint and format passed.
@@ -268,7 +268,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   attract game, intro, ordinary cutscenes and the game owner take game services
   only with frame jobs. Polling branches build their condition bits with
   `waitStatus`; recorded callers keep status widths, data banks and PLP
-  restoration. Contract: [FRONTEND-SERVICE-COMPOSITION.md](FRONTEND-SERVICE-COMPOSITION.md).
+  restoration. Contract: `FRONTEND-SERVICE-COMPOSITION.md` (removed).
 - Fourteen contracts (seven scenes, two budgets) passed with only `h.a` reachable
   and the context frozen. Block check: 390/400 in 318 seconds, all five golden
   traces unchanged; the ten owner comparisons compared the data bank inside live
@@ -279,7 +279,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   with the original write order and sites and its two stack bytes; the live
   startup and boot screens take game services only. The register reset stays in
   proof; tools/startup-entry-adapter.mjs restores the original entry metadata for
-  frozen callers. Contract: [BOOT-SERVICE-COMPOSITION.md](BOOT-SERVICE-COMPOSITION.md).
+  frozen callers. Contract: `BOOT-SERVICE-COMPOSITION.md` (removed).
 - Three new contracts passed. Block check: 444/450 in the selection, 273 seconds,
   all five golden traces unchanged; six transition comparisons failed because an
   injected loop without frame jobs received no context. With that fixed they
@@ -298,7 +298,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   dialog/item/spell head visits use named callbacks, without numeric entries or
   borrowed CPU workspace. Enclosing native budgets survive nested calls and
   rejected reentry. Recorded intervals retain their numeric compatibility API.
-  Contract: [SCHEDULER-SERVICE-COMPOSITION.md](SCHEDULER-SERVICE-COMPOSITION.md).
+  Contract: `SCHEDULER-SERVICE-COMPOSITION.md` (removed).
 - Seven new service contracts and 33 focused cases passed. Initial block check:
   3760 passes and five fixture failures in 106 files, 481 seconds. The observer
   now counts actual scheduler rounds; frozen callers explicitly select their
@@ -311,7 +311,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   A service object per nesting depth retains observation ownership across pauses.
   Menu banks, instant text, health protection and save/fight sound effects use
   the same service boundary. Recorded interrupt callers keep their adapters.
-  Contract: [NATIVE-SERVICE-COMPOSITION.md](NATIVE-SERVICE-COMPOSITION.md).
+  Contract: `NATIVE-SERVICE-COMPOSITION.md` (removed).
 - Eighteen focused contracts passed. The initial 81-file block check passed 1298
   tests and exposed five live cheat/save failures at two residual accessor uses.
   Their corrected tool-selected suite passed 5407/5407 tests in 96 files in 207
@@ -322,7 +322,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   object-job and portrait waits derive their condition bits without a CPU status
   register. Recorded interrupts retain every unaffected caller bit. Object reload
   obtains its data bank through the existing service boundary. Contract:
-  [WAIT-SERVICE-COMPOSITION.md](WAIT-SERVICE-COMPOSITION.md).
+  `WAIT-SERVICE-COMPOSITION.md` (removed).
 - Eight direct service contracts cover the wait graphs with CPU context reads
   forbidden, every status byte for recorded masks, budget pauses and repeat
   completion. Block validation passed 5545/5545 tests in 66 files in 146 seconds,
@@ -331,7 +331,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
 
 - 2026-11-24, phase 4, hit notices: warning and karma penalty compose all thirty
   counter waits without CPU frames. Hit, shot and blast caller fixtures classify
-  delay waits by their input chronology. Contract: [HIT-NOTICE-COMPOSITION.md](HIT-NOTICE-COMPOSITION.md).
+  delay waits by their input chronology. Contract: `HIT-NOTICE-COMPOSITION.md` (removed).
 - Initial block check passed 4051 tests and exposed 388 fixture failures. After
   correcting the remaining blast/shot return selectors and four final WRAM reads,
   the focused selection passed 1220/1220 in two seconds, without failures or skips.
@@ -350,7 +350,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   choices append through the ordinary task API, without a synthetic call or
   return word. Both unused append return adapters were deleted from src.
   Normal nested visits remain value-based; frozen scheduler hooks keep their
-  explicit visit adapter. Contract: [TASK-APPEND-COMPOSITION.md](TASK-APPEND-COMPOSITION.md).
+  explicit visit adapter. Contract: `TASK-APPEND-COMPOSITION.md` (removed).
 - Twelve direct-flow cases cover JS and WRAM task backends, exact task count,
   argument order, synchronous/nested visits, the actual member spell graph,
   budget pauses and failure replay with CPU context and stack unchanged.
@@ -362,7 +362,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
   drawing, row marks, paging and counter waits directly. All game callers use
   the direct selection and confirmation operations. The confirmation sound
   preserves the direct caller's data bank; outer adapters retain the original
-  entry result. Contract: [MENU-COMPOSITION.md](MENU-COMPOSITION.md).
+  entry result. Contract: `MENU-COMPOSITION.md` (removed).
 - Sixteen new contracts preserve the full CPU context and stack at every
   single-step pause, with CPU call/return helpers forbidden. The initial block
   run passed 5291 existing checks; its sixteen new cases exposed fixture
@@ -394,7 +394,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
 - Twenty device flow cases cover single-step context/stack preservation, zero
   budgets, empty/full uploads, pending pictures, index/job wrap, repeated
   completion, wait failures and actual portrait/greeting composition. Contract:
-  [DIALOG-DEVICE-COMPOSITION.md](DIALOG-DEVICE-COMPOSITION.md).
+  `DIALOG-DEVICE-COMPOSITION.md` (removed).
 - Dialog device block validation passed 3558/3558 tests across 43 selected
   files in 140 seconds, without failures or skips, including all five unchanged
   golden traces. Edited-file ESLint, formatting and source scan passed.
@@ -407,7 +407,7 @@ own commit after `npm run test:block` and the golden trace test. One shared
 - Twenty-seven direct flow contracts cover every budget boundary, zero budgets,
   job wrap, delayed completion, failed replay and actual frame pauses. Existing
   caller comparisons and all five golden traces remain binding. Contract:
-  [PORTRAIT-COMPOSITION.md](PORTRAIT-COMPOSITION.md).
+  `PORTRAIT-COMPOSITION.md` (removed).
 - Portrait block validation passed 3607/3607 tests across 47 selected files in
   196 seconds, with no failures or skips, including all five unchanged golden
   traces. Edited-file ESLint and formatting passed. Status caller observations

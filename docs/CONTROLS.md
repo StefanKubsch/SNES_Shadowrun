@@ -74,7 +74,7 @@ Decisions on the glove questions:
 
 Pad word: bit assignment after Book I PDF 148 (registers 4218/4219). 9E0B
 writes the word to 7E:01CA at the NMI, 9E1A forms the newly pressed buttons in
-01CE ([reference/render-routines.md#9e1a](reference/render-routines.md#9e1a)). Exactly 3030 (L+R+Start+Select)
+01CE. Exactly 3030 (L+R+Start+Select)
 resets the original; that also holds with the mouse, E and G.
 
 Glove (read statically, confirmed live in the native run):
@@ -91,7 +91,7 @@ Glove (read statically, confirmed live in the native run):
   A the crosshair (E079), X the spell (E0D9), B, L, R the hand (E072 → BC67).
   With the hand open, A or X close it without an action (E18D → BCB2). B, L, R
   close it only without an object under the hand (01DA negative); with an
-  object 80:BF3B acts ([reference/render-routines.md#bf3b](reference/render-routines.md#bf3b)). With the crosshair,
+  object 80:BF3B acts. With the crosshair,
   a held A or X shoots, B, L or R close it (E19A).
 - 80:BCBE (hit test): runs after BE6D only when no direction is held (BF25;
   with a direction BE5B releases a remembered object). A newly hit object is

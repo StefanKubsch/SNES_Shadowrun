@@ -11,8 +11,7 @@ F07F calls EFA5 with Y=8000, A=97 (bank) and X=0C55 (length). EFA5 transfers
 the 0C55 bytes from ROM 97:8000 to ARAM $0200 using the IPL protocol (Book I
 appendix D, PDF 237/238: AA/BB ready, CC start, target word in port 2/3, byte
 counter in port 0) and starts them with the last block at $0200. This transfer
-has been checked byte for byte against the original since M3
-([BOOT-ORACLE.md](BOOT-ORACLE.md)). Since b-sequencer (2026-12-16) the live game
+has been checked byte for byte against the original since M3. Since b-sequencer (2026-12-16) the live game
 uploads no driver: its sound player ([sequencer.mjs](../src/audio/sequencer.mjs)) takes
 the game's requests directly, and the native driver below stays the reference in
 tools/ ([sound-apu-schedule.mjs](../tools/sound-apu-schedule.mjs)).
@@ -55,7 +54,7 @@ target is $FFC0 (IPL ROM).
 | 08      | 0692   | 11      | 05D0   |         |        |
 
 The CPU side (C46E with 05/06/0F, F130 data loader, F092 directory) is
-documented in [reference/render-routines.md#audio](reference/render-routines.md#audio).
+documented in `reference/render-routines.md#audio` (removed).
 
 ## Commands and data path
 

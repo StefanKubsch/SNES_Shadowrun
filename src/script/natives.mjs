@@ -1,4 +1,4 @@
-// Script natives on the JS scheduler (docs/SCRIPT-VM-LIFT.md, phase 3). The bridge
+// Script natives on the JS scheduler. The bridge
 // 80:F4F6 and the resumption 80:F509 of the register-level interpreter, over a JS task:
 //
 //   F4CB  the argument words go to the direct page words 00.. (args[0] at 00), as the

@@ -10,7 +10,7 @@ all decoded graphics, including unused content, remain unchanged.
 
 By user decision the original read and execution recordings
 (`analysis/rom-code-observed.json`, Mesen) were removed with the register-level
-interpreter ([REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md), step 5). The
+interpreter. The
 ROM map now traces code statically from proven entries only; it reaches the same
 51,325 code bytes, so every traced byte outside the unused-entry passes is class
 `code` and `code_static` is empty. The package is byte-identical: 121 retained code

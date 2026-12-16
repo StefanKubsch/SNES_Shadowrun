@@ -232,7 +232,7 @@ live request and palette reads, and acknowledgement order.
 
 ### Uninitialized local in script DD
 
-User decision, 2026-11-14 ([SCRIPT-VM-LIFT.md](SCRIPT-VM-LIFT.md)): task frames of
+User decision, 2026-11-14: task frames of
 the JS script interpreter start zeroed. The original allocates frames from the heap
 without clearing them (80:C2C8). Script DD's loop 71-8D writes local 4 only when the
 wait native 9F (mask 0801h, counter 5 frames) ends by event 0800h. After a timeout

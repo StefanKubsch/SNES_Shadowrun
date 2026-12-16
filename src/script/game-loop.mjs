@@ -1,4 +1,4 @@
-// The plain game loop of the live game (docs/SCRIPT-VM-LIFT.md, phase 5). It replaces the
+// The plain game loop of the live game. It replaces the
 // register-level driver (proof/vm/main-driver.mjs) with one sequence of direct calls:
 //
 //   reset 00:E382, start-up 80:A133 (boot screens), then for ever:
@@ -57,7 +57,7 @@ export class GameLoop {
     const a = (this.accessor = new DeviceAccess(host));
     a.devices = devices;
     a.tasks = this.tasks;
-    // The game services of live play (docs/LIVE-LOOP-SERVICES.md): no CPU context.
+    // The game services of live play: no CPU context.
     this.services = Object.freeze({ a });
     // Main loop rounds since the reset; the owner's rounds (attract demo) do not count.
     this.rounds = 0;
@@ -130,7 +130,7 @@ export class GameLoop {
     const a = this.accessor;
     let events = this.interval(CODE_BANK_BASE | RESET_ENTRY);
     // Live play takes game services only and never touches the accessor's CPU
-    // context: game code reads the data bank 80 as a value (docs/LIVE-LOOP-SERVICES.md).
+    // context: game code reads the data bank 80 as a value.
     yield () => {
       resetHardware(accessorPort(a), () => publishResetResidue(a.mem));
       a.dataBank = CODE_BANK;

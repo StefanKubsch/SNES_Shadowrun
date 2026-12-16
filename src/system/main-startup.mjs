@@ -1,6 +1,4 @@
-// Live startup 80:A133: direct composition of the boot screens after the reset
-// (docs/BOOT-SERVICE-COMPOSITION.md). The former address-dispatched path is retained
-// in proof/script/live-startup.mjs.
+// Live startup 80:A133: direct composition of the boot screens after the reset.
 import { taskStop } from './task-stop.mjs';
 import { lagFree } from '../vm/frame-events.mjs';
 import { bootScreensInPlace } from '../frontend/boot-screens.mjs';

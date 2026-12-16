@@ -7,7 +7,7 @@ record what they established.
 
 Progress and the next block are in the project status, group
 `main-loop-96ab`. This contract extends the
-[cold task owner](BOOT-ORACLE.md#cold-owner-task-rounds-and-native-nmi) by two
+`cold task owner` (removed) by two
 complete room pictures. The [first logo output](PPU-BROWSER.md) stays an own,
 earlier checkpoint. Translated from the former German version (original
 wording at git commit 20c7b6c9).
@@ -144,7 +144,7 @@ for at least ten of the fourteen levels.
 
 ## Colour math (title, 2026-10-21)
 
-Title D694 after the menu flow (see [NATIVE-CONTINUATION.md](NATIVE-CONTINUATION.md),
+Title D694 after the menu flow (see `NATIVE-CONTINUATION.md` (removed),
 "Game Over and menu owner live") blends BG1 with BG2 on the subscreen in D87C
 (212C=1, 212D=2, 2130=2, 2131=0x41: add, halved). `renderMode1Frame` computes
 per pixel main and subscreen (212D with window mask 212F), the fixed colour 2132
@@ -216,7 +216,7 @@ After `npm start` and local ROM selection, "show first room" displayed the
 first picture and "show first movement" the following moved picture; a module
 worker kept the same native owner between both outputs; expected picture bytes
 never reach the worker. This was a bounded original sequence; the worker uses
-the [native continuation](NATIVE-CONTINUATION.md) with finite main loop and
+the `native continuation` (removed) with finite main loop and
 opcode budgets (they only bound work pieces; picture and NMI positions still
 come from the same observation bundle). `tools/mesen-cold-rounds.test.mjs`
 extends the original recording to the first 96C3 return after both full
@@ -236,7 +236,7 @@ until running output and free control. Dynamic PAL time, later nested native
 owners, more scenes and audible output need their own source and original
 contracts. After the full recording `ObservedRoom.live` can continue the same
 owner with lag-free frame events and live pad (contract in
-[NATIVE-CONTINUATION.md](NATIVE-CONTINUATION.md), section lag-free frame
+`NATIVE-CONTINUATION.md` (removed), section lag-free frame
 events); those pictures are not original-compared. Since 2026-10-30 the
 browser starts the game live from reset (`LiveGame`, NATIVE-CONTINUATION.md,
 "Cold start live") and no longer uses the room recording, which stays the basis

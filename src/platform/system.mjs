@@ -1,5 +1,5 @@
 // The SNES system registers of the power-on reset 00:E382 and of the game screen's
-// FastROM selection (docs/BOOT-SERVICE-COMPOSITION.md). The game asks for the reset and
+// FastROM selection. The game asks for the reset and
 // keeps its residue as game state (src/state/boot.mjs). MEMSEL bit 0 selects the 3.58 MHz
 // access to banks 80-BF from 8000 and C0-FF (Book I PDF 144, 2-28-5).
 import {

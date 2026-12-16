@@ -182,7 +182,7 @@ flowchart TD
 
 - Goals and direction: [docs/STRATEGY.md](docs/STRATEGY.md)
 - Readable, system-agnostic rebuild (current work): [docs/READABLE-GAME.md](docs/READABLE-GAME.md)
-- Script VM lift and scheduler: [docs/SCRIPT-VM-LIFT.md](docs/SCRIPT-VM-LIFT.md)
+- Scripts and their decompiled form: [docs/SCRIPT-LANGUAGE.md](docs/SCRIPT-LANGUAGE.md)
 - Sound driver: [docs/SOUND-DRIVER.md](docs/SOUND-DRIVER.md)
 - Frame descriptions and renderer: [docs/FRAME-DESCRIPTION.md](docs/FRAME-DESCRIPTION.md)
 - CRT filter: [docs/CRT-FILTER.md](docs/CRT-FILTER.md)

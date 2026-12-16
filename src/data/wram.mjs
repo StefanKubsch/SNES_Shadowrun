@@ -149,12 +149,12 @@ export const OBJECT_VELOCITY_Z = 0x0dd0;
 export const OBJECT_X = 0x0e28;
 export const OBJECT_Y = 0x0e80;
 export const OBJECT_HEIGHT = 0x0ed8;
-export const OBJECT_DIAGONAL = 0x0f30; // (OBJECT_X + OBJECT_Y) >> 1 (docs/reference/movement.md)
+export const OBJECT_DIAGONAL = 0x0f30; // (OBJECT_X + OBJECT_Y) >> 1
 export const OBJECT_ACTION_DIRECTIONS = 0x1090; // record reference (content/actions.mjs), 0: no picture
 export const OBJECT_DEPTH_RULE = 0x0f88; // compare rule of the depth sort (80:B0E3/B126 tables)
 // Signed byte times four, set by 80:AC2F; the depth rules add it to the sort key (80:AFFC).
 export const OBJECT_DEPTH_BIAS = 0x0fe0;
-// Animation fields loaded from the action record by 80:A985 (docs/reference/slots.md) and
+// Animation fields loaded from the action record by 80:A985 and
 // stepped by 80:AC2F: speed (record byte 0) added to the clock (started at 80), the repeats
 // left of the current frame word, its offset in the frame stream, the frame count (record
 // byte 1 XOR 80), the palette (record byte 2) and the current picture (0: not drawn).
@@ -219,7 +219,7 @@ export const OBJECT_KIND = 0x3f28; // index into the kind table 8C:EFB0
 export const OBJECT_ARMOUR = 0x43f8; // armour rating
 export const OBJECT_DIALOG = 0x4450; // dialog record started by the action glove
 // Signed box extents from the action record header, added to X/4, Y/4 and
-// height/4 by the collision prelude 81:8799 (docs/reference/movement.md).
+// height/4 by the collision prelude 81:8799.
 export const OBJECT_BOX_X1 = 0x4240;
 export const OBJECT_BOX_X2 = 0x4298;
 export const OBJECT_BOX_Y1 = 0x42f0;
@@ -376,7 +376,7 @@ export const MATRIX_SYSTEM = 0x1d8f; // map n at 7F:0216 + 800 n
 export const RANDOM_STATE = 0x1c76;
 export const RANDOM_BYTE = 0x1ce8;
 
-// Palette animation requests (81:8076; docs/reference/render-routines.md#8076).
+// Palette animation requests (81:8076).
 // Cycle slots belong to platform/palette-buffers.mjs.
 export const PALETTE_REQUEST_POINTER = 0x1cda;
 export const PALETTE_REQUEST_SLOT = 0x1cdc;

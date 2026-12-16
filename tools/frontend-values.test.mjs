@@ -14,7 +14,7 @@ import { WAIT_PAUSED } from '../src/system/native-wait-continuation.mjs';
 import * as W from './original-wram.mjs';
 
 // These scenes must finish with game services only: no CPU context, return frame
-// or register (docs/FRONTEND-SERVICE-COMPOSITION.md). Existing differential tests
+// or register. Existing differential tests
 // keep checking their compatibility entries; goldens check actual frame jobs and
 // the complete ordinary frontend/attract chain.
 for (const budget of [1, 7])

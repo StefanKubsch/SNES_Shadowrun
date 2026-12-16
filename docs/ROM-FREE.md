@@ -92,7 +92,7 @@ output. Release results are recorded in HANDOFF.md.
 
 Update 2026-11-26: the Mesen code coverage of item 1 and its
 `analysis/rom-code-observed.json` were removed by user decision
-([REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md), step 5). The ROM map now
+(`REGISTER-COMPAT-BOUNDARY.md` (removed), step 5). The ROM map now
 finds code by its static trace alone, which reaches the same code bytes; the package
 is unchanged ([ROM-CODE-AUDIT.md](ROM-CODE-AUDIT.md)). The procedure below is the
 historical one.

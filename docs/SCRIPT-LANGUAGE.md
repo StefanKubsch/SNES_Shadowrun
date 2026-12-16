@@ -7,7 +7,7 @@ commit 20c7b6c9).
 
 This document describes the historical decoder and host runtime state. The
 newer physical original body/stack/return contracts are in
-[task-scripts.md](reference/task-scripts.md#script-bodies); their current scope
+`task-scripts.md` (removed); their current scope
 and next block only in the project status. The historical opcode and execution
 counts below are no counters of that newer binding.
 
@@ -30,23 +30,23 @@ counts below are no counters of that newer binding.
 - Original script `$04B` runs to its sound call `$4C` after five readiness
   checks.
 - An outer scheduler manages several independent call chains, backward
-  traversal order and the kept cursor ([SCHEDULER.md](SCHEDULER.md)).
+  traversal order and the kept cursor.
 - Five native state actions run through a host adapter: `$060` writes its
   proven data and stops at `$B9`; `$10A/$10B` also run native `$56`, wait once
-  and end regularly after the check ([state actions](reference/task-system.md#zustandsaktionen)).
+  and end regularly after the check (`state actions` (removed)).
 - With a slot state `$B9` is implemented for proven data and even offsets;
-  `$060` ends on explicitly synthetic slot data ([slot state](reference/slots.md#slotzustand)).
+  `$060` ends on explicitly synthetic slot data (`slot state` (removed)).
 - `$A9` creates slots from extracted definition data when its fifth argument
   is negative; the path without a free slot returns the original first
   argument; a lifecycle with original `$060` runs in a synthetic control shell
   without proven slot test data; task creation was still missing then
-  ([slot creation](reference/slots.md#sloterzeugung)).
+  (`slot creation` (removed)).
 - The complete original script `$197` was checked for all 65,536 inputs.
 - Original heap and frame initialisation including allocation of the 48
   original task slots are implemented; the optional
-  [running heap binding](reference/task-system.md#laufender-heap) uses original
+  `running heap binding` (removed) uses original
   heap bytes and task slot offsets including release and known old local bytes
-  ([frame initialisation](reference/task-system.md#frameinitialisierung)).
+  (`frame initialisation` (removed)).
 - A browser asset package holds 937 scripts with 86,193 bytecode bytes in total
   and the argument/return profiles of the 220 native game actions.
 
@@ -88,7 +88,7 @@ machine routines contain special cases and partly unexpected branches, so the
 decoder names them by opcode and their execution stayed locked at the time.
 Hardware division and the multiplication/remainder variants also had to be
 fully derived before assigning standard maths (later done, see
-[task-opcode-handlers.md](reference/task-opcode-handlers.md)).
+`task-opcode-handlers.md` (removed)).
 
 ## Decoder and round-trip check
 
@@ -149,7 +149,7 @@ Locals start marked uninitialised and an unproven read aborts instead of
 assuming zero; implemented word arithmetic reduces overflows to 16 bit; a step
 budget bounds loops; meaning and enforcement of the stack size header stay open
 and are not reported as checked capacity; return profiles support zero or one
-word. Script calls and a bounded wait check are implemented ([SCHEDULER.md](SCHEDULER.md));
+word. Script calls and a bounded wait check are implemented;
 the outer task order and an NMI sync point are proven, full browser timing was
 missing; `$9F` is the wait function; `$4C` leads into audio output and `$04B`
 halts there until a real implementation.

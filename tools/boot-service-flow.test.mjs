@@ -1,4 +1,4 @@
-// The live reset and startup take game services only (docs/BOOT-SERVICE-COMPOSITION.md).
+// The live reset and startup take game services only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LiveGame } from '../src/video/live-game.mjs';

@@ -2,9 +2,9 @@
 
 Current module layout of the native event interpreter and its proof references.
 Reference contracts and the verification map are in
-[VM-INTERPRETER.md](VM-INTERPRETER.md). Earlier delivery logs remain in Git history.
+`VM-INTERPRETER.md` (removed). Earlier delivery logs remain in Git history.
 
-Since the script VM lift phase 5 ([SCRIPT-VM-LIFT.md](SCRIPT-VM-LIFT.md)) the game runs
+Since the script VM lift phase 5 (`SCRIPT-VM-LIFT.md` (removed)) the game runs
 its scripts on the JS interpreter, scheduler and native bridge in
 [src/script/](../src/script/), driven by the plain game loop
 ([game-loop.mjs](../src/script/game-loop.mjs)). The register-level modules below that
@@ -45,7 +45,7 @@ Tests and Mesen oracles replay recorded observation sets with
 
 The lifted native routines live in `src/game/`, `src/frontend/` and the other game
 subsystems. Their register-level special native forms live in `proof/replay/`;
-[NATIVE-MODULES.md](NATIVE-MODULES.md) maps each former address-based name
+`NATIVE-MODULES.md` (removed) maps each former address-based name
 to its module. Named WRAM addresses of the game state (object arrays, glove,
 group, progress) are in [src/data/wram.mjs](../src/data/wram.mjs); task
 modules write `h.abs(OBJECT_FLAGS)` and `WRAM + OBJECT_ARMOUR` instead of

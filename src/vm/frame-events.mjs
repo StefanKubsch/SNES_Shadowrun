@@ -1,4 +1,4 @@
-// Lag-free frame events (user decision 2026-10-20, docs/NATIVE-CONTINUATION.md).
+// Lag-free frame events (user decision 2026-10-20, docs/STRATEGY.md, "Live model").
 // Without a CPU timing model, an NMI arises only where the original cannot
 // proceed without it: at the back branch of an original wait loop whose
 // condition would branch back again right now. Working code runs through

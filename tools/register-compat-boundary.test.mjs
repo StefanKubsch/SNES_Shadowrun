@@ -1,5 +1,4 @@
-// The register compatibility code is gone from the game (docs/REGISTER-COMPAT-BOUNDARY.md,
-// 2026-11-27): no src module installs or looks up register-level entries, and the
+// The register compatibility code is gone from the game (2026-11-27): no src module installs or looks up register-level entries, and the
 // register forms used by the frozen tests live in tools/register-forms. The browser
 // entries reach nothing in tools/. The live-loop contract keeps the same clean graph, so
 // its run from power-on into the main loop proves that live play needs no register form.

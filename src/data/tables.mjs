@@ -77,7 +77,7 @@
 //   - matrix_layer_fill 81:B258: the fixed source byte of the DMA B228 that
 //     clears 0800 bytes of VRAM from word 0800,
 // - bar_remainder_tiles 81:B026: the tile word AF1F writes to 7E:2446+X for
-//   the division remainder 0 to 30 (docs/reference/render-routines.md#af1f),
+//   the division remainder 0 to 30,
 // - save_slot_offsets 81:B124: the SRAM offset of each save slot, read by
 //   B11A for the save B17D and its checksum (proof/replay/native-main-menu.mjs),
 // - the intro sprites of src/intro/intro-objects.mjs and src/system/main-intro-nmi.mjs:

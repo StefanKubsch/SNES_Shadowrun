@@ -3,7 +3,7 @@
 // lag-free frames (src/vm/frame-events.mjs), live pad, native APU and PPU.
 // No observation of the original, no adopted state. Logo,
 // SPC transfer, intro, title and menu run through the same equations as
-// in the original comparison (docs/BOOT-ORACLE.md); 'New Game' leads into the
+// in the original comparison; 'New Game' leads into the
 // main loop.
 //
 // Power-on state as in the original comparison (Mesen AllZeros, tools/mesen.mjs):

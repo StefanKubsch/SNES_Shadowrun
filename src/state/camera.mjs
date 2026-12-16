@@ -1,6 +1,6 @@
 // Camera tracking and room-bound workspace over shared named owners.
 // The projected coordinates stay shared caller words (the room transition start
-// reads them, docs/ROOM-ENTRY-LIFT.md); the box copy and the clamp locals are the
+// reads them); the box copy and the clamp locals are the
 // camera's own service words (service-words.mjs), with the box bank byte below the
 // first axis word as in the original.
 import { objectWork } from './object-work.mjs';

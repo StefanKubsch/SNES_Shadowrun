@@ -39,7 +39,7 @@ function setTileCacheWord(wram, table, offset, value) {
 }
 
 // The cache lookup words (7A to 81) are the cache's own (service-words.mjs); the
-// stack offset at 26 is shared with the room placement (docs/ROOM-ENTRY-LIFT.md).
+// stack offset at 26 is shared with the room placement.
 const CACHE_FIELDS = { stackOffset: 0x26 },
   CACHE_WORDS = { key: 0x7a, head: 0x7c, previous: 0x7e, dataOffset: 0x80 },
   cacheWords = serviceWords(CACHE_WORDS);

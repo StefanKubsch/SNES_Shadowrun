@@ -2,7 +2,7 @@ import { frameRequests } from '../platform/frame-requests.mjs';
 // Room and scene transitions over shared save, camera and fade state.
 // The room list cursors are service pointers (service-pointers.mjs). The start words
 // share the direct page words the camera and the zone search use in turn, as in the
-// original (ROOM-ENTRY-LIFT.md), named by their owners.
+// original, named by their owners.
 import { cameraMaps } from './camera-maps.mjs';
 import { servicePointer } from './service-pointers.mjs';
 import { audioWork } from './audio-work.mjs';

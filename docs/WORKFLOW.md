@@ -24,10 +24,7 @@ entries against ROM identity, actual entry points, stack proofs, native
 bindings and existing modules. Manual components alone do not establish an
 original scene, callback chronology or automatic frame integration.
 
-[Manual spot checks](MANUAL-SPOT-CHECKS.md) record completed hardware checks,
-their source locations and remaining limits. They are historical notes;
-targeted use of the manuals is governed by
-AGENTS.md.
+Targeted use of the hardware manuals is governed by AGENTS.md.
 
 ## Script bodies delivered together
 
@@ -265,7 +262,7 @@ static import chain from `src/browser/start.mjs`, `game-worker.mjs` or
 in `tools/register-forms/`; tools may import game modules, never the other way
 round, and [production-boundary.test.mjs](../tools/production-boundary.test.mjs)
 checks both directions. `proof/` (user decision 2026-11-01) was deleted on
-2026-11-27; its last tree is commit 1b1a524 (docs/REGISTER-COMPAT-BOUNDARY.md). The browser server serves only `src/`.
+2026-11-27; its last tree is commit 1b1a524. The browser server serves only `src/`.
 
 The native dispatch proof plan (`proof/task/`, the atomic task plan APIs, the manual
 native catalog and the native and opcode source proofs against the ROM) was retired on
@@ -389,9 +386,7 @@ SHA-256 comparison remain required.
 The Script52 generators still recompute source and native reports.
 They do not rewrite byte-identical final reports, avoiding an unnecessary
 truncating write when a Windows reader holds the file open.
-File and source errors still propagate. Diagnosis and the reproducible
-Windows locking test are documented in
-[WINDOWS-INFRASTRUCTURE.md](WINDOWS-INFRASTRUCTURE.md).
+File and source errors still propagate.
 
 When the managed sandbox makes `.git` read-only, delivery verification needs
 the already authorized Git write permission: `git lfs status` refreshes the

@@ -69,8 +69,7 @@ and 544 OAM bytes and all 57,344 pixels; emulator raw data and logs stay in the
 temporary evidence folder; expected pictures never enter the product path.
 
 Since 2026-10-30 the browser no longer shows this observed logo but starts the
-game live from reset ([NATIVE-CONTINUATION.md](NATIVE-CONTINUATION.md), "Cold
-start live"); there [live-game-browser.test.mjs](../tools/live-game-browser.test.mjs)
+game live from reset; there [live-game-browser.test.mjs](../tools/live-game-browser.test.mjs)
 checks the real Edge against the native live run, whose pictures up to the
 title are compared with Mesen. Until then a real Edge loaded the ROM via the
 file field and produced the same 229,376 RGBA bytes in the canvas as this
@@ -85,8 +84,7 @@ control, raster-dependent register changes and audible output remained open
 at that checkpoint. Later live work added these features, brightness, windows
 and colour math (see PPU-ROOM.md and NATIVE-CONTINUATION.md); the Matrix
 extension below adds large map cells and per-row map base changes.
-The full M3 proof up to 80:96AB stays its own CPU/memory/device contract
-([BOOT-ORACLE.md](BOOT-ORACLE.md)).
+The full M3 proof up to 80:96AB stays its own CPU/memory/device contract.
 
 ## Matrix rendering correction (2026-11-09)
 

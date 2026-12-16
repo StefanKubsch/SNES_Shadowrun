@@ -14,7 +14,7 @@
 //
 // Registers (user decision 2026-11-17): game state only; the checksum and the output
 // mode leave no A or X. Live screens (with frame jobs) take game services only and
-// never touch a CPU context (docs/BOOT-SERVICE-COMPOSITION.md). Recorded callers keep
+// never touch a CPU context. Recorded callers keep
 // the original status changes and its restoration by the PLP on return.
 import { sceneRuntime } from '../system/scene-runtime.mjs';
 import { startAudio } from '../system/music.mjs';

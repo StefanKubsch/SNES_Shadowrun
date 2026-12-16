@@ -185,7 +185,7 @@ however, no longer needs to name registers:
    readable game state.
 3. The register-writing upload functions (src/game/game-nmi.mjs and others) are
    called directly by frozen proof modules. As with the phase 4 boundary
-   ([REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md)) they stay as
+   (`REGISTER-COMPAT-BOUNDARY.md` (removed)) they stay as
    compatibility code for recorded comparisons, while live play takes the new
    path; they leave src only together with the proof modules that call them.
 

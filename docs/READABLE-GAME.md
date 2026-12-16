@@ -2,7 +2,7 @@
 
 User decisions of 2026-11-27. This plan follows the state model rebuild
 ([STATE-MODEL-REBUILD.md](STATE-MODEL-REBUILD.md)) and the removal of the register-level
-code ([REGISTER-COMPAT-BOUNDARY.md](REGISTER-COMPAT-BOUNDARY.md)).
+code (`REGISTER-COMPAT-BOUNDARY.md` (removed)).
 
 ## Goal
 

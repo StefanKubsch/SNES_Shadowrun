@@ -1,4 +1,4 @@
-// Live play passes game services only (docs/LIVE-LOOP-SERVICES.md): from the reset
+// Live play passes game services only: from the reset
 // through the boot screens, title, menu and game start into the main loop, no phase
 // reads the caller beyond its game services or touches the accessor's CPU context.
 import test from 'node:test';
