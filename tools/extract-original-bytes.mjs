@@ -34,7 +34,7 @@ const isCartridgeByte = (address) => {
 // loader's packed-run preparation fetches words past stream ends into bytes only tools
 // place (src/data/original-bytes.mjs): an object graphic at 81:FFF2, the script bytecode
 // at 82:D7B8, the first object type at 8A:883E, two portrait bytes at 87:FFB4 and
-// 89:C1AA, seven palette bytes and the filler byte 8A:FFFB (docs/READABLE-GAME.md, step 450).
+// 89:C1AA, seven palette bytes and the filler byte 8A:FFFB (docs/READABLE-GAME.md, phase 4).
 // Script 1F7 (learning a spell) asks for the state property of actor FFFF, the no-actor
 // value, and ORs the answer away; the original reads its record word at 8E:B01F, one entry
 // past the actor table (user recording 2026-12-15).

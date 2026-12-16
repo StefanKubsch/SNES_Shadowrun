@@ -1,4 +1,4 @@
-// Sound bytes of the full image for tools (docs/READABLE-GAME.md, step 445). The content
+// Sound bytes of the full image for tools (docs/READABLE-GAME.md, phase 4). The content
 // records of assets/vm-sound.json go through the SNES player's layout
 // (tools/sound-layout.mjs); the asset's ROM placement (rom) names where
 // the directories, block lists and data chunks lie, so the original bytes come back

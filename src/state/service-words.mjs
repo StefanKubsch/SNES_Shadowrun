@@ -10,7 +10,7 @@
 // from the bytes there on first access, so a word read before written held the
 // original's scratch residue; a read-before-write probe over all golden traces and the
 // live recording, save, combat and credits tests found no such read of a used byte
-// (docs/READABLE-GAME.md, step 310). Such a read now gives zero.
+// (docs/READABLE-GAME.md, phase 3). Such a read now gives zero.
 //
 // A word on a byte that keeps frame state (outside STATE_SCRATCH, step 281) stays
 // shared: it is the word of that byte's owner, as the original writes it there.

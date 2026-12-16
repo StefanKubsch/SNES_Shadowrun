@@ -1,4 +1,4 @@
-// Native texts (docs/READABLE-GAME.md, step 486): the texts the natives print, named, as
+// Native texts (docs/READABLE-GAME.md, phase 4): the texts the natives print, named, as
 // text references (each text's index from 1 in the validated text layout,
 // gameContent.textReferences). tools/native-texts.test.mjs pins each to its original id.
 export const NATIVE_TEXT = Object.freeze({

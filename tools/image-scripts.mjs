@@ -1,5 +1,5 @@
 // Script bytecode and its tables in the cartridge image (tools only; the product reads
-// only the call signatures of src/data/scripts.mjs, docs/READABLE-GAME.md, step 438).
+// only the call signatures of src/data/scripts.mjs, docs/READABLE-GAME.md, phase 4).
 import { romOffset } from '../src/data/rom-bytes.mjs';
 import { BYTE_MASK, BYTE_BITS, WORD_BITS } from '../src/constants/bits.mjs';
 

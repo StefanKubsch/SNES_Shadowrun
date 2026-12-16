@@ -1,5 +1,5 @@
 // The product keeps only its recorded original-form cartridge bytes
-// (assets/vm-original-bytes.json, docs/READABLE-GAME.md steps 430 and 452).
+// (assets/vm-original-bytes.json, docs/READABLE-GAME.md, phase 4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge, productCartridge, readAsset } from './cartridge-harness.mjs';

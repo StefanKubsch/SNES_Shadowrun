@@ -1,4 +1,4 @@
-// The compatibility layout of the state owners (docs/READABLE-GAME.md, step 312): the
+// The compatibility layout of the state owners (docs/READABLE-GAME.md, phase 3): the
 // work RAM offset where the original keeps each named field. Owner schemas
 // (work-owner.mjs) carry only the shape { count, bytes, stride }; the byte boundary
 // routes bytes by this layout, original-index contracts and pointer values that the

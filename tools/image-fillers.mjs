@@ -9,7 +9,7 @@
 // Other single bytes and mixed runs stay unknown. Native form
 // assets/vm-fillers.json: address, length, value and kind per run. The scan that
 // finds them is tools/filler-scan.mjs. Only the full tools image holds them
-// (docs/READABLE-GAME.md, step 450); the byte packed-run preparation fetches (8A:FFFB)
+// (docs/READABLE-GAME.md, phase 4); the byte packed-run preparation fetches (8A:FFFB)
 // is an original byte of the loader and must keep its value.
 import { VmFault } from '../src/vm/memory.mjs';
 import { romAddress } from '../src/data/rom-bytes.mjs';

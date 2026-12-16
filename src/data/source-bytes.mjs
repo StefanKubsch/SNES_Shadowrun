@@ -1,4 +1,4 @@
-// Source bytes by CPU address (docs/READABLE-GAME.md, step 451): the streams, the scene
+// Source bytes by CPU address (docs/READABLE-GAME.md, phase 4): the streams, the scene
 // table and the original bytes behind them, all that loading reads, without an image.
 // tools/image-content.mjs (imageSources) offers the same reads and writes over an image.
 import { VmFault } from '../vm/memory.mjs';

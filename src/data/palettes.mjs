@@ -7,7 +7,7 @@
 // all live tests. A colour is a BGR555 word (Book I, CGRAM data): bits 0-4 red,
 // 5-9 green, 10-14 blue. Native form assets/vm-palettes.json: address and
 // colours as four-digit hex words per range, lossless. The product keeps the validated
-// ranges; tools/image-world.mjs writes them (docs/READABLE-GAME.md, step 450).
+// ranges; tools/image-world.mjs writes them (docs/READABLE-GAME.md, phase 4).
 import { VmFault } from '../vm/memory.mjs';
 import { HEX_RADIX } from '../constants/bits.mjs';
 import { COLOUR_MASK } from '../constants/ppu.mjs';

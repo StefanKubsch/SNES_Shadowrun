@@ -1,5 +1,5 @@
 // The lookup tables and Matrix animation lists for the full tools image
-// (docs/READABLE-GAME.md, step 449): the product keeps the validated values
+// (docs/READABLE-GAME.md, phase 4): the product keeps the validated values
 // (src/data/tables.mjs tableRecords) and the encoders take the bit lengths from them.
 import { BYTE_BITS, BYTE_MASK } from '../src/constants/bits.mjs';
 import { LOOKUP_TABLES, MATRIX_ANIMATIONS, byteSize } from '../src/data/tables.mjs';

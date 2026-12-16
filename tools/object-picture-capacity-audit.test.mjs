@@ -1,7 +1,7 @@
 // Capacity audit of the per-frame object buffers over every object picture. The object
 // sprite pass (src/game/object-sprites.mjs) writes occlusion masks and tiles per cell
 // column, and object animation queues two VRAM upload records per tile
-// (src/game/object-animation.mjs). Both stop the task outside their platform owner fields (READABLE-GAME.md, steps 216 and 217), so these bounds must hold for
+// (src/game/object-animation.mjs). Both stop the task outside their platform owner fields (READABLE-GAME.md, phase 3), so these bounds must hold for
 // every picture: an edited picture beyond them would stop instead of overrunning.
 import test from 'node:test';
 import assert from 'node:assert/strict';

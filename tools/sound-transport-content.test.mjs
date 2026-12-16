@@ -1,6 +1,6 @@
 // Sound directories and block lists reach the music loader as loaded records that
 // match the original directory, list and chunk bytes; the startup upload sends the
-// loaded driver bytes (docs/READABLE-GAME.md, steps 428 and 429).
+// loaded driver bytes (docs/READABLE-GAME.md, phase 4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge, cartridgeMemory } from './cartridge-harness.mjs';

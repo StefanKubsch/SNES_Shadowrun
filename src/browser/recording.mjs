@@ -67,7 +67,7 @@ const EVENTS = new Map([
 // byte sets; such files still replay their inputs and events, but their checks are
 // not compared. Format 5 (2026-12-05) also leaves out the text decoder's bit words.
 // Format 6 (user decision 2026-12-08) hashes published record indices in place of
-// content cursor addresses (docs/READABLE-GAME.md, step 433); format 5 checks are not
+// content cursor addresses (docs/READABLE-GAME.md, phase 4); format 5 checks are not
 // compared either. Format 7 (b-sequencer, user decision 2026-12-16) leaves out the port
 // transport bytes (src/storage/recording-image.mjs); format 6 checks are not compared.
 const RECORDING_FORMAT = 'shadowrun-recording-7',

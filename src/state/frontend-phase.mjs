@@ -10,7 +10,7 @@
 //
 // The own words start at zero for each store (until 2026-12-05 they were taken from the
 // bytes there on first access); no phase reads one before writing it in the golden
-// traces (docs/READABLE-GAME.md, step 310).
+// traces (docs/READABLE-GAME.md, phase 3).
 import { ownedField } from './named-fields.mjs';
 import { objectWork } from './object-work.mjs';
 import { lowPageWord } from './scratch-slots.mjs';

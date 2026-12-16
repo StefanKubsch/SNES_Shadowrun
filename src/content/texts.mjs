@@ -1,4 +1,4 @@
-// Text references (docs/READABLE-GAME.md, step 478): the printer, the width measure and
+// Text references (docs/READABLE-GAME.md, phase 4): the printer, the width measure and
 // the menu lists take a loaded text's index from 1 (gameContent.textReferences, the shared
 // reference codec over the original text ids). Content keeps the original ids, so its
 // queries encode them; a reference that names no loaded text decodes to an original id,

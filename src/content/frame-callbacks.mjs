@@ -1,4 +1,4 @@
-// Frame callbacks (docs/READABLE-GAME.md, step 480): a scene installs the frame job its NMI
+// Frame callbacks (docs/READABLE-GAME.md, phase 4): a scene installs the frame job its NMI
 // runs. The published callback (direct page 6E to 70) holds the job's index from 1 in the
 // original callback's bank, through the shared reference codec; any other long keeps its
 // value. The order names the jobs of src/system/live-frame-jobs.mjs.

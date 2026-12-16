@@ -5,7 +5,7 @@
 // tilesets, the sound data and driver, the dialogs, portraits, topics and runners, the
 // actors, kinds, scene lists and palette cycles, the menu and Matrix texts, the font, the
 // raw bytes, the palettes, the fillers, the room tile and LZ streams with the scene table
-// and the room tile pointer table (docs/READABLE-GAME.md, steps 437 to 451).
+// and the room tile pointer table (docs/READABLE-GAME.md, phase 4).
 import { decodeReference } from '../src/content/reference-codec.mjs';
 import { loadCartridge } from '../src/data/cartridge.mjs';
 import { ROM_SIZE } from '../src/vm/memory.mjs';

@@ -1,5 +1,5 @@
 // The last bytes in original form (docs/ROM-FREE.md, step 2), placed only into the full
-// image for tools since docs/READABLE-GAME.md, step 448. The code of
+// image for tools since docs/READABLE-GAME.md, phase 4. The code of
 // banks 80 and 81 is absent from the package: the port runs its own
 // routines and reads the ROM only for data. Two kinds of bytes stay:
 // - code_bytes: code that a data reader touches. A word read at the end of a

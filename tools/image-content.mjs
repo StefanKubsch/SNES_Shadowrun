@@ -1,5 +1,5 @@
-// Cartridge bytes of loaded content that only tools need (docs/READABLE-GAME.md, step
-// 439): the product keeps the validated records; these placements write their bytes
+// Cartridge bytes of loaded content that only tools need (docs/READABLE-GAME.md, phase
+// 4): the product keeps the validated records; these placements write their bytes
 // into the full image (tools/full-cartridge.mjs) and keep each layout check.
 import { VmFault } from '../src/vm/memory.mjs';
 import { romOffset } from '../src/data/rom-bytes.mjs';

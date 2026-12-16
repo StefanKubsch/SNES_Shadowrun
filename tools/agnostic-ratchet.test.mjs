@@ -20,7 +20,7 @@ const CEILINGS = Object.freeze({
 // this ceiling to the
 // new count after each block; raising it needs a stated reason in the commit message.
 // Raised once to 75,756 by user decision 2026-12-09 for the shared reference codec and
-// picture references (docs/READABLE-GAME.md, step 435). Raised by 14 lines to 75,219 by user
+// picture references (docs/READABLE-GAME.md, phase 4). Raised by 14 lines to 75,219 by user
 // decision 2026-12-09 for the tileset references (step 456). Raised to 75,340 by user decision
 // 2026-12-09 for the 60 Hz title (US end values, loading passes, idle pictures, US song).
 // Raised by 24 lines to 75,324 by user decision 2026-12-09 for the Matrix text cursor (step 476).

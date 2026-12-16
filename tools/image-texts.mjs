@@ -1,5 +1,5 @@
 // Menu text, Matrix text and font bytes of the full image for tools
-// (docs/READABLE-GAME.md, step 448): the product keeps the validated records; these
+// (docs/READABLE-GAME.md, phase 4): the product keeps the validated records; these
 // placements write their bytes and tables into the image (tools/full-cartridge.mjs).
 import { romWriter } from './image-content.mjs';
 import { menuTextRecords } from '../src/data/menu-texts.mjs';

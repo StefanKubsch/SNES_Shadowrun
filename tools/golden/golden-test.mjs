@@ -1,7 +1,7 @@
 // One golden trace as a node:test (docs/STATE-MODEL-REBUILD.md). Each scenario has its
 // own test file (tools/golden-<name>.test.mjs) so that the runner can take them in
 // parallel. The replay also proves that live play touches no byte of the old
-// workspace image without a named owner (docs/READABLE-GAME.md, phase 3 step 181), and
+// workspace image without a named owner (docs/READABLE-GAME.md, phase 3), and
 // runs on the product view, where only the original-form bytes are present (step 430).
 import test from 'node:test';
 import assert from 'node:assert/strict';

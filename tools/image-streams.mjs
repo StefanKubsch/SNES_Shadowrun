@@ -1,4 +1,4 @@
-// Stream bytes for the full tools image (docs/READABLE-GAME.md, step 451): the loader
+// Stream bytes for the full tools image (docs/READABLE-GAME.md, phase 4): the loader
 // keeps the room tile and LZ streams, the scene table and the original bytes as source
 // bytes (src/data/source-bytes.mjs) and takes the room tile sources from the asset, so
 // only tools need the room tile pointer table at 8D:A41F.

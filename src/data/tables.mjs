@@ -417,7 +417,7 @@ function animationRecords(lists) {
 }
 
 // Validates the tables and returns their encoded values; tools/image-tables.mjs writes
-// them into the full image (docs/READABLE-GAME.md, step 449).
+// them into the full image (docs/READABLE-GAME.md, phase 4).
 export function tableRecords({ tables, animations }) {
   if (tables?.length !== LOOKUP_TABLES.length)
     throw new VmFault('table_layout_changed', LOOKUP_TABLES[0].address);

@@ -1,4 +1,4 @@
-// World table bytes of the full image for tools (docs/READABLE-GAME.md, step 447): the
+// World table bytes of the full image for tools (docs/READABLE-GAME.md, phase 4): the
 // product keeps the validated actor, kind, scene list and palette cycle records; these
 // placements write their tables into the image (tools/full-cartridge.mjs). Palettes
 // follow in step 450; the loader's original bytes among them must keep their value.
