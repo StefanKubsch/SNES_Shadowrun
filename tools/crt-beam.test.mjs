@@ -8,6 +8,7 @@ import {
   halationKernel,
   lineRows,
   lineWeight,
+  meanSpotSquare,
   peakGain,
   samplesPerRow,
   spotGrowth,
@@ -239,6 +240,37 @@ test('grown spot weights keep each sample light within their reach', () => {
   }
   // Without growth the fixed spot keeps its three-sigma discrete kernel.
   assert.equal(spotReach(2.08, { perLight: 0 }), spotWeights(2.08).reach);
+});
+
+// The vertical spot of spread light is one Gaussian with the mixture's
+// variance: the energy-weighted mean of the source samples' squared scales.
+test('mean spot square weights each sample spot by its spread light and stays bounded', () => {
+  const growth = { perLight: 2, norm: 0.5, maxLight: 3 };
+  const low = 0.5,
+    high = (1 + 2 * 3) * 0.5;
+  // A bright tail (light 3 spot) dominating a dim sample (light 0.1).
+  const parts = [
+    [0.08, spotScale(growth, 3) ** 2],
+    [0.02, spotScale(growth, 0.1) ** 2],
+  ];
+  const energy = parts[0][0] + parts[1][0],
+    moment = parts[0][0] * parts[0][1] + parts[1][0] * parts[1][1];
+  close(meanSpotSquare(growth, energy, moment), (0.08 * high + 0.02 * 0.6) / 0.1);
+  // The mixture's second moment equals the single Gaussian's.
+  const sigma = 0.36;
+  const mixture = integrate(
+    (y) => y * y * parts.reduce((sum, [e, q]) => sum + e * density(y, sigma * Math.sqrt(q)), 0),
+    -8,
+    8,
+  );
+  close(mixture / energy, sigma ** 2 * meanSpotSquare(growth, energy, moment), 1e-9);
+  // No light, negative ringing sums and excursions keep the spot's range.
+  close(meanSpotSquare(growth, 0, 0), low);
+  close(meanSpotSquare(growth, -1e-9, -2e-9), low);
+  close(meanSpotSquare(growth, 1, 10), high);
+  close(meanSpotSquare(growth, 1, 0.1), low);
+  // A fixed spot (perLight 0, norm 1) keeps scale 1.
+  close(meanSpotSquare({ perLight: 0, norm: 1, maxLight: 0 }, 0.4, 0.4), 1);
 });
 
 // One lit source row on a flat mask: away from the row ends, the vertical

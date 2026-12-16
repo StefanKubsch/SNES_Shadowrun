@@ -1457,12 +1457,18 @@ Realization ([beam.mjs](../src/crt/beam.mjs) reference, SPOT and BEAM in
   the visited rows cover the largest spot, but rows beyond their own reach
   skip the vertical integral (with a 1e-6-line tolerance, so a row exactly on
   the bound stays included as lineRows intends).
-- Vertically each source row's spot follows its local light at the output
-  pixel: the grille-weighted interpolated light divided by the grille
-  transmission of the same box. The vertical line weight keeps unit mass for
-  every sigma, so energy is conserved. Using the horizontally spread light,
-  rather than each source sample's own current, is an approximation at
-  sharp brightness edges within one row.
+- Vertically each source row's spot follows the spots its light came from
+  (2026-12-16, step 2 of [CRT-IMPROVEMENT-PLAN.md](CRT-IMPROVEMENT-PLAN.md)).
+  SPOT sums, besides the spread light `E = sum(e)`, the moment
+  `M = sum(e * s^2)` of each sample's spread light `e` and its squared spot
+  scale `s^2`, and writes `M / E` per channel to a second RGBA16F target
+  (`meanSpotSquare`, clamped to the squared scales of light 0 and maxLight;
+  no light gives the dim spot). BEAM applies the same box and grille weights
+  to `E` and `E * M / E` and uses `sigma * sqrt(M / E)`: one Gaussian with the
+  variance of the mixture of vertical spots. The vertical line weight keeps
+  unit mass for every sigma, so energy is conserved. Before, the spot followed
+  the spread light itself, so the dim tail of a bright spot beside a dark
+  pixel got the narrow spot of dim light.
 - Halation is unchanged. A profile without `spotGrowth` keeps the fixed spot
   exactly (growth 0 uses the earlier shader path).
 
@@ -1571,6 +1577,51 @@ also occur in the middle of the ramp pattern, where every row in reach is lit
 and neither shortcut applies. They therefore come from the shader compiler's
 changed code generation in the wire path near rounding thresholds, not from a
 skipped contribution. The plan's three reported channels are among them.
+
+## Spot width at sharp edges (2026-12-16)
+
+Step 2 of [CRT-IMPROVEMENT-PLAN.md](CRT-IMPROVEMENT-PLAN.md); the model is in
+"Beam current and spot size" above. Under the spot-growth hypothesis the
+exact picture of one source row is a mixture: every light sample spreads
+with its own horizontal and vertical Gaussian. Horizontally the spread light
+already sums these exactly; the models differ only in the vertical profile
+per column. A study (stock PAL profile, factory controls, light rows through
+the production voltage and light functions, spread with the production
+weights) evaluated that mixture exactly at every oversampled texel and every
+1/16 line, and compared both single-Gaussian rules, after gain and sRGB
+encoding, as 8-bit codes:
+
+| Case                               | Old rule: max code error | Moment rule |
+| ---------------------------------- | -----------------------: | ----------: |
+| Flat white / grey (picture edges)  |                   11 / 4 |       1 / 1 |
+| White point                        |                       27 |           1 |
+| Step 255 to 0 / 255 to 64          |                  27 / 22 |       1 / 3 |
+| Adjacent 255, 96, 255              |                       27 |           4 |
+| Two-row thin line                  |                       27 |           1 |
+| Dialogue lettering (red, NMI 4800) |                       27 |           3 |
+
+Mean absolute errors fell by a factor of 9 to 37. Integrated light stays
+within 4e-3 of the mixture for the old rule and 6e-5 for the moment rule.
+Flat fields, reference white and the fixed spot are unchanged by
+construction: equal samples give `M / E = s^2`, and without growth BEAM keeps
+its fixed-spot path and reads no widths. The remaining error is the shape
+difference between a two-spot mixture and one Gaussian of equal variance.
+
+Cost against the step 1 baseline (same tool, alternating candidate, base,
+base, candidate; GPU medians in ms): 1080p 0.600 and 0.604 before, 0.627 and
+0.607 after; 4K 1.822 and 1.775 before, 1.864 and 1.806 after, about 0.03 ms
+or 2%. SPOT's second RGBA16F target adds 3,784,704 bytes (2112 x 224);
+textures total 14,016,992 bytes. It exists only with spot growth and is
+released with the other targets. On the 28 snapshot cases every output
+changes; the largest differences, 8 to 22 codes, lie at sharp horizontal
+edges such as lettering, where the dim side of an edge now carries the wider
+spot of the bright samples it came from.
+
+Tests: crt-beam checks `meanSpotSquare` (mixture second moment, bounds, zero
+and negative energy, fixed spot); crt-shaders checks SPOT's second output
+against discrete sums and BEAM at a sharp edge of two spot widths; the
+renderer test counts the extra texture, and the browser tests compare the
+renderer with the reference.
 
 ## Model assumptions and source limits
 

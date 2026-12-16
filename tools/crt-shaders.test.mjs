@@ -601,11 +601,24 @@ growthUniforms.spotScaleMax = grownSigma(1, 4);
     [8, [0.2, 1, 3]],
     [22, [1.5, 5, 0]],
   ];
+  // Each impulse's spread light and its squared spot scale.
+  const parts = (x, channel) =>
+    impulses.map(([at, values]) => {
+      const s = grownSigma(sigma, values[channel]);
+      let total = 0;
+      for (let m = -reach; m <= reach; m++) total += Math.exp((-m * m) / (2 * s * s));
+      const light =
+        Math.abs(x - at) <= reach
+          ? (values[channel] * Math.exp(-((x - at) ** 2) / (2 * s * s))) / total
+          : 0;
+      return [light, (s / sigma) ** 2];
+    });
   fixtures.push({
     name: 'spot growth spreads each sample with the spot of its own light',
     shader: 'SPOT',
     width: 31,
     height: 1,
+    second: true,
     uniforms: { sigma, reach, ...growthUniforms },
     textures: [
       {
@@ -616,16 +629,73 @@ growthUniforms.spotScaleMax = grownSigma(1, 4);
       },
     ],
     expected: (x) =>
+      [0, 1, 2].map((channel) => parts(x, channel).reduce((sum, [light]) => sum + light, 0)),
+    // The energy-weighted mean squared scale, held between the scales of
+    // light 0 and maxLight; no light gives the dim spot's.
+    expectedSecond: (x) =>
       [0, 1, 2].map((channel) => {
-        let sum = 0;
-        for (const [at, values] of impulses) {
-          const s = grownSigma(sigma, values[channel]);
-          let total = 0;
-          for (let m = -reach; m <= reach; m++) total += Math.exp((-m * m) / (2 * s * s));
-          if (Math.abs(x - at) <= reach)
-            sum += (values[channel] * Math.exp(-((x - at) ** 2) / (2 * s * s))) / total;
-        }
-        return sum;
+        const energy = parts(x, channel).reduce((sum, [light]) => sum + light, 0),
+          moment = parts(x, channel).reduce((sum, [light, square]) => sum + light * square, 0),
+          low = grownSigma(1, 0) ** 2,
+          high = grownSigma(1, 4) ** 2;
+        return Math.min(Math.max(moment / Math.max(energy, 1e-30), low), high);
+      }),
+  });
+}
+// Light 1 on each channel of a sharp edge: the left samples came from spots
+// with one squared scale, the right ones from another. The box spans the
+// whole row symmetrically, the pitch leaves only the mean grille 1/3, so the
+// row spot has the mean of both squared scales.
+{
+  const width = 4,
+    height = 2,
+    count = (width + 4) * 8,
+    lights = [0.2, 0.9, 3],
+    left = [0.5, 0.6, 0.45],
+    right = [2, 1.5, 2.5];
+  fixtures.push({
+    name: 'beam row spot follows the spots its light came from at a sharp edge',
+    shader: 'BEAM',
+    width: 1,
+    height: 1,
+    uniforms: {
+      picture: [0, 0, 1, 1],
+      size: [width, height],
+      screenMm: [4, 3],
+      haloMargin: [0, 0],
+      sigma: 0.5,
+      footprint: [width, height],
+      gain: 1,
+      oversample: 8,
+      margin: 2,
+      pitch: 0.01,
+      antialias: 0.8,
+      haloEnergy: 0,
+      colour: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      redX: [0, 0, 0, 0],
+      redY: [0, 0, 0, 0],
+      blueX: [0, 0, 0, 0],
+      blueY: [0, 0, 0, 0],
+      wires: [0.25, 0.75, 0, 1],
+      ...growthUniforms,
+    },
+    textures: [
+      { name: 'spread', width: count, height, floats: rgba(count, height, () => lights) },
+      { name: 'halo', width: 1, height: 1, floats: [0, 0, 0, 1] },
+      {
+        name: 'widths',
+        width: count,
+        height,
+        floats: rgba(count, height, (x) => (x < count / 2 ? left : right)),
+      },
+    ],
+    expected: () =>
+      lights.map((light, channel) => {
+        const s = 0.5 * Math.sqrt((left[channel] + right[channel]) / 2);
+        let area = 0;
+        for (let row = 0; row < height; row++)
+          area += integrate((at) => density(at - row - 0.5, s), 0, height) / height;
+        return encode((light * area) / 3);
       }),
   });
 }
@@ -668,6 +738,13 @@ for (const [width, height] of [
         floats: rgba((width + 4) * 8, height, () => lights),
       },
       { name: 'halo', width: 1, height: 1, floats: [0, 0, 0, 1] },
+      // A flat field: every sample's light came from a spot of that light.
+      {
+        name: 'widths',
+        width: (width + 4) * 8,
+        height,
+        floats: rgba((width + 4) * 8, height, () => lights.map((l) => grownSigma(1, l) ** 2)),
+      },
     ],
     // Each channel's rows keep their light inside the picture according to
     // that channel's grown spot; the light above white is clipped by encode.
@@ -717,6 +794,20 @@ test(
               }
               assert.equal(actual.pixels[at + 3], 1);
             }
+          if (fixture.expectedSecond)
+            for (let y = 0; y < fixture.height; y++)
+              for (let x = 0; x < fixture.width; x++) {
+                const at = (y * fixture.width + x) * 4;
+                const expected = fixture.expectedSecond(x, y);
+                for (let channel = 0; channel < 3; channel++) {
+                  const difference = Math.abs(actual.second[at + channel] - expected[channel]);
+                  assert.ok(
+                    Number.isFinite(difference),
+                    `${fixture.name}: nonfinite second output`,
+                  );
+                  maxDifference = Math.max(maxDifference, difference);
+                }
+              }
           assert.ok(maxDifference < 2e-5, `${fixture.name}: max error ${maxDifference}`);
           if (fixture.aboveOne)
             assert.ok(

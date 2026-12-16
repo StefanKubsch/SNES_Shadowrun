@@ -38,11 +38,15 @@ vec3 quantize(vec3 encoded, ivec2 pixel) {
 // Spot growth with beam current, as beam.mjs spotGrowth/spotScale. growth 0
 // (the uniform default) is the fixed spot; spotScaleMax bounds the reaches.
 const GROWTH = `uniform float growth, growthNorm, maxLight, spotScaleMax;
-vec3 spotScale(vec3 light) {
-  return sqrt((1.0 + growth * clamp(light, 0.0, maxLight)) * growthNorm);
+// Squared spot scale at a light (beam.mjs spotScale squared).
+vec3 spotSquare(vec3 light) {
+  return (1.0 + growth * clamp(light, 0.0, maxLight)) * growthNorm;
 }
-float spotScale(float light) {
-  return sqrt((1.0 + growth * clamp(light, 0.0, maxLight)) * growthNorm);
+// Energy-weighted mean squared spot scale, moment / energy, held inside the
+// range of spotSquare (beam.mjs meanSpotSquare); no light gives the dim spot.
+vec3 meanSquare(vec3 energy, vec3 moment) {
+  return clamp(moment / max(energy, vec3(1e-30)), vec3(growthNorm),
+    vec3((1.0 + growth * maxLight) * growthNorm));
 }
 `;
 
@@ -124,27 +128,35 @@ void main() {
 // Horizontal spot over light samples. sigma is in oversampled texels.
 // reach must fit the 64-texel cap. Normalize over full kernel support,
 // including weights whose samples fall outside the texture (zero there).
+// With spot growth the second target receives each channel's mean squared
+// spot scale of the spread light (meanSquare), for BEAM's vertical spot.
 export const SPOT = `#version 300 es
 precision highp float;
 uniform sampler2D light;
 uniform float sigma;
 uniform int reach;
 ${GROWTH}
-out vec4 color;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 widths;
 
 // Spot growth (beam.mjs grownSpotWeight): each sample spreads with the normal
 // density of its own current's spot; the reach covers five sigmas of the
 // largest spot. With k = 1 / (2 s^2) the weight is exp(-m^2 k) * sqrt(k / pi).
-vec3 grown(ivec2 at, int count) {
+// moment sums each sample's spread light times its squared spot scale.
+vec3 grown(ivec2 at, int count, out vec3 moment) {
   vec3 sum = vec3(0.0);
+  moment = vec3(0.0);
   float scale = 0.5 / (sigma * sigma);
   for (int k = 0; k <= 128; k++) {
     if (k > 2 * reach) break;
     int offset = k - reach, x = at.x + offset;
     if (x < 0 || x >= count) continue;
     vec3 value = texelFetch(light, ivec2(x, at.y), 0).rgb;
-    vec3 inverse = scale / ((1.0 + growth * clamp(value, 0.0, maxLight)) * growthNorm);
-    sum += value * exp(-float(offset * offset) * inverse) * sqrt(inverse * 0.3183098861837907);
+    vec3 square = spotSquare(value);
+    vec3 inverse = scale / square;
+    vec3 spread = value * exp(-float(offset * offset) * inverse) * sqrt(inverse * 0.3183098861837907);
+    sum += spread;
+    moment += spread * square;
   }
   return sum;
 }
@@ -152,8 +164,12 @@ vec3 grown(ivec2 at, int count) {
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
   int count = textureSize(light, 0).x;
+  widths = vec4(1.0);
   if (growth != 0.0) {
-    color = vec4(grown(at, count), 1.0);
+    vec3 moment;
+    vec3 energy = grown(at, count, moment);
+    color = vec4(energy, 1.0);
+    widths = vec4(meanSquare(energy, moment), 1.0);
     return;
   }
   vec3 sum = vec3(0.0);
@@ -240,7 +256,8 @@ void main() {
 // only overlapping samples and are bounded by the actual texture dimensions.
 export const BEAM = `#version 300 es
 precision highp float;
-uniform sampler2D spread, halo;
+// widths: SPOT's mean squared spot scales, read only with spot growth.
+uniform sampler2D spread, halo, widths;
 uniform vec4 picture;
 uniform vec2 size, screenMm, haloMargin;
 uniform vec2 footprint;
@@ -248,7 +265,7 @@ vec2 sampleFootprint;
 uniform float sigma, gain, oversample, margin, pitch, antialias, haloEnergy;
 ${GROWTH}
 // Vertical spot sigma of the row being summed: sigma, or with spot growth
-// sigma times the scale of the row's local light (set in beam()).
+// sigma times the root of the box's mean squared spot scale (set in beam()).
 float rowSigma;
 float samplePitch;
 uniform vec2 curvature, outputSize;
@@ -297,6 +314,12 @@ ${ERF}
 float texel(int index, int row, int channel) {
   return index >= 0 && index < textureSize(spread, 0).x
     ? texelFetch(spread, ivec2(index, row), 0)[channel] : 0.0;
+}
+// Spread light and its moment (light times mean squared spot scale).
+vec2 lightMoments(int index, int row, int channel) {
+  if (index < 0 || index >= textureSize(spread, 0).x) return vec2(0.0);
+  float value = texelFetch(spread, ivec2(index, row), 0)[channel];
+  return value * vec2(1.0, texelFetch(widths, ivec2(index, row), 0)[channel]);
 }
 
 // Integral of the unit hat (linear interpolation basis) up to x.
@@ -386,20 +409,21 @@ float along(Box box, int row, int channel) {
   return sum;
 }
 
-// Grille transmission of the box: the sum of along()'s sample weights.
-float boxTransmission(Box box) {
-  int count = textureSize(spread, 0).x;
-  float total = 0.0;
+// along() of the light and of its moment, with the same weights.
+vec2 alongMoments(Box box, int row, int channel) {
   if (box.to - box.from < 4) {
-    for (int i = 0; i < 4; i++) {
-      int index = box.from + i;
-      if (index >= 0 && index < count) total += box.near[i];
-    }
-    return total;
+    return box.near.x * lightMoments(box.from, row, channel)
+      + box.near.y * lightMoments(box.from + 1, row, channel)
+      + box.near.z * lightMoments(box.from + 2, row, channel)
+      + box.near.w * lightMoments(box.from + 3, row, channel);
   }
-  for (int index = max(box.from, 0); index <= min(box.to, count - 1); index++)
-    total += grilleHat(box, index);
-  return total;
+  vec2 sum = vec2(0.0);
+  int first = max(box.from, 0);
+  int last = min(box.to, textureSize(spread, 0).x - 1);
+  for (int index = first; index <= last; index++) {
+    sum += lightMoments(index, row, channel) * grilleHat(box, index);
+  }
+  return sum;
 }
 
 // Mean vertical beam density over the output pixel's height.
@@ -474,14 +498,20 @@ float beam(int channel, vec2 at, float screenX, float screenY, float wireBound) 
   Box box = boxSpan(at.x * size.x);
   if (max(box.to, box.from + 3) < 0 || box.from >= textureSize(spread, 0).x) return 0.0;
   fillBox(box, channel, screenX);
-  float transmission = growth != 0.0 ? boxTransmission(box) : 0.0;
+  rowSigma = sigma;
   for (int row = first; row <= last; row++) {
-    float value = along(box, row, channel);
+    float value;
+    if (growth == 0.0) {
+      value = along(box, row, channel);
+    } else {
+      // The box's spread light carries the spots of the samples it came from:
+      // their energy-weighted mean squared scale sets the vertical spot.
+      vec2 light = alongMoments(box, row, channel);
+      value = light.x;
+      rowSigma = sigma * sqrt(meanSquare(vec3(light.x), vec3(light.y)).x);
+    }
     // A row without light adds exactly nothing; skip its spot and wire terms.
     if (value == 0.0) continue;
-    // Local light: grille-weighted mean over the box divided by its transmission.
-    rowSigma = growth == 0.0 ? sigma
-      : sigma * spotScale(transmission > 1e-6 ? value / transmission : 0.0);
     // Each row reaches LINE_REACH of its own spot (beam.mjs lineReaches).
     float distance = line - (float(row) + 0.5);
     if (abs(distance) > ${glslFloat(LINE_REACH)} * rowSigma + 0.5 * sampleFootprint.y

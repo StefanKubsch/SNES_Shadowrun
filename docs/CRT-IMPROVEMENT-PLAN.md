@@ -9,8 +9,9 @@ more accurate spot model against that faster baseline. Then evaluate glass
 scattering and output dithering independently. Reserve partial redraws for a
 separate experiment because they change how the renderer retains a picture.
 
-Progress: step 1 shipped on 2026-12-16; results and the explained one-code
-differences are in [CRT-FILTER.md](CRT-FILTER.md#exact-beam-shortcuts-2026-12-16).
+Progress: steps 1 and 2 shipped on 2026-12-16; results are in
+[CRT-FILTER.md](CRT-FILTER.md#exact-beam-shortcuts-2026-12-16) and
+[the spot width section](CRT-FILTER.md#spot-width-at-sharp-edges-2026-12-16).
 Byte comparisons of later steps use `npm run snapshots:crt` (render, compare).
 
 ## What the picture must preserve
@@ -124,6 +125,9 @@ only shortcuts with explained differences, correct support at all tested
 boundaries and repeatable savings. The zero check can ship independently.
 
 ## 2. Preserve spot width at sharp edges
+
+Done (2026-12-16): SPOT stores `M / E` rather than `M`, which keeps RGBA16F
+precise for dim light; BEAM multiplies it back with the spread light.
 
 The current vertical pass infers width from horizontally spread brightness.
 A dim edge can be the tail of a bright, wide spot. Adapt the idea of carrying

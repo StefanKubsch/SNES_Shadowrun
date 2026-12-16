@@ -56,8 +56,6 @@ import { RGBA_BYTES } from '../constants/ppu.mjs';
 const PEAK_MIN_REACH = 6;
 // Halation is added as gain * energy * halo / 3 (docs/CRT-FILTER.md, as in the shader).
 const HALO_DIVISOR = 3;
-// Grille transmission below which a box's local light counts as zero.
-const MIN_TRANSMISSION = 1e-6;
 
 export const OVERSAMPLE = 8;
 export const MARGIN = 2;
@@ -112,6 +110,18 @@ export function spotGrowth(source, monitor) {
 // Spot sigma factor at light L (see spotGrowth).
 export const spotScale = ({ perLight, norm, maxLight }, light) =>
   Math.sqrt((1 + perLight * Math.min(Math.max(light, 0), maxLight)) * norm);
+
+// Mean squared spot scale of spread light: its moment (each sample's spread
+// light times that sample's squared scale) over its energy. One Gaussian of
+// this variance stands for the mixture of the samples' vertical spots. The
+// result stays inside the squared scales of light 0 to maxLight: no light (or
+// a negative grille-ringing sum) gives the dim spot. Shared with the shaders.
+export function meanSpotSquare({ perLight, norm, maxLight }, energy, moment) {
+  const ratio = moment / Math.max(energy, MIN_SPOT_ENERGY);
+  return Math.min(Math.max(ratio, norm), (1 + perLight * maxLight) * norm);
+}
+// Energy below which meanSpotSquare treats spread light as none (as the shader).
+const MIN_SPOT_ENERGY = 1e-30;
 
 // Horizontal weight of offset m for a sample whose own spot sigma is s, in
 // oversampled texels: the normal density, 1 / (s * sqrt(2 pi)) normalized.
@@ -329,7 +339,8 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
         ? 0
         : levelVoltage(pixels[(r * source.width + i) * RGBA_BYTES + c], bits);
     const light = new Float64Array(count),
-      spread = new Float64Array(count);
+      spread = new Float64Array(count),
+      moment = new Float64Array(count);
     for (let k = 0; k < count; k++) {
       const x = (k + CENTRE) / OVERSAMPLE - margin;
       light[k] = controlledLight(
@@ -340,19 +351,26 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
       );
     }
     for (let k = 0; k < count; k++) {
-      let sum = 0;
+      let sum = 0,
+        squares = 0;
       for (let m = -reach; m <= reach; m++) {
         const at = k + m;
         if (at < 0 || at >= count) continue;
-        // With growth each sample spreads with the spot of its own current.
-        sum +=
-          growth.perLight === 0
-            ? weights[m + reach] * light[at]
-            : grownSpotWeight(m, spotSamples * spotScale(growth, light[at])) * light[at];
+        if (growth.perLight === 0) {
+          sum += weights[m + reach] * light[at];
+          continue;
+        }
+        // With growth each sample spreads with the spot of its own current;
+        // the moment keeps that spot's squared scale for the vertical spot.
+        const scale = spotScale(growth, light[at]),
+          value = grownSpotWeight(m, spotSamples * scale) * light[at];
+        sum += value;
+        squares += value * scale * scale;
       }
       spread[k] = sum;
+      moment[k] = squares;
     }
-    const result = { light, spread };
+    const result = { light, spread, moment };
     rows.set(key, result);
     return result;
   }
@@ -445,20 +463,23 @@ export function tubeReference(pixels, source, monitor, output = SRGB, controls) 
         const left = Math.max(0, Math.floor(centre - width / 2));
         const right = Math.min(count - 1, Math.ceil(centre + width / 2));
         const weights = [];
-        let transmission = 0;
-        for (let k = left; k <= right; k++) {
+        for (let k = left; k <= right; k++)
           weights.push(grilleHat(c, screenX, pitch, centre, width, k));
-          transmission += weights.at(-1);
-        }
         let sum = 0;
         for (let j = Math.max(first, 0); j <= Math.min(last, source.height - 1); j++) {
-          const data = row(j, c).spread;
-          let along = 0;
-          for (let k = left; k <= right; k++) along += data[k] * weights[k - left];
-          // The row's vertical spot follows its local light: the grille-weighted
-          // mean divided by the grille transmission over the same box.
-          const local = transmission > MIN_TRANSMISSION ? along / transmission : 0;
-          const rowSigma = spot.lines * spotScale(growth, local);
+          const { spread: data, moment } = row(j, c);
+          let along = 0,
+            squares = 0;
+          for (let k = left; k <= right; k++) {
+            along += data[k] * weights[k - left];
+            squares += moment[k] * weights[k - left];
+          }
+          // The row's vertical spot: the mean squared scale of the spots its
+          // box's light came from, with the same grille and box weights.
+          const rowSigma =
+            growth.perLight === 0
+              ? spot.lines
+              : spot.lines * Math.sqrt(meanSpotSquare(growth, along, squares));
           // Each row reaches LINE_REACH of its own spot; the visited rows cover
           // the largest spot (lineRows above).
           if (!lineReaches(line - (j + CENTRE), rowSigma, footprintY)) continue;

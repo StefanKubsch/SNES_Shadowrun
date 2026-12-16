@@ -331,10 +331,11 @@ test(
     assert.deepEqual(srgb.on[1].copied, srgb.on[1].raw, 'sRGB tube bytes are not converted');
     assert.deepEqual(srgb.off, ['srgb', { raw: [200, 60, 120], copied: [200, 60, 120] }]);
 
-    // Frame, LIGHT response table, light, spot and three halo targets; programs PLAIN, LIGHT, SPOT,
-    // HALO_BASE, two HALO_BLUR and BEAM. destroy() deletes each exactly once.
+    // Frame, LIGHT response table, light, spot with its spot-width texture (spot
+    // growth) and three halo targets; programs PLAIN, LIGHT, SPOT, HALO_BASE, two
+    // HALO_BLUR and BEAM. destroy() deletes each exactly once.
     assert.deepEqual(p3.created, {
-      texStorage2D: 7,
+      texStorage2D: 8,
       deleteTexture: 0,
       createFramebuffer: 5,
       deleteFramebuffer: 0,
@@ -343,15 +344,16 @@ test(
     });
     assert.deepEqual(p3.deleted, {
       texStorage2D: 0,
-      deleteTexture: 7,
+      deleteTexture: 8,
       createFramebuffer: 0,
       deleteFramebuffer: 5,
       createProgram: 0,
       deleteProgram: 7,
     });
     assert.equal(p3.afterDestroy, 'crt: renderer was destroyed');
+    // No halo targets or programs; spot growth keeps the spot-width texture.
     assert.deepEqual(reduced.created, {
-      texStorage2D: 4,
+      texStorage2D: 5,
       deleteTexture: 0,
       createFramebuffer: 2,
       deleteFramebuffer: 0,

@@ -284,6 +284,9 @@ export function createCrt(
     }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, scattered.texture);
+    // Without spot growth BEAM reads no widths; any complete texture serves.
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, (spread.second ?? frame).texture);
     pass(beam, null, spread, {
       picture,
       sigma: deflection.lines,
@@ -626,7 +629,8 @@ function tubePasses(gl, owned, make, source, monitor, kernels, space, surface) {
     oversample: OVERSAMPLE,
     margin,
   });
-  const spread = target(gl, owned, count, source.height);
+  // With spot growth SPOT also writes the mean squared spot scales.
+  const spread = target(gl, owned, count, source.height, growth.perLight !== 0);
   spread.program = make(SPOT, {
     light: 0,
     sigma: spot.pixels * OVERSAMPLE,
@@ -668,6 +672,7 @@ function tubePasses(gl, owned, make, source, monitor, kernels, space, surface) {
   const beam = make(BEAM, {
     spread: 0,
     halo: 1,
+    widths: 2,
     size,
     sigma: spot.lines,
     gain: peakGain(spot.lines),
@@ -712,14 +717,26 @@ function texture(gl, owned, format, width, height) {
   return { texture: handle, width, height };
 }
 
-// RGBA16F intermediate render target.
-function target(gl, owned, width, height) {
+// RGBA16F intermediate render target. With second, a second RGBA16F texture
+// of the same size is attached as draw buffer 1 (into.second).
+function target(gl, owned, width, height, second = false) {
   const into = texture(gl, owned, gl.RGBA16F, width, height);
   const framebuffer = gl.createFramebuffer();
   owned.push(() => gl.deleteFramebuffer(framebuffer));
   into.framebuffer = framebuffer;
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into.texture, 0);
+  if (second) {
+    into.second = texture(gl, owned, gl.RGBA16F, width, height);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT1,
+      gl.TEXTURE_2D,
+      into.second.texture,
+      0,
+    );
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  }
   const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   if (status !== gl.FRAMEBUFFER_COMPLETE) throw Error('crt: incomplete float target');
@@ -765,7 +782,16 @@ function program(gl, owned, fragment, values) {
 
 // Named uniforms: nine values as a row-major mat3, other lists as vectors;
 // samplers and reach as integers, other scalars as floats.
-const INTEGER = new Set(['frame', 'response', 'light', 'spread', 'halo', 'image', 'reach']);
+const INTEGER = new Set([
+  'frame',
+  'response',
+  'light',
+  'spread',
+  'halo',
+  'widths',
+  'image',
+  'reach',
+]);
 function set(gl, linked, values) {
   for (const [name, value] of Object.entries(values)) {
     const at = gl.getUniformLocation(linked, name);
