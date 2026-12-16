@@ -98,7 +98,8 @@ interrupt table is not mutated.
 The register-level scene video routines (81:EB7B to 81:F2A4: NMI enables, screen
 registers, OAM, VRAM clear, register reset, palette copy, scene list interpreter
 and bank-81 unpack entries) were reached by the game only for three reset
-constants. Those constants now live in `src/system/main-reset.mjs`, their live
+constants. Those constants now live in `src/platform/system.mjs` (until 2026-12-16
+`src/system/main-reset.mjs`), their live
 user, and the routines moved to `proof/system/main-scene-video.mjs`; the lifted
 versions remain in `src/system/nmi.mjs`, `src/system/scene-list.mjs` and
 `src/video/scene-screen.mjs`.

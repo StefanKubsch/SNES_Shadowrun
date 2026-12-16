@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bootState } from '../src/state/boot.mjs';
-import { resetHardware } from '../src/system/main-reset.mjs';
+import { resetHardware } from '../src/platform/system.mjs';
+import { publishResetResidue } from '../src/state/boot.mjs';
 import { workspaceMemory } from '../src/state/workspace.mjs';
 import { bootScreensInPlace } from '../src/frontend/boot-screens.mjs';
 import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
@@ -49,8 +50,9 @@ test('reset publishes residue after blanking and retains the first byte on failu
         if (site === 0xe39a && failure === 'blank') throw new Error('blank');
       },
     };
-    if (failure) assert.throws(() => resetHardware(port, mem), new RegExp(failure));
-    else resetHardware(port, mem);
+    if (failure)
+      assert.throws(() => resetHardware(port, () => publishResetResidue(mem)), new RegExp(failure));
+    else resetHardware(port, () => publishResetResidue(mem));
     assert.equal(readStateByte(wram, 0x1fe), failure === 'blank' ? 0xa5 : 0x80);
     assert.equal(readStateByte(wram, 0x1ff), failure ? 0xa5 : 0x80);
     assert.equal(readStateByte(wram, 0x1fd), 0xa5);

@@ -19,8 +19,8 @@ import { roomTransitionState } from '../state/room-transition.mjs';
 import { objectTable } from '../state/objects.mjs';
 import { setNmiCallback } from '../system/nmi.mjs';
 import { drawJakeStateBar } from './state-bar.mjs';
-import { MEMSEL } from '../constants/hardware-registers.mjs';
 import { setInterrupts } from '../platform/interrupts.mjs';
+import { enableFastRom } from '../platform/system.mjs';
 import { AUTO_CONTROLLER_READ, FRAME_INTERRUPT } from '../state/frame-control.mjs';
 import {
   fillSpriteTable,
@@ -37,11 +37,9 @@ const NONE = WORD_MASK;
 const GAME_NMI = 0x80c152;
 // Original instructions of the system writes, the sites of the device model. The game
 // screen sets the interrupts without the interrupt mask, as the original.
-const MEMSEL_SITE = 0x80962d,
+const FAST_ROM_SITE = 0x80962d,
   NMI_OFF_SITE = 0x809630,
   NMI_ON_SITE = 0x809671;
-// MEMSEL 1: fast ROM access in banks 80-FF.
-const FAST_ROM = 1;
 // The glove starts at screen pixel 128 (the high byte of its position words).
 const GLOVE_START = 0x8000;
 // The glove stops at its start position without kind or target.
@@ -95,7 +93,7 @@ export function unpackWindowMap(m) {
 // Build the game screen (80:9629). m: {mem, wram, video, port}; tasks: the task API.
 export function setUpGameScreen(m, tasks) {
   const { wram, video, port } = m;
-  port.write(MEMSEL, FAST_ROM, 1, MEMSEL_SITE);
+  enableFastRom(port, FAST_ROM_SITE);
   setInterrupts(port, 0, NMI_OFF_SITE);
   prepareGameScreenLayers(wram, video);
   gameFrameState(wram).fade = 0;

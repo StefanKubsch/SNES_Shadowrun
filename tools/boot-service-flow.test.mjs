@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { cartridge } from './cartridge-harness.mjs';
-import { resetHardware } from '../src/system/main-reset.mjs';
+import { resetHardware } from '../src/platform/system.mjs';
+import { publishResetResidue } from '../src/state/boot.mjs';
 import { mainStartupSequence } from '../src/system/main-startup.mjs';
 import { accessorPort } from '../src/system/hardware-port.mjs';
 import { SequenceRunner, NATIVE_CALL_CONTINUATIONS } from '../src/system/sequence-runner.mjs';
@@ -15,7 +16,7 @@ test('the reset service runs on an accessor without a CPU context', () => {
   const game = new LiveGame(cartridge),
     a = game.loop.accessor;
   assert.equal('ctx' in a, false);
-  resetHardware(accessorPort(a), a.mem);
+  resetHardware(accessorPort(a), () => publishResetResidue(a.mem));
   assert.equal('ctx' in a, false);
 });
 
@@ -25,7 +26,7 @@ for (const budget of [1, 7])
       a = game.loop.accessor,
       events = game.loop.interval(0x80e382);
     assert.ok(events.frameJobs, 'live startup runs with frame jobs');
-    resetHardware(accessorPort(a), a.mem);
+    resetHardware(accessorPort(a), () => publishResetResidue(a.mem));
     assert.equal('ctx' in a, false, 'the live accessor carries no CPU registers');
     const h = new Proxy(
       { a },

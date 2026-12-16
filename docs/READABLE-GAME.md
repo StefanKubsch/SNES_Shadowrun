@@ -6520,3 +6520,13 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   traces unchanged; no hot path changes. ROM literals 783 to 782, hardware imports 14
   to 11, line ceiling unchanged at 71,355. Focused check passed 668/668 in 132
   seconds; ESLint passed.
+
+- In system group step 634 on 2026-12-16 (reset), the power-on reset's register writes
+  move as hardware translation from src/system/main-reset.mjs to src/platform/system.mjs:
+  resetHardware(port, onBlank) keeps the original order and sites and calls onBlank
+  after the forced blank, where the game writes its reset residue
+  (publishResetResidue, src/state/boot.mjs), as before. enableFastRom writes MEMSEL for
+  the game screen set-up (Book I PDF 144, 2-28-5), which now imports no hardware
+  register. Golden traces unchanged; no hot path changes. Hardware imports 11 to 9,
+  address comments 1,331 to 1,326, line ceiling 71,355 to 71,230 (the reset moved to the
+  exempt platform layer). Focused check passed 387/387 in 109 seconds; ESLint passed.

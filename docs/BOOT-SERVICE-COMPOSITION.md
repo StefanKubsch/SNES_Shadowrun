@@ -1,10 +1,11 @@
 # Boot service composition
 
 The live game starts with two ordinary services. The power-on reset 00:E382
-(`resetHardware` in src/system/main-reset.mjs) sends its hardware writes in the
-original order through the hardware port, with the original store sites, and
-writes the two data bank bytes its push and pulls leave below the power-on
-stack (WRAM 01FE-01FF). The startup 80:A133 (src/system/main-startup.mjs) then
+(`resetHardware` in src/platform/system.mjs since 2026-12-16) sends its hardware
+writes in the original order through the hardware port, with the original store
+sites; after the forced blank the game writes the two data bank bytes its push and
+pulls leave below the power-on stack (WRAM 01FE-01FF, `publishResetResidue` in
+src/state/boot.mjs). The startup 80:A133 (src/system/main-startup.mjs) then
 runs the boot screens. Neither service takes, checks or changes a CPU context;
 the live startup receives game services only (`{ a }`).
 

@@ -23,7 +23,8 @@ import { ScriptNatives, nativeTarget } from './natives.mjs';
 import { JsTasks } from './task-api.mjs';
 import { interruptEventsOf } from '../vm/devices.mjs';
 import { SequenceRunner, NATIVE_CALL_CONTINUATIONS } from '../system/sequence-runner.mjs';
-import { resetHardware } from '../system/main-reset.mjs';
+import { resetHardware } from '../platform/system.mjs';
+import { publishResetResidue } from '../state/boot.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 import { mainStartupSequence } from '../system/main-startup.mjs';
 import { gameOwnerSequence, GAME_OWNER_RESUME } from '../frontend/game-owner.mjs';
@@ -131,7 +132,7 @@ export class GameLoop {
     // Live play takes game services only and never touches the accessor's CPU
     // context: game code reads the data bank 80 as a value (docs/LIVE-LOOP-SERVICES.md).
     yield () => {
-      resetHardware(accessorPort(a), a.mem);
+      resetHardware(accessorPort(a), () => publishResetResidue(a.mem));
       a.dataBank = CODE_BANK;
     };
     yield* mainStartupSequence(this.services, events);
