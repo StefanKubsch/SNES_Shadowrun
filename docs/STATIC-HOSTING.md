@@ -4,8 +4,9 @@ The game page needs no server code; any static host can serve it. This
 working directory can also hold ignored local ROMs and contains the Nintendo manuals.
 Both editions ship the page, its images, source modules, styles and the ROM-free data package
 from the [static build](../tools/build-web.mjs). Package files that only tools
-read (`TOOLS_ONLY_ASSETS` in [serve-browser.mjs](../tools/serve-browser.mjs), at present
-the SNES sound driver bytes) are neither served nor copied. Each output includes
+read (`TOOLS_ONLY_ASSETS` in [serve-browser.mjs](../tools/serve-browser.mjs): the SNES
+sound driver bytes, raw bytes, header, unreferenced scripts and fillers) are neither
+served nor copied. Each output includes
 `_headers` with the cross-origin isolation headers (COOP/COEP) that the
 page needs for `SharedArrayBuffer`; without them the game runs with delayed
 input and says so.

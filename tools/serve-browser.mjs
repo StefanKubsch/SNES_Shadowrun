@@ -18,9 +18,15 @@ const TRIBUTE_PATHS = new Set(
 // package (docs/ROM-FREE.md, no ROM; samples as WAV in vm-samples/). tools/build-web.mjs
 // copies exactly these files for a static host. The build adds gzip copies of the
 // package BMPs; serving them lets the same server run a built dist/ directory.
-// Package files only tools read: the SNES sound driver bytes (tools/spc-driver.mjs) for the
-// reference player and the full image; the game plays through src/audio/sequencer.mjs.
-export const TOOLS_ONLY_ASSETS = new Set(['/assets/vm-spc-driver.json']);
+// Package files only tools read (tools/full-cartridge.mjs, never src/data/cartridge.mjs):
+// the SNES sound driver bytes (tools/spc-driver.mjs; the game plays through
+// src/audio/sequencer.mjs), the raw bytes, the header and vectors, the unreferenced
+// scripts and the fillers of the full image.
+export const TOOLS_ONLY_ASSETS = new Set(
+  ['spc-driver', 'raw', 'header', 'orphan-scripts', 'fillers'].map(
+    (name) => `/assets/vm-${name}.json`,
+  ),
+);
 export const isServedPath = (path) =>
   !path.includes('..') &&
   !TOOLS_ONLY_ASSETS.has(path) &&
