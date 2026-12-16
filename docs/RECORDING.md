@@ -1,6 +1,6 @@
 # Session recording
 
-Recording for the user's test run ([STRATEGY.md](STRATEGY.md), point 4): every
+Recording for the user's test run ([STRATEGY.md](STRATEGY.md), "Player features"): every
 browser session can be exported and replayed natively, so a reported fault can
 be reproduced and kept as a regression test.
 

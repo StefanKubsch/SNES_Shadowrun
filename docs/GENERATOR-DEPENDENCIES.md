@@ -642,7 +642,7 @@ under `analysis/` are no longer versioned; `.gitignore` excludes
 `analysis/` except the five recorded or retained inputs there. Generated
 runtime data in `assets/` stays versioned for now, because `npm start`
 loads it directly and a fresh checkout should stay playable without a
-rebuild; removing it is an open user decision.
+rebuild (confirmed by the user on 2026-12-16).
 [rebuild-artifacts.test.mjs](../tools/rebuild-artifacts.test.mjs) checks
 the command sequence, the retained list against the input catalogue and
 the ignore rules.

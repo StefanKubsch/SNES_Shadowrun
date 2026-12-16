@@ -1,4 +1,4 @@
-// Mesen2 as a test oracle (STRATEGY.md, section 2): in tools and tests only,
+// Mesen2 as a test oracle (STRATEGY.md, "Emulator only as a test tool"): in tools and tests only,
 // never in src/. Mesen lies outside the repository; MESEN_PATH names its folder or Mesen.exe.
 import {
   existsSync,
