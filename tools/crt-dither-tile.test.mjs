@@ -7,7 +7,7 @@ import { DITHER_OFFSETS, ditherOffset, outputByte } from '../src/crt/signal.mjs'
 
 // Eye-like low-pass for the visibility check (pixels) and the bound on the
 // filtered rounding error in codes: an independent white-noise pattern gives
-// about 0.07 there (docs/CRT-FILTER.md, "Output dither").
+// about 0.07 there (docs/CRT-FILTER.md, "Output-area integration and encoding").
 const LOW_PASS_SIGMA = 1.5,
   LOW_PASS_REACH = 6,
   FILTERED_ERROR_LIMIT = 0.025;

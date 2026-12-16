@@ -1,4 +1,4 @@
-// CRT screen reference (docs/CRT-FILTER.md, stage 4). The BEAM pass in
+// CRT screen reference (docs/CRT-FILTER.md, "Screen"). The BEAM pass in
 // shaders.mjs uses the same model for the current two-wire monitor profile.
 // Dimensions are the full usable 4:3 screen, including the picture border.
 //

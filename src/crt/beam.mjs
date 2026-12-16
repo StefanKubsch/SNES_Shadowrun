@@ -1,4 +1,4 @@
-// CRT beam reference (docs/CRT-FILTER.md, stages 3 and 4). The shaders use
+// CRT beam reference (docs/CRT-FILTER.md, "Beam" and "Screen"). The shaders use
 // the same model in separate light, spot, halation and final output passes.
 //
 // 1. Light per source line: low-pass voltage (signal.mjs), monitor controls and
@@ -85,7 +85,7 @@ export function spotSigma(source, monitor, size = {}) {
 }
 
 // Spot growth with beam current: a labelled hypothesis (docs/CRT-FILTER.md,
-// "Beam current and spot size"). The spot variance grows linearly with the
+// "Beam"). The spot variance grows linearly with the
 // gun's current, sigma(L)^2 = sigma0^2 * (1 + perLight * L), where L is the
 // controlled light relative to reference white, proportional to that gun's
 // current. The inferred 600-TV-line spot (spotSigma) holds at referenceLight.

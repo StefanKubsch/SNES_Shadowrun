@@ -42,16 +42,16 @@ Where to find what. Start with HANDOFF.md and
 
 ## Player-facing features
 
-| File                                                                                             | Content                                    |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [CONTROLS.md](CONTROLS.md)                                                                       | Controls in the browser                    |
-| [SAVING.md](SAVING.md)                                                                           | Saving in the browser                      |
-| [RECORDING.md](RECORDING.md)                                                                     | Session recording                          |
-| [START-SCREEN.md](START-SCREEN.md)                                                               | Monitor startup screen                     |
-| [OBJECT-MARKERS.md](OBJECT-MARKERS.md)                                                           | Marking usable objects                     |
-| [BUGFIXES.md](BUGFIXES.md)                                                                       | Optional corrections to original game bugs |
-| [CRT-FILTER.md](CRT-FILTER.md), [CRT-RESEARCH.md](CRT-RESEARCH.md), [CRT-BEZEL.md](CRT-BEZEL.md) | CRT filter, its sources and the bezel      |
-| [TCRF-NOTES.md](TCRF-NOTES.md)                                                                   | Hidden and unused content                  |
+| File                                   | Content                                    |
+| -------------------------------------- | ------------------------------------------ |
+| [CONTROLS.md](CONTROLS.md)             | Controls in the browser                    |
+| [SAVING.md](SAVING.md)                 | Saving in the browser                      |
+| [RECORDING.md](RECORDING.md)           | Session recording                          |
+| [START-SCREEN.md](START-SCREEN.md)     | Monitor startup screen                     |
+| [OBJECT-MARKERS.md](OBJECT-MARKERS.md) | Marking usable objects                     |
+| [BUGFIXES.md](BUGFIXES.md)             | Optional corrections to original game bugs |
+| [CRT-FILTER.md](CRT-FILTER.md)         | CRT filter, its sources and the bezel      |
+| [TCRF-NOTES.md](TCRF-NOTES.md)         | Hidden and unused content                  |
 
 ## Status files
 

@@ -214,7 +214,7 @@ Reference and LIGHT pass use the same cumulative response for adjacent
 held intervals and the brightness window. Since 2026-12-04 the renderer
 evaluates it once per sample column in double precision
 (`lightResponse`) and the LIGHT pass reads the weights from a small
-RGBA32F table ([CRT-FILTER.md](CRT-FILTER.md#unchanged-frames-and-measurement-2026-12-04)). Support covers six Gaussian
+RGBA32F table ([CRT-FILTER.md](CRT-FILTER.md#signal-and-light)). Support covers six Gaussian
 sigmas plus 20 RC time constants; omitted mathematical tail mass is below
 about 4.1e-9, separately from numerical error. Derived margins include that
 support, and unsupported reaches still fail explicitly. The stock profile

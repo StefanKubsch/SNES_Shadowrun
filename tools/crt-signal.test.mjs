@@ -29,7 +29,7 @@ import {
 } from '../src/crt/screen.mjs';
 import { DISPLAY_P3, SRGB, applyMatrix, phosphorToOutput, rgbToXyz } from '../src/crt/colour.mjs';
 
-// CRT signal path (docs/CRT-FILTER.md, stage 2).
+// CRT signal path (docs/CRT-FILTER.md, "Signal and light").
 const close = (actual, expected, limit, what) =>
   assert.ok(Math.abs(actual - expected) <= limit, `${what}: ${actual} != ${expected}`);
 test('the DAC sees the 5-bit level the PPU stored as v<<3|v>>2', () => {

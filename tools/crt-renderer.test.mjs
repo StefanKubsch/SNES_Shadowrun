@@ -4,7 +4,7 @@ import { findEdge, withStartPage } from './browser-frame.mjs';
 import { createCrt, samePixels } from '../src/crt/crt.mjs';
 import { SNES_PAL_RGB, SONY_PVM_20M2E } from '../src/crt/profiles.mjs';
 
-// Renderer boundaries of src/crt/crt.mjs (docs/CRT-FILTER.md, Renderer review).
+// Renderer boundaries of src/crt/crt.mjs (docs/CRT-FILTER.md, "Renderer").
 // Profile checks run before any canvas access, so Node needs no browser.
 const rejects = (options, pattern) =>
   assert.throws(() => createCrt({}, { source: SNES_PAL_RGB, ...options }), pattern);

@@ -1,5 +1,5 @@
 // CRT profiles contain data only: no frame work or derived filter kernels.
-// Sources and modelling limits: docs/CRT-FILTER.md, "Profile review".
+// Sources and modelling limits: docs/CRT-FILTER.md, "Sources" and "Assumptions and source limits".
 
 // Analogue PAL reference window, used for a progressive one-field picture.
 // The 52 us window is a model choice, not BT.601's digital active line:
@@ -115,7 +115,7 @@ export const SONY_PVM_20M2E = {
   screenWidthMm: 480 * 0.8,
   // User-approved geometry approximation (2026-11-02), not a Sony tube value.
   // At this chord width the 1100 mm cylinder has 16.886 mm centre-to-edge sag.
-  // View frontally from 600 mm; see docs/CRT-FILTER.md, "Curved surface".
+  // View frontally from 600 mm; see docs/CRT-FILTER.md, "Geometry and curved surface".
   curvature: { radiusMm: 1100, viewingDistanceMm: 600 },
   // Factory D65 was selected by the user. The dataset's D93 white is nominal;
   // it is not used as a measured white point for this monitor.
@@ -132,7 +132,7 @@ export const SONY_PVM_20M2E = {
   // proportional to current, added in quadrature to a current-independent
   // part). The inferred 600-TV-line spot holds at reference white; perLight 1
   // makes it sqrt(2) times the low-current spot. The coefficient is assumed;
-  // see docs/CRT-FILTER.md, "Beam current and spot size".
+  // see docs/CRT-FILTER.md, "Beam".
   spotGrowth: { perLight: 1, referenceLight: 1 },
 
   // User-approved approximations (2026-10-30), not measurements of the 20FZ5.

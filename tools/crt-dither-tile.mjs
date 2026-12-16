@@ -1,5 +1,5 @@
 // Generates src/crt/dither-tile.mjs: the CRT output dither's 64 x 64
-// blue-noise threshold tile (docs/CRT-FILTER.md, "Output dither").
+// blue-noise threshold tile (docs/CRT-FILTER.md, "Output-area integration and encoding").
 // Method: void and cluster (R. Ulichney, "The void-and-cluster method for
 // dither array generation", Proc. SPIE 1913, 1993) on a torus with a Gaussian
 // energy filter of sigma 1.5 pixels; an initial pattern of 10% of the pixels

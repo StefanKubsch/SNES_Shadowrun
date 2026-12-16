@@ -1,5 +1,5 @@
 // Byte-exact CRT output comparison for shader and renderer changes
-// (docs/CRT-IMPROVEMENT-PLAN.md). render stores full-canvas snapshots of fixed
+// (docs/CRT-FILTER.md, "Performance"). render stores full-canvas snapshots of fixed
 // cases; compare reports every differing channel between two stored sets.
 //   node tools/crt-snapshots.mjs render <dir>
 //   node tools/crt-snapshots.mjs compare <dir a> <dir b>

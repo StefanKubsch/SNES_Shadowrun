@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
-  "focus": "CRT plan (docs/CRT-IMPROVEMENT-PLAN.md): steps 1 to 4 shipped 2026-12-16.",
-  "next_step": "User decision: the CRT plan's partial-redraw experiment. See HANDOFF.md.",
+  "focus": "CRT filter improvements shipped 2026-12-16; CRT documents merged into docs/CRT-FILTER.md.",
+  "next_step": "The user chooses the next focus. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -49,10 +49,8 @@
     "docs/BUGFIXES.md",
     "docs/CRT-FILTER.md",
     "docs/VIDEO-OUTPUT.md",
-    "docs/CRT-BEZEL.md",
     "docs/START-SCREEN.md",
     "docs/TCRF-NOTES.md",
-    "docs/CRT-RESEARCH.md",
     "docs/VM-ARCHITECTURE.md",
     "docs/SOUND-DRIVER.md",
     "docs/AUDIO-OUTPUT.md",
