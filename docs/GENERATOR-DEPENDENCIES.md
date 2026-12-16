@@ -38,7 +38,7 @@ include the order.
 `npm run rebuild:artifacts` ([rebuild-artifacts.mjs](../tools/rebuild-artifacts.mjs))
 recreates every generated file under `analysis/` and `assets/` from the ROM: the
 catalogued producers outside the graph in `package.json` order, the catalogued tools
-without an npm script, the ROM-only extracts and then the release generators.
+without an npm script and then the release generators.
 `--clean` deletes the generated files first; it never deletes the retained inputs
 (the Mesen-dependent coverage and read records, `rom-palettes.json`) or hand-made
 versioned files such as `vm-text-edits.json` and the tribute recordings. A rebuild in

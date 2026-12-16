@@ -1,6 +1,5 @@
 // Rebuilds every generated artifact under analysis/ and assets/ from the ROM.
-// Order: catalogued producers outside the release graph, the ROM-only extract
-// commands, then the release generators in package.json order and the two
+// Order: catalogued producers outside the release graph, then the release generators in package.json order and the two
 // final commands. Recorded and retained inputs are never deleted or written.
 //   node tools/rebuild-artifacts.mjs            rebuild in this checkout
 //   node tools/rebuild-artifacts.mjs --clean    delete generated files first
@@ -18,18 +17,10 @@ export const retainedInputs = [
   'analysis/rom-vram.json',
 ];
 export const generatedDirectories = ['analysis', 'assets'];
-// ROM-only producers whose outputs no release generator reads.
-const extraCommands = [
-  'extract:slot-target-data',
-  'extract:motion-postpass-data',
-];
 
 export function rebuildSequence(scripts, catalogue) {
   const outside = catalogue.groups.filter((group) => group.kind === 'generated-outside-graph');
-  const npm = new Set([
-    ...outside.map((group) => group.npm_command).filter(Boolean),
-    ...extraCommands,
-  ]);
+  const npm = new Set(outside.map((group) => group.npm_command).filter(Boolean));
   for (const name of npm) if (!scripts[name]) throw Error('Missing producer script ' + name);
   const named = Object.keys(scripts)
     .filter((name) => npm.has(name))

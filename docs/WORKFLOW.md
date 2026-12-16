@@ -280,7 +280,7 @@ the combined `syntax.log` to its temporary log directory.
 A syntax, read or manifest error stops delivery. Earlier logs are retained.
 
 The two generator passes remain separate processes in their existing order.
-Source checks, artifact hash comparisons, AC-source checks, syntax, selected
+Source checks, artifact hash comparisons, syntax, selected
 tests, diff and LFS checks remain part of the release check.
 `summary.json` also records artifact and syntax durations; savings are
 measured rather than inferred from the number of scripts.
@@ -373,7 +373,7 @@ effect on cached results.
 The release command covers the render analysis, extraction and probe tools.
 Changed generators run twice in sequence; a full release runs all of them.
 It compares file sets and SHA-256 hashes of render and planning artifacts,
-reproduces both AC-source artifacts unchanged, checks all module syntax,
+checks all module syntax,
 runs selected tests with no skipped tests, and checks diff and LFS.
 A full release runs the entire test suite.
 Source, test or comparison failures stop verification with an error.

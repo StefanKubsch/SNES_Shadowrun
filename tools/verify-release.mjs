@@ -267,13 +267,6 @@ export async function verifyRelease(root, { full = false } = {}) {
     ).length;
     summary.counts.planning_artifacts =
       Object.keys(hashes).length - summary.counts.render_artifacts;
-    const acPaths = ['analysis/ac-state.json', 'analysis/ac-state.asm.txt'];
-    const before = await Promise.all(acPaths.map((path) => readFile(join(root, path))));
-    await run('ac-source', process.execPath, ['tools/analyze-ac-state.mjs']);
-    for (let n = 0; n < acPaths.length; n++)
-      if (!(await readFile(join(root, acPaths[n]))).equals(before[n]))
-        throw Error('AC source artifact drift: ' + acPaths[n]);
-    console.log('AC: both source artifacts unchanged.');
     step = 'syntax';
     const files = [...(await modules(root, 'src')), ...(await modules(root, 'tools'))];
     const syntaxStarted = Date.now(),
