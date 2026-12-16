@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { renderFrame } from '../src/video/frame-renderer.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 
 // Logo, intro and title without input: still and moving pictures.
 const NMIS = 1200;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartridge } from './cartridge-harness.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { PointerControl } from '../src/game/pointer.mjs';
 import {

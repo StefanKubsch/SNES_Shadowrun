@@ -11,7 +11,7 @@ import { soundCatalog, romReader } from './sound-catalog.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { Apu } from '../src/apu/apu.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 
 const romFile = new URL('../Shadowrun (E).smc', import.meta.url);
 // The CPU port traffic and the NMIs of a live cold start (src/video/live-game.mjs):

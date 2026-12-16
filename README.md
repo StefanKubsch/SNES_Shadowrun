@@ -21,6 +21,7 @@ At this point, the game is clearly targeted to be played on a computer: Browser,
 - a CRT filter that models the signal path from the Super Nintendo to a Sony PVM-20M2E CRT monitor based on technical specifications (optional, but enabled by default)
 - modeling of the Super Nintendo’s audio output including analog filters (optional, but enabled by default)
 - some performance fixes killing annoying delays and slowdowns
+- several quality-of-life features (all optional)
 
 ## Why this game?
 

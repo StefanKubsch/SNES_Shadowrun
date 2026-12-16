@@ -4,23 +4,22 @@
 // 4016/4017, the CPU registers 4200-421F and the DMA channels 4300-437F. For a read
 // through a long pointer ([dp],Y) the last byte on the bus is the pointer's bank byte
 // (Mesen evidence in proof/script/native-object-turn.mjs).
-import { INIDISP, NMITIMEN, DMAP0 } from '../constants/hardware-registers.mjs';
 import { BANK_WITHOUT_IO, IO_AREA_END, IO_AREA_START } from '../constants/memory-map.mjs';
 import { BYTE_BITS, LONG_MASK, WORD_BITS, WORD_MASK } from '../constants/bits.mjs';
 
-const B_BUS_END = 0x2200,
-  JOYPAD_PORT_1 = 0x4016,
-  JOYPAD_PORT_2 = 0x4017,
-  CPU_REGISTERS_END = 0x4220,
-  DMA_REGISTERS_END = 0x4380,
-  NO_IO_BANK_BIT = BANK_WITHOUT_IO << WORD_BITS;
+const NO_IO_BANK_BIT = BANK_WITHOUT_IO << WORD_BITS;
+// The register ranges, each from its first address up to its end.
+const REGISTER_RANGES = [
+  [0x2100, 0x2200], // B bus
+  [0x4016, 0x4018], // joypad ports
+  [0x4200, 0x4220], // CPU registers
+  [0x4300, 0x4380], // DMA channels
+];
 
-const register = (low) =>
-  (low >= INIDISP && low < B_BUS_END) ||
-  low === JOYPAD_PORT_1 ||
-  low === JOYPAD_PORT_2 ||
-  (low >= NMITIMEN && low < CPU_REGISTERS_END) ||
-  (low >= DMAP0 && low < DMA_REGISTERS_END);
+function register(low) {
+  for (const [start, end] of REGISTER_RANGES) if (low >= start && low < end) return true;
+  return false;
+}
 
 // Whether a read of the long address returns the open bus.
 export function isOpenBus(address) {

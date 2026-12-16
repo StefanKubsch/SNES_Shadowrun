@@ -6,7 +6,7 @@ import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { Apu } from '../src/apu/apu.mjs';
 import { SoundDriver } from '../src/apu/sound-driver.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { PointerControl } from '../src/game/pointer.mjs';
 import { unpackInput } from '../src/browser/recording.mjs';
 import { SONG_TABLE, PARAM_LOW } from '../src/apu/sound-driver-memory.mjs';

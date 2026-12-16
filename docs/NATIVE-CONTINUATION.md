@@ -487,7 +487,7 @@ the room run the original itself last writes 0x81 at 80:9671. An unknown NMI
 enable, a disabled NMI at a blocking wait and a disabled automatic pad read at
 9E13 are limits.
 
-[LiveDevices](../src/vm/frame-events.mjs) gives every main and native call an
+[LiveDevices](../src/platform/devices.mjs) gives every main and native call an
 empty observation set with this source and also passes writes on to the PPU.
 `ObservedRoom.live` continues the cold room owner with it after the complete
 recording. A picture is the PPU state at the NMI entry; PPU writes outside the

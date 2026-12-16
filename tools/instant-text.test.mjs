@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { ORIGINAL_GAMEPLAY } from '../src/game/bugfixes.mjs';
 
 const TEXT_WAIT_BRANCHES = new Set([0x81acb2, 0x81acc0, 0x81acc6, 0x81accc]);

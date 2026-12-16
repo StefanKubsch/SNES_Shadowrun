@@ -9,7 +9,7 @@ import { LiveGame } from '../src/video/live-game.mjs';
 import { applyCheats, JAKE_STATE_RECORD } from '../src/game/cheats.mjs';
 import { sceneRoomState } from '../src/state/scene-room.mjs';
 import { CHEAT_MASK } from '../src/game/cheat-settings.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 
 test(
   'enabling all cheats during play keeps every real gunshot at full Stamina',

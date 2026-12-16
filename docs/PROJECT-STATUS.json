@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
-  "focus": "Readable game, system group: system registers (system_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "devices: neutral counter bytes for random numbers, open bus as an address range table, register answers of the device model to src/platform/. See HANDOFF.md.",
+  "focus": "Readable game: system group closed 2026-12-16. Next: phase 7 (audio). Plan: docs/READABLE-GAME.md.",
+  "next_step": "Plan phase 7 (audio: APU ports, sound driver start, command bytes) in READABLE-GAME.md and present it to the user. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -67,7 +67,7 @@
   "system_completion": {
     "baseline_commit": "ca4f6ea",
     "baseline_date": "2026-12-16",
-    "status": "accepted",
+    "status": "done",
     "interpretation": "Groups define system register ownership and closure criteria, not commit counts. Game code states what it needs in neutral terms (products and quotients, frame interrupt on or off, a platform reset, counter bytes for random numbers); the platform translates them into registers. Audio ports stay with phase 7. Approach and block rules: docs/READABLE-GAME.md, 'System group'.",
     "measurements": {
       "files_with_hardware_imports_outside_platform_and_video": 19,
@@ -112,10 +112,12 @@
       },
       {
         "id": "devices",
-        "status": "in_progress",
+        "status": "done",
         "scope": "The beam counter reads of the random draw, the open bus answer, the device model in src/vm/ (frame-events, devices, device-access, memory).",
         "completion": "Random numbers take counter bytes through a neutral call with an unchanged seed and order. The register answers of the device model (PAL bit, VBlank poll, VRAM prefetch, mode 7 product, text DMA guard) move to src/platform/; the lag-free frame logic stays outside (user decision 2026-12-16). Open bus stays with the original-index contract as an address range table without register imports (user decision 2026-12-16). Outside src/platform/ and src/video/ only the audio ports import hardware registers.",
-        "delivered": []
+        "delivered": [
+          "635: src/platform/devices.mjs takes LiveDevices, counterBytes, isApuPort, interruptMaskAfterWrite and the in-NMI answers; src/vm/frame-events.mjs keeps the lag-free frame logic without register imports. Random draws read their counter bytes through platform calls in the original order (seed and recordings unchanged). Open bus is a register range table. Only the five audio port users import hardware registers outside src/platform/ and src/video/. Golden references unchanged. Line ceiling 71,029."
+        ]
       }
     ]
   },

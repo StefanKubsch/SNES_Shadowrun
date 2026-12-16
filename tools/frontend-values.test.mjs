@@ -7,7 +7,8 @@ import { playCutscene } from '../src/cutscene/cutscene-scene.mjs';
 import { playIntro } from '../src/intro/intro-scene.mjs';
 import { titleCycle } from '../src/frontend/title-cycle.mjs';
 import { SequenceRunner } from '../src/system/sequence-runner.mjs';
-import { LagFreeFrames, interruptMaskAfterWrite } from '../src/vm/frame-events.mjs';
+import { LagFreeFrames } from '../src/vm/frame-events.mjs';
+import { interruptMaskAfterWrite } from '../src/platform/devices.mjs';
 import { WAIT_PAUSED } from '../src/system/native-wait-continuation.mjs';
 import * as W from './original-wram.mjs';
 

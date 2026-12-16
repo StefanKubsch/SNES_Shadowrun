@@ -1,18 +1,12 @@
 import { randomState } from '../state/random.mjs';
 // Random numbers (lifted from 80:C51F and 80:C560; long form 80:F2A8, register-level
 // version in proof/replay/native-random.mjs). A random byte mixes the last byte, the
-// frame counter word and the horizontal and vertical beam counters through the
-// permutation random_bytes; a number below a range takes two such bytes as a word,
-// masks it to the range's bit length (random_masks) and draws again until it fits.
+// frame counter word and the platform's beam counter bytes through the permutation
+// random_bytes; a number below a range takes two such bytes as a word, masks it to the
+// range's bit length (random_masks) and draws again until it fits.
 import { tableEntries } from '../data/named-tables.mjs';
-import { OPHCT, OPVCT, SLHV } from '../constants/hardware-registers.mjs';
+import { horizontalCounter, latchBeamCounters, verticalCounter } from '../platform/devices.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_SIGN } from '../constants/bits.mjs';
-
-// Original instructions, the sites of the device model: the latch (its value is
-// not used), then the horizontal and the vertical counter byte.
-const LATCH_SITE = 0x80c566,
-  HORIZONTAL_SITE = 0x80c572,
-  VERTICAL_SITE = 0x80c57f;
 
 // The next random byte pair as a word (80:C560); keeps the last byte in RANDOM_BYTE.
 // Game state only (user decision 2026-11-17): the Y the original leaves (the high
@@ -20,11 +14,11 @@ const LATCH_SITE = 0x80c566,
 export function randomWord(mem, port) {
   const state = randomState(mem.wram),
     bytes = tableEntries(mem, 'random_bytes');
-  port.read(SLHV, 1, LATCH_SITE);
+  latchBeamCounters(port);
   const low = bytes[state.lastByte] ^ state.frame.counterByte;
-  const index = low ^ port.read(OPHCT, 1, HORIZONTAL_SITE),
+  const index = low ^ horizontalCounter(port),
     high = bytes[index] ^ state.frame.counterHigh;
-  let last = high ^ port.read(OPVCT, 1, VERTICAL_SITE);
+  let last = high ^ verticalCounter(port);
   // The new byte never repeats the last one.
   if (last === state.lastByte) last = (last + 1) & BYTE_MASK;
   state.lastByte = last;

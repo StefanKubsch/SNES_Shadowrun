@@ -3,7 +3,7 @@
 // (record): the existing closed plans of the live tests. Their drivers read WRAM, which
 // is why the trace keeps the inputs they produced instead of the plans.
 import { LiveGame } from '../../src/video/live-game.mjs';
-import { counterBytes } from '../../src/vm/frame-events.mjs';
+import { counterBytes } from '../../src/platform/devices.mjs';
 import { loadSave, ALLEY_PLAN as ALLEY_PLAN_FROM_ROOM } from '../mesen-plans.mjs';
 import { livePlanDriver } from '../live-plan-driver.mjs';
 import { exploreLive } from '../explore-live.mjs';

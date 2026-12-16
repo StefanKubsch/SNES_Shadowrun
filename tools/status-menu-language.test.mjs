@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { buildLanguage, languageTextWidth } from '../src/data/language.mjs';
 import { applyCheats } from '../src/game/cheats.mjs';
 import { CHEAT_MASK } from '../src/game/cheat-settings.mjs';

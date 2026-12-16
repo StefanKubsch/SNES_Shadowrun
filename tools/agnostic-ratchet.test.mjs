@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
-  romLiterals: 782,
+  romLiterals: 773,
   wramImports: 35,
-  hardwareImports: 9,
+  hardwareImports: 6,
   directPageNames: 18,
-  addressComments: 1326,
+  addressComments: 1316,
 });
 
 // Code lines of src/ outside src/browser/, src/crt/ and src/platform/ (user decision
@@ -49,7 +49,7 @@ const CEILINGS = Object.freeze({
 // Raised by 239 lines to 71,526 for the pointer control (phase 6 step 630, user permission
 // 2026-12-15): the glove following and click meanings move from the exempt src/browser/ into
 // src/game/pointer.mjs, as the accepted phase 6 plan requires.
-const LINE_CEILING = 71230;
+const LINE_CEILING = 71029;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

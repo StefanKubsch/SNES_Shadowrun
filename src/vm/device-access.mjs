@@ -34,7 +34,7 @@ export class DeviceAccess {
         return width === 1 ? mem.read8(address) : this.readWord(address, LONG_WRAP);
       let value;
       const observation = this.io === null ? undefined : this.io[this.ioIndex];
-      // Live devices (src/vm/frame-events.mjs) answer only after all recorded reads.
+      // Live devices (src/platform/devices.mjs) answer only after all recorded reads.
       if (observation === undefined && this.io !== null && this.devices?.read !== undefined)
         value = this.devices.read(address, width, pc);
       else if (

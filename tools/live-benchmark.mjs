@@ -6,7 +6,7 @@
 // Usage: node --expose-gc tools/live-benchmark.mjs [nmis]
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 
 // Start on the title and in the menu, then A taps through the opening dialog, then a
 // walk in a square (up, right, down, left).

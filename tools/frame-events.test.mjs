@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 // boundaries, recorded device streams and the PPU multiplier. The cases that ran the
 // register-level wait loops, game NMI and random routine went with proof/ (user
 // decision 2026-11-27).
-import { LagFreeFrames, LiveDevices, BLOCKING_BRANCHES } from '../src/vm/frame-events.mjs';
+import { LagFreeFrames, BLOCKING_BRANCHES } from '../src/vm/frame-events.mjs';
+import { LiveDevices, nmiRead } from '../src/platform/devices.mjs';
 import { CONTROLLER_BUTTONS } from '../src/platform/controller.mjs';
 import { TaskAccessor } from './register-forms/task-accessor.mjs';
 import { dialogAccess } from './register-forms/native-dialog-support.mjs';
@@ -105,9 +106,9 @@ test('NMITIMEN, pad words and nested NMIs are boundaries, never assumptions', ()
     (e) => e.reason === 'frame_nested_nmi',
   );
   // Outside an NMI and for any other read the live source has no answer.
-  assert.equal(nested.read(0x4218, 2, 0x809e13), 0x0000);
+  assert.equal(nmiRead(nested, 0x4218, 2, 0x809e13), 0x0000);
   nested.leaveNmi();
-  assert.equal(nested.read(0x4218, 2, 0x809e13), undefined);
+  assert.equal(nmiRead(nested, 0x4218, 2, 0x809e13), undefined);
   nested.enterNmi();
   for (const [address, width, pc] of [
     [0x4212, 1, 0x809e0b],
@@ -115,7 +116,7 @@ test('NMITIMEN, pad words and nested NMIs are boundaries, never assumptions', ()
     [0x2140, 1, 0x81f00e],
     [0x4219, 2, 0x809e13],
   ])
-    assert.equal(nested.read(address, width, pc), undefined);
+    assert.equal(nmiRead(nested, address, width, pc), undefined);
   assert.throws(
     () => new LagFreeFrames({ interruptMask: 256 }),
     (e) => e.reason === 'frame_interrupt_mask_required',

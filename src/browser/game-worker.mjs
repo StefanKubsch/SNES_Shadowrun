@@ -13,7 +13,7 @@
 import { LiveGame } from '../video/live-game.mjs';
 import { createSessionApu, sessionMusic } from './soundtrack-session.mjs';
 import { BusApu } from './mix-buses.mjs';
-import { counterBytes } from '../vm/frame-events.mjs';
+import { counterBytes } from '../platform/devices.mjs';
 import { SaveWatch, saveHash } from './save-file.mjs';
 import { Recorder, unpackInput } from './recording.mjs';
 import { DEBUG_ROOM_EVENT, debugRoomReachable, warpToDebugRoom } from './debug-room.mjs';

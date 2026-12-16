@@ -19,7 +19,7 @@ import { CHEAT, CHEAT_MASK, CHEAT_EVENTS } from '../src/game/cheat-settings.mjs'
 import { applyCheats, JAKE_STATE_RECORD } from '../src/game/cheats.mjs';
 import { RECORD_ATTRIBUTE, RECORD_SKILL, RECORD_SPELL } from '../src/data/runners.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { Recorder, parseRecording, replayRecording } from '../src/browser/recording.mjs';
 import { leafRts } from './register-forms/leaf-return.mjs';
 import { toWram } from './to-wram.mjs';

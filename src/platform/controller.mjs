@@ -23,9 +23,10 @@ export function readHeldButtons(port) {
   return port.read(STDCNTRL1L, 2, PAD_SITE);
 }
 
-// The device model's answer to a controller read in the NMI (frames: LagFreeFrames of
-// src/vm/frame-events.mjs), or undefined for other reads: the automatic read is done,
-// and the pad word for the NMI is latched once (frames.pad(k), from zero).
+// The device model's answer to a controller read in the NMI (src/platform/devices.mjs;
+// frames: LagFreeFrames of src/vm/frame-events.mjs), or undefined for other reads: the
+// automatic read is done, and the pad word for the NMI is latched once (frames.pad(k),
+// from zero).
 export function controllerRead(frames, address, pc) {
   const offset = address & WORD_MASK;
   if (offset === HVBJOY && pc === STATUS_SITE) return 0;

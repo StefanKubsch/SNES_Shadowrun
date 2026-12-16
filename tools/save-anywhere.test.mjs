@@ -12,7 +12,7 @@ import {
   replayRecording,
   unpackInput,
 } from '../src/browser/recording.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { SAVE_SLOT_EVENTS, saveAnywhereReachable, saveToSlot } from '../src/game/save-anywhere.mjs';
 
 // Save anywhere (src/game/save-anywhere.mjs, docs/SAVING.md): the original slot

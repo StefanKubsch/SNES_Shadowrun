@@ -6530,3 +6530,18 @@ EVENT.DEFEATED`). The 37 most used game functions have parameter names (PARAMETE
   register. Golden traces unchanged; no hot path changes. Hardware imports 11 to 9,
   address comments 1,331 to 1,326, line ceiling 71,355 to 71,230 (the reset moved to the
   exempt platform layer). Focused check passed 387/387 in 109 seconds; ESLint passed.
+
+- In system group step 635 on 2026-12-16 (devices), the device model is split as the
+  plan decided. src/platform/devices.mjs takes LiveDevices, counterBytes, isApuPort,
+  interruptMaskAfterWrite and the in-NMI answers (nmiRead, formerly LagFreeFrames.read);
+  src/vm/frame-events.mjs keeps only the lag-free frame logic (blocking branches, NMI
+  point, audio time) and imports no hardware register. The random draw reads its counter
+  bytes through latchBeamCounters, horizontalCounter and verticalCounter in the original
+  order, so seeds, read order and recordings stay unchanged. Open bus stays with the
+  original-index contract as a table of register ranges. Outside src/platform/ and
+  src/video/ only the five audio port users import hardware registers, which closes the
+  system group. Golden traces unchanged; no hot path changes (no new allocations). ROM
+  literals 782 to 773, hardware imports 9 to 6 (src/video/ included), address comments
+  1,326 to 1,316, line ceiling 71,230 to 71,029. Focused check passed 767 of 768 in 131
+  seconds; the one failure was the line ratchet, fixed by shortening a comment and passed
+  on its own with the random tests (5/5). ESLint passed.

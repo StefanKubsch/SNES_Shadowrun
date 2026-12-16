@@ -9,7 +9,7 @@
 // (sequence<<16 | y<<8 | x), buttons (pad bits of the mouse | left<<16 | right<<17 | back<<18)
 // and wheel (sum of the wheel steps); the same packing as the shared memory (shared-input.mjs).
 import { LiveGame } from '../video/live-game.mjs';
-import { counterBytes } from '../vm/frame-events.mjs';
+import { counterBytes } from '../platform/devices.mjs';
 import { PAD_BIT, DIRECTIONS } from './controls.mjs';
 import {
   BACK_HELD,

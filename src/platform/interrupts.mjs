@@ -3,7 +3,7 @@
 // enables the NMI at the start of the vertical blank, bit 0 the automatic controller
 // read; PDF 146 (2-28-7): HVBJOY bit 7 is set during the vertical blank. The mask
 // keeps the register's layout (FRAME_INTERRUPT = bit 7, AUTO_CONTROLLER_READ = bit 0),
-// so it is written unchanged. The device model of live play (src/vm/frame-events.mjs)
+// so it is written unchanged. The device model of live play (src/platform/devices.mjs)
 // tells the reads apart by site, the address of the original instruction.
 import { HVBJOY, HVBJOY_VBLANK, NMITIMEN } from '../constants/hardware-registers.mjs';
 

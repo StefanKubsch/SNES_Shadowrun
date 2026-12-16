@@ -3,7 +3,7 @@
 // addresses. The SNES back end passes each access on to the device model.
 //
 // site is the address of the original instruction. The device model of the live
-// game (src/vm/frame-events.mjs) tells some reads apart by it: the joypad latch,
+// game (src/platform/devices.mjs) tells some reads apart by it: the joypad latch,
 // the beam counter bytes of the random draw. Another platform ignores it and
 // answers by register.
 export class HardwarePort {

@@ -17,7 +17,7 @@ import { writeFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { Apu } from '../src/apu/apu.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { sendApuCommand } from '../src/apu/apu-command.mjs';
 import {
   loadSampleSet,

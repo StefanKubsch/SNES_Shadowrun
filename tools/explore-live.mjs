@@ -14,7 +14,7 @@
 import { readStateByte, writeStateByte, readStateWord } from '../src/state/objects.mjs';
 import assert from 'node:assert/strict';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { counterBytes } from '../src/vm/frame-events.mjs';
+import { counterBytes } from '../src/platform/devices.mjs';
 import { livePlanDriver } from './live-plan-driver.mjs';
 import { BYTE_BITS, BYTE_MASK } from '../src/constants/bits.mjs';
 import { RECORD_COMPUTER } from '../src/data/runners.mjs';
