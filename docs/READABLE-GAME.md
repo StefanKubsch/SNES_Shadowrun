@@ -64,8 +64,9 @@ layout for the golden traces.
 - Binding: the picture (rendered pixels), the game state through the projection, and
   the save data.
 - The video memory hash becomes diagnostic once the presentation no longer has video
-  memory (phase 5); the audio hash stays binding through phase 7 part A and is replaced
-  by a comparison of mixed samples in part B.
+  memory (phase 5). The audio hash covered the DSP registers and the sound processor
+  memory through phase 7 part A; since 2026-12-16 (part B, first block) it covers the
+  mixed samples of each frame.
 - Pokes of the test plans (WRAM writes) go through the projection's named fields.
 - A deliberate difference is recorded in [BUGFIXES.md](BUGFIXES.md) and the trace is
   recorded again in the same block, with the reason in the commit.

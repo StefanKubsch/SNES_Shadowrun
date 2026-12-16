@@ -4,8 +4,11 @@
 // A trace keeps layout-free inputs: the pad word per frame (as a change list), the
 // stream of random counter bytes, and the WRAM writes a test plan made itself
 // (pokes) at the frame where it made them. Per frame it keeps five FNV-1a hashes:
-// picture, game state, video memory, audio and SRAM. Every SNAPSHOT_EVERY frames it
-// keeps the masked WRAM so that a difference can be located by address.
+// picture, game state, video memory, audio and SRAM. The audio hash covers the 32 kHz
+// sample pairs mixed since the previous NMI, before the analogue output model (user
+// decision 2026-12-16, docs/READABLE-GAME.md, phase 7 part B rule 1). Every
+// SNAPSHOT_EVERY frames it keeps the masked WRAM so that a difference can be located by
+// address.
 import { WRAM } from '../../src/data/wram.mjs';
 import { toWram } from '../to-wram.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -26,7 +29,10 @@ const HASH_BYTES = Uint32Array.BYTES_PER_ELEMENT,
   HEX = 16,
   ADDRESS_DIGITS = 4,
   LISTED_ADDRESSES = 16,
-  FNV_PRIME = 0x01000193;
+  FNV_PRIME = 0x01000193,
+  // Frames of sample pairs the output holds between two NMIs, far more than one NMI
+  // gap; a full buffer fails the trace instead of dropping samples.
+  OUTPUT_FRAMES = 256;
 
 // The compared game state: the typed fields projected to the original addresses,
 // with scratch set to zero.
@@ -65,10 +71,18 @@ function picture(game, cache, key) {
   cache.picture = hash(renderFrame(game.picture.describe()));
   return cache.picture;
 }
+// The hash of the sample pairs mixed since the last call, with their count; empties the
+// output without copying it.
+function mixedSamples(dsp) {
+  const count = dsp.outCount;
+  if (count >= dsp.out.length) throw Error('golden audio output full');
+  dsp.outCount = 0;
+  return hash(dsp.out.subarray(0, count), hash(Uint32Array.of(count)));
+}
 function frameHashes(game, state, cache) {
   const p = game.picture;
   const video = hash(p.oam, hash(p.palette, hash(p.vram)));
-  const audio = hash(game.apu.dsp.regs, hash(game.apu.ram));
+  const audio = mixedSamples(game.apu.dsp);
   toWram(game.memory, state);
   let key = hash(p.settings(), video);
   if (p.hdma) key = hash(state, key);
@@ -87,6 +101,7 @@ export function attach(game, inputs = null) {
     counter = [],
     state = new Uint8Array(game.memory.wram.length),
     cache = { key: null, picture: 0 };
+  game.apu.enableOutput(OUTPUT_FRAMES);
   const loop = game.frames,
     devices = game.devices;
   if (!inputs) {

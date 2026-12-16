@@ -41,7 +41,9 @@ becomes the reference for the rebuild ([tools/golden/](../tools/golden/)):
   bytes, and the WRAM writes a test plan makes itself (pokes), each at its frame.
 - Each frame stores five hashes: picture, game state (WRAM without the CPU stacks and
   the scratch listed in [MATRIX-LIFT.md](MATRIX-LIFT.md)), video memory (VRAM, CGRAM,
-  OAM), audio (sound RAM and DSP registers) and SRAM.
+  OAM), audio and SRAM. Since 2026-12-16 the audio hash covers the 32 kHz sample pairs
+  mixed since the previous frame (before the analogue output model); before, it covered
+  the sound RAM and the DSP registers ([READABLE-GAME.md](READABLE-GAME.md), phase 7).
 - Every 1000 frames a masked WRAM snapshot lets a failure be located by address.
 
 Scenarios (tools/golden/scenarios.mjs): attract, new-game, badge, alley, matrix, and since

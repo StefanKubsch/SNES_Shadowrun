@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-16",
   "focus": "Readable game: phase 7 part B (neutral sequencer and mixer, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
-  "next_step": "b-golden-audio: hash the mixed samples per frame in the golden traces and re-record the audio column once. See HANDOFF.md.",
+  "next_step": "b-song-data: songs, tracks, patterns, sounds and instruments as records addressed by index. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -120,10 +120,12 @@
       },
       {
         "id": "b-golden-audio",
-        "status": "planned",
+        "status": "done",
         "scope": "The golden audio column (tools/golden/trace.mjs: DSP registers and sound processor memory) and the sample output it needs per frame.",
         "completion": "The golden audio hash is the mixed 32 kHz samples of each frame before the analogue output model, re-recorded once with the current player (user decision 2026-12-16); memory and register comparisons remain diagnosis in tools/.",
-        "delivered": []
+        "delivered": [
+          "640: tools/golden/trace.mjs enables the sample output (256 frames, a full buffer fails the trace) and hashes the 32 kHz sample pairs mixed since the previous NMI with their count, emptied without a copy. All ten traces re-recorded once with the current player: inputs, snapshots and the picture, state, video and SRAM columns are unchanged in every frame; only the audio column changed (6,668 to 26,723 distinct hashes per scenario). Baseline of rule 7 (benchmark:live, 9,000 NMIs, three runs): audio 0.447 to 0.460 ms per NMI, loaded heap about 41.15 MB, final heap about 50.35 MB, array buffers 3.94 MB."
+        ]
       },
       {
         "id": "b-song-data",
