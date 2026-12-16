@@ -282,9 +282,59 @@ Rules for the blocks:
    with the system group after phase 6; key bindings and gamepad detection are
    already platform.
 
+### System group
+
+Accepted by the user on 2026-12-16. The groups (arithmetic, interrupts, reset,
+devices) and their exit criteria are maintained only in `system_completion` in
+[PROJECT-STATUS.json](PROJECT-STATUS.json); this section states the approach.
+
+The system group applies decision 6 (platform boundary) to the remaining system
+registers. Game code states what it needs in neutral terms: a product or a quotient,
+the frame interrupt on or off, a platform reset, counter bytes for a random draw. The
+platform layer turns these into register accesses. The audio ports (`APUIO0` to
+`APUIO3`) stay with phase 7.
+
+Starting point (2026-12-16, ca4f6ea): 19 files outside `src/platform/` and
+`src/video/` import hardware registers. Counted in src/ outside the platform, video,
+browser, CRT and constants folders: 49 NMITIMEN references in 12 files, 45
+multiplier and divider references in 5 files, 10 beam counter references in 2 files,
+15 MEMSEL, WRIO and DMA enable references, 12 HVBJOY and STAT78 references, and 45
+audio port references in 7 files (out of scope). `src/vm/` holds 832 lines and is only
+the device model; no CPU interpreter remains.
+
+Rules for the blocks:
+
+1. **Plain arithmetic.** The hardware multiplier (8 by 8 bit product) and divider
+   (16 by 8 bit quotient, FFFF and the dividend as remainder for a zero divisor)
+   become plain functions; the arithmetic unit of the device model goes with its last
+   caller.
+2. **The game owns the interrupt state, the platform owns the register.** The NMITIMEN
+   shadow becomes named game state (frame interrupt, auto joypad); the golden
+   projection writes the byte back unchanged. The device model learns the state from
+   the neutral call, not from register writes.
+3. **The reset is hardware translation.** Its register writes move to `src/platform/`;
+   the reset residue stays game state.
+4. **Split device model** (user decision 2026-12-16): the register answers (PAL bit,
+   VBlank poll, VRAM prefetch, mode 7 product, text DMA guard) move to
+   `src/platform/`; the lag-free frame logic (blocking branches, NMI point) is game
+   timing and stays outside, so the line ratchet does not fall without readable code.
+5. **Open bus stays with the original-index contract** (user decision 2026-12-16), as
+   an address range table without register imports.
+6. **Recordings stay compatible.** The random draw keeps the counter seed and read
+   order, so older recordings replay with equal state checks. Golden traces are
+   expected to stay unchanged in all four blocks.
+7. Replace and delete in the same block, the line ratchet and the lean runtime rules
+   apply as in phases 4 to 6.
+
 ## Open decisions
 
 - None.
+
+Decisions (user, 2026-12-16):
+
+- The system group plan is accepted with its four groups and order; work starts with
+  arithmetic. The device model is split as in rule 4, and open bus stays with the
+  original-index contract.
 
 Decisions (user, 2026-12-11):
 

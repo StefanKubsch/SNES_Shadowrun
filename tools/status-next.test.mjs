@@ -109,6 +109,7 @@ test('CLI loads the current status file and keeps the real historical view bound
     phase4_completion,
     phase5_completion,
     phase6_completion,
+    system_completion,
     ...recordedSummary
   } = recorded;
   assert.deepEqual(JSON.parse(current).current_work, recordedSummary);
@@ -117,6 +118,7 @@ test('CLI loads the current status file and keeps the real historical view bound
     phase4_completion,
     phase5_completion,
     phase6_completion,
+    system_completion,
   })) {
     assert.ok(plan.groups.length > 0, `${name}: the detailed plan remains in the status file`);
     assert.equal(Object.hasOwn(JSON.parse(current).current_work, name), false);

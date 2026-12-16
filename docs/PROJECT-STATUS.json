@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-15",
-  "focus": "Readable game: phase 6 (input) closed 2026-12-15. Next: the system group. Plan: docs/READABLE-GAME.md.",
-  "next_step": "system group: plan system registers (NMITIMEN, WRIO, reset) and VM/script register hits; present it to the user. See HANDOFF.md.",
+  "updated": "2026-12-16",
+  "focus": "Readable game, system group: system registers (system_completion, accepted 2026-12-16). Plan: docs/READABLE-GAME.md.",
+  "next_step": "arithmetic: replace the hardware multiplier and divider with plain functions. See HANDOFF.md.",
   "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [
     "Keyword overflow: synthetic insertion of a 51st retained topic corrupts flags in European source and lifted code. Marking does not free storage. A reachable regular story route and a compatible gameplay correction remain unproved; see docs/BUGFIXES.md.",
@@ -64,6 +64,55 @@
     "docs/HIT-SCENE-COMPOSITION.md",
     "docs/DIALOG-SERVICE-COMPOSITION.md"
   ],
+  "system_completion": {
+    "baseline_commit": "ca4f6ea",
+    "baseline_date": "2026-12-16",
+    "status": "accepted",
+    "interpretation": "Groups define system register ownership and closure criteria, not commit counts. Game code states what it needs in neutral terms (products and quotients, frame interrupt on or off, a platform reset, counter bytes for random numbers); the platform translates them into registers. Audio ports stay with phase 7. Approach and block rules: docs/READABLE-GAME.md, 'System group'.",
+    "measurements": {
+      "files_with_hardware_imports_outside_platform_and_video": 19,
+      "nmitimen_references": 49,
+      "files_with_nmitimen": 12,
+      "arithmetic_register_references": 45,
+      "files_with_arithmetic_registers": 5,
+      "counter_register_references": 10,
+      "memsel_wrio_dma_enable_references": 15,
+      "hvbjoy_stat78_references": 12,
+      "audio_port_references_out_of_scope": 45,
+      "vm_lines": 832
+    },
+    "measurement_limits": "References are counted lexically in src/ outside src/platform/, src/video/, src/browser/, src/crt/ and src/constants/. The hardware import count is the hardwareImports value of tools/agnostic-counts.mjs.",
+    "groups": [
+      {
+        "id": "arithmetic",
+        "status": "in_progress",
+        "scope": "The hardware multiplier and divider in line of sight, object velocity and sound effect panning; the arithmetic unit of src/vm/memory.mjs and isArithmeticRegister.",
+        "completion": "Game code computes the 8 by 8 bit product and the 16 by 8 bit quotient (FFFF for a zero divisor) with plain functions; no module outside src/platform/ and src/video/ names an arithmetic register.",
+        "delivered": []
+      },
+      {
+        "id": "interrupts",
+        "status": "planned",
+        "scope": "The NMITIMEN shadow and its writes (nmi, game screen, reset), the instant text check, the frame wait and its HVBJOY poll, nmitimenAfterWrite in the device model.",
+        "completion": "The interrupt mask is named game state (frame interrupt, auto joypad) projected byte-identically; game code calls neutral platform functions and the device model learns the state from them, not from register writes.",
+        "delivered": []
+      },
+      {
+        "id": "reset",
+        "status": "planned",
+        "scope": "resetHardware (about 60 register writes including WRIO, MEMSEL, MDMAEN, HDMAEN) and the FastROM write of the game screen setup.",
+        "completion": "The register writes live in src/platform/ as hardware translation only; the game requests a platform reset and keeps its reset residue as game state.",
+        "delivered": []
+      },
+      {
+        "id": "devices",
+        "status": "planned",
+        "scope": "The beam counter reads of the random draw, the open bus answer, the device model in src/vm/ (frame-events, devices, device-access, memory).",
+        "completion": "Random numbers take counter bytes through a neutral call with an unchanged seed and order. The register answers of the device model (PAL bit, VBlank poll, VRAM prefetch, mode 7 product, text DMA guard) move to src/platform/; the lag-free frame logic stays outside (user decision 2026-12-16). Open bus stays with the original-index contract as an address range table without register imports (user decision 2026-12-16). Outside src/platform/ and src/video/ only the audio ports import hardware registers.",
+        "delivered": []
+      }
+    ]
+  },
   "phase6_completion": {
     "baseline_commit": "c4239bb",
     "baseline_date": "2026-12-15",
