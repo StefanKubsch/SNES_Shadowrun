@@ -3,7 +3,7 @@
 //! The game thread (game.rs) runs the unchanged game worker in V8. This display thread
 //! plays the page's part (src/browser/start.mjs) with SDL3 and OpenGL: a third isolate
 //! runs the unchanged CRT filter (js/display.mjs, webgl.rs), which shows each picture
-//! as soon as it is taken, paced by the sound in flight (audio.rs); keyboard, mouse
+//! as soon as it is due by the page's picture pacing (display.mjs pace); keyboard, mouse
 //! and gamepad input (input.rs) and the pictures shown go into the shared input words (shared.rs).
 
 mod audio;
@@ -30,9 +30,6 @@ const MENU_BASE: [i32; 2] = [320, 240];
 // The source pixel packing of js/display.mjs toSource.
 const PIXEL_ROW: f64 = 65536.0;
 const SAMPLE_RATE: i32 = 32000;
-// Sound in flight (taken from the game, not yet heard): the device stream, the worklet
-// queue's prebuffer (sample-queue.mjs) and one picture period at 50 Hz.
-const PICTURE_PAIRS: i64 = 640;
 
 /// The repository: SHADOWRUN_ROOT, else the first folder above the program or the
 /// working directory that holds the game worker.
@@ -204,7 +201,6 @@ fn main() {
         );
         // Without a sound device the pictures follow the clock at the DSP rate.
         let (commands_in, commands) = mpsc::channel();
-        let silent_clock = std::time::Instant::now();
         if stream.is_null() {
             eprintln!("No sound: {}", sdl_error());
         } else {
@@ -242,7 +238,6 @@ fn main() {
         let started_at = std::time::Instant::now();
 
         let mut incoming: VecDeque<game::Event> = VecDeque::new();
-        let mut pushed: i64 = 0;
         let mut shown: i32 = 0;
         let mut input = input::Input::default();
         let mut paused = false;
@@ -253,6 +248,9 @@ fn main() {
         let mut stick = (0i32, 0i32);
         let mut device_paused = false;
 
+        // When the last swap returned, in ms: it waits for the refresh, so this is the
+        // refresh's time, as requestAnimationFrame gives the page (frame-pacing.mjs).
+        let mut swapped_at = 0.0;
         'running: loop {
             if display::QUIT.load(Ordering::SeqCst) {
                 break 'running;
@@ -426,23 +424,30 @@ fn main() {
                 }
             }
 
-            // Sound heard so far, in DSP pairs.
-            let heard = if stream.is_null() {
-                (silent_clock.elapsed().as_secs_f64() * SAMPLE_RATE as f64) as i64
-            } else {
-                audio::HEARD.load(Ordering::SeqCst)
-            };
-            // Take pictures while little sound is in flight; each counts as shown, which
-            // lets the worker compute the next ones (LEAD in game-worker.mjs). As on the
-            // page (start.mjs tick), the newest picture taken is shown at once and its
-            // sound follows through the queue: waiting for the sound to be heard would
-            // delay every picture, and so the controls, by the whole sound in flight.
+            // Take the pictures due at this refresh (display.mjs pace, the page's
+            // FramePacer): on a display locked to the picture rate exactly one picture
+            // per refresh (or per n refreshes), else by the wall clock; the sound follows
+            // through the worklet queue, whose rate control follows the display while
+            // locked. Each picture taken counts as shown, which lets the worker compute
+            // the next ones (LEAD in game-worker.mjs). As on the page (start.mjs tick),
+            // the newest picture taken is shown at once. Taking pictures by the sound
+            // heard instead came in the audio device's bursts and stuttered.
             // The open glove is the pointer; the mouse cursor hides over it.
             let mut newest = None;
             let mut glove_now = glove;
-            let wanted =
-                audio::STREAM_FRAMES + audio::NEEDED.load(Ordering::SeqCst) + PICTURE_PAIRS;
-            while !paused && !menu_open && pushed - heard < wanted {
+            let due = if paused || menu_open {
+                display_call(scope, &display, "holdPacing", &no_args);
+                0.0
+            } else {
+                display_call(scope, &display, "pace", &|s| {
+                    vec![
+                        js::number(s, swapped_at),
+                        js::number(s, shown as f64),
+                        js::number(s, incoming.len() as f64),
+                    ]
+                })
+            };
+            for _ in 0..due.max(0.0) as usize {
                 let Some(game::Event::Frame {
                     pixels,
                     audio,
@@ -457,7 +462,6 @@ fn main() {
                 if pixels.is_some() {
                     newest = pixels;
                 }
-                pushed += (audio.len() / 2) as i64;
                 let _ = commands_in.send(audio::Command::Frame {
                     original: audio,
                     effects,
@@ -519,6 +523,7 @@ fn main() {
                 }
             }
             SDL_GL_SwapWindow(window);
+            swapped_at = started_at.elapsed().as_secs_f64() * 1000.0;
             // At most one picture queued in the driver (webgl.rs).
             webgl::wait_presented();
         }

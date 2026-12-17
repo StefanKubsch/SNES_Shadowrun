@@ -21,7 +21,7 @@ import { createCrt } from '../../src/crt/crt.mjs';
 import { CONTROL_LIMITS, DEFAULT_CONTROLS, normalizeControls } from '../../src/crt/controls.mjs';
 import { SNES_PAL_RGB, SNES_PAL_RGB_60, SONY_PVM_20M2E } from '../../src/crt/profiles.mjs';
 import { NTSC, PAL } from '../../src/constants/video-standard.mjs';
-import { detectedStandard } from '../../src/browser/frame-pacing.mjs';
+import { FramePacer, detectedStandard } from '../../src/browser/frame-pacing.mjs';
 import { menuText } from '../../src/browser/ui-language.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
 import { BEZEL_ASPECT, BEZEL_OPENING, bezelImageBox, fitBezel } from '../../src/browser/bezel.mjs';
@@ -304,9 +304,53 @@ function inPicture(x, y) {
   return x >= left && y >= top && x < left + width && y < top + height;
 }
 
+// Picture pacing as on the page (start.mjs tick, frame-pacing.mjs): resynchronise when
+// more than MAX_FRAMES_BEHIND pictures are due or none is ready, and take at most
+// MAX_FRAMES_PER_TICK per refresh. The worklet's rate control follows the display
+// while the pacer is locked to it.
+const MAX_FRAMES_BEHIND = 8,
+  MAX_FRAMES_PER_TICK = 4;
+const pictureMs = (video) => (video === 'pal' ? PAL : NTSC).pictureMs;
+const pacer = new FramePacer(pictureMs(effectiveVideo()));
+const pacing = { resync: true, frameMs: null, lock: -1 };
+// SHADOWRUN_DISPLAY_LOG: refreshes with 0, 1 and more new pictures, every five seconds.
+const pacingLog = host.displayLog() ? { counts: [0, 0, 0], since: null } : null;
+function logPacing(now, taken) {
+  pacingLog.counts[Math.min(taken, 2)]++;
+  pacingLog.since ??= now;
+  if (now - pacingLog.since < 5000) return;
+  const [none, one, more] = pacingLog.counts;
+  host.log(
+    `pacing: lock ${pacer.multiple}, refresh ${pacer.refreshHz?.toFixed(3)} Hz, refreshes with 0/1/2+ pictures ${none}/${one}/${more}`,
+  );
+  pacingLog.counts = [0, 0, 0];
+  pacingLog.since = now;
+}
+// Pictures to take at this refresh (now in ms, pictures shown, pictures ready).
+function pace(now, shown, ready) {
+  if (pacing.frameMs !== null) {
+    pacer.setFrameMs(pacing.frameMs, now, shown);
+    pacing.frameMs = null;
+  } else if (pacing.resync) pacer.reset(now, shown);
+  pacing.resync = false;
+  let due = pacer.due(now, shown);
+  if (pacer.multiple !== pacing.lock) {
+    pacing.lock = pacer.multiple;
+    audioCommand({ command: 'rate-control', enabled: pacing.lock > 0 });
+  }
+  if (due > MAX_FRAMES_BEHIND || (!ready && due > 0)) {
+    pacer.reset(now, shown);
+    due = 0;
+  }
+  const taken = Math.max(0, Math.min(due, ready, MAX_FRAMES_PER_TICK));
+  if (pacingLog) logPacing(now, taken);
+  return taken;
+}
+
 // The game, the CRT raster and the picture pacing follow the effective standard.
 function applyVideo() {
   const video = effectiveVideo();
+  pacing.frameMs = pictureMs(video);
   crt.setSource(sourceFor(video));
   showCrt();
   start.refresh();
@@ -528,6 +572,12 @@ globalThis.__display = {
   },
   // The window layout for a window size in pixels; 1 if it changed (host.setFrame).
   layout,
+  // Picture pacing: pictures to take now; holdPacing while paused or in the menu
+  // restarts the schedule afterwards.
+  pace,
+  holdPacing() {
+    pacing.resync = true;
+  },
   // F9 and F11 (the page's keys).
   toggleCrt: () => setCrtEnabled(!crt.enabled),
   toggleFullscreen,

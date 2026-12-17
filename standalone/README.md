@@ -18,13 +18,17 @@ first, Android and iOS later.
 - **Page role** ([js/main.mjs](js/main.mjs)): loads the game data, starts a session with
   shared input words and hands pictures, sound and saves to the host.
 - **Display thread** ([src/main.rs](src/main.rs)): SDL3 (built from source and linked
-  statically) for the window, an OpenGL 4.3 core context and the input. It
-  takes pictures while the sound in flight is below the device stream, the worklet
-  queue's prebuffer and one picture period (about 84 ms at the default prebuffer); the
-  pictures taken count as shown, which paces the worker exactly as the page does
-  (`LEAD` in game-worker.mjs). As on the page, the newest picture taken is shown at
-  once and its sound follows (2026-12-17: showing each picture only when its sound was
-  heard delayed the controls by the whole sound in flight). After each swap the host
+  statically) for the window, an OpenGL 4.3 core context and the input. Pictures
+  are paced as on the page (start.mjs tick) by its FramePacer
+  ([frame-pacing.mjs](../src/browser/frame-pacing.mjs)) in js/display.mjs: the game runs
+  at its fixed picture rate, and each refresh shows the newest picture due; on a display
+  locked to that rate (60 Hz pictures on 60 Hz) exactly one picture per refresh, with the
+  worklet's rate control following the display, else by the wall clock. The time of
+  each refresh is when the swap returns. The pictures taken count as shown, which paces
+  the worker exactly as the page does (`LEAD` in game-worker.mjs), and the sound follows
+  through the worklet queue (2026-12-17: showing each picture only when its sound was
+  heard delayed the controls by the whole sound in flight, and taking pictures by the
+  sound heard stuttered). After each swap the host
   waits for the previous picture's fence, so the driver queues at most one picture.
   The window's picture is composed offscreen and copied in with one blit, and the layer
   shaders fix their uniform locations: per-picture driver queries or draws into the

@@ -168,6 +168,11 @@ fn set_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v
     });
 }
 
+// Whether SHADOWRUN_DISPLAY_LOG asks for display diagnostics.
+fn display_log(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    rv.set_bool(std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some());
+}
+
 fn quit(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     QUIT.store(true, Ordering::SeqCst);
 }
@@ -180,6 +185,7 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "audioCommand", audio_command);
     set_function(scope, host, "gameCommand", game_command);
     set_function(scope, host, "quit", quit);
+    set_function(scope, host, "displayLog", display_log);
     set_function(scope, host, "bezelSize", bezel_size);
     set_function(scope, host, "setFrame", set_frame);
     set_function(scope, host, "decodePng", decode_png);
