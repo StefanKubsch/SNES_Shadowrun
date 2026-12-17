@@ -1,0 +1,4 @@
+# Link the C runtime statically on Windows: the program then needs no Visual C++
+# runtime (VCRUNTIME140.dll), and it matches the static runtime of the V8 library.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

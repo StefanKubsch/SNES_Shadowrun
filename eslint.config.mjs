@@ -5,7 +5,15 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['analysis/', 'assets/', 'Ressources/', '.cache/', 'dist/', 'node_modules/'],
+    ignores: [
+      'analysis/',
+      'assets/',
+      'Ressources/',
+      '.cache/',
+      'dist/',
+      'node_modules/',
+      'standalone/target/',
+    ],
   },
   js.configs.recommended,
   {

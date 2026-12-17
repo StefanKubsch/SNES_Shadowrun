@@ -22,3 +22,5 @@ node_modules/
 /HANDOFF.md
 /tools/hooks/
 /tools/post-edit-eslint.test.mjs
+# Build output of the standalone host (standalone/README.md).
+/standalone/target/

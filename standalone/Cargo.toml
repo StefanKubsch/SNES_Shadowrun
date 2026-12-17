@@ -1,0 +1,14 @@
+[package]
+name = "shadowrun"
+version = "0.1.0"
+edition = "2024"
+description = "Standalone host for the Shadowrun port: V8 runs the unchanged game worker, SDL3 shows and plays it."
+publish = false
+
+[dependencies]
+# SDL3 is built from source and linked statically: the program needs no SDL library at run time.
+sdl3-sys = { version = "0.7.4", default-features = false, features = ["build-from-source-static"] }
+v8 = "158.1.0"
+
+[profile.release]
+lto = "thin"
