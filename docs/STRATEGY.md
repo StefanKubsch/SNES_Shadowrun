@@ -95,10 +95,11 @@ original behaviour selectable:
   markers ([OBJECT-MARKERS.md](OBJECT-MARKERS.md)), cheats ([CHEATS.md](CHEATS.md)),
   languages ([LANGUAGES.md](LANGUAGES.md)), debug room hints
   ([TCRF-NOTES.md](TCRF-NOTES.md)).
-- **Recording for the user's test run:** inputs per pad read and regular state
-  hashes, replayed natively, so every report becomes a regression test
-  ([RECORDING.md](RECORDING.md)). The user's full test run comes at the end of
-  the project (decision 2026-11-01).
+- **Session recording:** inputs per pad read and regular state hashes, replayed
+  natively, so every report becomes a regression test ([RECORDING.md](RECORDING.md)).
+  The planned full test run at the project's end (decision 2026-11-01) is dropped
+  (user decision 2026-12-17): the user has played the game through and used its
+  features; further reports arrive as recordings.
 
 ## Hardware sources
 
