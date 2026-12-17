@@ -114,6 +114,7 @@ const OWN_TEXT = {
     display: 'Display',
     window: 'Window',
     windowSize: 'Window size',
+    windowAuto: 'automatic ({size})',
     tubeResolution: 'Tube resolution',
     tubeDynamic: 'dynamic',
     tubeLines: 'up to 1080 lines',
@@ -135,6 +136,7 @@ const OWN_TEXT = {
     display: 'Anzeige',
     window: 'Fenster',
     windowSize: 'Fenstergröße',
+    windowAuto: 'automatisch ({size})',
     tubeResolution: 'Röhrenbild-Auflösung',
     tubeDynamic: 'dynamisch',
     tubeLines: 'bis 1080 Zeilen',
@@ -200,7 +202,7 @@ function loadSettings() {
     video: VIDEO_CHOICES.includes(stored.video) ? stored.video : 'auto',
     window: {
       fullscreen: window.fullscreen === true,
-      scale: Number.isInteger(window.scale) ? window.scale : 3,
+      scale: Number.isInteger(window.scale) ? window.scale : 'auto',
     },
     audio: {
       levels: Object.fromEntries(
@@ -225,7 +227,7 @@ const save = () => host.writeSettings(JSON.stringify(settings, null, 2));
 
 // Picture --------------------------------------------------------------------------
 
-const [refreshHz, usableWidth, usableHeight] = host.windowInfo();
+const [refreshHz, usableWidth, usableHeight, , displayHeight = usableHeight] = host.windowInfo();
 const detectedVideo =
   refreshHz > 0 ? detectedStandard(1000 / refreshHz, NTSC.pictureMs, PAL.pictureMs) : 'ntsc';
 const effectiveVideo = () => (settings.video === 'auto' ? detectedVideo : settings.video);
@@ -546,10 +548,26 @@ const windowScales = () => {
     scales.push(k);
   return scales.length ? scales : [1];
 };
+// The automatic window size, the default (user decision 2026-12-17): two thirds of
+// the display's height, as the largest whole step of WINDOW_BASE up to there (720
+// lines at 1080, 960 at 1440, 1440 at 2160); window points, as SDL gives the display.
+const WINDOW_SHARE = 2 / 3;
+const autoScale = () => {
+  const scales = windowScales();
+  return (
+    scales.filter((k) => WINDOW_BASE[1] * k <= displayHeight * WINDOW_SHARE).at(-1) ?? scales[0]
+  );
+};
+const windowChoices = () => ['auto', ...windowScales()];
+const windowChoiceText = (choice) =>
+  choice === 'auto'
+    ? own('windowAuto').replace('{size}', windowText(autoScale()))
+    : windowText(choice);
 function applyWindow() {
   const scales = windowScales();
-  if (!scales.includes(settings.window.scale)) settings.window.scale = scales.at(-1);
-  const k = settings.window.scale;
+  const chosen = settings.window.scale;
+  if (chosen !== 'auto' && !scales.includes(chosen)) settings.window.scale = scales.at(-1);
+  const k = settings.window.scale === 'auto' ? autoScale() : settings.window.scale;
   host.setWindow(settings.window.fullscreen, WINDOW_BASE[0] * k, WINDOW_BASE[1] * k);
 }
 
@@ -652,10 +670,10 @@ const videoPage = {
     },
     {
       label: () => own('windowSize'),
-      value: () => windowText(settings.window.scale),
-      samples: () => windowScales().map(windowText),
+      value: () => windowChoiceText(settings.window.scale),
+      samples: () => windowChoices().map(windowChoiceText),
       adjust: (step) => {
-        settings.window.scale = cycle(windowScales(), settings.window.scale, step);
+        settings.window.scale = cycle(windowChoices(), settings.window.scale, step);
         save();
         applyWindow();
       },

@@ -54,13 +54,15 @@ fn locale(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv: v8
     rv.set(value.into());
 }
 
-// [refresh rate in Hz, usable width, usable height] of the window's display.
+// [refresh rate in Hz, usable width, usable height, width, height] of the window's
+// display, in window points.
 fn window_info(
     scope: &mut v8::PinScope,
     _: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
     let (mut refresh, mut width, mut height) = (0.0, 1280, 960);
+    let (mut full_width, mut full_height) = (width, height);
     unsafe {
         let window = WINDOW.load(Ordering::SeqCst);
         let display = SDL_GetDisplayForWindow(window);
@@ -73,11 +75,17 @@ fn window_info(
             width = bounds.w;
             height = bounds.h;
         }
+        if SDL_GetDisplayBounds(display, &mut bounds) {
+            full_width = bounds.w;
+            full_height = bounds.h;
+        }
     }
     let values = [
         v8::Number::new(scope, refresh).into(),
         v8::Integer::new(scope, width).into(),
         v8::Integer::new(scope, height).into(),
+        v8::Integer::new(scope, full_width).into(),
+        v8::Integer::new(scope, full_height).into(),
     ];
     let array = v8::Array::new_with_elements(scope, &values);
     rv.set(array.into());

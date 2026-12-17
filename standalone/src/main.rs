@@ -567,7 +567,14 @@ fn main() {
                 }
             }
             SDL_GL_SwapWindow(window);
-            swapped_at = clock.refresh_ms();
+            // The display mode's rate sets the substitute refresh without vsync (vsync.rs).
+            let mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+            let display_hz = if mode.is_null() {
+                0.0
+            } else {
+                (*mode).refresh_rate as f64
+            };
+            swapped_at = clock.refresh_ms(display_hz);
             if timed {
                 timed = false;
                 let mut nanoseconds = 0u64;

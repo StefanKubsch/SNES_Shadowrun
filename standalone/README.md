@@ -26,7 +26,9 @@ first, Android and iOS later.
   worklet's rate control following the display, else by the wall clock. The time of
   each refresh is taken once the GPU has executed the swap ([src/vsync.rs](src/vsync.rs):
   a fence polled with short sleeps; in full screen the swap itself does not block once per
-  refresh). The pictures taken count as shown, which paces
+  refresh). Without vsync (the swap returns at once, seen under WSLg) the clock sleeps
+  to the display mode's refresh period instead (60 Hz when unknown); under WSLg this cut
+  the load from about 60 % to 25 % of one core. The pictures taken count as shown, which paces
   the worker exactly as the page does (`LEAD` in game-worker.mjs), and the sound follows
   through the worklet queue (2026-12-17: showing each picture only when its sound was
   heard delayed the controls by the whole sound in flight, and taking pictures by the
@@ -94,7 +96,9 @@ first, Android and iOS later.
   the gamepad's Home or Select+Start; the game and the sound device pause while it is
   open. First version: Video (CRT picture, brightness, contrast, monitor bezel,
   H.SIZE and V.SIZE in 0.5 % steps up to the opening, restore defaults, 50/60 Hz with the
-  page's automatic rule, window or full screen, window size in 4:3 steps) and Audio
+  page's automatic rule, window or full screen, window size in 4:3 steps, by default
+  automatic: the largest step up to two thirds of the display height, until the player
+  chooses a size) and Audio
   (three volumes, analog filter, audio profile), Game (the page's seven gameplay
   choices with its defaults and help texts, fixed once the game has started, as on the
   page; they reach the worker with the start). Controls (each function's keys and mouse buttons with the page's
