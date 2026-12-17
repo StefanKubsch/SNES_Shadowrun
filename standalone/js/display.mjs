@@ -60,6 +60,10 @@ const host = globalThis.__host;
 // Preset of start.mjs: V.SIZE 110 % narrows the PAL borders above and below.
 const PRESET_VERTICAL_SIZE = 1.1;
 const SIZE_CONTROLS = ['horizontalSize', 'verticalSize'];
+// The tube's render height limit (settings.crt.resolution auto); the documented
+// reference size of the CRT filter (docs/CRT-FILTER.md: 1080p).
+const TUBE_LINES = 1080;
+const RESOLUTIONS = ['auto', 'full'];
 // The stored controls with their defaults (the page's CRT_DEFAULTS, without the
 // controls the page has no slider for).
 const CRT_DEFAULTS = {
@@ -90,6 +94,9 @@ const OWN_TEXT = {
     display: 'Display',
     window: 'Window',
     windowSize: 'Window size',
+    tubeResolution: 'Tube resolution',
+    tubeAuto: 'up to 1080 lines',
+    tubeFull: 'full',
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
     position: 'Lines {from}-{to} of {all}   Esc: back',
@@ -107,6 +114,9 @@ const OWN_TEXT = {
     display: 'Anzeige',
     window: 'Fenster',
     windowSize: 'Fenstergröße',
+    tubeResolution: 'Röhrenbild-Auflösung',
+    tubeAuto: 'bis 1080 Zeilen',
+    tubeFull: 'voll',
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
     position: 'Zeilen {from}-{to} von {all}   Esc: zurück',
@@ -157,6 +167,7 @@ function loadSettings() {
     crt: {
       enabled: crt.enabled !== false,
       bezel: crt.bezel !== false,
+      resolution: RESOLUTIONS.includes(crt.resolution) ? crt.resolution : 'full',
       ...Object.fromEntries(
         Object.entries(CRT_DEFAULTS).map(([name, value]) => [
           name,
@@ -239,6 +250,7 @@ showCrt();
 
 function setCrtEnabled(enabled) {
   crt.setEnabled(enabled);
+  frame = '';
   showCrt();
   start.refresh();
   settings.crt.enabled = crt.enabled;
@@ -335,13 +347,22 @@ function layout(width, height) {
   frame = key;
   host.setFrame(...boxes.flat());
   const [left, top, w, h] = boxes[0];
+  // The tube renders at most TUBE_LINES lines and is scaled to its box (user,
+  // 2026-12-17: low system load; 4K full screen kept the GPU in its lowest power state
+  // too busy). Plain pixels keep the box's size.
+  const scale = crt.enabled && settings.crt.resolution === 'auto' ? Math.min(1, TUBE_LINES / h) : 1;
+  const [renderWidth, renderHeight] = [Math.round(w * scale), Math.round(h * scale)];
   if (
+    renderWidth !== canvas.box.renderWidth ||
+    renderHeight !== canvas.box.renderHeight ||
     left !== canvas.box.left ||
     top !== canvas.box.top ||
     w !== canvas.box.width ||
     h !== canvas.box.height
-  )
-    resizeCanvas(canvas, left, top, w, h);
+  ) {
+    resizeCanvas(canvas, left, top, w, h, renderWidth, renderHeight);
+    Object.assign(canvas.box, { renderWidth, renderHeight });
+  }
   return 1;
 }
 // Whether a window pixel lies inside the visible picture (the opening with the bezel).
@@ -361,16 +382,19 @@ const pictureMs = (video) => (video === 'pal' ? PAL : NTSC).pictureMs;
 const pacer = new FramePacer(pictureMs(effectiveVideo()));
 const pacing = { resync: true, frameMs: null, lock: -1 };
 // SHADOWRUN_DISPLAY_LOG: refreshes with 0, 1 and more new pictures, every five seconds.
-const pacingLog = host.displayLog() ? { counts: [0, 0, 0], since: null } : null;
+const pacingLog = host.displayLog()
+  ? { counts: [0, 0, 0], since: null, stalls: 0, resets: 0 }
+  : null;
 function logPacing(now, taken) {
   pacingLog.counts[Math.min(taken, 2)]++;
   pacingLog.since ??= now;
   if (now - pacingLog.since < 5000) return;
   const [none, one, more] = pacingLog.counts;
   host.log(
-    `pacing: lock ${pacer.multiple}, refresh ${pacer.refreshHz?.toFixed(3)} Hz, refreshes with 0/1/2+ pictures ${none}/${one}/${more}`,
+    `pacing: lock ${pacer.multiple}, refresh ${pacer.refreshHz?.toFixed(3)} Hz, refreshes with 0/1/2+ pictures ${none}/${one}/${more}, stalls ${pacingLog.stalls}, resets ${pacingLog.resets}`,
   );
   pacingLog.counts = [0, 0, 0];
+  pacingLog.stalls = pacingLog.resets = 0;
   pacingLog.since = now;
 }
 // Pictures to take at this refresh (now in ms, pictures shown, pictures ready).
@@ -385,6 +409,8 @@ function pace(now, shown, ready) {
     pacing.lock = pacer.multiple;
     audioCommand({ command: 'rate-control', enabled: pacing.lock > 0 });
   }
+  if (pacingLog && due > 0 && !ready) pacingLog.stalls++;
+  if (pacingLog && due > MAX_FRAMES_BEHIND) pacingLog.resets++;
   if (due > MAX_FRAMES_BEHIND || (!ready && due > 0)) {
     pacer.reset(now, shown);
     due = 0;
@@ -510,6 +536,17 @@ const videoPage = {
       value: () => state(crt.enabled),
       adjust: () => setCrtEnabled(!crt.enabled),
       samples: onOff,
+    },
+    {
+      label: () => own('tubeResolution'),
+      value: () => own(settings.crt.resolution === 'auto' ? 'tubeAuto' : 'tubeFull'),
+      adjust: (step) => {
+        settings.crt.resolution = cycle(RESOLUTIONS, settings.crt.resolution, step);
+        frame = '';
+        save();
+      },
+      samples: () => [own('tubeAuto'), own('tubeFull')],
+      disabled: () => !crt.enabled,
     },
     controlItem('brightness', BRIGHTNESS_STEP, (v) => percent(v, PERMILLE), {
       disabled: () => !crt.enabled,

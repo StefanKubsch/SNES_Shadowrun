@@ -30,7 +30,8 @@ first, Android and iOS later.
   the worker exactly as the page does (`LEAD` in game-worker.mjs), and the sound follows
   through the worklet queue (2026-12-17: showing each picture only when its sound was
   heard delayed the controls by the whole sound in flight, and taking pictures by the
-  sound heard stuttered). The window's picture is composed offscreen and copied in with one blit. NVIDIA's
+  sound heard stuttered). Only the borders around the canvas are cleared. The tube can render at most 1080 lines
+  and be scaled to its box (Video: tube resolution; default full). NVIDIA's
   driver busy-waits a core on any query in a picture (glGetUniformLocation, glFinish,
   blocking fence waits): the layer shaders fix their uniform locations, js/webgl2.mjs
   keeps the CRT filter's locations per program, and fences are only polled.

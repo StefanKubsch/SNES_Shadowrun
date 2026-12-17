@@ -544,7 +544,6 @@ fn main() {
 
             webgl::present(window_width, window_height);
             webgl::draw_menu(window_height, menu_scale);
-            webgl::show(window_width, window_height);
             if started_at.elapsed().as_secs_f64() >= snapshot_at
                 && let Some(path) = snapshot.take()
             {

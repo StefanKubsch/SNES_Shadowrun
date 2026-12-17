@@ -199,7 +199,17 @@ globalThis.ResizeObserver = class ResizeObserver {
 globalThis.devicePixelRatio = 1;
 
 // A new box for the canvas in window pixels; observers receive its device-pixel size.
-export function resizeCanvas(canvas, left, top, width, height) {
+// The box is in window pixels; the canvas renders at renderWidth x renderHeight, which
+// the host scales to the box (by default the box's own size).
+export function resizeCanvas(
+  canvas,
+  left,
+  top,
+  width,
+  height,
+  renderWidth = width,
+  renderHeight = height,
+) {
   canvas.box = { left, top, width, height };
   for (const observer of observers)
     if (observer.targets.has(canvas))
@@ -207,7 +217,7 @@ export function resizeCanvas(canvas, left, top, width, height) {
         {
           target: canvas,
           contentRect: { width, height },
-          devicePixelContentBoxSize: [{ inlineSize: width, blockSize: height }],
+          devicePixelContentBoxSize: [{ inlineSize: renderWidth, blockSize: renderHeight }],
         },
       ]);
 }
