@@ -2,6 +2,9 @@
 // one white and one red pixel around a dark red field, as the game's dialog windows,
 // white text in the game font and a red bar on the chosen entry. Pages hold entries
 // with a label, an optional value, an adjustment (left and right) and an action.
+// Adjustable values sit between fixed < and > arrows in a column as wide as the
+// widest text the row's value can show (samples); an arrow is left out where
+// the value cannot step further (canAdjust).
 // Coordinates are menu pixels; the host scales the image to the window.
 
 export const FILL = [0x29, 0x00, 0x00],
@@ -82,14 +85,17 @@ export class Menu {
     const entries = this.entries(),
       state = this.page,
       chosen = entries[state.index],
-      item = chosen?.disabled?.() ? null : chosen;
+      item = chosen?.disabled?.() ? null : chosen,
+      step = (direction) => {
+        if (item?.canAdjust?.(direction) !== false) item?.adjust?.(direction);
+      };
     if (name === 'up') state.index = (state.index + entries.length - 1) % entries.length;
     else if (name === 'down') state.index = (state.index + 1) % entries.length;
-    else if (name === 'left') item?.adjust?.(-1);
-    else if (name === 'right') item?.adjust?.(1);
+    else if (name === 'left') step(-1);
+    else if (name === 'right') step(1);
     else if (name === 'accept') {
       if (item?.activate) item.activate(this);
-      else item?.adjust?.(1);
+      else step(1);
     } else if (name === 'back') this.back();
     this.dirty = true;
   }
@@ -129,9 +135,19 @@ export class Menu {
       labels = entries.map((item) => item.label()),
       values = entries.map((item) => item.value?.() ?? ''),
       labelWidth = Math.max(0, ...labels.map((text) => font.measure(text))),
+      // Each adjustable row's value column: every text its value can show, so the
+      // arrows stay put.
+      slots = entries.map((item, i) =>
+        item.adjust
+          ? Math.max(...[values[i], ...(item.samples?.() ?? [])].map((t) => font.measure(t)))
+          : 0,
+      ),
+      slot = Math.max(0, ...slots),
+      left = font.measure('< '),
+      right = font.measure(' >'),
       valueWidth = Math.max(
-        0,
-        ...values.map((text, i) => font.measure(entries[i].adjust ? `< ${text} >` : text)),
+        slot ? left + slot + right : 0,
+        ...values.map((text, i) => (entries[i].adjust ? 0 : font.measure(text))),
       ),
       title = page.title(),
       hint = this.hint(),
@@ -166,21 +182,27 @@ export class Menu {
         colour = enabled ? WHITE : GREY;
       if (chosen) fillRect(image, x + FRAME, rowY, w - 2 * FRAME, ROW, RED);
       font.draw(image, textX, rowY + 2, labels[i], colour);
-      if (values[i]) {
-        const text = item.adjust && chosen ? `< ${values[i]} >` : values[i];
-        // Unchosen values keep the place of the arrows, so nothing jumps.
-        const arrow = item.adjust && !chosen ? font.measure(' >') : 0;
-        const start = textRight - arrow - font.measure(text);
-        font.draw(image, start, rowY + 2, text, colour);
-        // The arrows' click areas: up to the value from the left, from its end on the
-        // right (pointer); clicks on the value itself do nothing.
-        if (item.adjust && chosen && enabled)
-          this.layout.arrows = {
-            value: start,
-            down: start + font.measure('< '),
-            up: textRight - font.measure(' >'),
-          };
-      }
+      if (item.adjust) {
+        // Fixed arrows around the value column; the value is centred between them.
+        const up = textRight - right,
+          down = up - slots[i],
+          arrowX = down - left;
+        font.draw(
+          image,
+          down + Math.floor((slots[i] - font.measure(values[i])) / 2),
+          rowY + 2,
+          values[i],
+          colour,
+        );
+        if (chosen) {
+          if (item.canAdjust?.(-1) !== false) font.draw(image, arrowX, rowY + 2, '<', colour);
+          if (item.canAdjust?.(1) !== false)
+            font.draw(image, textRight - font.measure('>'), rowY + 2, '>', colour);
+        }
+        // The arrows' click areas (pointer); clicks on the value itself do nothing.
+        if (chosen && enabled) this.layout.arrows = { value: arrowX, down, up };
+      } else if (values[i])
+        font.draw(image, textRight - font.measure(values[i]), rowY + 2, values[i], colour);
       rowY += ROW;
     });
     rowY += TITLE_GAP;

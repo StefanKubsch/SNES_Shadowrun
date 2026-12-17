@@ -65,7 +65,7 @@ first, Android and iOS later.
   the "Enhanced" subtitle in the game font and a game window with Start game, Menu and
   Quit. Start sends `begin`; [js/main.mjs](js/main.mjs) starts the session once the data
   has loaded, and the game's first picture ends the screen. Keys, gamepad and mouse
-  work as in the menu; Esc does nothing there (user, 2026-12-17), the Menu entry opens the menu.
+  work as in the menu; Esc does nothing there (user, 2026-12-17), the Options entry opens the menu (then without its own Quit).
 - **Menu** ([js/menu.mjs](js/menu.mjs), [js/pixel-font.mjs](js/pixel-font.mjs), pages in
   [js/display.mjs](js/display.mjs)): user decisions 2026-12-17: drawn outside the game
   picture at window resolution in the game's pixel style (the dialog windows' frame
@@ -144,7 +144,7 @@ Controls (the browser defaults of [controls.mjs](../src/browser/controls.mjs)):
 - Esc, Home or Select+Start open the menu: arrows or WASD choose, left and right
   change a value, Enter or Space accept, Esc or Backspace go back; on the gamepad
   the D-pad or left stick, south or Start accept, east goes back; the mouse chooses,
-  a left click on < or > steps a value, on the label it accepts, right click goes back.
+  a left click on < or > steps a value (fixed arrows; an arrow is left out at the end of the range), on the label it accepts, right click goes back.
 - P pauses, F9 switches the CRT picture, F11 switches full screen.
 
 ## Status

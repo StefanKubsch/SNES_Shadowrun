@@ -18,7 +18,7 @@
 // page where it has them (ui-language.mjs, audio-settings.mjs). Settings are kept in
 // settings.json beside the save (host.readSettings).
 import { createCrt } from '../../src/crt/crt.mjs';
-import { DEFAULT_CONTROLS, normalizeControls } from '../../src/crt/controls.mjs';
+import { CONTROL_LIMITS, DEFAULT_CONTROLS, normalizeControls } from '../../src/crt/controls.mjs';
 import { SNES_PAL_RGB, SNES_PAL_RGB_60, SONY_PVM_20M2E } from '../../src/crt/profiles.mjs';
 import { NTSC, PAL } from '../../src/constants/video-standard.mjs';
 import { detectedStandard } from '../../src/browser/frame-pacing.mjs';
@@ -66,7 +66,7 @@ const PROFILE_IDS = Object.keys(AUDIO_PROFILES);
 // Texts the page has no counterpart for.
 const OWN_TEXT = {
   en: {
-    menu: 'Menu',
+    menu: 'Options',
     video: 'Video',
     audio: 'Audio',
     quit: 'Quit game',
@@ -79,7 +79,7 @@ const OWN_TEXT = {
     loading: 'Loading ...',
   },
   de: {
-    menu: 'Menü',
+    menu: 'Optionen',
     video: 'Video',
     audio: 'Audio',
     quit: 'Spiel beenden',
@@ -202,20 +202,23 @@ function setBezel(enabled) {
   showCrt();
   save();
 }
-function adjustControl(name, step) {
+// A control after one step: brightness and contrast within the tube's limits, the
+// sizes within the opening.
+function stepped(name, step) {
+  if (SIZE_CONTROLS.includes(name)) {
+    const [low, high] = sizeRange(name);
+    const value = Math.round((crt.controls[name] + step) * PERMILLE) / PERMILLE;
+    return Math.min(high, Math.max(low, value));
+  }
   const value = normalizeControls(
     { ...crt.controls, [name]: crt.controls[name] + step },
     crt.limits,
   )[name];
-  crt.setControls({ [name]: Math.round(value * PERMILLE) / PERMILLE });
-  settings.crt[name] = crt.controls[name];
-  save();
+  return Math.round(value * PERMILLE) / PERMILLE;
 }
-// A size step within the opening; the stored choice follows the applied size.
-function adjustSize(name, step) {
-  const [low, high] = sizeRange(name);
-  const value = Math.round((crt.controls[name] + step) * PERMILLE) / PERMILLE;
-  crt.setControls({ [name]: Math.min(high, Math.max(low, value)) });
+// The stored choice follows the applied value.
+function adjustControl(name, step) {
+  crt.setControls({ [name]: stepped(name, step) });
   settings.crt[name] = crt.controls[name];
   save();
 }
@@ -312,6 +315,7 @@ function applyVideo() {
 
 // Window ---------------------------------------------------------------------------
 
+const windowText = (k) => `${WINDOW_BASE[0] * k} x ${WINDOW_BASE[1] * k}`;
 const windowScales = () => {
   const scales = [];
   for (let k = 2; WINDOW_BASE[0] * k <= usableWidth && WINDOW_BASE[1] * k <= usableHeight; k++)
@@ -345,6 +349,17 @@ function adjustLevel(name, step) {
 const cycle = (list, value, step) =>
   list[(list.indexOf(value) + step + list.length * 2) % list.length];
 const percent = (value, scale) => `${Math.round(value * scale)}%`;
+const sizeText = (value) => `${(value * PERCENT).toFixed(1)}%`;
+// A control's menu entry: steps while the value can still change.
+const controlItem = (name, step, text, extra) => ({
+  label: () => page(name),
+  value: () => text(crt.controls[name]),
+  adjust: (direction) => adjustControl(name, direction * step),
+  canAdjust: (direction) => stepped(name, direction * step) !== crt.controls[name],
+  samples: () => (crt.limits[name] ?? CONTROL_LIMITS[name]).map(text),
+  ...extra,
+});
+const onOff = () => [state(true), state(false)];
 
 const videoPage = {
   title: () => own('video'),
@@ -353,31 +368,24 @@ const videoPage = {
       label: () => split(page('crt', { state: '' }))[0],
       value: () => state(crt.enabled),
       adjust: () => setCrtEnabled(!crt.enabled),
+      samples: onOff,
     },
-    {
-      label: () => page('brightness'),
-      value: () => percent(crt.controls.brightness, PERMILLE),
-      adjust: (step) => adjustControl('brightness', step * BRIGHTNESS_STEP),
+    controlItem('brightness', BRIGHTNESS_STEP, (v) => percent(v, PERMILLE), {
       disabled: () => !crt.enabled,
-    },
-    {
-      label: () => page('contrast'),
-      value: () => percent(crt.controls.contrast, PERCENT),
-      adjust: (step) => adjustControl('contrast', step * CONTRAST_STEP),
+    }),
+    controlItem('contrast', CONTRAST_STEP, (v) => percent(v, PERCENT), {
       disabled: () => !crt.enabled,
-    },
+    }),
     {
       label: () => split(page('bezel', { state: '' }))[0],
       value: () => state(settings.crt.bezel),
       adjust: () => setBezel(!settings.crt.bezel),
+      samples: onOff,
       disabled: () => !crt.enabled || artwork === null,
     },
-    ...SIZE_CONTROLS.map((name) => ({
-      label: () => page(name),
-      value: () => `${(crt.controls[name] * PERCENT).toFixed(1)}%`,
-      adjust: (step) => adjustSize(name, step * SIZE_STEP),
-      disabled: () => !bezelShown(),
-    })),
+    ...SIZE_CONTROLS.map((name) =>
+      controlItem(name, SIZE_STEP, sizeText, { disabled: () => !bezelShown() }),
+    ),
     {
       label: () => page('defaults'),
       activate: () => resetControls(),
@@ -389,6 +397,12 @@ const videoPage = {
         settings.video === 'auto'
           ? page('videoAuto', { hz: detectedVideo === 'pal' ? 50 : 60 })
           : page(settings.video === 'pal' ? 'videoPal' : 'videoNtsc'),
+      samples: () => [
+        page('videoAuto', { hz: 50 }),
+        page('videoAuto', { hz: 60 }),
+        page('videoPal'),
+        page('videoNtsc'),
+      ],
       adjust: (step) => {
         settings.video = cycle(VIDEO_CHOICES, settings.video, step);
         save();
@@ -399,11 +413,12 @@ const videoPage = {
       label: () => own('display'),
       value: () => (settings.window.fullscreen ? page('fullscreen') : own('window')),
       adjust: () => toggleFullscreen(),
+      samples: () => [page('fullscreen'), own('window')],
     },
     {
       label: () => own('windowSize'),
-      value: () =>
-        `${WINDOW_BASE[0] * settings.window.scale} x ${WINDOW_BASE[1] * settings.window.scale}`,
+      value: () => windowText(settings.window.scale),
+      samples: () => windowScales().map(windowText),
       adjust: (step) => {
         settings.window.scale = cycle(windowScales(), settings.window.scale, step);
         save();
@@ -421,10 +436,19 @@ const audioPage = {
       label: () => audioCopy[name],
       value: () => volumeText(settings.audio.levels[name], audioCopy.off),
       adjust: (step) => adjustLevel(name, step),
+      canAdjust: (step) => {
+        const level = settings.audio.levels[name];
+        return volumeDb(name, level + step) !== level;
+      },
+      samples: () =>
+        Array.from({ length: VOLUME_CONTROLS[name].max - VOLUME_MIN_DB + 1 }, (_, i) =>
+          volumeText(VOLUME_MIN_DB + i, audioCopy.off),
+        ),
     })),
     {
       label: () => audioCopy.filter,
       value: () => (settings.audio.analog ? audioCopy.on : audioCopy.off),
+      samples: () => [audioCopy.on, audioCopy.off],
       adjust: () => {
         settings.audio.analog = !settings.audio.analog;
         audioCommand({ command: 'analog-filter', enabled: settings.audio.analog });
@@ -434,6 +458,7 @@ const audioPage = {
     {
       label: () => own('profile'),
       value: () => audioCopy[settings.audio.profile]?.[0] ?? settings.audio.profile,
+      samples: () => PROFILE_IDS.map((id) => audioCopy[id]?.[0] ?? id),
       adjust: (step) => {
         settings.audio.profile = cycle(PROFILE_IDS, settings.audio.profile, step);
         audioCommand({ command: 'audio-profile', profile: settings.audio.profile });
@@ -449,7 +474,8 @@ const rootPage = {
   items: () => [
     { label: () => own('video'), activate: (menu) => menu.enter(videoPage) },
     { label: () => audioCopy.title, activate: (menu) => menu.enter(audioPage) },
-    { label: () => own('quit'), activate: () => host.quit() },
+    // The start screen has its own Quit entry.
+    { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
   ],
 };
 
@@ -493,9 +519,6 @@ function toggleFullscreen() {
 applyVideo();
 applyAudio();
 applyWindow();
-
-// The volume floor, for the audio page's lowest step.
-void VOLUME_MIN_DB;
 
 globalThis.__display = {
   // One game picture (RGBA, 256 x 224); unchanged pictures cost nothing.
