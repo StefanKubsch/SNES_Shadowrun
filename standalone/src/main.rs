@@ -6,6 +6,8 @@
 //! as soon as it is due by the page's picture pacing (display.mjs pace); keyboard, mouse
 //! and gamepad input (input.rs) and the pictures shown go into the shared input words (shared.rs).
 
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod audio;
 mod display;
 mod game;
@@ -189,7 +191,10 @@ fn main() {
             c"Shadowrun".as_ptr(),
             WINDOW_WIDTH,
             WINDOW_HEIGHT,
-            SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY,
+            SDL_WINDOW_OPENGL
+                | SDL_WINDOW_RESIZABLE
+                | SDL_WINDOW_HIGH_PIXEL_DENSITY
+                | SDL_WINDOW_HIDDEN,
         );
         if window.is_null() {
             fail(&format!("Cannot open a window: {}", sdl_error()));
@@ -266,6 +271,9 @@ fn main() {
             .and_then(|_| js::run_main(scope, &scripts.join("display.mjs")))
             .and_then(|_| js::global_object(scope, "__display"));
         let display = started.unwrap_or_else(|error| fail(&format!("CRT start failed: {error}")));
+        if !SDL_ShowWindow(window) {
+            fail(&format!("Cannot show the window: {}", sdl_error()));
+        }
         // SHADOWRUN_SNAPSHOT=<file.bmp>: the canvas once, SHADOWRUN_SNAPSHOT_AT seconds
         // (default 20) after the start; for checks without a screen capture.
         let mut snapshot = std::env::var_os("SHADOWRUN_SNAPSHOT").map(PathBuf::from);

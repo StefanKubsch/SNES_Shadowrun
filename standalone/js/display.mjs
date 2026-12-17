@@ -544,34 +544,33 @@ function captureInputs(inputs) {
 
 // Window ---------------------------------------------------------------------------
 
-const windowText = (k) => `${WINDOW_BASE[0] * k} x ${WINDOW_BASE[1] * k}`;
+const windowText = ([width, height]) => `${width} x ${height}`;
+const scaledWindow = (scale) => WINDOW_BASE.map((extent) => extent * scale);
 const windowScales = () => {
   const scales = [];
   for (let k = 2; WINDOW_BASE[0] * k <= usableWidth && WINDOW_BASE[1] * k <= usableHeight; k++)
     scales.push(k);
   return scales.length ? scales : [1];
 };
-// The automatic window size, the default (user decision 2026-12-17): two thirds of
-// the display's height, as the largest whole step of WINDOW_BASE up to there (720
-// lines at 1080, 960 at 1440, 1440 at 2160); window points, as SDL gives the display.
-const WINDOW_SHARE = 2 / 3;
-const autoScale = () => {
-  const scales = windowScales();
-  return (
-    scales.filter((k) => WINDOW_BASE[1] * k <= displayHeight * WINDOW_SHARE).at(-1) ?? scales[0]
-  );
-};
+// Automatic sizing uses three quarters of the display height in window points.
+// Round down to a whole 4:3 rectangle within the usable desktop area.
+function autoWindow() {
+  const maxHeight = Math.min((displayHeight * 3) / 4, usableHeight, (usableWidth * 3) / 4);
+  const units = Math.max(1, Math.floor(maxHeight / 3));
+  return [units * 4, units * 3];
+}
 const windowChoices = () => ['auto', ...windowScales()];
 const windowChoiceText = (choice) =>
   choice === 'auto'
-    ? own('windowAuto').replace('{size}', windowText(autoScale()))
-    : windowText(choice);
+    ? own('windowAuto').replace('{size}', windowText(autoWindow()))
+    : windowText(scaledWindow(choice));
 function applyWindow() {
   const scales = windowScales();
   const chosen = settings.window.scale;
   if (chosen !== 'auto' && !scales.includes(chosen)) settings.window.scale = scales.at(-1);
-  const k = settings.window.scale === 'auto' ? autoScale() : settings.window.scale;
-  host.setWindow(settings.window.fullscreen, WINDOW_BASE[0] * k, WINDOW_BASE[1] * k);
+  const size =
+    settings.window.scale === 'auto' ? autoWindow() : scaledWindow(settings.window.scale);
+  host.setWindow(settings.window.fullscreen, ...size);
 }
 
 // Audio ----------------------------------------------------------------------------

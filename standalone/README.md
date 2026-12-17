@@ -96,12 +96,12 @@ first, Android and iOS later.
   the gamepad's Home or Select+Start; the game and the sound device pause while it is
   open. First version: Video (CRT picture, brightness, contrast, monitor bezel,
   H.SIZE and V.SIZE in 0.5 % steps up to the opening, restore defaults, 50/60 Hz with the
-  page's automatic rule, window or full screen, window size in 4:3 steps, by default
-  automatic: the largest step up to two thirds of the display height, until the player
-  chooses a size) and Audio
-  (three volumes, analog filter, audio profile), Game (the page's seven gameplay
-  choices with its defaults and help texts, fixed once the game has started, as on the
-  page; they reach the worker with the start). Controls (each function's keys and mouse buttons with the page's
+  page's automatic rule, window or full screen, window size). The automatic window
+  uses three quarters of the display height, fits within the usable desktop area
+  and keeps a 4:3 aspect ratio. Manual sizes use whole 4:3 scale steps.
+  The other pages cover Audio (three volumes, analog filter, audio profile),
+  Game (the page's seven gameplay choices with its defaults and help texts,
+  fixed once the game has started), Controls (each function's keys and mouse buttons with the page's
   explanations; Enter waits for the new key or mouse button, Esc cancels) and Handbook
   (the page's guide, [manual-data.mjs](../src/browser/manual-data.mjs): a text page
   per chapter with the current bindings; arrows, page keys and the wheel scroll; the
@@ -141,6 +141,9 @@ On Windows, CMake ships with Visual Studio; put
 `Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin` on `PATH` if `cmake` is not
 found. The C runtime is linked statically ([.cargo/config.toml](.cargo/config.toml)), so
 the program needs no Visual C++ runtime.
+The Windows executable starts as a GUI application. Fatal startup errors still
+appear in a message box. For diagnostic output, launch it with standard output
+and error redirected to files.
 
 On Linux (checked on Ubuntu 24.04 under WSL2 with WSLg), install the build tools and
 the headers SDL3 builds against, then Rust with rustup:
