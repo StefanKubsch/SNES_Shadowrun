@@ -18,9 +18,25 @@ first, Android and iOS later.
 - **Page role** ([js/main.mjs](js/main.mjs)): loads the game data, starts a session with
   shared input words and hands pictures, sound and saves to the host.
 - **Display thread** ([src/main.rs](src/main.rs)): SDL3 (built from source and linked
-  statically) for the window, the 4:3 picture, the sound and the input. Each picture
-  is shown when its sound starts playing; the pictures taken from the game count as
-  shown, which paces the worker exactly as the page does (`LEAD` in game-worker.mjs).
+  statically) for the window, the 4:3 picture and the input. Each picture is shown
+  when its sound starts to be heard; the pictures taken from the game count as shown,
+  which paces the worker exactly as the page does (`LEAD` in game-worker.mjs). It
+  takes pictures while the sound in flight is below the device stream, the worklet
+  queue's prebuffer and one picture period (about 84 ms at the default prebuffer).
+- **Audio thread** ([src/audio.rs](src/audio.rs)): a second V8 isolate runs
+  [js/audio.mjs](js/audio.mjs) with the unchanged audio worklet
+  [src/browser/audio-worklet.mjs](../src/browser/audio-worklet.mjs) (bus mix, PAL
+  output model, master volume, limiter) in an AudioWorklet scope
+  ([js/worklet-scope.mjs](js/worklet-scope.mjs)) at 32 kHz, as the page's
+  AudioContext runs. It keeps 768 rendered frames in the SDL stream (Float32 stereo;
+  SDL resamples to the device) and publishes the pairs heard. Settings are the page's
+  defaults: output model on, default profile, every volume at 0 dB.
+  `SHADOWRUN_AUDIO_LOG=1` prints the worklet's report every five seconds.
+- **Tribute soundtrack (prepared, not active)**: js/audio.mjs receives the worker's
+  music state with each picture and has the slot for a source that would feed the
+  recordings into the worklet's input and announce itself with `tribute-active`. No
+  source exists yet, so the original music plays; Ogg decoding and the track choice
+  of [tribute-player.mjs](../src/browser/tribute-player.mjs) are still to come.
 - **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page
   reads them, with the default bindings of
   [controls.mjs](../src/browser/controls.mjs). Mouse buttons count on the picture and
@@ -70,11 +86,12 @@ Controls (the browser defaults of [controls.mjs](../src/browser/controls.mjs)):
 ## Status
 
 The first cut (2026-12-17) runs intro, title, menu and play on Windows with picture,
-sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried on hardware.
-The start screen, options and manual will be drawn in the game's original pixel style
-(user decision 2026-12-17). Not yet carried over from the page
-([src/browser/start.mjs](../src/browser/start.mjs)): the CRT picture, the audio output
-chain (volume, PAL output model, limiter) and the Tribute soundtrack, options and key
-bindings, start screen, manual, save slots and save previews,
-recordings, cheats, language switch and the 50/60 Hz switch. Packaging the game files
-into the program and the Linux build are open too.
+sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried on hardware. The
+start screen, options and manual will be drawn in the game's original pixel style (user
+decision 2026-12-17). The audio output chain runs as in the browser (no underrun over a
+measured 50 s of intro, menu and play). Not yet carried over from the page
+([src/browser/start.mjs](../src/browser/start.mjs)): the CRT picture, the Tribute
+soundtrack (prepared only), options for volume and output model, key bindings, start
+screen, manual, save slots and save previews, recordings, cheats, language switch and
+the 50/60 Hz switch. Packaging the game files into the program and the Linux build are
+open too.

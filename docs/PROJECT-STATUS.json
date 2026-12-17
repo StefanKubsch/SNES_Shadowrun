@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-17",
   "focus": "Standalone host without a browser engine (user decision 2026-12-17): Rust with V8 and SDL3 runs the unchanged game worker; first cut plays on Windows (standalone/README.md).",
-  "next_step": "Standalone: audio output chain and Tribute soundtrack, CRT picture, Linux build, then options and start screen in the original pixel style. See standalone/README.md, Status.",
+  "next_step": "Standalone: CRT picture, Linux build, then options and start screen in the original pixel style; the Tribute soundtrack stays prepared only. See standalone/README.md, Status.",
   "porting_resume": "216 original-form bytes remain as named contracts in assets/vm-raw.json (2026-12-17): 121 code bytes in 87 runs, each naming the data it follows, its evidence (40 recorded reads, 81 margins) and reader, and 95 unidentified bytes in three named ranges. Boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [],
   "accepted_model_assumptions": [

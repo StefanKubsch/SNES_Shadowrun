@@ -16,7 +16,13 @@ const send = (data) => setTimeout(() => self.onmessage({ data }), 0);
 
 globalThis.__onPost = (message) => {
   if (message.frame) {
-    host.frame(message.pixels ?? null, message.audio, message.nmi, message.glove === true);
+    host.frame(
+      message.pixels ?? null,
+      message.audio,
+      message.effects,
+      message.glove === true,
+      message.music ? JSON.stringify(message.music) : undefined,
+    );
     return;
   }
   if (message.content) {

@@ -6,13 +6,16 @@
 //! mouse and gamepad input (input.rs) and the pictures shown into the shared input
 //! words (shared.rs).
 
+mod audio;
 mod game;
 mod input;
+mod js;
 mod shared;
 
 use std::collections::VecDeque;
 use std::ffi::CStr;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 
 use sdl3_sys::everything::*;
@@ -25,9 +28,9 @@ const LOGICAL_WIDTH: i32 = 1024;
 const LOGICAL_HEIGHT: i32 = 768;
 const WINDOW_SCALE: i32 = 3;
 const SAMPLE_RATE: i32 = 32000;
-const PAIR_BYTES: i32 = 4;
-// Sound kept queued at the device: three picture periods at 50 Hz (60 ms).
-const QUEUE_PAIRS: i64 = 3 * 640;
+// Sound in flight (taken from the game, not yet heard): the device stream, the worklet
+// queue's prebuffer (sample-queue.mjs) and one picture period at 50 Hz.
+const PICTURE_PAIRS: i64 = 640;
 
 /// The repository: SHADOWRUN_ROOT, else the first folder above the program or the
 /// working directory that holds the game worker.
@@ -129,8 +132,9 @@ fn main() {
             SDL_LOGICAL_PRESENTATION_LETTERBOX,
         );
 
+        // The worklet's output: Float32 stereo at the DSP rate (audio.rs).
         let spec = SDL_AudioSpec {
-            format: SDL_AUDIO_S16,
+            format: SDL_AUDIO_F32,
             channels: 2,
             freq: SAMPLE_RATE,
         };
@@ -140,15 +144,24 @@ fn main() {
             None,
             std::ptr::null_mut(),
         );
+        // Without a sound device the pictures follow the clock at the DSP rate.
+        let (commands_in, commands) = mpsc::channel();
+        let silent_clock = std::time::Instant::now();
         if stream.is_null() {
             eprintln!("No sound: {}", sdl_error());
         } else {
             SDL_ResumeAudioStreamDevice(stream);
+            let audio_root = root.clone();
+            let audio_stream = audio::Stream(stream);
+            std::thread::Builder::new()
+                .name("audio".into())
+                .spawn(move || audio::run(audio_root, commands, audio_stream))
+                .expect("audio thread");
         }
 
         let mut texture: *mut SDL_Texture = std::ptr::null_mut();
         let mut texture_height = DEFAULT_HEIGHT;
-        let mut incoming: VecDeque<(Option<Vec<u8>>, Vec<i16>, bool)> = VecDeque::new();
+        let mut incoming: VecDeque<game::Event> = VecDeque::new();
         let mut pending: VecDeque<Pending> = VecDeque::new();
         let mut pushed: i64 = 0;
         let mut shown: i32 = 0;
@@ -188,24 +201,30 @@ fn main() {
 
             while let Ok(event) = events.try_recv() {
                 match event {
-                    game::Event::Frame {
-                        pixels,
-                        audio,
-                        glove,
-                    } => incoming.push_back((pixels, audio, glove)),
                     game::Event::Fatal(message) => fail(&message),
+                    frame => incoming.push_back(frame),
                 }
             }
 
-            // Take pictures while the device's queue is short; each counts as shown,
-            // which lets the worker compute the next ones (LEAD in game-worker.mjs).
-            let mut queued = if stream.is_null() {
-                0
+            // Sound heard so far, in DSP pairs.
+            let heard = if stream.is_null() {
+                (silent_clock.elapsed().as_secs_f64() * SAMPLE_RATE as f64) as i64
             } else {
-                (SDL_GetAudioStreamQueued(stream).max(0) / PAIR_BYTES) as i64
+                audio::HEARD.load(Ordering::SeqCst)
             };
-            while !paused && queued < QUEUE_PAIRS {
-                let Some((pixels, audio, glove)) = incoming.pop_front() else {
+            // Take pictures while little sound is in flight; each counts as shown, which
+            // lets the worker compute the next ones (LEAD in game-worker.mjs).
+            let wanted =
+                audio::STREAM_FRAMES + audio::NEEDED.load(Ordering::SeqCst) + PICTURE_PAIRS;
+            while !paused && pushed - heard < wanted {
+                let Some(game::Event::Frame {
+                    pixels,
+                    audio,
+                    effects,
+                    glove,
+                    music,
+                }) = incoming.pop_front()
+                else {
                     break;
                 };
                 pending.push_back(Pending {
@@ -213,11 +232,12 @@ fn main() {
                     pixels,
                     glove,
                 });
-                if !stream.is_null() && !audio.is_empty() {
-                    SDL_PutAudioStreamData(stream, audio.as_ptr().cast(), (audio.len() * 2) as i32);
-                }
                 pushed += (audio.len() / 2) as i64;
-                queued += (audio.len() / 2) as i64;
+                let _ = commands_in.send(audio::Command::Frame {
+                    original: audio,
+                    effects,
+                    music,
+                });
                 shown += 1;
                 if shared::is_bound() {
                     shared::store(shared::SHOWN, shown);
@@ -225,15 +245,9 @@ fn main() {
             }
 
             // Show the newest picture whose sound has started.
-            let queued = if stream.is_null() {
-                0
-            } else {
-                (SDL_GetAudioStreamQueued(stream).max(0) / PAIR_BYTES) as i64
-            };
-            let played = pushed - queued;
             let mut newest = None;
             let mut glove_now = glove;
-            while pending.front().is_some_and(|p| p.at <= played) {
+            while pending.front().is_some_and(|p| p.at <= heard) {
                 let Some(entry) = pending.pop_front() else {
                     break;
                 };
@@ -277,10 +291,11 @@ fn main() {
             SDL_RenderPresent(renderer);
         }
 
+        // The audio thread still uses the stream; silence the device and leave the rest
+        // to the end of the process.
         if !stream.is_null() {
-            SDL_DestroyAudioStream(stream);
+            SDL_PauseAudioStreamDevice(stream);
         }
-        SDL_Quit();
     }
     // The game thread may be waiting in V8; end the process without unwinding it.
     std::process::exit(0);
