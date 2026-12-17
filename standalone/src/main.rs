@@ -78,6 +78,40 @@ fn fail(message: &str) -> ! {
     std::process::exit(1);
 }
 
+/// SIGINT and SIGTERM end the program as Quit in the menu does (display::QUIT), so
+/// it closes its window and sound device; a second signal ends it at once. SDL's own
+/// handlers did not end it (2026-12-17 under WSL: timeout's SIGTERM was ignored, and
+/// the SIGKILL needed afterwards left WSLg's window transport in its copy mode).
+#[cfg(unix)]
+mod signals {
+    use std::sync::atomic::Ordering;
+
+    const SIGINT: i32 = 2;
+    const SIGTERM: i32 = 15;
+
+    unsafe extern "C" {
+        fn signal(signum: i32, handler: extern "C" fn(i32)) -> usize;
+        fn _exit(status: i32) -> !;
+    }
+
+    // Only async-signal-safe work: an atomic store, or _exit.
+    extern "C" fn on_signal(_: i32) {
+        if crate::display::QUIT.swap(true, Ordering::SeqCst) {
+            // SAFETY: _exit is async-signal-safe.
+            unsafe { _exit(1) }
+        }
+    }
+
+    /// Installs the handlers; call after SDL_Init, which installs its own.
+    pub fn install() {
+        // SAFETY: on_signal only stores an atomic or calls _exit.
+        unsafe {
+            signal(SIGINT, on_signal);
+            signal(SIGTERM, on_signal);
+        }
+    }
+}
+
 /// Calls a method of globalThis.__display; a failure ends the program.
 fn display_call(
     scope: &mut v8::PinScope,
@@ -143,6 +177,8 @@ fn main() {
         if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) {
             fail(&format!("SDL_Init failed: {}", sdl_error()));
         }
+        #[cfg(unix)]
+        signals::install();
         // Desktop OpenGL 4.3 core compiles the CRT filter's GLSL ES 3.00 (webgl.rs).
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
