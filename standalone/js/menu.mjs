@@ -4,7 +4,8 @@
 // with a label, an optional value, an adjustment (left and right) and an action.
 // Adjustable values sit between fixed < and > arrows in a column as wide as the
 // widest text the row's value can show (samples); an arrow is left out where
-// the value cannot step further (canAdjust).
+// the value cannot step further (canAdjust). An entry's help text appears below the
+// entries while it is chosen, wrapped, in a space as tall as the page's longest help.
 // Coordinates are menu pixels; the host scales the image to the window.
 
 export const FILL = [0x29, 0x00, 0x00],
@@ -18,7 +19,24 @@ export const FRAME = 3,
   ROW = 11;
 const TITLE_GAP = 4,
   VALUE_GAP = 16,
-  MIN_WIDTH = 160;
+  MIN_WIDTH = 160,
+  // Pages with help texts are wider, so the help needs fewer lines.
+  HELP_WIDTH = 280;
+
+// Splits a text into lines no wider than width (words longer than a line stay whole).
+export function wrap(font, text, width) {
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && font.measure(next) > width) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
 
 export function fillRect({ width, height, pixels }, x, y, w, h, [r, g, b], alpha = 255) {
   for (let py = Math.max(0, y); py < Math.min(height, y + h); py++)
@@ -156,9 +174,20 @@ export class Menu {
         labelWidth + (valueWidth ? VALUE_GAP + valueWidth : 0),
         font.measure(title),
         font.measure(hint),
+        entries.some((item) => item.help) ? HELP_WIDTH : 0,
       ),
       w = Math.min(width, inner + 2 * (FRAME + PADDING)),
-      h = Math.min(height, 2 * (FRAME + PADDING) + 2 * ROW + TITLE_GAP * 2 + entries.length * ROW),
+      // Help lines of every entry, wrapped to the window, for a steady height.
+      helps = entries.map((item) => wrap(font, item.help?.() ?? '', w - 2 * (FRAME + PADDING))),
+      helpLines = Math.max(0, ...helps.map((lines) => lines.length)),
+      h = Math.min(
+        height,
+        2 * (FRAME + PADDING) +
+          2 * ROW +
+          TITLE_GAP * 2 +
+          entries.length * ROW +
+          (helpLines ? helpLines * ROW + TITLE_GAP : 0),
+      ),
       x = Math.floor((width - w) / 2),
       y = Math.floor((height - h) / 2),
       textX = x + FRAME + PADDING,
@@ -206,6 +235,10 @@ export class Menu {
       rowY += ROW;
     });
     rowY += TITLE_GAP;
+    helps[this.page.index]?.forEach((line, i) =>
+      font.draw(image, textX, rowY + 1 + i * ROW, line, GREY),
+    );
+    if (helpLines) rowY += helpLines * ROW + TITLE_GAP;
     if (hint) font.draw(image, textX, rowY + 1, hint, GREY);
     return image;
   }

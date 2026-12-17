@@ -17,10 +17,11 @@ const send = (data) => setTimeout(() => self.onmessage({ data }), 0);
 // Page commands from the display thread (js/display.mjs), such as the 50/60 Hz switch.
 // Before the session starts, the picture rate is kept for the start message. The
 // session starts once the data has loaded and the start screen's Start was chosen
-// (begin), as the page's Start Game button does.
+// (begin, with the gameplay choices), as the page's Start Game button does.
 let started = false,
   loaded = false,
   begun = false,
+  gameplay,
   video = 'pal';
 function startSession() {
   if (started || !loaded || !begun) return;
@@ -31,6 +32,7 @@ function startSession() {
     sram: host.readSave() ?? null,
     language: ENGLISH,
     video,
+    gameplay,
   });
 }
 globalThis.__game = {
@@ -38,6 +40,7 @@ globalThis.__game = {
     const data = JSON.parse(json);
     if (data.command === 'begin') {
       begun = true;
+      gameplay = data.gameplay;
       startSession();
       return;
     }

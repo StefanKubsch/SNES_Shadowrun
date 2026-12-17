@@ -24,6 +24,7 @@ import { NTSC, PAL } from '../../src/constants/video-standard.mjs';
 import { FramePacer, detectedStandard } from '../../src/browser/frame-pacing.mjs';
 import { menuText } from '../../src/browser/ui-language.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
+import { storedGameplay } from '../../src/game/bugfixes.mjs';
 import { BEZEL_ASPECT, BEZEL_OPENING, bezelImageBox, fitBezel } from '../../src/browser/bezel.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from '../../src/browser/audio-profiles.mjs';
 import {
@@ -76,6 +77,9 @@ const OWN_TEXT = {
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
     start: 'Start game',
+    game: 'Game',
+    fourSaveSlotsHelp: 'Saving and loading offer four slots instead of the original two.',
+    gameLocked: 'Fixed for this game. Quit and restart the program to change it.',
     loading: 'Loading ...',
   },
   de: {
@@ -89,6 +93,9 @@ const OWN_TEXT = {
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
     start: 'Spiel starten',
+    game: 'Spiel',
+    fourSaveSlotsHelp: 'Speichern und Laden bieten vier statt der ursprünglichen zwei Plätze.',
+    gameLocked: 'Für dieses Spiel festgelegt. Zum Ändern das Programm beenden und neu starten.',
     loading: 'Lade ...',
   },
 };
@@ -138,6 +145,8 @@ function loadSettings() {
       analog: audio.analog !== false,
       profile: PROFILE_IDS.includes(audio.profile) ? audio.profile : DEFAULT_AUDIO_PROFILE,
     },
+    // The page's gameplay choices (start.mjs, bugfixes.mjs) with its defaults.
+    gameplay: storedGameplay(JSON.stringify(stored.gameplay ?? null)),
   };
 }
 const settings = loadSettings();
@@ -513,11 +522,40 @@ const audioPage = {
   ],
 };
 
+// Gameplay choices belong to a whole session, as on the page: they are fixed once the
+// game has started (start.mjs showGameplay).
+const GAMEPLAY_KEYS = [
+  'bugfixes',
+  'preventExploits',
+  'fourSaveSlots',
+  'instantText',
+  'fluidControls',
+  'autoOpenDoors',
+  'skipIntro',
+];
+const gamePage = {
+  title: () => own('game'),
+  items: () =>
+    GAMEPLAY_KEYS.map((key) => ({
+      label: () => page(key),
+      value: () => state(settings.gameplay[key]),
+      adjust: () => {
+        settings.gameplay = { ...settings.gameplay, [key]: !settings.gameplay[key] };
+        save();
+      },
+      samples: onOff,
+      disabled: () => !start.active,
+      help: () =>
+        start.active ? (OWN_TEXT[language][`${key}Help`] ?? page(`${key}Help`)) : own('gameLocked'),
+    })),
+};
+
 const rootPage = {
   title: () => own('menu'),
   items: () => [
     { label: () => own('video'), activate: (menu) => menu.enter(videoPage) },
     { label: () => audioCopy.title, activate: (menu) => menu.enter(audioPage) },
+    { label: () => own('game'), activate: (menu) => menu.enter(gamePage) },
     // The start screen has its own Quit entry.
     { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
   ],
@@ -546,7 +584,7 @@ const start = new StartScreen(
   {
     start() {
       start.starting();
-      host.gameCommand(JSON.stringify({ command: 'begin' }));
+      host.gameCommand(JSON.stringify({ command: 'begin', gameplay: settings.gameplay }));
     },
     menu: () => menu.show(),
     quit: () => host.quit(),
