@@ -5,7 +5,6 @@ use std::ffi::{CStr, c_char, c_int, c_void};
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::ptr::null_mut;
 use std::sync::Mutex;
 
 use sdl3_sys::everything::*;
@@ -25,7 +24,10 @@ const DATA_URL: &str = "data:image/png;base64,";
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 static FILE_WRITE: Mutex<()> = Mutex::new(());
-static CHOICE: Mutex<Option<Result<Option<PathBuf>, ()>>> = Mutex::new(None);
+/// A file dialog's outcome: a path, none when cancelled, or an error.
+pub type Choice = Result<Option<PathBuf>, ()>;
+
+static CHOICE: Mutex<Option<Choice>> = Mutex::new(None);
 
 fn save_path() -> PathBuf {
     js::data_dir().join("shadowrun.srm")
@@ -237,12 +239,14 @@ mod tests {
     }
 }
 
-// SDL owns the path strings and may call back from another thread.
-unsafe extern "C" fn selected(_: *mut c_void, files: *const *const c_char, _: c_int) {
+/// The file dialogs' callback; the user data is the `Mutex<Option<Choice>>` that
+/// receives the outcome. SDL owns the path strings and may call back from another
+/// thread.
+pub unsafe extern "C" fn selected(target: *mut c_void, files: *const *const c_char, _: c_int) {
     let choice = unsafe {
         if files.is_null() {
             eprintln!(
-                "SRM file dialog: {}",
+                "File dialog: {}",
                 CStr::from_ptr(SDL_GetError()).to_string_lossy()
             );
             Err(())
@@ -254,7 +258,9 @@ unsafe extern "C" fn selected(_: *mut c_void, files: *const *const c_char, _: c_
             )))
         }
     };
-    *CHOICE.lock().unwrap() = Some(choice);
+    // SAFETY: every dialog passes a static Mutex<Option<Choice>> as its user data.
+    let target = unsafe { &*(target as *const Mutex<Option<Choice>>) };
+    *target.lock().unwrap() = Some(choice);
     display::wake();
 }
 
@@ -263,7 +269,7 @@ pub fn open_dialog(window: *mut SDL_Window, export: bool) {
         if export {
             SDL_ShowSaveFileDialog(
                 Some(selected),
-                null_mut(),
+                &CHOICE as *const _ as *mut _,
                 window,
                 FILTER,
                 1,
@@ -272,7 +278,7 @@ pub fn open_dialog(window: *mut SDL_Window, export: bool) {
         } else {
             SDL_ShowOpenFileDialog(
                 Some(selected),
-                null_mut(),
+                &CHOICE as *const _ as *mut _,
                 window,
                 FILTER,
                 1,

@@ -50,6 +50,7 @@ import { createCanvas, resizeCanvas } from './webgl2.mjs';
 import { loadPixelFont } from './pixel-font.mjs';
 import { Menu } from './menu.mjs';
 import { createHandbook } from './handbook.mjs';
+import { createRecordingMenu } from './recording.mjs';
 import { createSaveMenu } from './save-menu.mjs';
 import { StartScreen } from './start-screen.mjs';
 
@@ -782,6 +783,14 @@ const saves = createSaveMenu({
   send: sendGame,
 });
 
+const recording = createRecordingMenu({
+  host,
+  language: () => language,
+  text: page,
+  inGame: () => start.state === 'running',
+});
+const dialogOpen = () => saves.dialogOpen || recording.dialogOpen;
+
 const controlsPage = {
   title: () => page('controls'),
   items: () => [
@@ -828,6 +837,7 @@ const rootPage = {
     { label: () => own('game'), activate: (menu) => menu.enter(gamePage) },
     { label: () => page('saves'), activate: (menu) => saves.open(menu) },
     { label: () => cheatCopy().title, activate: (menu) => menu.enter(cheatsPage) },
+    { label: () => page('recording'), activate: (menu) => menu.enter(recording.page) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
     // The start screen has its own Quit entry.
     { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
@@ -925,12 +935,12 @@ globalThis.__display = {
   menuKey: (text) => captureInputs(text.split('\n')),
   menuButton: (button) => captureInputs([`mouse:${button}`]),
   menuAction(name) {
-    if (saves.dialogOpen) return;
+    if (dialogOpen()) return;
     if (menu.open) menu.action(name === 'pointer-back' ? 'back' : name);
     else if (name !== 'pointer-back') start.action(name);
   },
   menuPointer(x, y, click, windowX, windowY) {
-    if (saves.dialogOpen) return;
+    if (dialogOpen()) return;
     if (menu.open) menu.pointer(x, y, click === 1);
     else if (inPicture(windowX, windowY)) {
       const point = crt.toSource(windowX, windowY);
@@ -941,6 +951,7 @@ globalThis.__display = {
   menuPixels: null,
   renderMenu(width, height) {
     saves.poll(menu);
+    recording.poll(menu);
     const image = menu.render(width, height);
     if (!image) return 0;
     this.menuPixels = image.pixels;

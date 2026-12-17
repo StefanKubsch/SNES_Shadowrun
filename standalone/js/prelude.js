@@ -52,12 +52,16 @@
     timers.length ? Math.max(0, Math.min(...timers.map((timer) => timer.at)) - host.now()) : -1;
 
   // Atomics.wait on the page's shared words (js/main.mjs) waits in the host, which the
-  // display thread wakes when it has shown a picture.
+  // display thread wakes when it has shown a picture. After each wait the game's
+  // __afterSharedWait serves requests that cannot wait for the worker to resume, such
+  // as a recording export while the menu holds the pictures.
   const nativeWait = Atomics.wait;
-  Atomics.wait = (array, index, value, timeout = Infinity) =>
-    array.buffer === globalThis.__sharedWords
-      ? host.waitShared(index, value, timeout)
-      : nativeWait(array, index, value, timeout);
+  Atomics.wait = (array, index, value, timeout = Infinity) => {
+    if (array.buffer !== globalThis.__sharedWords) return nativeWait(array, index, value, timeout);
+    const result = host.waitShared(index, value, timeout);
+    globalThis.__afterSharedWait?.();
+    return result;
+  };
 
   // URL: only path resolution of file URLs is used (the asset base and file names).
   class URL {

@@ -14,6 +14,7 @@ mod display_profile;
 mod game;
 mod input;
 mod js;
+mod recording;
 mod saves;
 mod shared;
 mod vsync;

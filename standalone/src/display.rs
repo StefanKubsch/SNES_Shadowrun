@@ -12,6 +12,7 @@ use sdl3_sys::everything::*;
 
 use crate::audio;
 use crate::js::{self, set_function, string_arg};
+use crate::recording;
 use crate::{saves, webgl};
 
 static WINDOW: AtomicPtr<SDL_Window> = AtomicPtr::new(std::ptr::null_mut());
@@ -206,6 +207,11 @@ fn quit(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnVal
     QUIT.store(true, Ordering::SeqCst);
 }
 
+/// The program window, for native dialogs.
+pub fn window() -> *mut SDL_Window {
+    WINDOW.load(Ordering::SeqCst)
+}
+
 fn save_dialog(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     saves::open_dialog(WINDOW.load(Ordering::SeqCst), args.get(0).is_true());
 }
@@ -226,6 +232,7 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "saveDialog", save_dialog);
     set_function(scope, host, "pollSaveDialog", saves::poll_dialog);
     saves::install(scope, host);
+    recording::install_display(scope, host);
 }
 
 /// A menu action for a key, if the key has one (js/menu.mjs).

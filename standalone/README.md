@@ -255,6 +255,15 @@ The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
 - **Options > Cheats** toggles health, money, attributes and skills, and spells.
   Changes take effect at the game's next input read. The switches start off at
   each program launch. Saved games retain changes to Jake's stats, money and spells.
+- **Options > Recording** exports the session recording as the page does
+  ([docs/RECORDING.md](../docs/RECORDING.md)): a save dialog proposes
+  `Shadowrun-recording-<time>.json`. The menu holds the pictures, so the worker
+  waits in `Atomics.wait` and takes no messages; the request is a host flag that
+  the game isolate serves after each wait slice and on a 100 ms timer, through
+  the worker's own synchronous handler ([src/recording.rs](src/recording.rs),
+  [js/recording.mjs](js/recording.mjs)). After a game fault the program first
+  keeps the recording in `recordings/` of the data folder and names the file in
+  its error message.
 
 Controls (defaults; keyboard and mouse can be changed on the Controls page of the options,
 in the page's model of [controls.mjs](../src/browser/controls.mjs): js/display.mjs keeps
@@ -285,5 +294,5 @@ the browser, framed by the monitor bezel; the menu holds the video and audio set
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Remaining browser features
 ([src/browser/start.mjs](../src/browser/start.mjs)) include Display P3 output,
-the Tribute soundtrack (prepared only), handbook search and recording export. Packaging the game files into the program and Linux packages
+the Tribute soundtrack (prepared only) and handbook search. Packaging the game files into the program and Linux packages
 are open too.

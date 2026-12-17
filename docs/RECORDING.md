@@ -61,6 +61,9 @@ After a fault (for example `rom_byte_absent` with its address) the session
 stops, the worker's game stops with it, and the page asks for the export
 before a new start; the stopped worker still answers the request with the
 recording up to the fault (tools/gameplay-options-browser.test.mjs).
+The standalone host exports the same file from Options > Recording and, after a
+fault, keeps it in the data folder before it reports the fault
+([standalone/README.md](../standalone/README.md)).
 A task stop of the lifted code (such as `object_slot_required`) has no message
 of its own; the worker names its reason and hexadecimal details instead
 ([fault-text.mjs](../src/browser/fault-text.mjs), tools/fault-text.test.mjs).

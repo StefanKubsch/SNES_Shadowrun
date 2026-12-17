@@ -118,6 +118,7 @@ fn install_host(scope: &mut v8::PinScope) {
     js::set_function(scope, host, "frame", host_frame);
     js::set_function(scope, host, "saveResult", host_save_result);
     saves::install(scope, host);
+    crate::recording::install_game(scope, host);
 }
 
 /// Runs the game until it fails; `root` is the repository (src/, assets/, standalone/js/).
