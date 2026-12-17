@@ -21,6 +21,9 @@ export const CARD = [0x08, 0x15, 0x0c],
   MUTED = [0x8f, 0xb8, 0x87];
 // The game picture behind the menu stays visible, darkened.
 const DIM_ALPHA = 150;
+const SLIDER_TRACK = [0x0b, 0x24, 0x13],
+  SLIDER_FILL = [0x16, 0x58, 0x18],
+  SLIDER_MIN_WIDTH = 96;
 export const FRAME = 1,
   PADDING = 6,
   ROW = 11;
@@ -131,7 +134,7 @@ export class Menu {
     this.dirty = true;
   }
   // The mouse at (x, y): hover chooses; a click on the chosen value's < or > steps it
-  // down or up, a click on the label accepts.
+  // down or up. A click inside a slider sets its position, a click on a label accepts.
   pointer(x, y, click) {
     if (!this.open) return;
     const view = this.page.page.view;
@@ -145,17 +148,22 @@ export class Menu {
     const { left, right, top, count, valueColumn } = this.layout;
     if (x < left || x >= right || y < top || y >= top + count * ROW) return;
     const index = Math.floor((y - top) / ROW);
-    const adjustable = click && this.entries()[index]?.adjust;
-    if (index !== this.page.index) {
+    const changed = index !== this.page.index;
+    if (changed) {
       this.page.index = index;
       this.dirty = true;
-      // The arrows belong to the row chosen before; a click on a new row accepts it
-      // unless its value is stepped with the arrows.
-      if (click && !adjustable) this.action('accept');
-      return;
     }
     if (!click) return;
-    if (!adjustable || x < valueColumn.leftArrow) this.action('accept');
+    const item = this.entries()[index];
+    if (item?.slider && x >= valueColumn.left && x < valueColumn.right) {
+      if (!item.disabled?.()) {
+        item.slider.set((x - valueColumn.left) / (valueColumn.right - valueColumn.left - 1));
+        this.dirty = true;
+      }
+    } else if (changed) {
+      // The arrows belong to the row chosen before.
+      if (!item?.adjust) this.action('accept');
+    } else if (!item?.adjust || x < valueColumn.leftArrow) this.action('accept');
     else if (x < valueColumn.left) this.action('left');
     else if (x >= valueColumn.right) this.action('right');
   }
@@ -182,7 +190,7 @@ export class Menu {
       labelWidth = Math.max(0, ...labels.map((text) => font.measure(text))),
       valueWidths = values.map((value) => font.measure(value)),
       columnWidth = Math.max(
-        0,
+        entries.some((item) => item.slider) ? SLIDER_MIN_WIDTH : 0,
         ...valueWidths,
         ...entries.flatMap((item) => (item.samples?.() ?? []).map((text) => font.measure(text))),
       ),
@@ -240,13 +248,29 @@ export class Menu {
         colour = !enabled ? LINE : chosen ? BRIGHT : PHOSPHOR;
       if (chosen) fillRect(image, x + FRAME, rowY, w - 2 * FRAME, ROW, ACTIVE);
       font.draw(image, textX, rowY + 2, labels[i], colour);
+      if (item.slider) {
+        fillRect(image, valueLeft, rowY + 1, columnWidth, ROW - 1, chosen ? PHOSPHOR : LINE);
+        const trackWidth = columnWidth - 2 * FRAME,
+          trackHeight = ROW - 1 - 2 * FRAME,
+          trackX = valueLeft + FRAME,
+          trackY = rowY + 1 + FRAME;
+        fillRect(image, trackX, trackY, trackWidth, trackHeight, SLIDER_TRACK);
+        fillRect(
+          image,
+          trackX,
+          trackY,
+          Math.round(trackWidth * item.slider.position()),
+          trackHeight,
+          SLIDER_FILL,
+        );
+      }
       if (values[i])
         font.draw(
           image,
           valueLeft + Math.floor((columnWidth - valueWidths[i]) / 2),
           rowY + 2,
           values[i],
-          colour,
+          item.slider && enabled ? BRIGHT : colour,
         );
       if (chosen && item.adjust) {
         if (item.canAdjust?.(-1) !== false) font.draw(image, leftArrow, rowY + 2, '<', colour);

@@ -574,9 +574,11 @@ function applyAudio() {
   audioCommand({ command: 'analog-filter', enabled: settings.audio.analog });
   audioCommand({ command: 'audio-profile', profile: settings.audio.profile });
 }
-function adjustLevel(name, step) {
+function setLevel(name, value) {
   const levels = settings.audio.levels;
-  levels[name] = volumeDb(name, levels[name] + step);
+  const level = volumeDb(name, value);
+  if (level === levels[name]) return;
+  levels[name] = level;
   audioCommand({ command: 'volume', ...volumeGains(levels) });
   save();
 }
@@ -680,16 +682,20 @@ const videoPage = {
 const audioPage = {
   title: () => audioCopy().title,
   items: () => [
-    ...Object.keys(VOLUME_CONTROLS).map((name) => ({
+    ...Object.entries(VOLUME_CONTROLS).map(([name, { max }]) => ({
       label: () => audioCopy()[name],
       value: () => volumeText(settings.audio.levels[name], audioCopy().off),
-      adjust: (step) => adjustLevel(name, step),
+      slider: {
+        position: () => (settings.audio.levels[name] - VOLUME_MIN_DB) / (max - VOLUME_MIN_DB),
+        set: (position) => setLevel(name, VOLUME_MIN_DB + position * (max - VOLUME_MIN_DB)),
+      },
+      adjust: (step) => setLevel(name, settings.audio.levels[name] + step),
       canAdjust: (step) => {
         const level = settings.audio.levels[name];
         return volumeDb(name, level + step) !== level;
       },
       samples: () =>
-        Array.from({ length: VOLUME_CONTROLS[name].max - VOLUME_MIN_DB + 1 }, (_, i) =>
+        Array.from({ length: max - VOLUME_MIN_DB + 1 }, (_, i) =>
           volumeText(VOLUME_MIN_DB + i, audioCopy().off),
         ),
     })),

@@ -67,3 +67,55 @@ test('menu values share one centre and the same arrow targets across rows', () =
   click(at('Window'));
   assert.equal(activated, true);
 });
+
+test('a volume slider draws its reading over the fill and accepts mouse and step input', () => {
+  const draws = [];
+  const font = {
+    measure: (text) => text.length * 5,
+    draw: (_, x, y, text) => draws.push({ x, y, text }),
+  };
+  let level = -20;
+  const menu = new Menu(font, {
+    title: () => 'Audio',
+    items: () => [
+      { label: () => 'Other setting' },
+      {
+        label: () => 'Volume',
+        value: () => (level === -40 ? 'Off' : `${level} dB`),
+        slider: {
+          position: () => (level + 40) / 40,
+          set: (position) => (level = Math.round(position * 40) - 40),
+        },
+        adjust: (step) => (level += step),
+        canAdjust: (step) => level + step >= -40 && level + step <= 0,
+      },
+    ],
+  });
+  menu.show();
+  const middle = menu.render(320, 240);
+  const { left, right } = menu.layout.valueColumn;
+  const reading = draws.find(({ text }) => text === '-20 dB');
+  assert.equal(reading.x + font.measure(reading.text) / 2, (left + right) / 2);
+  const pixel = (image, x) => {
+    const offset = (reading.y * image.width + x) * 4;
+    return [...image.pixels.subarray(offset, offset + 4)];
+  };
+  const full = pixel(middle, left + 1);
+  const empty = pixel(middle, right - 2);
+  assert.notDeepEqual(full, empty);
+
+  menu.pointer(left, reading.y, true);
+  assert.equal(menu.page.index, 1);
+  assert.equal(level, -40);
+  draws.length = 0;
+  assert.deepEqual(pixel(menu.render(320, 240), left + 1), empty);
+  assert.ok(draws.some(({ text }) => text === 'Off'));
+  menu.action('left');
+  assert.equal(level, -40);
+  menu.action('right');
+  assert.equal(level, -39);
+
+  menu.pointer(right - 1, reading.y, true);
+  assert.equal(level, 0);
+  assert.deepEqual(pixel(menu.render(320, 240), right - 2), full);
+});
