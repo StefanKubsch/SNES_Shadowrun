@@ -6,7 +6,7 @@ import { CHEAT } from './cheat-settings.mjs';
 import { WORD_MASK } from '../constants/bits.mjs';
 
 export { JAKE_STATE_RECORD } from '../state/play-options.mjs';
-export const ATTRIBUTE_MAX = 20,
+const ATTRIBUTE_MAX = 20,
   ORDINARY_STAT_MAX = 6,
   FIREARMS_MAX = 16;
 const RESOURCE_PER_ATTRIBUTE = 10;

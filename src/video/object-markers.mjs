@@ -44,7 +44,7 @@ const RING_START = 1.5,
 // the anti-aliasing ramp at each ring edge.
 const HALF_PIXEL = 0.5;
 // Pulse timing in pictures (50 Hz): one pulse of PULSE pictures every PERIOD.
-export const MARKER_PERIOD = 200,
+const MARKER_PERIOD = 200,
   MARKER_PULSE = 40;
 const COLOUR = [255, 236, 140];
 

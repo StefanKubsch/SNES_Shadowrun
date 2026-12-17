@@ -75,8 +75,7 @@ Where to find what. Start with HANDOFF.md and
 
 ## Status files
 
-| File                                                         | Content                                                                                               |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| [PROJECT-STATUS.json](PROJECT-STATUS.json)                   | Current work (`npm run status:next`)                                                                  |
-| `PORTIERUNGSSTAND.json`                                      | Historical proof groups (about 1 MB; use `node tools/status-next.mjs <group-id>`, never load in full) |
-| [GENERATOR-INPUT-SOURCES.json](GENERATOR-INPUT-SOURCES.json) | Recorded generator inputs                                                                             |
+| File                                                         | Content                              |
+| ------------------------------------------------------------ | ------------------------------------ |
+| [PROJECT-STATUS.json](PROJECT-STATUS.json)                   | Current work (`npm run status:next`) |
+| [GENERATOR-INPUT-SOURCES.json](GENERATOR-INPUT-SOURCES.json) | Recorded generator inputs            |

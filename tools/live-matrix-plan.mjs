@@ -1,8 +1,8 @@
 // The seven matrix sessions of tools/live-matrix.test.mjs (see its description),
 // also the golden trace matrix.
 
-export const DECKER = 0x3c04,
-  HEALTH = 0x1754,
+const DECKER = 0x3c04;
+export const HEALTH = 0x1754,
   SEED = 0x12345678,
   APARTMENT = 345;
 const session = (computer, system = 10, level = 3, extra = 0) => [

@@ -31,10 +31,10 @@ const QUEUE_ENTRY_BYTES = 4,
 // The text cursor is a word position in the text layer's map (row times 32 plus column);
 // the window starts at row 0, column 2. The intro (before the grid) types 16 columns
 // into 24 lines, the matrix 32 columns into 9.
-export const TEXT_HOME = 2,
+const TEXT_HOME = 2,
   TEXT_ROW_MASK = 0x3e0,
-  MAP_ROW_WORDS = 0x20,
-  GAME_TEXT_COLUMNS = 0x20,
+  MAP_ROW_WORDS = 0x20;
+export const GAME_TEXT_COLUMNS = 0x20,
   GAME_TEXT_LINES = 9;
 const INTRO_TEXT_COLUMNS = 0x10,
   INTRO_TEXT_LINES = 0x18,

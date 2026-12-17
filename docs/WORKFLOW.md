@@ -5,13 +5,8 @@ Current work and the next task are maintained in
 this short summary. Keep this as the single source for the current task;
 do not copy a mutable backlog into reports or individual source contracts.
 
-[PORTIERUNGSSTAND.json](PORTIERUNGSSTAND.json) preserves the earlier proof
-inventory, its recorded plans and local boundaries. It is a historical record without validation.
-These historical records do not describe the current product backlog.
-Reports retain a stable `progress_reference` to this evidence inventory.
-Use `node tools/status-next.mjs --history` for a shortened historical view,
-or `node tools/status-next.mjs <group-id>` for one proof group.
-Never load the entire historical JSON into the model context.
+The earlier proof inventory (`docs/PORTIERUNGSSTAND.json`) was deleted on
+2026-12-17 by user decision; Git history keeps it.
 
 For generator dependencies, shared tool modules and the limits of the
 recorded ownership graph, see
@@ -198,8 +193,7 @@ in the repository root.
   at session start, resume, clear and compaction, and warns when `analysis/`
   is missing.
 - `pre-read-guard.mjs` denies whole-file
-  reads of `docs/PORTIERUNGSSTAND.json` and of files above 64 KiB in
-  `analysis/`. Read a line range, or limit a shell
+  reads of files above 64 KiB in `analysis/`. Read a line range, or limit a shell
   read with a pipe or a line count.
 - `post-edit.mjs` formats each edited file with
   Prettier, then reports findings on lines changed since HEAD (new files
@@ -270,8 +264,8 @@ native catalog and the native and opcode source proofs against the ROM) was reti
 The register-level references went with `proof/`; the frozen lift vectors and, on
 2026-12-16, the task oracle and the pinned source windows followed (golden traces only,
 decision 2026-11-27). The remaining lift-function and caller tests check `src/` state
-directly. docs/PORTIERUNGSSTAND.json is a historical
-record; no tool validates its evidence any more.
+directly. The historical proof record docs/PORTIERUNGSSTAND.json was deleted on
+2026-12-17.
 
 All `.mjs` modules are syntax-checked together in one Node process using
 `vm.SourceTextModule` and `--experimental-vm-modules`. Each file remains a

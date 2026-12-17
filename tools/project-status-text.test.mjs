@@ -51,21 +51,17 @@ test('Length uses decoded JSON strings and the CLI string-length convention', ()
 });
 
 test('Complete output rejects exactly 5000 bytes even when every text fits', () => {
-  const inventory = { supplied: 14, work_groups: 177 };
   const work = { open_issues: Array(10).fill('x'.repeat(390)), references: [''] };
-  const base = Buffer.byteLength(serializeStatus(summarizeCurrentWork(work, inventory)));
+  const base = Buffer.byteLength(serializeStatus(summarizeCurrentWork(work)));
   work.references[0] = 'x'.repeat(PROJECT_STATUS_OUTPUT_LIMIT - base - 1);
-  assert.deepEqual(projectStatusTextFindings(JSON.stringify(work), inventory), []);
+  assert.deepEqual(projectStatusTextFindings(JSON.stringify(work)), []);
   work.references[0] += 'x';
   assert.match(
-    projectStatusTextFindings(JSON.stringify(work), inventory)[0].text,
+    projectStatusTextFindings(JSON.stringify(work))[0].text,
     /5000 UTF-8 bytes; maximum 4999.*at least 1 bytes/,
   );
   work.references[0] += 'é';
-  assert.match(
-    projectStatusTextFindings(JSON.stringify(work), inventory)[0].text,
-    /5002 UTF-8 bytes/,
-  );
+  assert.match(projectStatusTextFindings(JSON.stringify(work))[0].text, /5002 UTF-8 bytes/);
 });
 
 test('Staged validation reads the index even when the working copy disagrees', async (t) => {
@@ -74,11 +70,6 @@ test('Staged validation reads the index even when the working copy disagrees', a
     execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true });
   git('init', '--quiet');
   await mkdir(join(root, 'docs'));
-  await writeFile(
-    join(root, 'docs/PORTIERUNGSSTAND.json'),
-    // Match the real archive's size, above Node's default subprocess buffer.
-    JSON.stringify({ supplied: [], work_groups: [], note: 'x'.repeat(2 * 1024 * 1024) }),
-  );
   const file = join(root, 'docs/PROJECT-STATUS.json');
   await writeFile(file, JSON.stringify({ focus: 'x'.repeat(401) }));
   git('add', 'docs');

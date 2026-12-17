@@ -51,7 +51,7 @@ const FREE = WORD_MASK,
   FAR_START_Y = 0x4c;
 // The loop: 300 frames; then cutscene 5 mirrored, with the X the fade out leaves
 // (8-bit X counted down to FF) as its argument.
-export const INTRO_FRAMES = 300,
+const INTRO_FRAMES = 300,
   END_SCENE = WORD_SIGN | 5,
   END_SCENE_ARGUMENT = 0xff;
 

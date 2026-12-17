@@ -42,8 +42,8 @@ terminations). The product needs no ROM: all content is native and editable
 - **Golden traces** of the current game (`tools/golden-*.test.mjs`) guard every
   change in `src`; game state is compared through the typed state model's
   projection (user decision 2026-11-20). Register-level references and the
-  proof inventory are retired; [PORTIERUNGSSTAND.json](PORTIERUNGSSTAND.json)
-  stays as a historical record.
+  proof inventory are retired; the historical proof record PORTIERUNGSSTAND.json
+  was deleted on 2026-12-17 (user decision; Git history keeps it).
 - **Emulator only as a test tool:** Mesen2 runs only in tools and tests
   (`MESEN_PATH`, outside the repository, GPL-3.0, never shipped or imported in
   `src`). Tests without Mesen are reported as skipped, never as passed. It

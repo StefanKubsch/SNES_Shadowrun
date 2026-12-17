@@ -1,8 +1,8 @@
 import { finishLeaf } from '../system/native-leaf-support.mjs';
 import { setGloveLimits } from '../game/glove-target.mjs';
 // Glove kinds of $01D8: FFFF action glove, FFFE crosshair, FFFD spell glove.
-export const GLOVE_KIND_ACTION = 0xffff,
-  GLOVE_KIND_CROSSHAIR = 0xfffe,
+const GLOVE_KIND_ACTION = 0xffff;
+export const GLOVE_KIND_CROSSHAIR = 0xfffe,
   GLOVE_KIND_SPELL = 0xfffd;
 // Glove limits $01E4/$01E6 and kind $01E8 = $01D8 (flags from the last LDA#), the tails of BC67, BC80
 // and BC99 after their JSR BC36. NativeB8 enters BC80 at BC83 (crosshair), Native6B BC99 at BC9C (spell).

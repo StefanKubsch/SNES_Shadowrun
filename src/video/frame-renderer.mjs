@@ -56,8 +56,8 @@ export const CLIP_NEVER = 0,
   CLIP_OUTSIDE = 1,
   CLIP_INSIDE = 2,
   CLIP_ALWAYS = 3;
-export const MATH_ALWAYS = 0,
-  MATH_INSIDE = 1,
+// Colour math selects (0 is always).
+export const MATH_INSIDE = 1,
   MATH_OUTSIDE = 2;
 // Window areas without a window.
 export const NO_WINDOW = Object.freeze({ edge: -1, invert: false });

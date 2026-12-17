@@ -8,7 +8,7 @@ const short = (value) =>
     ? value.slice(0, PROJECT_STATUS_TEXT_LIMIT) + ' …'
     : value;
 
-export function summarizeCurrentWork(work, inventory) {
+export function summarizeCurrentWork(work) {
   return {
     current_work: {
       updated: work.updated,
@@ -20,11 +20,6 @@ export function summarizeCurrentWork(work, inventory) {
       implementation_limits: (work.implementation_limits ?? []).map(short),
       optional_quality_checks: (work.optional_quality_checks ?? []).map(short),
       references: work.references,
-    },
-    evidence_inventory: {
-      ...inventory,
-      group_details: 'node tools/status-next.mjs <group-id>',
-      history: 'node tools/status-next.mjs --history',
     },
   };
 }
@@ -38,7 +33,7 @@ const TEXT_LISTS = [
   'optional_quality_checks',
 ];
 
-export function projectStatusTextFindings(source, inventory = { supplied: 0, work_groups: 0 }) {
+export function projectStatusTextFindings(source) {
   let work;
   try {
     work = JSON.parse(source);
@@ -59,7 +54,7 @@ export function projectStatusTextFindings(source, inventory = { supplied: 0, wor
   for (const field of TEXT_LISTS)
     if (Array.isArray(work?.[field]))
       work[field].forEach((value, index) => check(field, value, `${field}[${index}]`));
-  const bytes = Buffer.byteLength(serializeStatus(summarizeCurrentWork(work ?? {}, inventory)));
+  const bytes = Buffer.byteLength(serializeStatus(summarizeCurrentWork(work ?? {})));
   if (bytes >= PROJECT_STATUS_OUTPUT_LIMIT)
     findings.push({
       line: 1,

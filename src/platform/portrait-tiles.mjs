@@ -33,14 +33,11 @@ import { romAddress } from '../data/rom-bytes.mjs';
 import { SPRITE_SIZE_TABLE } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
-// OBJSEL for the portraits, the record pointer F6 (the index; byte 2 the bank) and the
-// unpack buffer 7F:5250.
-export const PORTRAIT_OBJSEL = 0x40,
-  DP_PORTRAIT_POINTER = 0xf6,
-  DP_PORTRAIT_BANK = 0xf8,
+// OBJSEL for the portraits and the unpack buffer 7F:5250.
+const PORTRAIT_OBJSEL = 0x40,
   PORTRAIT_BUFFER = 0x5250;
 // The second portrait's palette start and VRAM word address.
-export const SECOND_PORTRAIT_PALETTE = 0xa1,
+const SECOND_PORTRAIT_PALETTE = 0xa1,
   SECOND_PORTRAIT_VRAM = 0x800;
 
 // Bank 7F in the WRAM array, and the row shift's addresses.

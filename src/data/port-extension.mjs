@@ -18,7 +18,7 @@ export const PORT_BASE = (PORT_BANK << WORD_BITS) | 0x8000;
 const TREE_END = 0x057c;
 
 // Original text ids used by the bed menu 80:CDD6 (item list 80:CE65).
-export const TEXT_EXIT = 0x7088,
+const TEXT_EXIT = 0x7088,
   TEXT_SAVE_GAME_1 = 0x7411,
   TEXT_SAVE_GAME_2 = 0x7419;
 export const PORT_TEXTS = Object.freeze([
