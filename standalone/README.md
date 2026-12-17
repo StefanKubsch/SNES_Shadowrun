@@ -18,9 +18,14 @@ first, Android and iOS later.
 - **Page role** ([js/main.mjs](js/main.mjs)): loads the game data, starts a session with
   shared input words and hands pictures, sound and saves to the host.
 - **Display thread** ([src/main.rs](src/main.rs)): SDL3 (built from source and linked
-  statically) for the window, the 4:3 picture, the sound and the keyboard. Each picture
+  statically) for the window, the 4:3 picture, the sound and the input. Each picture
   is shown when its sound starts playing; the pictures taken from the game count as
   shown, which paces the worker exactly as the page does (`LEAD` in game-worker.mjs).
+- **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page
+  reads them, with the default bindings of
+  [controls.mjs](../src/browser/controls.mjs). Mouse buttons count on the picture and
+  are released anywhere; the pointer word carries the SNES pixel and a movement
+  counter; the wheel counts whole steps. The mouse cursor hides over the open glove.
 - **Shared words** ([src/shared.rs](src/shared.rs)): the layout of
   [src/browser/shared-input.mjs](../src/browser/shared-input.mjs).
 
@@ -51,16 +56,25 @@ folder above itself or the working directory that holds them, or in `SHADOWRUN_R
 The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
 `$XDG_DATA_HOME/Shadowrun/shadowrun.srm` (default `~/.local/share`) on Linux.
 
-Keys (the browser defaults of [controls.mjs](../src/browser/controls.mjs)): WASD or
-arrows move, F is A, B is B, X is X, Y is Y, Q is L, E is Start, G is Select, Escape is
-Back. P pauses, F11 switches full screen.
+Controls (the browser defaults of [controls.mjs](../src/browser/controls.mjs)):
+
+- Keyboard: WASD or arrows move, F is A, B is B, X is X, Y is Y, Q is L, E is Start,
+  G is Select, Escape is Back.
+- Mouse on the picture: left L (examine), middle B, right R (acts by context), wheel
+  as in the browser.
+- Gamepad (SDL's positional layout, as the W3C standard mapping): bottom B, right A,
+  left Y, top X, shoulders and triggers L and R, Back is Select, Start, D-pad and left
+  stick move.
+- P pauses, F11 switches full screen.
 
 ## Status
 
 The first cut (2026-12-17) runs intro, title, menu and play on Windows with picture,
-sound, keyboard and saves. Not yet carried over from the page
+sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried on hardware.
+The start screen, options and manual will be drawn in the game's original pixel style
+(user decision 2026-12-17). Not yet carried over from the page
 ([src/browser/start.mjs](../src/browser/start.mjs)): the CRT picture, the audio output
-chain (volume, PAL output model, limiter) and the Tribute soundtrack, gamepad and
-mouse, options and key bindings, start screen, manual, save slots and save previews,
+chain (volume, PAL output model, limiter) and the Tribute soundtrack, options and key
+bindings, start screen, manual, save slots and save previews,
 recordings, cheats, language switch and the 50/60 Hz switch. Packaging the game files
 into the program and the Linux build are open too.

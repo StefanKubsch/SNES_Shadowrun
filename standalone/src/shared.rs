@@ -11,7 +11,9 @@ use std::time::{Duration, Instant};
 pub const PAD: usize = 0;
 pub const SHOWN: usize = 1;
 pub const KEYS: usize = 2;
+pub const MOUSE: usize = 3;
 pub const BUTTONS: usize = 4;
+pub const WHEEL: usize = 5;
 
 static WORDS: AtomicPtr<AtomicI32> = AtomicPtr::new(std::ptr::null_mut());
 static COUNT: AtomicUsize = AtomicUsize::new(0);
@@ -37,10 +39,11 @@ pub fn is_bound() -> bool {
     !WORDS.load(Ordering::SeqCst).is_null()
 }
 
-/// Stores a word and wakes a waiting worker.
+/// Stores a word and wakes a waiting worker when the value changed.
 pub fn store(index: usize, value: i32) {
-    if let Some(word) = word(index) {
-        word.store(value, Ordering::SeqCst);
+    if let Some(word) = word(index)
+        && word.swap(value, Ordering::SeqCst) != value
+    {
         let _guard = LOCK.lock().unwrap();
         CHANGED.notify_all();
     }

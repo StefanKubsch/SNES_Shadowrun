@@ -19,6 +19,8 @@ pub enum Event {
     Frame {
         pixels: Option<Vec<u8>>,
         audio: Vec<i16>,
+        // The glove is open (the pointer control's hand, src/game/pointer.mjs).
+        glove: bool,
     },
     Fatal(String),
 }
@@ -213,6 +215,7 @@ fn host_wait_shared(
 }
 
 fn host_frame(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    let glove = args.get(3).is_true();
     let pixels = bytes_of(args.get(0));
     let audio = bytes_of(args.get(1))
         .unwrap_or_default()
@@ -221,7 +224,11 @@ fn host_frame(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::
         .iter()
         .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
         .collect();
-    send(Event::Frame { pixels, audio });
+    send(Event::Frame {
+        pixels,
+        audio,
+        glove,
+    });
 }
 
 fn host_read_save(

@@ -16,7 +16,7 @@ const send = (data) => setTimeout(() => self.onmessage({ data }), 0);
 
 globalThis.__onPost = (message) => {
   if (message.frame) {
-    host.frame(message.pixels ?? null, message.audio, message.nmi);
+    host.frame(message.pixels ?? null, message.audio, message.nmi, message.glove === true);
     return;
   }
   if (message.content) {

@@ -2,13 +2,15 @@
 //!
 //! The game thread (game.rs) runs the unchanged game worker in V8. This display thread
 //! plays the page's part (src/browser/start.mjs) with SDL3: it shows each picture when
-//! its sound starts playing, feeds the sound to the audio device, and writes the
-//! keyboard's pad word and the pictures shown into the shared input words (shared.rs).
+//! its sound starts playing, feeds the sound to the audio device, and writes keyboard,
+//! mouse and gamepad input (input.rs) and the pictures shown into the shared input
+//! words (shared.rs).
 
 mod game;
+mod input;
 mod shared;
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::ffi::CStr;
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -16,6 +18,8 @@ use std::sync::mpsc;
 use sdl3_sys::everything::*;
 
 const WIDTH: i32 = 256;
+// The picture height before the first picture arrives (src/constants/ppu.mjs).
+const DEFAULT_HEIGHT: i32 = 224;
 // The SNES picture on a 4:3 screen (shown letterboxed in any window shape).
 const LOGICAL_WIDTH: i32 = 1024;
 const LOGICAL_HEIGHT: i32 = 768;
@@ -24,55 +28,6 @@ const SAMPLE_RATE: i32 = 32000;
 const PAIR_BYTES: i32 = 4;
 // Sound kept queued at the device: three picture periods at 50 Hz (60 ms).
 const QUEUE_PAIRS: i64 = 3 * 640;
-
-// Pad bits (src/constants/buttons.mjs) and the page's extra input bits (shared-input.mjs).
-const B: i32 = 0x8000;
-const Y: i32 = 0x4000;
-const SELECT: i32 = 0x2000;
-const START: i32 = 0x1000;
-const UP: i32 = 0x0800;
-const DOWN: i32 = 0x0400;
-const LEFT: i32 = 0x0200;
-const RIGHT: i32 = 0x0100;
-const A: i32 = 0x0080;
-const X: i32 = 0x0040;
-const L: i32 = 0x0020;
-const DIRECTIONS: i32 = UP | DOWN | LEFT | RIGHT;
-const BACK_HELD: i32 = 1 << 18;
-
-/// The default key bindings of src/browser/controls.mjs: letters by their label (the
-/// layout's key), directions and Escape by their position.
-fn key_bits(scancode: SDL_Scancode, key: SDL_Keycode) -> i32 {
-    let position = match scancode {
-        SDL_SCANCODE_W | SDL_SCANCODE_UP => UP,
-        SDL_SCANCODE_S | SDL_SCANCODE_DOWN => DOWN,
-        SDL_SCANCODE_A | SDL_SCANCODE_LEFT => LEFT,
-        SDL_SCANCODE_D | SDL_SCANCODE_RIGHT => RIGHT,
-        _ => 0,
-    };
-    let label = match char::from_u32(key.0).map(|c| c.to_ascii_lowercase()) {
-        Some('b') => B,
-        Some('y') => Y,
-        Some('g') => SELECT,
-        Some('e') => START,
-        Some('f') => A,
-        Some('x') => X,
-        Some('q') => L,
-        _ => 0,
-    };
-    position | label
-}
-
-/// controls.mjs cleanPad: opposite directions cancel.
-fn clean_pad(mut word: i32) -> i32 {
-    if word & (UP | DOWN) == UP | DOWN {
-        word &= !(UP | DOWN);
-    }
-    if word & (LEFT | RIGHT) == LEFT | RIGHT {
-        word &= !(LEFT | RIGHT);
-    }
-    word & 0xfff0
-}
 
 /// The repository: SHADOWRUN_ROOT, else the first folder above the program or the
 /// working directory that holds the game worker.
@@ -125,6 +80,8 @@ struct Pending {
     // Sound pairs queued before this picture's sound.
     at: i64,
     pixels: Option<Vec<u8>>,
+    // The open glove is the pointer; the mouse cursor hides over it (start.mjs).
+    glove: bool,
 }
 
 fn main() {
@@ -148,7 +105,7 @@ fn main() {
         .expect("game thread");
 
     unsafe {
-        if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) {
+        if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) {
             fail(&format!("SDL_Init failed: {}", sdl_error()));
         }
         let window = SDL_CreateWindow(
@@ -190,59 +147,52 @@ fn main() {
         }
 
         let mut texture: *mut SDL_Texture = std::ptr::null_mut();
-        let mut texture_height = 0;
-        let mut incoming: VecDeque<(Option<Vec<u8>>, Vec<i16>)> = VecDeque::new();
+        let mut texture_height = DEFAULT_HEIGHT;
+        let mut incoming: VecDeque<(Option<Vec<u8>>, Vec<i16>, bool)> = VecDeque::new();
         let mut pending: VecDeque<Pending> = VecDeque::new();
         let mut pushed: i64 = 0;
         let mut shown: i32 = 0;
-        // Held keys with the bits they had when pressed (as start.mjs keeps them).
-        let mut held: HashMap<u32, i32> = HashMap::new();
-        let mut back = false;
+        let mut input = input::Input::default();
         let mut paused = false;
+        let mut glove = false;
 
         'running: loop {
+            let picture = input::Picture {
+                width: LOGICAL_WIDTH as f32,
+                height: LOGICAL_HEIGHT as f32,
+                pixels_wide: WIDTH,
+                pixels_high: texture_height,
+            };
             let mut event: SDL_Event = std::mem::zeroed();
             while SDL_PollEvent(&mut event) {
                 let kind = SDL_EventType(event.r#type);
                 if kind == SDL_EVENT_QUIT {
                     break 'running;
                 }
-                if kind == SDL_EVENT_KEY_DOWN || kind == SDL_EVENT_KEY_UP {
-                    let key = event.key;
-                    if key.down && !key.repeat {
-                        if key.scancode == SDL_SCANCODE_ESCAPE {
-                            back = true;
-                        } else if key.scancode == SDL_SCANCODE_P {
-                            paused = !paused;
-                        } else if key.scancode == SDL_SCANCODE_F11 {
-                            let full = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN != 0;
-                            SDL_SetWindowFullscreen(window, !full);
-                        } else {
-                            held.insert(key.scancode.0 as u32, key_bits(key.scancode, key.key));
-                        }
-                    } else if !key.down {
-                        if key.scancode == SDL_SCANCODE_ESCAPE {
-                            back = false;
-                        }
-                        held.remove(&(key.scancode.0 as u32));
+                SDL_ConvertEventToRenderCoordinates(renderer, &mut event);
+                if kind == SDL_EVENT_KEY_DOWN && !event.key.repeat {
+                    if event.key.scancode == SDL_SCANCODE_P {
+                        paused = !paused;
+                        continue;
+                    }
+                    if event.key.scancode == SDL_SCANCODE_F11 {
+                        let full = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN != 0;
+                        SDL_SetWindowFullscreen(window, !full);
+                        continue;
                     }
                 }
-                if kind == SDL_EVENT_WINDOW_FOCUS_LOST {
-                    held.clear();
-                    back = false;
-                }
+                input.handle(&event, picture);
             }
-
-            // Input for the worker's next pad read (start.mjs publishPad).
-            let keys = held.values().fold(0, |word, bits| word | bits);
-            let pad = clean_pad(keys);
-            shared::store(shared::PAD, pad);
-            shared::store(shared::KEYS, pad & (DIRECTIONS | A | X));
-            shared::store(shared::BUTTONS, if back { BACK_HELD } else { 0 });
+            input.poll_gamepads();
+            input.publish();
 
             while let Ok(event) = events.try_recv() {
                 match event {
-                    game::Event::Frame { pixels, audio } => incoming.push_back((pixels, audio)),
+                    game::Event::Frame {
+                        pixels,
+                        audio,
+                        glove,
+                    } => incoming.push_back((pixels, audio, glove)),
                     game::Event::Fatal(message) => fail(&message),
                 }
             }
@@ -255,10 +205,14 @@ fn main() {
                 (SDL_GetAudioStreamQueued(stream).max(0) / PAIR_BYTES) as i64
             };
             while !paused && queued < QUEUE_PAIRS {
-                let Some((pixels, audio)) = incoming.pop_front() else {
+                let Some((pixels, audio, glove)) = incoming.pop_front() else {
                     break;
                 };
-                pending.push_back(Pending { at: pushed, pixels });
+                pending.push_back(Pending {
+                    at: pushed,
+                    pixels,
+                    glove,
+                });
                 if !stream.is_null() && !audio.is_empty() {
                     SDL_PutAudioStreamData(stream, audio.as_ptr().cast(), (audio.len() * 2) as i32);
                 }
@@ -278,9 +232,22 @@ fn main() {
             };
             let played = pushed - queued;
             let mut newest = None;
+            let mut glove_now = glove;
             while pending.front().is_some_and(|p| p.at <= played) {
-                if let Some(pixels) = pending.pop_front().and_then(|p| p.pixels) {
+                let Some(entry) = pending.pop_front() else {
+                    break;
+                };
+                glove_now = entry.glove;
+                if let Some(pixels) = entry.pixels {
                     newest = Some(pixels);
+                }
+            }
+            if glove_now != glove {
+                glove = glove_now;
+                if glove {
+                    SDL_HideCursor();
+                } else {
+                    SDL_ShowCursor();
                 }
             }
             if let Some(pixels) = newest {
