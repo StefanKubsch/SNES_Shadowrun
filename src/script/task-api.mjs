@@ -24,7 +24,7 @@ export function slotOf(task) {
   if (!isTask(task)) taskStop('task_slot_required', { task });
   return task >>> 1;
 }
-export const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
+const taskWord = (slot) => (slot === NONE ? NO_TASK : 2 * slot);
 
 // The task that runs for `task`: a parent that waits for its child task stands for the
 // child (the child sits before it in the task list), down to a task that does not wait

@@ -16,7 +16,7 @@ export const retainedInputs = [
   'analysis/rom-reads.json',
   'analysis/rom-vram.json',
 ];
-export const generatedDirectories = ['analysis', 'assets'];
+const generatedDirectories = ['analysis', 'assets'];
 
 export function rebuildSequence(scripts, catalogue) {
   const outside = catalogue.groups.filter((group) => group.kind === 'generated-outside-graph');

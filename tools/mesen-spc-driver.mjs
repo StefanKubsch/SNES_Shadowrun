@@ -1,9 +1,10 @@
-// Mesen-Orakel des Soundprozessors (nur Werkzeug/Test): liest die Zeilen von
-// tools/mesen/trace-spc-driver.lua. Ergebnis in kompakten Feldern:
-//   events  Int32Array-Folge [kind, pc, address, value, extra, cycle]
-//           kind 1 = Lesen, 2 = Schreiben, 3 = Abbild (value = Abbildindex)
+// Mesen oracle of the sound processor (tools and tests only): reads the lines of
+// tools/mesen/trace-spc-driver.lua. The result in compact fields:
+//   events  Int32Array sequence [kind, pc, address, value, extra, cycle]
+//           kind 1 = read, 2 = write, 3 = snapshot (value = snapshot index)
 //   snapshots [{frame, cycle, aram, dsp}], voices [{cycle, voices:[[mode,env,hidden,delay]], counter, everyOther}]
-//   inner [{cycle, voices:[[...VOICE_FIELDS, sampleBuffer0-11]], global:[...GLOBAL_FIELDS, echoHistory0-15]}]
+//   inner [{cycle, voices:[[brrAddress, brrOffset, bufferPos, interpolationPos, envOut,
+//          sampleBuffer0-11]], global:[...GLOBAL_FIELDS, echoHistory0-15]}]
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { prepareScript, runMesen } from './mesen.mjs';
@@ -14,8 +15,6 @@ const ROM_PATH = fileURLToPath(new URL('../Shadowrun (E).smc', import.meta.url))
 export const READ = 1,
   WRITE = 2,
   SNAPSHOT = 3;
-// Felder der X-Zeilen in der Reihenfolge von trace-spc-driver.lua.
-export const VOICE_FIELDS = ['brrAddress', 'brrOffset', 'bufferPos', 'interpolationPos', 'envOut'];
 export const GLOBAL_FIELDS = [
   'outSamples0',
   'outSamples1',
@@ -146,10 +145,10 @@ export async function recordSpcDriver(exe, { frames = 2400, snap = 200, timeoutM
   assert.equal(announced, received, 'complete SPC record');
   return { events: events.subarray(0, used), snapshots, voices, inner };
 }
-// Mesen liest das Ziel mancher Schreibbefehle vorher (Blindlesung ohne Wirkung
-// auf $F3-$F7). Der native Treiber liest dort nicht.
+// Mesen reads the target of some write instructions first (a dummy read without
+// effect on $F3-$F7). The native driver does not read there.
 const STORES = new Set([0x8f, 0xc4, 0xc5, 0xc9, 0xcb, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xda]);
-export function dummyRead(aram, pc, address) {
+function dummyRead(aram, pc, address) {
   const d = decodeSpc700(aram, 0, pc),
     op = d.op;
   if (op === 0xfa) return d.bytes[2] === address && d.bytes[1] !== address;
@@ -157,11 +156,10 @@ export function dummyRead(aram, pc, address) {
   return op === 0x8f ? d.bytes[2] === address : true;
 }
 
-// Beobachtungsgerät für den nativen Soundprozessor: Lesungen kommen in der
-// Reihenfolge des Originals (gleiche Befehlsadresse und Adresse), ausgelassene
-// Leerlauflesungen liefern den zuletzt gesehenen Portwert bzw. Zähler 0.
-// Jeder Schreibzugriff muss dem nächsten des Originals gleichen. Abbilder
-// werden am Durchlaufbeginn ($FD-Lesung an 0244) verglichen.
+// Observation device for the native sound processor: reads arrive in the original's
+// order (same instruction and address); skipped idle reads return the last seen port
+// value or counter 0. Every write must equal the original's next one. Snapshots are
+// compared at the start of each pass (the $FD read at 0244).
 const IPL_STORES = new Map([
   [0xffc9, 0xf4],
   [0xffcc, 0xf5],
@@ -254,7 +252,7 @@ export class ObservedSpcIo extends SpcIoBase {
       : Array.from(this.events.subarray(e, e + 6), (v) => v.toString(16)).join(' ');
   }
 }
-export class SpcObservationMismatch extends Error {
+class SpcObservationMismatch extends Error {
   constructor(kind, details) {
     super(`spc_observation_${kind}_mismatch ${JSON.stringify(details)}`);
     this.details = details;

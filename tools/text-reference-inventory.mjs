@@ -111,7 +111,7 @@ export function typedTextReferences(bytes, texts, assets) {
   return refs;
 }
 
-export function scriptTextCandidates(bundle, orphans, layout, words) {
+function scriptTextCandidates(bundle, orphans, layout, words) {
   const candidates = [],
     coverage = [];
   const scan = (asset, path, code, base, entry = 0) => {

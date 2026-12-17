@@ -104,7 +104,7 @@ export function enableMenuRows(wram) {
 // the frame counter. A word index past a list stops the task.
 const INTRO_LIST_WORDS = 8;
 const frontendWord = (base, count = 1) => Object.freeze({ base, count });
-export const FRONTEND_WORK = Object.freeze({
+const FRONTEND_WORK = Object.freeze({
   introNearAnimations: frontendWord(INTRO_NEAR_ANIMATIONS, INTRO_LIST_WORDS),
   introFarAnimations: frontendWord(INTRO_FAR_ANIMATIONS, INTRO_LIST_WORDS),
   introNearX: frontendWord(INTRO_NEAR_X, INTRO_LIST_WORDS),
@@ -123,7 +123,7 @@ export const FRONTEND_WORK = Object.freeze({
 // lists (33 words each, by object) in the object table's storage, likewise named.
 // Its x and x speed lists run on into the Matrix owner and resolve per word.
 const MATRIX_OBJECTS = MATRIX_OBJECT_END / SLOT_BYTES;
-export const MATRIX_WORK = Object.freeze({
+const MATRIX_WORK = Object.freeze({
   textColumns: frontendWord(MATRIX_TEXT_COLUMNS),
   textCount: frontendWord(MATRIX_TEXT_COUNT),
   textFill: frontendWord(MATRIX_TEXT_FILL),

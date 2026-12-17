@@ -116,7 +116,7 @@ function* playMenuCredits(h, events, m) {
 // 80:A168: the attract game, without the cycle's JSR frame (its return word lies only
 // in free stack bytes). The game's sounds, the demo, then the scene screen and the
 // title's sounds again for the start menu.
-export function* attractGame(h, events) {
+function* attractGame(h, events) {
   let m;
   yield () => {
     m = sceneRuntime(h);

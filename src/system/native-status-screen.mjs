@@ -17,7 +17,7 @@ export const ITEM_WINDOW = Object.freeze({
 });
 
 // A count byte can need three digits plus the space inserted by A617.
-export const ITEM_COUNT_COLUMNS = 3;
+const ITEM_COUNT_COLUMNS = 3;
 
 // The value columns a translated item list reserves: A617 prints no count of 0 (a
 // single item), so a list without counts reserves none. The text tiles of the status

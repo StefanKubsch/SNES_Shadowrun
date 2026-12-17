@@ -121,7 +121,7 @@ export function refreshPeriod(intervals) {
 }
 
 // Refreshes per picture when pictures of pictureMs lock to a refresh period, else 0.
-export function lockMultiple(pictureMs, periodMs, tolerance = LOCK_TOLERANCE) {
+function lockMultiple(pictureMs, periodMs, tolerance = LOCK_TOLERANCE) {
   const multiple = Math.round(pictureMs / periodMs);
   const deviation = Math.abs(pictureMs / (multiple * periodMs) - 1);
   return multiple >= 1 && multiple <= MAX_MULTIPLE && deviation <= tolerance ? multiple : 0;

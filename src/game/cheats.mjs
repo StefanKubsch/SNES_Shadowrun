@@ -9,7 +9,7 @@ export { JAKE_STATE_RECORD } from '../state/play-options.mjs';
 export const ATTRIBUTE_MAX = 20,
   ORDINARY_STAT_MAX = 6,
   FIREARMS_MAX = 16;
-export const RESOURCE_PER_ATTRIBUTE = 10;
+const RESOURCE_PER_ATTRIBUTE = 10;
 // Called before the damage store and its zero/death decision, rather than
 // healing at the next frame after a lethal hit has already woken the task.
 export function protectedJakeHealth(a, record, remaining) {

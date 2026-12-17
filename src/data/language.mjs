@@ -176,7 +176,7 @@ export function wrappedLines(codes, pixels, glyphWidth) {
 
 // The lines of wrappedLines with their character codes (a space between the words
 // of a line), and whether a word is wider than a line.
-export function wrapTextLines(codes, pixels, glyphWidth) {
+function wrapTextLines(codes, pixels, glyphWidth) {
   const lines = [[]];
   let x = 0,
     word = [],

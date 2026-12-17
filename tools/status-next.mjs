@@ -9,7 +9,7 @@ import {
   serializeStatus,
 } from './project-status-text.mjs';
 
-export const currentWorkReference = 'docs/PROJECT-STATUS.json';
+const currentWorkReference = 'docs/PROJECT-STATUS.json';
 const HISTORICAL_REASON_LIMIT = 1200;
 const short = (value, limit = PROJECT_STATUS_TEXT_LIMIT) =>
   typeof value === 'string' && value.length > limit ? value.slice(0, limit) + ' …' : value;

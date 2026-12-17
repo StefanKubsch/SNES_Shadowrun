@@ -14,7 +14,7 @@ const exec = promisify(execFile);
 // Test files running at once, each possibly with its own Edge or Mesen.
 // User decision 2026-11-01: at most 8 (node's default is all threads but
 // one); SNES_TEST_CONCURRENCY overrides it.
-export function testConcurrency(env = process.env, threads = availableParallelism()) {
+function testConcurrency(env = process.env, threads = availableParallelism()) {
   const chosen = Number(env.SNES_TEST_CONCURRENCY);
   if (Number.isInteger(chosen) && chosen >= 1) return chosen;
   return Math.max(1, Math.min(8, threads - 1));
@@ -23,7 +23,7 @@ export function testConcurrency(env = process.env, threads = availableParallelis
 // other and the Mesen tests, their pages starved and timed out (2026-11-03),
 // so browser test files form a second batch after all others, with at most
 // two at once. SNES_BROWSER_CONCURRENCY overrides it.
-export function browserConcurrency(env = process.env) {
+function browserConcurrency(env = process.env) {
   const chosen = Number(env.SNES_BROWSER_CONCURRENCY);
   return Number.isInteger(chosen) && chosen >= 1 ? chosen : 2;
 }
@@ -59,12 +59,12 @@ export async function runLogged(command, args, { root, logPath, env }) {
     throw Error(`Command failed (${error.code ?? 'spawn'}); log: ${logPath}`, { cause: error });
   }
 }
-export function compareArtifacts(first, second) {
+function compareArtifacts(first, second) {
   const paths = new Set([...Object.keys(first), ...Object.keys(second)]);
   const changed = [...paths].filter((path) => first[path] !== second[path]);
   if (changed.length) throw Error('Non-reproducible artifacts: ' + changed.join(', '));
 }
-export async function artifactHashes(root) {
+async function artifactHashes(root) {
   const paths = [];
   // A vm- folder (such as assets/vm-samples) contributes each of its files.
   for (const dir of ['analysis', 'assets'])
@@ -86,7 +86,7 @@ export async function artifactHashes(root) {
       .digest('hex');
   return hashes;
 }
-export function transientWindowsArtifactOpen(error, root, platform = process.platform) {
+function transientWindowsArtifactOpen(error, root, platform = process.platform) {
   if (platform !== 'win32' || error?.cause?.code !== 1) return false;
   const stderr = error.cause.stderr ?? '',
     match = stderr.match(/^Error: UNKNOWN: unknown error, open '([^'\r\n]+)'$/m);
@@ -209,7 +209,7 @@ export async function verifyModuleSyntax({ root, files, logDir, command = runLog
 // its log directory and keeps only its summary in .cache/release/last-summary.json; a
 // failing one keeps the directory, which clean:temp sweeps after six hours. Browser
 // tests likewise remove their own logs after passing (tools/browser-frame.mjs).
-export const LAST_SUMMARY = join('.cache', 'release', 'last-summary.json');
+const LAST_SUMMARY = join('.cache', 'release', 'last-summary.json');
 export async function verifyRelease(root, { full = false } = {}) {
   console.log(describeClean(await cleanTemp()));
   const logDir = await mkdtemp(join(tmpdir(), 'snes-release-'));

@@ -124,7 +124,7 @@ function shapeSummary(shape, index, blocks) {
   };
 }
 
-export function observeSceneBuild(image, sceneIndex, blockCount) {
+function observeSceneBuild(image, sceneIndex, blockCount) {
   const mem = new VmMemory(image.rom, new Uint8Array(WRAM_SIZE), null);
   mem.gameContent = { tables: cartridge.gameContent.tables };
   const phases = [];

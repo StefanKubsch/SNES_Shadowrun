@@ -22,7 +22,7 @@ const TRIBUTE_PATHS = new Set(
 // the SNES sound driver bytes (tools/spc-driver.mjs; the game plays through
 // src/audio/sequencer.mjs), the raw bytes, the header and vectors, the unreferenced
 // scripts and the fillers of the full image.
-export const TOOLS_ONLY_ASSETS = new Set(
+const TOOLS_ONLY_ASSETS = new Set(
   ['spc-driver', 'raw', 'header', 'orphan-scripts', 'fillers'].map(
     (name) => `/assets/vm-${name}.json`,
   ),

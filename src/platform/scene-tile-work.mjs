@@ -3,7 +3,7 @@
 import { workOwner } from '../state/work-owner.mjs';
 
 const TILE_BYTES = 32;
-export const SCENE_TILE_WORK_FIELDS = Object.freeze({
+const SCENE_TILE_WORK_FIELDS = Object.freeze({
   tileQuarter: Object.freeze({ count: 1, bytes: 2 }),
   tileCompose: Object.freeze({ count: TILE_BYTES, bytes: 1 }),
 });

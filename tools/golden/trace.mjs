@@ -18,8 +18,8 @@ import { renderFrame } from '../../src/video/frame-renderer.mjs';
 import { fnv1a, FNV_OFFSET } from '../../src/data/fnv.mjs';
 import { STATE_SCRATCH } from '../../src/storage/recording-image.mjs';
 
-export const TRACE_FORMAT = 'shadowrun-golden-trace-1';
-export const SNAPSHOT_EVERY = 1000;
+const TRACE_FORMAT = 'shadowrun-golden-trace-1';
+const SNAPSHOT_EVERY = 1000;
 // The five hashes of a frame, in their order in `frames`.
 export const CATEGORIES = Object.freeze(['picture', 'state', 'video', 'audio', 'sram']);
 // WRAM that is not game state: the ranges the recording format leaves out as well
@@ -36,7 +36,7 @@ const HASH_BYTES = Uint32Array.BYTES_PER_ELEMENT,
 
 // The compared game state: the typed fields projected to the original addresses,
 // with scratch set to zero.
-export function gameState(game, into = new Uint8Array(game.memory.wram.length)) {
+function gameState(game, into = new Uint8Array(game.memory.wram.length)) {
   toWram(game.memory, into);
   return maskScratch(into);
 }

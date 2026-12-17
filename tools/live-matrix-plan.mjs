@@ -1,23 +1,6 @@
 // The seven matrix sessions of tools/live-matrix.test.mjs (see its description),
 // also the golden trace matrix.
 
-// Scratch the lifted matrix no longer writes: the direct
-// page words 00-33 below the persistent text pointer 34-37, and the stack pages
-// (main and NMI stack). Shared with tools/scene-shared-lift-functions.test.mjs.
-export const IGNORED_WRAM = [
-  [0x0000, 0x0034],
-  // The unpacker's direct page state (src/system/unpack.mjs): every call sets each
-  // field before it reads it, and no other code reads them.
-  [0x00db, 0x00f3],
-  // The original sample loader's direct page state, set before read on every call and
-  // read by no other code, and the directory bank (8E), which left with the port
-  // transport (docs/READABLE-GAME.md, part B rule 2); 7E:008C-008D stays compared.
-  [0x0089, 0x008c],
-  [0x008e, 0x009a],
-  [0x1c78, 0x1c7c], // NMI_SAVED_A and NMI_SAVED_STACK: interrupted A and S
-  [0x1c7c, 0x1cbc], // NMI stack
-  [0x0100, 0x01ca], // main stack, below the pad words
-];
 export const DECKER = 0x3c04,
   HEALTH = 0x1754,
   SEED = 0x12345678,

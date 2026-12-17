@@ -111,7 +111,7 @@ const endAroundAdd = (a, b) => {
   return sum === BYTE_MASK ? 0 : sum;
 };
 // The two running sums, including the closing bytes used by diagnostic callers.
-export function checksumSums(read, start) {
+function checksumSums(read, start) {
   let first = 0,
     second = SECOND_SUM_START;
   for (let i = start; i < start + SLOT_CHECKED_BYTES; i++) {
@@ -125,7 +125,7 @@ export function checksumSums(read, start) {
 export const slotChecksum = (sram, offset) =>
   checksumSums((i) => sram[i], offset + CHECKSUM_WORD_BYTES).word;
 
-export function slotOffset(slot, four = false) {
+function slotOffset(slot, four = false) {
   const count = four ? FOUR_SAVE_SLOTS : ORIGINAL_SAVE_SLOTS;
   if (!Number.isInteger(slot) || slot < 0 || slot >= count)
     throw new RangeError('save slot ' + slot);

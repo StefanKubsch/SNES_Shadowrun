@@ -73,17 +73,12 @@ export const WRIO = 0x4201;
 export const WRMPYA = 0x4202; // unsigned multiplicand
 export const WRMPYB = 0x4203; // unsigned multiplier; writing starts the multiplication
 export const WRDIVL = 0x4204; // unsigned dividend, low byte
-export const WRDIVH = 0x4205;
 export const WRDIVB = 0x4206; // divisor; writing starts the division
 export const MDMAEN = 0x420b; // general purpose DMA channel enable
 export const HDMAEN = 0x420c; // HDMA channel enable
 export const MEMSEL = 0x420d;
 export const RDNMI = 0x4210;
 export const HVBJOY = 0x4212; // VBlank, HBlank and controller busy status
-export const RDDIVL = 0x4214; // division quotient, low byte
-export const RDDIVH = 0x4215;
-export const RDMPYL = 0x4216; // multiplication product or division remainder, low byte
-export const RDMPYH = 0x4217;
 export const STDCNTRL1L = 0x4218; // standard controller I, low byte
 
 // DMA channel registers $43x0-$43xA (chapter 28, x = channel 0-7).
@@ -93,10 +88,6 @@ export const BBAD0 = 0x4301; // B-bus target port
 
 // Register fields used across modules (same chapters; NMITIMEN PDF 140,
 // HVBJOY PDF 146, STAT78 PDF 137).
-/** NMITIMEN bit 7: NMI at the start of VBlank. */
-export const NMITIMEN_NMI_ENABLE = 0x80;
-/** NMITIMEN bit 0: automatic reading of the standard controllers. */
-export const NMITIMEN_AUTO_JOYPAD = 0x01;
 /** HVBJOY bit 7: VBlank. */
 export const HVBJOY_VBLANK = 0x80;
 /** STAT78 bit 4: 1 on a PAL console. */

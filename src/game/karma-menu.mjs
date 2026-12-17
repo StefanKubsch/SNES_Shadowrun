@@ -78,7 +78,7 @@ export function buildKarmaChoices(mem, category) {
   }
   return Array.from({ length: 1 + state.rowCount }, (_, index) => state.row(index));
 }
-export function* karmaList(h, events, category, renderBuffer = drawTextBuffer) {
+function* karmaList(h, events, category, renderBuffer = drawTextBuffer) {
   const { mem } = h.a,
     state = karmaMenuState(mem),
     group = memberMenuContent(mem).karma[category];

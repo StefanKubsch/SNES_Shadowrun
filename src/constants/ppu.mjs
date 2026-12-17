@@ -39,7 +39,6 @@ export const OAM_NAME_HIGH = 0x100;
 // Low table byte 3 (PDF 198, A-3): V and H flip (bits 7, 6), priority against the
 // backgrounds (bits 5, 4), palette (bits 3 to 1) and name bit 8 (bit 0).
 export const OAM_FLIP_MASK = 0xc0;
-export const OAM_PRIORITY_2 = 0x20;
 export const OAM_PRIORITY_3 = 0x30;
 /** Byte offset bits inside the 32-byte OAM high table. */
 export const OAM_HIGH_TABLE_MASK = 0x1f;

@@ -32,12 +32,12 @@ export const NONE = -1;
 // halts the task, bit 0 waits for the counter, the bits of 6FFEh wait for events.
 export const WAIT_FOR_CHILD = WORD_MASK;
 export const WAIT_HALTED = 0x1000;
-export const WAIT_COUNTER = 1;
-export const WAIT_EVENTS = 0x6ffe;
+const WAIT_COUNTER = 1;
+const WAIT_EVENTS = 0x6ffe;
 // Continuations: the original saves the return word F494 (resume after a child task,
 // F495) or F508 (resume after the native wait, F509); null enters the task at its PC.
-export const RESUME_CHILD = 'child';
-export const RESUME_WAIT = 'wait';
+const RESUME_CHILD = 'child';
+const RESUME_WAIT = 'wait';
 
 // Native C401 suspends the task until its wait mask is met.
 const WAIT_NATIVE = CODE_BANK_BASE | 0xc401;
@@ -50,7 +50,7 @@ const isWaitNative = (mem, id) => nativeTarget(mem, id) === WAIT_NATIVE;
 
 // A pending native call: resume() continues it and returns true once it has returned,
 // with its result word in `result`.
-export const isPendingNative = (value) =>
+const isPendingNative = (value) =>
   value !== null && typeof value === 'object' && typeof value.resume === 'function';
 
 // Runs a scheduler generator to its end; a native that pauses here has no caller to

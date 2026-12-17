@@ -47,7 +47,7 @@ import { WRAM } from '../src/data/wram.mjs';
 // Two header bytes before the first opcode: local bytes and operand stack bytes.
 const SCRIPT_HEADER_BYTES = 2;
 // Local return words fit between the call ID (+09) and the locals (+13).
-export const LOCAL_RETURN_SLOTS = (FRAME_RETURN_BASE - FRAME_CALL_ID) >>> 1;
+const LOCAL_RETURN_SLOTS = (FRAME_RETURN_BASE - FRAME_CALL_ID) >>> 1;
 // Bytes between the locals and the end of the frame, beyond the declared stack bytes.
 const STACK_EXTRA_BYTES = FRAME_FIXED_BYTES - FRAME_LOCALS;
 
@@ -70,7 +70,7 @@ export function scriptInfo(mem, id) {
 }
 
 // Operand stack words that fit between the locals and the end of the frame.
-export const stackCapacity = (info) => (info.stackBytes + STACK_EXTRA_BYTES) >>> 1;
+const stackCapacity = (info) => (info.stackBytes + STACK_EXTRA_BYTES) >>> 1;
 
 export const scriptArgumentWords = (mem, id) => mem.read8(SCRIPT_ARGUMENT_BYTES + id) >>> 1;
 export const nativeArgumentWords = (mem, id) => mem.read8(NATIVE_ARGUMENT_COUNTS + id);
@@ -113,12 +113,12 @@ export function finishCall(mem, task, result) {
   pushWord(task, result);
 }
 
-export function pushWord(task, value) {
+function pushWord(task, value) {
   if (task.stack.length >= task.stackCapacity)
     taskStop('script_operand_stack_overflow', { script: task.script, pc: task.pc });
   task.stack.push(value);
 }
-export function pullWord(task) {
+function pullWord(task) {
   if (task.stack.length === 0)
     taskStop('script_operand_stack_underflow', { script: task.script, pc: task.pc });
   return task.stack.pop();
@@ -126,7 +126,7 @@ export function pullWord(task) {
 
 export const EXIT_END = 'end';
 export const EXIT_NATIVE = CALL_NATIVE;
-export const EXIT_SCRIPT = CALL_SCRIPT;
+const EXIT_SCRIPT = CALL_SCRIPT;
 export const EXIT_BUDGET = 'budget';
 
 const TRUE = WORD_MASK;

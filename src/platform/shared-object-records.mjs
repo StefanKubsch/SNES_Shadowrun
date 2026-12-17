@@ -33,4 +33,3 @@ const owner = Object.freeze({
 });
 
 export const SHARED_OBJECT_RECORD_OWNER = owner;
-export const detachSharedObjectRecords = owner.detach;

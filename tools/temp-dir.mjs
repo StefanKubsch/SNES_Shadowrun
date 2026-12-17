@@ -9,7 +9,7 @@ import { join } from 'node:path';
 // linear backoff (about five seconds in total).
 const REMOVE_OPTIONS = { recursive: true, force: true, maxRetries: 10, retryDelay: 100 };
 
-export const removeDir = (path) => rm(path, REMOVE_OPTIONS);
+const removeDir = (path) => rm(path, REMOVE_OPTIONS);
 
 // Removal after a run is housekeeping: a locked leftover must not fail the run.
 export async function removeDirQuietly(path) {

@@ -119,7 +119,7 @@ import { oamFieldBytes, writeOamFields } from '../platform/sprite-buffer.mjs';
 // Program bytes inside loaded tables are immutable display programs; WRAM keeps
 // live reads. Pointer lists select these programs rather than run them.
 const SCROLL_REGISTERS_PER_LAYER = 2;
-export const DMA_TARGETS = {
+const DMA_TARGETS = {
   vram: [VMDATAL, DMAP_TWO_PORTS],
   vramRead: [RDVRAML, DMAP_B_TO_A | DMAP_TWO_PORTS],
   cgram: [CGDATA, DMAP_ONE_PORT],
@@ -129,7 +129,7 @@ export const DMA_TARGETS = {
   windowEdges: [WH0, DMAP_TWO_PORTS],
 };
 // The channel mode of a transfer: its destination's pattern, with a fixed source.
-export const dmaMode = (t) => DMA_TARGETS[t.to][1] | (t.fixed ? DMAP_FIXED_SOURCE : 0);
+const dmaMode = (t) => DMA_TARGETS[t.to][1] | (t.fixed ? DMAP_FIXED_SOURCE : 0);
 
 // The video interface of a hardware port (src/system/hardware-port.mjs) or of the picture
 // back end itself.
@@ -139,7 +139,7 @@ export function videoOf(port) {
   return video;
 }
 
-export class PictureBoundary extends Error {
+class PictureBoundary extends Error {
   constructor(reason, details = null) {
     super(reason);
     this.reason = reason;

@@ -23,16 +23,16 @@ import { BYTE_BITS, BYTE_MASK, WORD_BITS } from '../constants/bits.mjs';
 // (written by 80:E41F) and the four edges of the dialog table (80:8EFE).
 export const PORTRAIT_WINDOW_LEFT = 0x1f43; // window edges written by 80:E41F
 const PORTRAIT_WINDOW_RIGHT = 0x1f44;
-export const LEFT_WINDOW_LEFT_EDGE = 0x148;
-export const LEFT_WINDOW_RIGHT_EDGE = 0x149;
-export const RIGHT_WINDOW_LEFT_EDGE = 0x14e;
-export const RIGHT_WINDOW_RIGHT_EDGE = 0x14f;
+const LEFT_WINDOW_LEFT_EDGE = 0x148;
+const LEFT_WINDOW_RIGHT_EDGE = 0x149;
+const RIGHT_WINDOW_LEFT_EDGE = 0x14e;
+const RIGHT_WINDOW_RIGHT_EDGE = 0x14f;
 
 // The portrait windows of the dialog and of the member portrait: the W12SEL/W34SEL word
 // and TMW layers, HDMA channel 0 in mode 1 to WH0/WH1 from bank 7E, and the edges'
 // biases: the opening is added to them for the right edges and its complement for the
 // left edges of the left and the right window.
-export const PORTRAIT_WINDOW = Object.freeze({
+const PORTRAIT_WINDOW = Object.freeze({
   select: 0x2222,
   layers: 0x0f,
   hdmaMode: 1,

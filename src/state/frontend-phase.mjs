@@ -47,14 +47,14 @@ const PROLOGUE = Object.freeze({
     scene: word(0x1e),
   });
 // Each phase's names, as indexes into the shared words.
-export const FRONTEND_PHASE_WORDS = Object.freeze({
+const FRONTEND_PHASE_WORDS = Object.freeze({
   prologue: PROLOGUE,
   title: TITLE,
   cutscene: CUTSCENE,
 });
 
 const stores = new WeakMap();
-export function frontendPhaseTable(wram) {
+function frontendPhaseTable(wram) {
   let words = stores.get(wram);
   if (!words) {
     words = new Uint16Array(WORDS);

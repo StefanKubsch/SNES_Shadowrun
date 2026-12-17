@@ -262,7 +262,7 @@ export function classifyProducerGaps(inventory, catalogue, scripts) {
   };
 }
 
-export async function readInventory(root) {
+async function readInventory(root) {
   const { scripts } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   const generators = releaseGenerators(scripts),
     keys = generators.map(([name]) => cacheKey(name));
@@ -309,7 +309,7 @@ export async function readInventory(root) {
   };
 }
 
-export function inventorySummary(inventory) {
+function inventorySummary(inventory) {
   return {
     counts: inventory.counts,
     freshness: {

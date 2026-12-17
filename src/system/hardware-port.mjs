@@ -9,7 +9,7 @@
 // answers by register.
 import { VmFault } from '../vm/memory.mjs';
 
-export class HardwarePort {
+class HardwarePort {
   // read(address, width, site) and write(address, value, width, site) reach the
   // devices at a bank-0 bus address.
   // video: the register-free picture back end of live play (src/video/picture-video.mjs)

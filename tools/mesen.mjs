@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { processTempDir } from './temp-dir.mjs';
 
 // Fixed emulator settings for reproducible runs, independent of settings.json.
-export const MESEN_OVERRIDES = [
+const MESEN_OVERRIDES = [
   '--snes.ramPowerOnState=AllZeros',
   '--snes.enableRandomPowerOnState=false',
   '--snes.region=Auto',

@@ -11,7 +11,7 @@ import { readSceneLayerWord, sceneMaps } from './scene-map-buffers.mjs';
 // One edge is a map line of 32 words; an edge offset wraps after it.
 export const MAP_LINE_BYTES = 0x40;
 const LINE = Object.freeze({ count: MAP_LINE_BYTES / 2, bytes: 2 });
-export const MAP_EDGE_FIELDS = Object.freeze({
+const MAP_EDGE_FIELDS = Object.freeze({
   rowHigh: LINE,
   rowLow: LINE,
   columnHigh: LINE,

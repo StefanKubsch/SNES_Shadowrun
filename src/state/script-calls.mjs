@@ -12,7 +12,7 @@ const OBJECT_WORK_ARGUMENTS = 6;
 const SCRATCH_ARGUMENTS = Object.freeze([0x0c, 0x0e]);
 
 // The argument word at a position of a script or native call.
-export function scriptArgumentWord(wram, position) {
+function scriptArgumentWord(wram, position) {
   if (position < OBJECT_WORK_ARGUMENTS) return argumentWord(wram, position);
   const at = SCRATCH_ARGUMENTS[position - OBJECT_WORK_ARGUMENTS];
   return at === undefined

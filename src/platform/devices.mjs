@@ -43,7 +43,7 @@ export function interruptMaskAfterWrite(current, address, value, width) {
   return current;
 }
 
-export const NMI_MARK_PC = 0x00c118; // LDA $4210 at NMI entry C112
+const NMI_MARK_PC = 0x00c118; // LDA $4210 at NMI entry C112
 // A device read in the NMI of the lag-free frames, or undefined outside it and for
 // other reads.
 export function nmiRead(frames, address, width, pc) {

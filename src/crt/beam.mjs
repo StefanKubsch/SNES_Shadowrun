@@ -59,7 +59,7 @@ const PEAK_MIN_REACH = 6;
 const HALO_DIVISOR = 3;
 
 export const OVERSAMPLE = 8;
-export const MARGIN = 2;
+const MARGIN = 2;
 
 // Infer spot sigma in fractions of active raster height, then convert to
 // raster-line spacings and source pixels. Underscan is applied by the layout.
@@ -137,7 +137,7 @@ export function grownSpotWeight(m, s) {
 // Horizontal spot reach in oversampled texels for spot sigma sigmaSamples:
 // the fixed spot's discrete kernel (three sigmas), or with spot growth five
 // sigmas of the spot at the largest current (grownSpotWeight).
-export const GROWN_REACH_SIGMAS = 5;
+const GROWN_REACH_SIGMAS = 5;
 export const spotReach = (sigmaSamples, growth) =>
   growth.perLight
     ? Math.ceil(GROWN_REACH_SIGMAS * sigmaSamples * growth.maxScale)
@@ -240,7 +240,7 @@ export const deflectionMargin = (source, monitor, sigmaVoltage, tau) =>
   );
 
 // Space for the voltage's six-sigma tail followed by the finite spot kernel.
-export const lightMargin = (sigmaVoltage, sigmaSpot, tau = 0, growth = { perLight: 0 }) =>
+const lightMargin = (sigmaVoltage, sigmaSpot, tau = 0, growth = { perLight: 0 }) =>
   Math.max(
     MARGIN,
     Math.ceil(

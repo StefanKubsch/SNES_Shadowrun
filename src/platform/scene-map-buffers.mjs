@@ -8,7 +8,7 @@ import { taskStop } from '../system/task-stop.mjs';
 const WORD_BYTES = 2;
 const LAYER = Object.freeze({ count: SCENE_LAYER_BYTES / WORD_BYTES, bytes: WORD_BYTES });
 export const SCENE_MAP_FIELDS = Object.freeze({ layerHigh: LAYER, layerLow: LAYER });
-export const SCENE_MAP_LAYOUT = Object.freeze({
+const SCENE_MAP_LAYOUT = Object.freeze({
   layerHigh: SCENE_LAYER_HIGH,
   layerLow: SCENE_LAYER_LOW,
 });

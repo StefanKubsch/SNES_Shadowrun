@@ -30,7 +30,7 @@ const BANK_METHODS = new Set(['read16Bank0', 'write16Bank0']);
 // deleting its last use requires deleting the exception, too.
 // The last one, the game screen's transfer-channel workspace, moved to
 // src/platform/game-screen-video.mjs in phase 5 step 490.
-export const CONSUMER_BOUNDARIES = Object.freeze({});
+const CONSUMER_BOUNDARIES = Object.freeze({});
 // State providers that still import a workspace bridge. Each names its contract and
 // the completion group or later phase that removes it; the rules match the consumer
 // boundaries (a new import or a stale entry fails the inventory).

@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 const LINK = /\[([^\]\n]+)\]\(([^)\s#]+\.(?:mjs|js|json|md|lua|html))(#[^)\s]*)?\)/g;
 
 // The text with dead links retired, and the dead targets found.
-export function retireDeadLinks(text, file, root = process.cwd()) {
+function retireDeadLinks(text, file, root = process.cwd()) {
   const dead = [];
   const out = text.replace(LINK, (all, label, target) => {
     if (/^[a-z]+:/i.test(target)) return all;

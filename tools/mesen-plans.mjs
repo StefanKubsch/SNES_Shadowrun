@@ -299,16 +299,8 @@ export const DESK_PHONE_PLAN = Object.freeze([
 ]);
 
 // Saved games for long routes (tools/mesen/saves/, recreate with node tools/mesen-save.mjs <name>). A window with
-// save starts Mesen with this SRAM; LOAD_SLOT1 picks "Start saved game" and "Resume game 1" in the title menu.
+// save starts Mesen with this SRAM.
 // apartment: after DESK_PHONE_PLAN to the bed, Use, Save game in slot 1 (shades on, 20 nuyen, no weapon).
-export const LOAD_SLOT1 = Object.freeze([
-  ['wait', 600],
-  ['press', 'start', 60],
-  ['wait', 200],
-  ['press', 'down', 20],
-  ['press', 'start', 80],
-  ['press', 'b', 120],
-]);
 export const SAVES = Object.freeze({
   apartment: Object.freeze({
     file: 'apartment.srm',

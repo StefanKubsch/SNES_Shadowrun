@@ -31,7 +31,7 @@ import {
 
 // The shared writer (tools/image-content.mjs) accepts the loader's original bytes (runner
 // record 80:9811, portrait bytes behind packed streams) only with the same value.
-export const wordWriter = (put) => (cpu, v) => {
+const wordWriter = (put) => (cpu, v) => {
   put(cpu, v & BYTE_MASK);
   put(cpu + 1, (v >> BYTE_BITS) & BYTE_MASK);
 };

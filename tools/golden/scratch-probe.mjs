@@ -57,7 +57,7 @@ function maskedState(game, into, ranges) {
 
 // Replays one scenario twice in lockstep; returns null when equal, else the first
 // difference.
-export function probeScenario(scenario, candidates, trace = readTrace(scenario.name)) {
+function probeScenario(scenario, candidates, trace = readTrace(scenario.name)) {
   const reference = new LiveGame(cartridge, scenario.options()),
     probe = new LiveGame(cartridge, scenario.options());
   const referenceFrames = attach(reference, trace).frames,

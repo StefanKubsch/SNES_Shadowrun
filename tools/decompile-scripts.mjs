@@ -955,7 +955,7 @@ const NOT_OBJECT_FIRST = new Set([
 const takesObject = (name) =>
   !NOT_OBJECT_FIRST.has(name) && (OBJECT_FIRST.has(name) || /Object(?!s)/.test(name));
 // The parameter names of the most used game functions, as their code reads them.
-export const PARAMETERS = Object.freeze({
+const PARAMETERS = Object.freeze({
   wait: ['events', 'frames'],
   notice: ['left', 'top', 'columns', 'rows', 'attributes', 'text', 'frames'],
   topicText: ['text'],

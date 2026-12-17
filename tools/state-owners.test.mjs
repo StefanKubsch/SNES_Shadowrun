@@ -47,12 +47,13 @@ test('every state module that detaches an owner is in the registry', () => {
         readFileSync(new URL(file, STATE), 'utf8'),
       ),
     );
-  // Platform buffers with their own work owner (the sprite buffer wraps the state
-  // module's sprite list and is counted there).
+  // Platform buffers with their own work owner, exported as its detach function or as
+  // the owner itself (the sprite buffer wraps the state module's sprite list and is
+  // counted there).
   const platform = readdirSync(PLATFORM).filter(
     (file) =>
       file.endsWith('.mjs') &&
-      /^(?:export const |\s+)detach\w+ = owner\.detach/m.test(
+      /^(?:export const |\s+)detach\w+ = owner\.detach|^export const \w+_OWNER = owner;/m.test(
         readFileSync(new URL(file, PLATFORM), 'utf8'),
       ),
   );

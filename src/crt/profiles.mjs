@@ -21,7 +21,7 @@ export const PAL_625 = {
 // active; 525 lines with about 20 lines of vertical blanking per field leave
 // 240 active lines per progressive field. Like PAL_625 this is a model of the
 // television convention, not a measured SNES blanking window; centred picture.
-export const NTSC_525 = {
+const NTSC_525 = {
   name: 'NTSC 525/60',
   activeLineS: 63.5556e-6 - 10.9e-6,
   activeLines: 240,

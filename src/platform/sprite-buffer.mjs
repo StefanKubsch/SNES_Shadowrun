@@ -80,7 +80,7 @@ export function setSpriteHighByte(list, quarter, value) {
 export const spriteHighByte = highByte;
 
 // The buffer byte at offset (0-543) of the list.
-export function oamSpriteByte(list, offset) {
+function oamSpriteByte(list, offset) {
   if (offset >= OAM_LOW_TABLE_BYTES) return highByte(list, offset - OAM_LOW_TABLE_BYTES);
   const n = offset >>> ENTRY_SHIFT;
   switch (offset & ENTRY_PART_MASK) {

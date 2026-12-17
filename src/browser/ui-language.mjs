@@ -3,7 +3,7 @@ import { soundtrackCopy } from './soundtrack-ui.mjs';
 import { inputLabel } from './controls.mjs';
 
 // Menu prose and changing labels share the player's game-language choice.
-export const MENU_COPY = {
+const MENU_COPY = {
   en: {
     options: 'Options',
     close: 'Close',

@@ -25,7 +25,7 @@ import { paletteState } from './palette-state.mjs';
 import { OAM_BYTES, OAMADDH_PRIORITY_ROTATION, OAM_PRIORITY_3 } from '../constants/ppu.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 
-export const PICTURE_UPLOAD_BYTES = 0x40;
+const PICTURE_UPLOAD_BYTES = 0x40;
 
 // The presentation buffers in work RAM that the NMI sends: the OAM buffer, the window
 // map, the text mask and the picture byte buffer.

@@ -11,7 +11,7 @@ import { findMesen } from './mesen.mjs';
 import { explore } from './mesen-explore.mjs';
 import { SAVES } from './mesen-plans.mjs';
 
-export async function createSave(exe, name) {
+async function createSave(exe, name) {
   const save = SAVES[name];
   if (!save) throw Error(`Unknown saved game: ${name}`);
   let bytes = null;

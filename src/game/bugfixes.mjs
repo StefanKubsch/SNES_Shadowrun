@@ -123,7 +123,7 @@ export const aimReleaseFixed = (a) => fixesEnabled(a) && a.vm?.gameplay?.aimRele
 
 // 2DE6 is the last WORD index, including Jake. Four WORDs fit in each
 // roster column. Script 162 uses the same Charisma thresholds at hire time.
-export function canAkimiJoin(a) {
+function canAkimiJoin(a) {
   const last = partyState(a.mem).lastIndex,
     charisma = jakeState(a.mem).charisma;
   const limit =

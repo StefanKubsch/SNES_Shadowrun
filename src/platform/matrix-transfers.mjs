@@ -24,9 +24,9 @@ import { VMAINC_INCREMENT_AFTER_HIGH } from '../constants/ppu.mjs';
 // The copy records in work RAM from 7E:113E, eight bytes apart; they overlap the
 // object picture change array.
 export const MATRIX_COPY_BYTE_COUNT = 0x113e;
-export const MATRIX_COPY_LAYER = 0x1140;
+const MATRIX_COPY_LAYER = 0x1140;
 export const MATRIX_COPY_SOURCE = 0x1142;
-export const MATRIX_COPY_POSITION = 0x1144;
+const MATRIX_COPY_POSITION = 0x1144;
 export const MATRIX_COPY_RECORD_BYTES = 8;
 
 const RECORD_LAYER = MATRIX_COPY_LAYER,

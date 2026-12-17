@@ -1,11 +1,11 @@
-// Zeichnet für den Release-Cache auf, welche Repo-Dateien ein Node-Prozess liest,
-// schreibt, auflistet oder auf Existenz prüft und welche Module er lädt.
-// Aktiv nur mit TRACK_DIR; geladen über NODE_OPTIONS=--import=<diese Datei>.
-// Jeder Prozess schreibt beim Beenden <TRACK_DIR>/<schlüssel>/<pid>.json.
-// Andere Unterprozesse machen den Schlüssel nicht cachebar, außer den deterministischen
-// Werkzeugen in EXTERNAL_TOOLS: Deren Programmdatei und Begleitdateien werden als externe
-// Eingaben aufgezeichnet, Repo-Dateien unter ihren Argumenten als gelesene Dateien.
-// Was ein solches Werkzeug sonst aus dem Repo liest, muss der Aufrufer selbst lesen.
+// Records for the release cache which repository files a Node process reads, writes,
+// lists or checks for existence, and which modules it loads.
+// Active only with TRACK_DIR; loaded through NODE_OPTIONS=--import=<this file>.
+// Each process writes <TRACK_DIR>/<key>/<pid>.json when it exits.
+// Other child processes make the key uncacheable, except the deterministic tools in
+// EXTERNAL_TOOLS: their program file and companion files are recorded as external
+// inputs, and repository files among their arguments as read files. Anything else such
+// a tool reads from the repository must be read by the caller itself.
 import fs from 'node:fs';
 import module from 'node:module';
 import { createHash } from 'node:crypto';
@@ -14,14 +14,14 @@ import { fileURLToPath } from 'node:url';
 import childProcess from 'node:child_process';
 import { promisify } from 'node:util';
 
-// Mesen2 läuft mit festen Overrides (tools/mesen.mjs); Kern und settings.json gehören zur Eingabe.
-// Edge rendert nur, was der Testserver aus dem Repo ausliefert.
-export const EXTERNAL_TOOLS = { 'mesen.exe': ['MesenCore.dll', 'settings.json'], 'msedge.exe': [] };
+// Mesen2 runs with fixed overrides (tools/mesen.mjs); its core and settings.json are inputs.
+// Edge renders only what the test server serves from the repository.
+const EXTERNAL_TOOLS = { 'mesen.exe': ['MesenCore.dll', 'settings.json'], 'msedge.exe': [] };
 const dir = process.env.TRACK_DIR,
   root = process.env.TRACK_ROOT;
 if (dir && root) {
-  // Testrunner-Kinder bekommen einen eigenen Schlüssel aus ihrer Testdatei;
-  // deren Unterprozesse erben ihn über TRACK_KEY/TRACK_OWNER.
+  // Test runner children get their own key from their test file; their child
+  // processes inherit it through TRACK_KEY/TRACK_OWNER.
   const testChild = process.env.NODE_TEST_CONTEXT && !process.env.TRACK_OWNER;
   if (testChild || !process.env.TRACK_KEY) {
     const main = process.argv[1]
@@ -75,7 +75,7 @@ if (dir && root) {
             fs.constants.O_APPEND |
             fs.constants.O_TRUNC)) !==
           0;
-  // Eigene promisify-Varianten (z. B. execFile -> {stdout,stderr}) bleiben erhalten.
+  // Custom promisify variants (for example execFile -> {stdout, stderr}) are kept.
   const wrap = (obj, name, fn) => {
     const orig = obj[name];
     if (typeof orig !== 'function') return;
@@ -153,7 +153,7 @@ if (dir && root) {
           add(record.reads, a);
     return true;
   };
-  // Abgespielte Aufzeichnungen (tools/mesen.mjs) melden ihr Werkzeug ohne Start.
+  // Replayed recordings (tools/mesen.mjs) report their tool without starting it.
   process.on('snes-track-external', (f) => externalTool(f, []));
   for (const n of ['spawn', 'spawnSync', 'execFile', 'execFileSync'])
     wrap(childProcess, n, (f, args) => {

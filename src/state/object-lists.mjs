@@ -70,7 +70,7 @@ export function writeBankListWord(mem, services, base, offset, value) {
   else mem.write16(at, value);
 }
 // Two byte reads: the high byte's address carries into the next bank.
-export function readBankDrawBytes(mem, services, offset) {
+function readBankDrawBytes(mem, services, offset) {
   const at = address(services, OBJECT_LIST_FIELDS.draw, offset),
     field = bankListField(mem, at);
   return field ? field.get() : mem.read8(at) | (mem.read8((at + 1) & LONG_MASK) << BYTE_BITS);

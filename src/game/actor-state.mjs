@@ -8,7 +8,7 @@ import { BYTE_MASK, WORD_MASK } from '../constants/bits.mjs';
 const TRUE = WORD_MASK;
 
 // The state record of the actor entry (0: none).
-export const actorState = actorRecordReference;
+const actorState = actorRecordReference;
 // 80:CB2B: the flag byte of the actor's state record.
 export const actorStateFlags = (mem, actor) => scriptRecordState(mem, actorState(mem, actor)).flags;
 // 80:CB3C: the count byte of the actor's state record.

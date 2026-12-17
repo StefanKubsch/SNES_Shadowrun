@@ -16,7 +16,7 @@ import { romAddress } from '../src/data/rom-bytes.mjs';
 import { WORD_MASK, BANK_SIZE } from '../src/constants/bits.mjs';
 import { sharedWriter } from './image-content.mjs';
 
-export const FILLER_KINDS = ['script_end', 'bank_end', 'zero_run', 'ff_run'];
+const FILLER_KINDS = ['script_end', 'bank_end', 'zero_run', 'ff_run'];
 // The script opcode end; FF fills.
 export const SCRIPT_END = 0x56,
   FILL_FF = 0xff;

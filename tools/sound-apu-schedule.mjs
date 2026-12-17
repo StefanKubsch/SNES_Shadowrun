@@ -87,7 +87,7 @@ const IPL_READY = [0xaa, 0xbb],
   DRIVER_READY = 0xca;
 // The driver's command numbers of the requests (dispatch tables $02C8/$02E2,
 // docs/SOUND-DRIVER.md); upload and transfer carry set and sample loads.
-export const DRIVER_COMMAND = Object.freeze({
+const DRIVER_COMMAND = Object.freeze({
   upload: 0x01,
   volumeTarget: 0x02,
   fadeStep: 0x03,
@@ -283,7 +283,7 @@ const SYNTHETIC_FLAGS = ['04', '44', '84', 'C4', '01'],
 const hex2 = (v) => v.toString(HEX_RADIX).toUpperCase().padStart(BYTE_HEX_DIGITS, '0');
 
 // The synthetic set: the game set with the synthetic sounds and song 13 as item F2.
-export function syntheticSet(records = JSON.parse(readFileSync(asset('vm-sound.json')))) {
+function syntheticSet(records = JSON.parse(readFileSync(asset('vm-sound.json')))) {
   const game = records.sets.find((s) => s.number === 0),
     base = game.sounds[BASE_SOUND],
     first = game.sounds.length;

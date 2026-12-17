@@ -16,7 +16,7 @@ export const PHASES_PER_SAMPLE = 32;
 // The phases follow sample(): voices 1-6 repeat one three-phase pattern (phases 2-19),
 // in which V1 runs after V7. The chip runs V1 of voice 0 first in phase 17; the two
 // steps share no state, so the order is equivalent.
-export const PHASES = [
+const PHASES = [
   ['v5', 0, 'v2', 1],
   ['v6', 0, 'v3', 1],
   ...Array.from({ length: VOICE_COUNT - 2 }, (_, k) => {

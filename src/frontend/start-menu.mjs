@@ -166,7 +166,7 @@ export function drawOptionsMenu(m) {
 }
 
 // Animation decisions remain here; the platform maps frames to graphics stripes.
-export function setAnimationSources(mem) {
+function setAnimationSources(mem) {
   setTitleAnimationStripes(mem, startMenuState(mem));
 }
 // One step of the frontend random number with the carry in; returns the

@@ -5,7 +5,7 @@
 // artwork values, not game or hardware data.
 import { WIREFRAME_COLORS } from './loading-animation.mjs';
 
-export const LOADING_CAPTION_TEXT = 'LOADING GAME DATA';
+const LOADING_CAPTION_TEXT = 'LOADING GAME DATA';
 
 // Stroke font on a 4 x 6 unit cell: each glyph is a list of polylines.
 const GLYPHS = {

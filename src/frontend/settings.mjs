@@ -20,7 +20,7 @@ export function restoreDefaultSettings(mem) {
   });
   storeSettingsChecksum(mem);
 }
-export const settingsWord = (mem) => readSaveSettings(mem.sram).outputControlWord;
+const settingsWord = (mem) => readSaveSettings(mem.sram).outputControlWord;
 export function sendOutputMode(m) {
   const word = settingsWord(m.mem);
   m.audio.outputMode(word);

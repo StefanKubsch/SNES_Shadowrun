@@ -80,7 +80,7 @@ function putGloveOn(h, limits) {
 // Each frame the direct counter wait, pad word and glove movement run until a
 // choosing button is newly pressed. The glove movement
 // receives the name renderer.
-export function* gloveFramesSequence(h, events, renderBuffer) {
+function* gloveFramesSequence(h, events, renderBuffer) {
   const glove = gloveState(h.a.mem.wram);
   let pressed;
   do {
