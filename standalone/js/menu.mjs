@@ -168,7 +168,8 @@ export class Menu {
         ...values.map((text, i) => (entries[i].adjust ? 0 : font.measure(text))),
       ),
       title = page.title(),
-      hint = this.hint(),
+      // Pages with help texts leave out the footer hint, so they fit the screen.
+      hint = entries.some((item) => item.help) ? '' : this.hint(),
       inner = Math.max(
         MIN_WIDTH,
         labelWidth + (valueWidth ? VALUE_GAP + valueWidth : 0),

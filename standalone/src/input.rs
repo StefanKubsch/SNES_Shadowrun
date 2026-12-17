@@ -1,8 +1,11 @@
 //! Keyboard, mouse and gamepad as the page reads them (src/browser/start.mjs and
-//! src/browser/controls.mjs with the default bindings), published into the shared input
-//! words: pad word, keyboard directions with A/X, pointer, buttons and wheel steps.
+//! src/browser/controls.mjs), published into the shared input words: pad word, keyboard
+//! directions with A/X, pointer, buttons and wheel steps. Keyboard and mouse follow the
+//! bindings js/display.mjs sets (set_bindings), in the page's input names: code:<key
+//! position as KeyboardEvent.code>, key:<letter or digit label>, mouse:<button>.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Mutex;
 
 use sdl3_sys::everything::*;
 
@@ -35,44 +38,129 @@ const BACK_HELD: i32 = 1 << 18;
 
 // Mouse buttons as the browser numbers them (mouse:0 left, 1 middle, 2 right, 3/4 side).
 const MOUSE_PRIMARY: u8 = 0;
-const MOUSE_MIDDLE: u8 = 1;
 const MOUSE_SECONDARY: u8 = 2;
 
 // Gamepad: a trigger counts above half travel, the left stick as D-pad beyond half way.
 const AXIS_FULL: f32 = 32767.0;
 const PRESS: f32 = 0.5;
 
-/// The default key bindings: letters by their label (the layout's key), directions by
-/// their position (controls.mjs DEFAULT_BINDINGS).
-fn key_bits(scancode: SDL_Scancode, key: SDL_Keycode) -> i32 {
-    let position = match scancode {
-        SDL_SCANCODE_W | SDL_SCANCODE_UP => UP,
-        SDL_SCANCODE_S | SDL_SCANCODE_DOWN => DOWN,
-        SDL_SCANCODE_A | SDL_SCANCODE_LEFT => LEFT,
-        SDL_SCANCODE_D | SDL_SCANCODE_RIGHT => RIGHT,
-        _ => 0,
-    };
-    let label = match char::from_u32(key.0).map(|c| c.to_ascii_lowercase()) {
-        Some('b') => B,
-        Some('y') => Y,
-        Some('g') => SELECT,
-        Some('e') => START,
-        Some('f') => A,
-        Some('x') => X,
-        Some('q') => L,
-        _ => 0,
-    };
-    position | label
+/// The bindings: pad bits, or BACK_HELD for Back, by input name.
+static BINDINGS: Mutex<Option<HashMap<String, i32>>> = Mutex::new(None);
+
+/// Replaces the bindings: "input=bits" pairs separated by newlines (display.mjs).
+pub fn set_bindings(text: &str) {
+    let map = text
+        .lines()
+        .filter_map(|line| {
+            let (input, bits) = line.rsplit_once('=')?;
+            Some((input.to_owned(), bits.parse().ok()?))
+        })
+        .collect();
+    *BINDINGS.lock().unwrap() = Some(map);
 }
 
-/// The default mouse bindings: left L, middle B, right R.
-fn mouse_button_bits(button: u8) -> i32 {
-    match button {
-        MOUSE_PRIMARY => L,
-        MOUSE_MIDDLE => B,
-        MOUSE_SECONDARY => R,
-        _ => 0,
+fn bits_of(inputs: &[String]) -> i32 {
+    let bindings = BINDINGS.lock().unwrap();
+    let Some(map) = bindings.as_ref() else {
+        return 0;
+    };
+    inputs
+        .iter()
+        .fold(0, |word, input| word | map.get(input).copied().unwrap_or(0))
+}
+
+/// The KeyboardEvent.code of a key position (SDL scancodes are USB HID usages).
+pub fn key_code(scancode: SDL_Scancode) -> Option<String> {
+    const DIGITS: &str = "1234567890";
+    const NAMED: [(i32, &str); 58] = [
+        (40, "Enter"),
+        (41, "Escape"),
+        (42, "Backspace"),
+        (43, "Tab"),
+        (44, "Space"),
+        (45, "Minus"),
+        (46, "Equal"),
+        (47, "BracketLeft"),
+        (48, "BracketRight"),
+        (49, "Backslash"),
+        (50, "Backslash"),
+        (51, "Semicolon"),
+        (52, "Quote"),
+        (53, "Backquote"),
+        (54, "Comma"),
+        (55, "Period"),
+        (56, "Slash"),
+        (57, "CapsLock"),
+        (70, "PrintScreen"),
+        (71, "ScrollLock"),
+        (72, "Pause"),
+        (73, "Insert"),
+        (74, "Home"),
+        (75, "PageUp"),
+        (76, "Delete"),
+        (77, "End"),
+        (78, "PageDown"),
+        (79, "ArrowRight"),
+        (80, "ArrowLeft"),
+        (81, "ArrowDown"),
+        (82, "ArrowUp"),
+        (83, "NumLock"),
+        (84, "NumpadDivide"),
+        (85, "NumpadMultiply"),
+        (86, "NumpadSubtract"),
+        (87, "NumpadAdd"),
+        (88, "NumpadEnter"),
+        (89, "Numpad1"),
+        (90, "Numpad2"),
+        (91, "Numpad3"),
+        (92, "Numpad4"),
+        (93, "Numpad5"),
+        (94, "Numpad6"),
+        (95, "Numpad7"),
+        (96, "Numpad8"),
+        (97, "Numpad9"),
+        (98, "Numpad0"),
+        (99, "NumpadDecimal"),
+        (100, "IntlBackslash"),
+        (101, "ContextMenu"),
+        (224, "ControlLeft"),
+        (225, "ShiftLeft"),
+        (226, "AltLeft"),
+        (227, "MetaLeft"),
+        (228, "ControlRight"),
+        (229, "ShiftRight"),
+        (230, "AltRight"),
+        (231, "MetaRight"),
+    ];
+    let usage = scancode.0;
+    match usage {
+        4..=29 => Some(format!("Key{}", (b'A' + (usage - 4) as u8) as char)),
+        30..=39 => Some(format!("Digit{}", &DIGITS[(usage - 30) as usize..][..1])),
+        58..=69 => Some(format!("F{}", usage - 57)),
+        _ => NAMED
+            .iter()
+            .find(|(code, _)| *code == usage)
+            .map(|(_, name)| (*name).to_owned()),
     }
+}
+
+/// The page's inputs of a key press (controls.mjs keyInputs): its position, and its
+/// label for letters and digits.
+pub fn key_inputs(scancode: SDL_Scancode, key: SDL_Keycode) -> Vec<String> {
+    let mut inputs: Vec<String> = key_code(scancode)
+        .map(|code| format!("code:{code}"))
+        .into_iter()
+        .collect();
+    if let Some(label) = char::from_u32(key.0).map(|c| c.to_ascii_lowercase())
+        && (label.is_ascii_lowercase() || label.is_ascii_digit())
+    {
+        inputs.push(format!("key:{label}"));
+    }
+    inputs
+}
+
+fn mouse_button_bits(button: u8) -> i32 {
+    bits_of(&[format!("mouse:{button}")])
 }
 
 /// controls.mjs cleanPad: opposite directions cancel.
@@ -137,9 +225,8 @@ unsafe fn gamepad_bits(pad: *mut SDL_Gamepad) -> i32 {
 #[derive(Default)]
 pub struct Input {
     // Held keys with the bits they had when pressed (release also counts after a
-    // layout change), and the keys held as Back.
+    // layout change or a new binding); BACK_HELD marks Back.
     held: HashMap<u32, i32>,
-    back_keys: HashSet<u32>,
     // Held mouse buttons by browser number.
     mouse: HashSet<u8>,
     pointer: i32,
@@ -159,20 +246,15 @@ impl Input {
                 SDL_EVENT_KEY_DOWN if !event.key.repeat => {
                     let key = event.key;
                     let code = key.scancode.0 as u32;
-                    // Esc opens the standalone menu (main.rs); Backspace is Back.
-                    if key.scancode == SDL_SCANCODE_BACKSPACE {
-                        self.back_keys.insert(code);
-                    } else {
-                        let bits = key_bits(key.scancode, key.key);
-                        if bits != 0 {
-                            self.held.insert(code, bits);
-                        }
+                    // Esc, P, F9 and F11 belong to the host (main.rs) and cannot be bound.
+                    let bits = bits_of(&key_inputs(key.scancode, key.key));
+                    if bits != 0 {
+                        self.held.insert(code, bits);
                     }
                 }
                 SDL_EVENT_KEY_UP => {
                     let code = event.key.scancode.0 as u32;
                     self.held.remove(&code);
-                    self.back_keys.remove(&code);
                 }
                 // Buttons count on the picture; they are released anywhere.
                 SDL_EVENT_MOUSE_BUTTON_DOWN => {
@@ -236,7 +318,6 @@ impl Input {
     /// Releases every held key and button (the page does this on blur).
     pub fn release_all(&mut self) {
         self.held.clear();
-        self.back_keys.clear();
         self.mouse.clear();
     }
 
@@ -262,7 +343,8 @@ impl Input {
             .mouse
             .iter()
             .fold(0, |word, &button| word | mouse_button_bits(button));
-        let back = !self.back_keys.is_empty();
+        let back = (keys | mouse_bits) & BACK_HELD != 0;
+        let (keys, mouse_bits) = (keys & PAD_BUTTONS, mouse_bits & PAD_BUTTONS);
         let buttons = mouse_bits
             | if self.mouse.contains(&MOUSE_PRIMARY) {
                 MOUSE_LEFT

@@ -22,7 +22,15 @@ import { CONTROL_LIMITS, DEFAULT_CONTROLS, normalizeControls } from '../../src/c
 import { SNES_PAL_RGB, SNES_PAL_RGB_60, SONY_PVM_20M2E } from '../../src/crt/profiles.mjs';
 import { NTSC, PAL } from '../../src/constants/video-standard.mjs';
 import { FramePacer, detectedStandard } from '../../src/browser/frame-pacing.mjs';
-import { menuText } from '../../src/browser/ui-language.mjs';
+import { controlInputLabel, menuText } from '../../src/browser/ui-language.mjs';
+import {
+  BINDABLE,
+  DEFAULT_BINDINGS,
+  PAD_BIT,
+  bind,
+  parseBindings,
+} from '../../src/browser/controls.mjs';
+import { CONTROL_ACTIONS } from '../../src/browser/control-help.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
 import { storedGameplay } from '../../src/game/bugfixes.mjs';
 import { BEZEL_ASPECT, BEZEL_OPENING, bezelImageBox, fitBezel } from '../../src/browser/bezel.mjs';
@@ -112,6 +120,17 @@ const state = (on) => page(on ? 'on' : 'off');
 
 // Settings -------------------------------------------------------------------------
 
+// Key and mouse bindings in the page's model (controls.mjs). The page's defaults,
+// except that Back is Backspace: Esc opens this menu. Esc, P, F9 and F11 belong to the
+// host and cannot be bound.
+const DEFAULT_STANDALONE_BINDINGS = { ...DEFAULT_BINDINGS, Back: ['code:Backspace'] };
+const HOST_KEYS = new Set(['code:Escape', 'code:KeyP', 'key:p', 'code:F9', 'code:F11']);
+function loadBindings(stored) {
+  const parsed = parseBindings(JSON.stringify({ ...DEFAULT_STANDALONE_BINDINGS, ...stored }));
+  for (const name of BINDABLE) parsed[name] = parsed[name].filter((input) => !HOST_KEYS.has(input));
+  return parsed;
+}
+
 function loadSettings() {
   let stored = {};
   try {
@@ -145,6 +164,7 @@ function loadSettings() {
       analog: audio.analog !== false,
       profile: PROFILE_IDS.includes(audio.profile) ? audio.profile : DEFAULT_AUDIO_PROFILE,
     },
+    bindings: loadBindings(stored.bindings),
     // The page's gameplay choices (start.mjs, bugfixes.mjs) with its defaults.
     gameplay: storedGameplay(JSON.stringify(stored.gameplay ?? null)),
   };
@@ -366,6 +386,56 @@ function applyVideo() {
   host.gameCommand(JSON.stringify({ command: 'video', video }));
 }
 
+// Bindings -------------------------------------------------------------------------
+
+// Back is no pad button; input.rs marks it with this bit (BACK_HELD).
+const BACK_BIT = 1 << 18;
+// The bindings for input.rs: "input=bits" lines.
+function applyBindings() {
+  const lines = [];
+  for (const name of BINDABLE)
+    for (const input of settings.bindings[name])
+      lines.push(`${input}=${name === 'Back' ? BACK_BIT : PAD_BIT[name]}`);
+  host.setBindings(lines.join('\n'));
+}
+// The function waiting for a new input on the controls page, or null.
+let capturing = null;
+// The game font has no arrow glyphs; arrow keys are named.
+const ARROW_NAMES = {
+  en: {
+    ArrowUp: 'Up arrow',
+    ArrowDown: 'Down arrow',
+    ArrowLeft: 'Left arrow',
+    ArrowRight: 'Right arrow',
+  },
+  de: {
+    ArrowUp: 'Pfeil hoch',
+    ArrowDown: 'Pfeil runter',
+    ArrowLeft: 'Pfeil links',
+    ArrowRight: 'Pfeil rechts',
+  },
+};
+const inputLabelText = (input) =>
+  ARROW_NAMES[language][input.slice('code:'.length)] ?? controlInputLabel(language, input);
+const inputText = (name) =>
+  settings.bindings[name].map(inputLabelText).join(' / ') || page('unbound');
+// A key (its inputs, label last, as controls.mjs captureInput prefers) or mouse button
+// while a binding waits: Esc cancels, host keys are ignored; 1 when taken.
+function captureInputs(inputs) {
+  if (!capturing) return 0;
+  if (inputs.includes('code:Escape')) capturing = null;
+  else {
+    const input = inputs.at(-1);
+    if (!input || HOST_KEYS.has(input)) return 1;
+    settings.bindings = bind(settings.bindings, capturing, input);
+    capturing = null;
+    save();
+    applyBindings();
+  }
+  menu.dirty = true;
+  return 1;
+}
+
 // Window ---------------------------------------------------------------------------
 
 const windowText = (k) => `${WINDOW_BASE[0] * k} x ${WINDOW_BASE[1] * k}`;
@@ -550,12 +620,35 @@ const gamePage = {
     })),
 };
 
+const controlsPage = {
+  title: () => page('controls'),
+  items: () => [
+    ...BINDABLE.map((name) => ({
+      label: () => name,
+      value: () => (capturing === name ? page('pressKey') : inputText(name)),
+      activate: () => {
+        capturing = name;
+      },
+      help: () => CONTROL_ACTIONS[name][language],
+    })),
+    {
+      label: () => page('defaults'),
+      activate: () => {
+        settings.bindings = loadBindings({});
+        save();
+        applyBindings();
+      },
+    },
+  ],
+};
+
 const rootPage = {
   title: () => own('menu'),
   items: () => [
     { label: () => own('video'), activate: (menu) => menu.enter(videoPage) },
     { label: () => audioCopy.title, activate: (menu) => menu.enter(audioPage) },
     { label: () => own('game'), activate: (menu) => menu.enter(gamePage) },
+    { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
     // The start screen has its own Quit entry.
     { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
   ],
@@ -600,6 +693,7 @@ function toggleFullscreen() {
 // Start: the stored settings reach the game, the audio thread and the window.
 applyVideo();
 applyAudio();
+applyBindings();
 applyWindow();
 
 globalThis.__display = {
@@ -634,6 +728,9 @@ globalThis.__display = {
   // (menuPixels; 1 if new, 0 if unchanged).
   menuOpen: () => (menu.open || start.active ? 1 : 0),
   openMenu: () => menu.show(),
+  // A key's inputs (newline separated) or a mouse button while a binding waits.
+  menuKey: (text) => captureInputs(text.split('\n')),
+  menuButton: (button) => captureInputs([`mouse:${button}`]),
   menuAction(name) {
     if (menu.open) menu.action(name === 'pointer-back' ? 'back' : name);
     else if (name !== 'pointer-back') start.action(name);

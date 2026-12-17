@@ -173,6 +173,11 @@ fn display_log(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv: v
     rv.set_bool(std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some());
 }
 
+// setBindings(text): the keyboard and mouse bindings for input.rs ("input=bits" lines).
+fn set_bindings(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    crate::input::set_bindings(&string_arg(scope, &args, 0));
+}
+
 fn quit(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     QUIT.store(true, Ordering::SeqCst);
 }
@@ -185,6 +190,7 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "audioCommand", audio_command);
     set_function(scope, host, "gameCommand", game_command);
     set_function(scope, host, "quit", quit);
+    set_function(scope, host, "setBindings", set_bindings);
     set_function(scope, host, "displayLog", display_log);
     set_function(scope, host, "bezelSize", bezel_size);
     set_function(scope, host, "setFrame", set_frame);

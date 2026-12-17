@@ -84,10 +84,11 @@ first, Android and iOS later.
   open. First version: Video (CRT picture, brightness, contrast, monitor bezel,
   H.SIZE and V.SIZE in 0.5 % steps up to the opening, restore defaults, 50/60 Hz with the
   page's automatic rule, window or full screen, window size in 4:3 steps) and Audio
-  (three volumes, analog filter, audio profile) and Game (the page's seven gameplay
+  (three volumes, analog filter, audio profile), Game (the page's seven gameplay
   choices with its defaults and help texts, fixed once the game has started, as on the
-  page; they reach the worker with the start). The chosen entry's help text shows below
-  the entries. Texts come from the page
+  page; they reach the worker with the start). Controls (each function's keys and mouse buttons with the page's
+  explanations; Enter waits for the new key or mouse button, Esc cancels). The chosen
+  entry's help text shows below the entries. Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host
   draws the menu image over the window at the largest whole scale of 320 x 240
@@ -145,7 +146,10 @@ folder above itself or the working directory that holds them, or in `SHADOWRUN_R
 The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
 `$XDG_DATA_HOME/Shadowrun/shadowrun.srm` (default `~/.local/share`) on Linux.
 
-Controls (the browser defaults of [controls.mjs](../src/browser/controls.mjs)):
+Controls (defaults; keyboard and mouse can be changed on the Controls page of the options,
+in the page's model of [controls.mjs](../src/browser/controls.mjs): js/display.mjs keeps
+the bindings in settings.json and hands input.rs a table of inputs and pad bits; Esc, P,
+F9 and F11 cannot be bound; the gamepad layout is fixed, as on the page):
 
 - Keyboard: WASD or arrows move, F is A, B is B, X is X, Y is Y, Q is L, E is Start,
   G is Select, Backspace is Back (Esc opens the menu).
@@ -171,6 +175,6 @@ the browser, framed by the monitor bezel; the menu holds the video and audio set
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Not yet carried over from the page
 ([src/browser/start.mjs](../src/browser/start.mjs)): Display P3 output, the Tribute
-soundtrack (prepared only), key bindings, manual, save
+soundtrack (prepared only), manual, save
 slots and save previews, recordings, cheats and the language switch. Packaging the game files into the program and
 Linux packages are open too.

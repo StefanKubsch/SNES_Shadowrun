@@ -298,6 +298,15 @@ fn main() {
                         continue;
                     }
                     if menu_open {
+                        // A binding being changed takes the key first (display.mjs).
+                        let inputs = input::key_inputs(key.scancode, key.key).join("\n");
+                        if !key.repeat
+                            && display_call(scope, &display, "menuKey", &|s| {
+                                vec![js::string(s, &inputs)]
+                            }) == 1.0
+                        {
+                            continue;
+                        }
                         if let Some(action) = display::key_action(key.scancode) {
                             menu_call(scope, action);
                         }
@@ -362,6 +371,14 @@ fn main() {
                 if menu_open && let Some((x, y)) = mouse_position(&event) {
                     let (window_x, window_y) = ((x * density) as f64, (y * density) as f64);
                     let (x, y) = (window_x as i32 / menu_scale, window_y as i32 / menu_scale);
+                    // A binding being changed takes the mouse button first (display.mjs).
+                    if kind == SDL_EVENT_MOUSE_BUTTON_DOWN
+                        && display_call(scope, &display, "menuButton", &|s| {
+                            vec![js::number(s, f64::from(event.button.button) - 1.0)]
+                        }) == 1.0
+                    {
+                        continue;
+                    }
                     if kind == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == 3 {
                         menu_call(scope, "pointer-back");
                     } else if kind == SDL_EVENT_MOUSE_MOTION
