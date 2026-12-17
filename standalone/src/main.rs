@@ -312,6 +312,7 @@ fn main() {
         gl::GenQueries(1, &mut timer);
         let mut profile = display_profile::Profile::from_env();
         let mut swapped_at = 0.0;
+        let mut refresh_cycles = display_profile::thread_cycles();
         let mut idle = false;
         let mut repaint = true;
         let mut event = SDL_Event::default();
@@ -719,6 +720,10 @@ fn main() {
                 sample.fence = refresh.fence;
                 sample.fallback = refresh.fallback;
                 sample.interval = std::time::Duration::from_secs_f64(interval_ms.max(0.0) / 1000.0);
+                let cycles = display_profile::thread_cycles();
+                sample.fence_kcycles = refresh.fence_cycles / 1000;
+                sample.refresh_kcycles = (cycles - refresh_cycles) / 1000;
+                refresh_cycles = cycles;
                 profile.record(sample);
             }
         }

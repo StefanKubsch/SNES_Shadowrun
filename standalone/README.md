@@ -40,7 +40,11 @@ first, Android and iOS later.
   in its lowest power state (210 MHz) it settles at about half the size. NVIDIA's
   driver busy-waits a core on any query in a picture (glGetUniformLocation, glFinish,
   blocking fence waits): the layer shaders fix their uniform locations, js/webgl2.mjs
-  keeps the CRT filter's locations per program, and fences are only polled.
+  keeps the CRT filter's locations per program, and fences are only polled. The
+  first poll flushes the fence and blocks until the swap has executed, and that
+  flush also spun the CPU on NVIDIA's driver. While the swap follows the display,
+  the thread therefore sleeps until 2 ms before the expected refresh before it
+  flushes.
   On the start screen, in Options and the handbook, or while paused, the
   window presents only when the picture or menu changes or the window needs
   repainting. The display thread waits for SDL events between those updates.
@@ -83,7 +87,8 @@ first, Android and iOS later.
   `SHADOWRUN_DISPLAY_PROFILE=1` prints median and 95th-percentile times after
   every 300 active refreshes. Draw submission, composition, swap, fence wait,
   fallback sleep, the interval between refresh timestamps and query read are
-  elapsed host times. The GPU timer covers
+  elapsed host times. On Windows the profile also reports the display thread's
+  CPU cycles in the fence wait and in the whole refresh. The GPU timer covers
   the game picture draw. Unchanged pictures can skip rendering. Empty GPU
   queries are excluded from both the log and the dynamic resolution control.
 - **Start screen** ([js/start-screen.mjs](js/start-screen.mjs)): the page's start screen
@@ -140,7 +145,8 @@ first, Android and iOS later.
   [src/browser/shared-input.mjs](../src/browser/shared-input.mjs).
 
 Measured on the reference machine (Ryzen 7 5800X3D, GeForce RTX 4070): about 28 % of
-one core in play with the CRT picture and bezel (2026-12-17), 260 MB working set; the game core needs 0.85 ms per picture with the JIT. The
+one core in play with the CRT picture and bezel (2026-12-17, before the fence flush
+change below cut the intro in the window to 6–13 %), 260 MB working set; the game core needs 0.85 ms per picture with the JIT. The
 same core without a JIT needs about 18 ms per picture (`node --jitless
 tools/live-benchmark.mjs`), so an interpreter-only engine is not enough.
 
@@ -171,17 +177,23 @@ while starting. Each configuration ran once. The Windows 3D counter includes
 presentation work outside the picture timer, and GPU clocks were not logged
 per run.
 
-A follow-up test on the same day compared fewer fence polls in the automatic
-window with dynamic CRT and bezel. The variant slept until 2 ms before the
-expected executed swap and then polled. It cut the polls per refresh from
-about 33 to a median of 1 (p95 3). Three alternating runs per build measured
-the display thread between seconds 6 and 19. The current build used
-23.3–23.7 % of a logical core and the variant used 23.0–24.1 %. Fence wait and
-refresh interval medians were 16.5 and 16.6 ms in both builds, with p95 values
-of 18.4–19.3 ms in both. A single audio underrun appeared in one run of each
-build. The fence polls therefore do not explain the display thread's CPU time.
-The variant was not kept, because an early executed swap could be timestamped
-up to 2 ms late.
+Follow-up tests on the same day traced the display thread's CPU time with
+thread cycle counts. In the automatic window, the first fence query after the
+swap used about 0.12 M cycles in the median but about 54 M cycles at p90, so
+NVIDIA's driver spun for about 12 ms in roughly a third of the refreshes.
+Sleeping 2 ms before the expected swap after that flush did not help: the
+display thread stayed at 23.0–24.1 % of a core against 23.3–23.7 % before.
+Sleeping before the flush did help. Over seconds 6–19 of the intro, the process
+used 6.0–12.5 % of a core in five window runs, against 26.7–31.5 % in ten
+runs of the previous build. The fence wait then used about 0.23 M cycles in the
+median and at most 0.34 M at p95. The refresh interval median stayed at
+16.4–16.8 ms; its p95 fell from 18.6–19.5 ms (previous build and first variant)
+to 17.3–18.9 ms. Two full screen runs at
+3840 x 2160 kept similar cadence, at 7.6 % and 8.3 % process CPU. In this
+session the previous build also used only 5.8 % and 12.4 % in full screen, so
+the spinning mainly affected the window. Audio underruns occurred in single
+runs of both builds. Linux and the path without vsync are unchanged by design
+but were not rerun.
 
 ## Build and run
 

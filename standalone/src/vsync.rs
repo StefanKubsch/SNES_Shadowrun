@@ -15,12 +15,28 @@
 //! sleeps to that period instead: a steady substitute refresh at the display mode's
 //! rate (60 Hz when unknown). The loop's own time is measured after each sleep, so
 //! a swap that blocks again (full screen with vsync) ends the substitute by itself.
+//!
+//! The first fence query flushes the fence to the GPU, and that flush itself blocks
+//! until the driver has executed the queued swap. NVIDIA's driver (621.47, Windows,
+//! 2026-12-17) spun the CPU for about 12 ms in roughly a third of those flushes, about
+//! a fifth of a core in total. While the previous fence wait lasted a good part of a
+//! refresh period (the swap is bound to the display), the thread therefore sleeps
+//! until `EARLY` before the expected executed swap and only then flushes and polls.
+//! A swap executed before that point is timestamped late by up to `EARLY`; a missed
+//! refresh only adds polls. The swap stays counted as bound only while it is still
+//! pending at that point, so a display that stops pacing returns to the substitute.
 
 use std::time::{Duration, Instant};
 
 // Fence polls: the pause between them, and the longest wait (a sleeping display).
 const POLL: Duration = Duration::from_micros(500);
 const LIMIT: Duration = Duration::from_millis(100);
+// How long before the expected executed swap the first fence query is made; the
+// share of the refresh period a fence wait needs to count as bound to the display;
+// and after that early sleep, the wait that still counts as bound.
+const EARLY: Duration = Duration::from_millis(2);
+const BOUND: f64 = 0.25;
+const PENDING: Duration = Duration::from_micros(250);
 // The substitute refresh: its rate when the display reports none, the smoothing of
 // the loop's own time, and the share of the period under which the swap counts as
 // not waiting for the display.
@@ -34,12 +50,16 @@ pub struct Clock {
     last: Instant,
     // The smoothed loop time from one call's end to the next call, in ms.
     own_ms: Option<f64>,
+    // Whether the last fence wait was bound to the display's refresh.
+    bound: bool,
 }
 
 pub struct Refresh {
     pub at_ms: f64,
     pub fence: Duration,
     pub fallback: Duration,
+    // Thread CPU cycles in the fence wait (only when profiling).
+    pub fence_cycles: u64,
 }
 
 impl Clock {
@@ -49,6 +69,7 @@ impl Clock {
             started: now,
             last: now,
             own_ms: None,
+            bound: false,
         }
     }
 
@@ -56,6 +77,7 @@ impl Clock {
     pub fn resume_ms(&mut self) -> f64 {
         self.last = Instant::now();
         self.own_ms = None;
+        self.bound = false;
         (self.last - self.started).as_secs_f64() * 1000.0
     }
 
@@ -63,14 +85,30 @@ impl Clock {
     /// waits for the swap to execute, without vsync also for the substitute refresh,
     /// and returns the timestamp and wait durations.
     pub fn refresh(&mut self, display_hz: f64, profile: bool) -> Refresh {
-        let started = profile.then(Instant::now);
-        self.wait_for_swap();
-        let completed = Instant::now();
+        let started = Instant::now();
+        let cycles = profile.then(crate::display_profile::thread_cycles);
         let period_ms = 1000.0
             / if display_hz > 0.0 {
                 display_hz
             } else {
                 FALLBACK_HZ
+            };
+        let period = Duration::from_secs_f64(period_ms / 1000.0);
+        let first_query = self.last + period.saturating_sub(EARLY);
+        let slept = self.bound && first_query > started;
+        if slept {
+            std::thread::sleep(first_query - started);
+        }
+        let waited = Instant::now();
+        self.wait_for_swap();
+        let completed = Instant::now();
+        let fence_cycles =
+            cycles.map_or(0, |cycles| crate::display_profile::thread_cycles() - cycles);
+        self.bound = completed - waited
+            >= if slept {
+                PENDING
+            } else {
+                period.mul_f64(BOUND)
             };
         let own_ms = (completed - self.last).as_secs_f64() * 1000.0;
         let average = self
@@ -79,7 +117,7 @@ impl Clock {
         self.own_ms = Some(average);
         let mut fallback = Duration::ZERO;
         if average < UNPACED * period_ms {
-            let due = self.last + Duration::from_secs_f64(period_ms / 1000.0);
+            let due = self.last + period;
             let now = Instant::now();
             if due > now {
                 std::thread::sleep(due - now);
@@ -91,8 +129,13 @@ impl Clock {
         self.last = Instant::now();
         Refresh {
             at_ms: (self.last - self.started).as_secs_f64() * 1000.0,
-            fence: started.map_or(Duration::ZERO, |started| completed - started),
+            fence: if profile {
+                completed - started
+            } else {
+                Duration::ZERO
+            },
             fallback,
+            fence_cycles,
         }
     }
 
