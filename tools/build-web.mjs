@@ -19,9 +19,9 @@ import { ISOLATION_HEADERS, isServedPath } from './serve-browser.mjs';
 
 const LFS_POINTER = 'version https://git-lfs.github.com/spec/';
 // Top-level entries that can hold served files.
-const SOURCES = ['index.html', 'src', 'assets'];
+export const SOURCES = ['index.html', 'src', 'assets'];
 const EDITIONS = ['production', 'preview'];
-const PREVIEW_ONLY =
+export const PREVIEW_ONLY =
   /^\/(?:assets\/tribute\/|src\/browser\/tribute[-.]|src\/browser\/soundtrack-player\.mjs$)/;
 const PREVIEW_HTML =
   /^[ \t]*<!-- preview-only -->\r?\n[\s\S]*?^[ \t]*<!-- \/preview-only -->\r?\n/gm;
@@ -69,7 +69,16 @@ async function deliveryPage(root, page) {
   );
 }
 
-async function* files(path) {
+// The file an edition ships for a served path: production replaces the soundtrack
+// modules with stubs of its own.
+export function editionSource(file, path, production) {
+  const browserModule = path.slice('/src/browser/'.length);
+  return production && path.startsWith('/src/browser/') && SOUNDTRACK_MODULES.has(browserModule)
+    ? fileURLToPath(new URL(`./web-production/${browserModule}`, import.meta.url))
+    : file;
+}
+
+export async function* files(path) {
   const entries = await readdir(path, { withFileTypes: true }).catch(() => null);
   if (!entries) {
     yield path;
@@ -93,11 +102,7 @@ export async function buildWeb(root = process.cwd(), out, edition = 'production'
         throw new Error(`${path} is a Git LFS pointer; run git lfs pull before building`);
       const target = join(out, path);
       await mkdir(dirname(target), { recursive: true });
-      const browserModule = path.slice('/src/browser/'.length);
-      if (production && path.startsWith('/src/browser/') && SOUNDTRACK_MODULES.has(browserModule)) {
-        const source = fileURLToPath(new URL(`./web-production/${browserModule}`, import.meta.url));
-        await cp(source, target);
-      } else await cp(file, target);
+      await cp(editionSource(file, path, production), target);
       copied.push(path);
       if (PACKED.test(path)) {
         await writeFile(target + '.gz', gzipSync(await readFile(file), { level: GZIP_LEVEL }));

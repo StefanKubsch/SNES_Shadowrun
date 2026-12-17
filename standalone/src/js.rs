@@ -115,7 +115,7 @@ fn host_read_file(
     mut rv: v8::ReturnValue,
 ) {
     let path = url_path(&string_arg(scope, &args, 0));
-    match std::fs::read(&path) {
+    match crate::pack::read(&path) {
         Ok(bytes) => {
             let buffer = array_buffer(scope, bytes);
             rv.set(buffer.into());
@@ -315,7 +315,7 @@ fn compile_module<'s>(
     if let Some(module) = MODULES.with(|m| m.borrow().get(path).cloned()) {
         return Ok(v8::Local::new(scope, &module));
     }
-    let code = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let code = crate::pack::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let name = v8::String::new(scope, &file_url(path)).unwrap();
     let origin = v8::ScriptOrigin::new(
         scope,
@@ -416,7 +416,7 @@ pub fn call_global(scope: &mut v8::PinScope, name: &str) -> Result<f64, String> 
 
 pub fn run_script(scope: &mut v8::PinScope, path: &Path) -> Result<(), String> {
     v8::tc_scope!(let tc, scope);
-    let code = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let code = crate::pack::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let name = v8::String::new(tc, &file_url(path)).unwrap();
     let origin = v8::ScriptOrigin::new(
         tc,

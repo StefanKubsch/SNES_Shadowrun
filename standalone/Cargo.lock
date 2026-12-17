@@ -621,6 +621,7 @@ name = "shadowrun"
 version = "0.1.0"
 dependencies = [
  "gl",
+ "miniz_oxide 0.8.9",
  "png",
  "sdl3-sys",
  "v8",

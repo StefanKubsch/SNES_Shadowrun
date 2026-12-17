@@ -207,6 +207,26 @@ cargo build --release
 ./target/release/shadowrun
 ```
 
+For a program that runs on its own, pack the game files first and then build
+(user decision 2026-12-17: the files are embedded in the program):
+
+```sh
+npm run pack:standalone   # standalone/target/game.pak
+cd standalone
+cargo build --release
+```
+
+[tools/pack-standalone.mjs](../tools/pack-standalone.mjs) takes the files the
+production web edition ships from `src/` and `assets/` and the host's scripts in
+`standalone/js/`, each compressed with raw deflate (810 files, 8.4 MiB in 2.2 MiB on
+2026-12-17). The Tribute soundtrack stays out (user, 2026-12-17). [build.rs](build.rs)
+embeds the pack (or the file named by `SHADOWRUN_PACK`) and
+[src/pack.rs](src/pack.rs) serves every game file read from it. Without a pack the
+build warns and the program needs the repository. `SHADOWRUN_ROOT` and a repository
+found above the program or the working directory take precedence over the pack, so
+a development build in the repository always runs the current files. Rebuild the
+pack whenever game or host scripts change.
+
 On Windows, CMake ships with Visual Studio; put
 `Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin` on `PATH` if `cmake` is not
 found. The C runtime is linked statically ([.cargo/config.toml](.cargo/config.toml)), so
@@ -232,8 +252,9 @@ falls back to software rendering, which is too slow for the CRT filter; the prog
 then selects Mesa's d3d12 driver itself (`GALLIUM_DRIVER=d3d12`, the Windows GPU)
 unless `GALLIUM_DRIVER` is set.
 
-The program finds the game files (`src/`, `assets/`, `standalone/js/`) in the first
-folder above itself or the working directory that holds them, or in `SHADOWRUN_ROOT`.
+The program finds the game files (`src/`, `assets/`, `standalone/js/`) in
+`SHADOWRUN_ROOT`, in the first folder above itself or the working directory that
+holds them, or else in its embedded pack.
 The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
 `$XDG_DATA_HOME/Shadowrun/shadowrun.srm` (default `~/.local/share`) on Linux.
 
@@ -294,5 +315,5 @@ the browser, framed by the monitor bezel; the menu holds the video and audio set
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Remaining browser features
 ([src/browser/start.mjs](../src/browser/start.mjs)) include Display P3 output,
-the Tribute soundtrack (prepared only) and handbook search. Packaging the game files into the program and Linux packages
-are open too.
+the Tribute soundtrack (prepared only) and handbook search. Linux packages are open
+too.

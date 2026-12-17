@@ -592,7 +592,7 @@ pub fn decode_png(bytes: &[u8]) -> Result<(i32, i32, Vec<u8>), String> {
 
 /// Loads the bezel artwork (a PNG) into a mipmapped texture with premultiplied alpha.
 pub unsafe fn load_bezel(path: &std::path::Path) -> Result<(), String> {
-    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let bytes = crate::pack::read(path).map_err(|error| error.to_string())?;
     let (width, height, mut pixels) = decode_png(&bytes)?;
     // Premultiplied alpha keeps mipmaps and linear filtering free of dark fringes.
     for pixel in pixels.as_chunks_mut::<4>().0 {

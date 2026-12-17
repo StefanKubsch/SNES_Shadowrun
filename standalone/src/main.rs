@@ -14,6 +14,7 @@ mod display_profile;
 mod game;
 mod input;
 mod js;
+mod pack;
 mod recording;
 mod saves;
 mod shared;
@@ -39,8 +40,9 @@ const SAMPLE_RATE: i32 = 32000;
 // POSIX signal handlers can set QUIT, but cannot push an SDL event.
 const IDLE_TIMEOUT_MS: i32 = if cfg!(unix) { 250 } else { i32::MAX };
 
-/// The repository: SHADOWRUN_ROOT, else the first folder above the program or the
-/// working directory that holds the game worker.
+/// The game files: SHADOWRUN_ROOT, else the first folder above the program or the
+/// working directory that holds the game worker (the repository while developing),
+/// else the pack the release build embedded (pack.rs).
 fn find_root() -> Option<PathBuf> {
     if let Some(root) = std::env::var_os("SHADOWRUN_ROOT") {
         return Some(PathBuf::from(root));
@@ -58,6 +60,12 @@ fn find_root() -> Option<PathBuf> {
             {
                 return Some(dir.to_path_buf());
             }
+        }
+    }
+    if pack::embedded() {
+        match pack::use_pack() {
+            Ok(root) => return Some(root),
+            Err(error) => fail(&error),
         }
     }
     None
