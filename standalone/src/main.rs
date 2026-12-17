@@ -12,6 +12,7 @@ mod game;
 mod input;
 mod js;
 mod shared;
+mod vsync;
 mod webgl;
 
 use std::collections::VecDeque;
@@ -248,8 +249,9 @@ fn main() {
         let mut stick = (0i32, 0i32);
         let mut device_paused = false;
 
-        // When the last swap returned, in ms: it waits for the refresh, so this is the
-        // refresh's time, as requestAnimationFrame gives the page (frame-pacing.mjs).
+        // The time of the refresh showing the last picture, in ms (vsync.rs), as
+        // requestAnimationFrame gives the page (frame-pacing.mjs).
+        let mut clock = vsync::Clock::new();
         let mut swapped_at = 0.0;
         'running: loop {
             if display::QUIT.load(Ordering::SeqCst) {
@@ -547,9 +549,7 @@ fn main() {
                 }
             }
             SDL_GL_SwapWindow(window);
-            swapped_at = started_at.elapsed().as_secs_f64() * 1000.0;
-            // At most one picture queued in the driver (webgl.rs).
-            webgl::wait_presented();
+            swapped_at = clock.refresh_ms();
         }
 
         // The audio thread still uses the stream; silence the device and leave the rest

@@ -24,15 +24,16 @@ first, Android and iOS later.
   at its fixed picture rate, and each refresh shows the newest picture due; on a display
   locked to that rate (60 Hz pictures on 60 Hz) exactly one picture per refresh, with the
   worklet's rate control following the display, else by the wall clock. The time of
-  each refresh is when the swap returns. The pictures taken count as shown, which paces
+  each refresh is taken once the GPU has executed the swap ([src/vsync.rs](src/vsync.rs):
+  a fence polled with short sleeps; in full screen the swap itself does not block once per
+  refresh). The pictures taken count as shown, which paces
   the worker exactly as the page does (`LEAD` in game-worker.mjs), and the sound follows
   through the worklet queue (2026-12-17: showing each picture only when its sound was
   heard delayed the controls by the whole sound in flight, and taking pictures by the
-  sound heard stuttered). After each swap the host
-  waits for the previous picture's fence, so the driver queues at most one picture.
-  The window's picture is composed offscreen and copied in with one blit, and the layer
-  shaders fix their uniform locations: per-picture driver queries or draws into the
-  window made NVIDIA's driver busy-wait for the vertical blank (a whole core).
+  sound heard stuttered). The window's picture is composed offscreen and copied in with one blit. NVIDIA's
+  driver busy-waits a core on any query in a picture (glGetUniformLocation, glFinish,
+  blocking fence waits): the layer shaders fix their uniform locations, js/webgl2.mjs
+  keeps the CRT filter's locations per program, and fences are only polled.
 - **Audio thread** ([src/audio.rs](src/audio.rs)): a second V8 isolate runs
   [js/audio.mjs](js/audio.mjs) with the unchanged audio worklet
   [src/browser/audio-worklet.mjs](../src/browser/audio-worklet.mjs) (bus mix, PAL
@@ -76,6 +77,10 @@ first, Android and iOS later.
   Quit. Start sends `begin`; [js/main.mjs](js/main.mjs) starts the session once the data
   has loaded, and the game's first picture ends the screen. Keys, gamepad and mouse
   work as in the menu; Esc does nothing there (user, 2026-12-17), the Options entry opens the menu (then without its own Quit).
+- **Text language**: the page's switch (English or German game texts,
+  [language.mjs](../src/data/language.mjs)) in the options, by default the system's; it
+  applies at once, also in a running game ([js/main.mjs](js/main.mjs) loads the
+  language asset), and the menu follows it.
 - **Menu** ([js/menu.mjs](js/menu.mjs), [js/pixel-font.mjs](js/pixel-font.mjs), pages in
   [js/display.mjs](js/display.mjs)): user decisions 2026-12-17: drawn outside the game
   picture at window resolution in the game font with the German umlauts of the language asset and the page's
@@ -180,5 +185,5 @@ the browser, framed by the monitor bezel; the menu holds the video and audio set
 mouse and gamepad not yet. Not yet carried over from the page
 ([src/browser/start.mjs](../src/browser/start.mjs)): Display P3 output, the Tribute
 soundtrack (prepared only), the handbook search, save
-slots and save previews, recordings, cheats and the language switch. Packaging the game files into the program and
+slots and save previews, recordings and cheats. Packaging the game files into the program and
 Linux packages are open too.

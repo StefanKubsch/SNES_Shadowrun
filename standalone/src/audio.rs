@@ -93,10 +93,14 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
     // SHADOWRUN_AUDIO_LOG: the worklet's report every five seconds.
     let log = std::env::var_os("SHADOWRUN_AUDIO_LOG").is_some();
     let mut last_log = std::time::Instant::now();
+    // Passes that found the device stream empty: the device played silence (a dropout).
+    let mut starved = 0u32;
     loop {
         if log && last_log.elapsed() >= Duration::from_secs(5) {
             last_log = std::time::Instant::now();
             let _ = js::call_method(scope, &audio, "logReport", &none);
+            println!("audio stream starved {starved} times");
+            starved = 0;
         }
         for command in commands.try_iter() {
             let result = match command {
@@ -129,6 +133,11 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
         let queued = |stream| unsafe {
             (SDL_GetAudioStreamQueued(stream).max(0) / FLOAT_STEREO_BYTES) as i64
         };
+        if queued(stream) == 0
+            && unsafe { !SDL_AudioDevicePaused(SDL_GetAudioStreamDevice(stream)) }
+        {
+            starved += 1;
+        }
         while queued(stream) < STREAM_FRAMES {
             if let Err(error) = js::call_method(scope, &audio, "render", &none) {
                 return game::fatal(format!("Audio error: {error}"));

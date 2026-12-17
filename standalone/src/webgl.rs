@@ -667,28 +667,6 @@ unsafe fn draw_bezel(window_width: i32, window_height: i32, [left, top, width, h
     }
 }
 
-thread_local! {
-    // The fence after the previous picture's swap.
-    static PREVIOUS: Cell<gl::types::GLsync> = const { Cell::new(std::ptr::null()) };
-}
-
-/// Call after each swap: waits until the GPU has executed the previous picture's
-/// swap, so the driver keeps at most one picture queued ahead of the screen (each
-/// further one would add a refresh of input delay). Waiting for the current swap, as
-/// glFinish or a fence right after it would, costs about 15 % of a core on NVIDIA,
-/// which busy-waits for the vertical blank; the previous fence has mostly signalled
-/// by now. Gives up after a quarter second.
-pub unsafe fn wait_presented() {
-    const LIMIT_NS: u64 = 250_000_000;
-    unsafe {
-        let previous = PREVIOUS.replace(gl::FenceSync(gl::SYNC_GPU_COMMANDS_COMPLETE, 0));
-        if !previous.is_null() {
-            gl::ClientWaitSync(previous, gl::SYNC_FLUSH_COMMANDS_BIT, LIMIT_NS);
-            gl::DeleteSync(previous);
-        }
-    }
-}
-
 /// Writes the window's back buffer (picture and menu) as a 32-bit BMP (rows from the
 /// bottom, as OpenGL reads them).
 pub unsafe fn save_window(path: &std::path::Path, width: i32, height: i32) -> std::io::Result<()> {

@@ -67,7 +67,10 @@ function createContext(canvas) {
     createProgram: () => new Handle(native.createProgram()),
     attachShader: (program, shader) => native.attachShader(id(program), id(shader)),
     detachShader: (program, shader) => native.detachShader(id(program), id(shader)),
-    linkProgram: (program) => native.linkProgram(id(program)),
+    linkProgram(program) {
+      program.uniforms = null;
+      native.linkProgram(id(program));
+    },
     getProgramParameter: (program, name) =>
       parameter(native.getProgramParameter(id(program), name), name),
     getProgramInfoLog: (program) => native.getProgramInfoLog(id(program)),
@@ -77,9 +80,16 @@ function createContext(canvas) {
       const [name, size, type] = native.getActiveUniform(id(program), index);
       return { name, size, type };
     },
+    // Locations are fixed once a program is linked; they are kept per program, because
+    // asking the driver in every picture (the CRT filter does) made NVIDIA's driver
+    // busy-wait for the GPU, which in 4K full screen cost refreshes and sound.
     getUniformLocation(program, name) {
-      const location = native.getUniformLocation(id(program), name);
-      return location < 0 ? null : new Handle(location);
+      program.uniforms ??= new Map();
+      if (!program.uniforms.has(name)) {
+        const location = native.getUniformLocation(id(program), name);
+        program.uniforms.set(name, location < 0 ? null : new Handle(location));
+      }
+      return program.uniforms.get(name);
     },
     uniform1i: (location, x) => location && native.uniform1i(location.id, x),
     uniform1f: (location, x) => location && native.uniform1f(location.id, x),
