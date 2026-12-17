@@ -505,20 +505,40 @@ void main() {
 }
 ";
 
-/// Loads the bezel artwork (a PNG) into a mipmapped texture with premultiplied alpha.
-pub unsafe fn load_bezel(path: &std::path::Path) -> Result<(), String> {
-    let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
-    let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
+/// Decodes a PNG into RGBA bytes (rows from the top): width, height and pixels.
+pub fn decode_png(bytes: &[u8]) -> Result<(i32, i32, Vec<u8>), String> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().map_err(|error| error.to_string())?;
     let mut pixels = vec![0; reader.output_buffer_size().ok_or("image too large")?];
     let info = reader
         .next_frame(&mut pixels)
         .map_err(|error| error.to_string())?;
-    if info.color_type != png::ColorType::Rgba {
-        return Err(format!("expected RGBA, found {:?}", info.color_type));
-    }
     pixels.truncate(info.buffer_size());
+    let pixels = match info.color_type {
+        png::ColorType::Rgba => pixels,
+        png::ColorType::Rgb => pixels
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|&[r, g, b]| [r, g, b, 255])
+            .collect(),
+        png::ColorType::GrayscaleAlpha => pixels
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|&[v, a]| [v, v, v, a])
+            .collect(),
+        png::ColorType::Grayscale => pixels.iter().flat_map(|&v| [v, v, v, 255]).collect(),
+        other => return Err(format!("unexpected colour type {other:?}")),
+    };
+    Ok((info.width as i32, info.height as i32, pixels))
+}
+
+/// Loads the bezel artwork (a PNG) into a mipmapped texture with premultiplied alpha.
+pub unsafe fn load_bezel(path: &std::path::Path) -> Result<(), String> {
+    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let (width, height, mut pixels) = decode_png(&bytes)?;
     // Premultiplied alpha keeps mipmaps and linear filtering free of dark fringes.
     for pixel in pixels.as_chunks_mut::<4>().0 {
         let alpha = u32::from(pixel[3]);
@@ -526,7 +546,6 @@ pub unsafe fn load_bezel(path: &std::path::Path) -> Result<(), String> {
             *channel = ((u32::from(*channel) * alpha + 127) / 255) as u8;
         }
     }
-    let (width, height) = (info.width as i32, info.height as i32);
     unsafe {
         let program = link(BEZEL_VERTEX, BEZEL_FRAGMENT, "Bezel");
         let mut texture = 0;

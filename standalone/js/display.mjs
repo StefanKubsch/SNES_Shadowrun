@@ -8,6 +8,10 @@
 // largest picture, as the page does (showCrt). The host draws the canvas, the opening
 // and the artwork from the boxes of layout() (host.setFrame).
 //
+// Start screen (js/start-screen.mjs): the page's start screen in the game's pixel style,
+// through the tube before the game's first picture; the session starts when Start is
+// chosen (main.mjs, command begin).
+//
 // Menu (user decisions 2026-12-17): outside the game picture at window resolution in
 // the game's pixel style (js/menu.mjs); Esc, the gamepad's Home or Select+Start open
 // it; the first version holds the video and audio settings. Texts come from the
@@ -32,6 +36,7 @@ import {
 import { createCanvas, resizeCanvas } from './webgl2.mjs';
 import { loadPixelFont } from './pixel-font.mjs';
 import { Menu } from './menu.mjs';
+import { StartScreen } from './start-screen.mjs';
 
 const host = globalThis.__host;
 
@@ -70,6 +75,8 @@ const OWN_TEXT = {
     windowSize: 'Window size',
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
+    start: 'Start game',
+    loading: 'Loading ...',
   },
   de: {
     menu: 'Menü',
@@ -81,6 +88,8 @@ const OWN_TEXT = {
     windowSize: 'Fenstergröße',
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
+    start: 'Spiel starten',
+    loading: 'Lade ...',
   },
 };
 const language = host.locale() === 'de' ? 'de' : 'en';
@@ -184,6 +193,7 @@ showCrt();
 function setCrtEnabled(enabled) {
   crt.setEnabled(enabled);
   showCrt();
+  start.refresh();
   settings.crt.enabled = crt.enabled;
   save();
 }
@@ -296,6 +306,7 @@ function applyVideo() {
   const video = effectiveVideo();
   crt.setSource(sourceFor(video));
   showCrt();
+  start.refresh();
   host.gameCommand(JSON.stringify({ command: 'video', video }));
 }
 
@@ -442,7 +453,35 @@ const rootPage = {
   ],
 };
 
-const menu = new Menu(await loadPixelFont(), rootPage, { hint: () => own('hint') });
+const font = await loadPixelFont();
+const menu = new Menu(font, rootPage, { hint: () => own('hint') });
+
+// The supplied logo of the page's start screen, or null (the screen then shows text).
+function readLogo() {
+  try {
+    const bytes = host.readFile(
+      new URL('../../src/browser/shadowrun-logo.png', import.meta.url).href,
+    );
+    const decoded = bytes && host.decodePng(new Uint8Array(bytes));
+    return decoded && { width: decoded[0], height: decoded[1], pixels: decoded[2] };
+  } catch {
+    return null;
+  }
+}
+const start = new StartScreen(
+  crt,
+  font,
+  readLogo(),
+  (key) => (key === 'title' ? 'Shadowrun' : own(key)),
+  {
+    start() {
+      start.starting();
+      host.gameCommand(JSON.stringify({ command: 'begin' }));
+    },
+    menu: () => menu.show(),
+    quit: () => host.quit(),
+  },
+);
 
 function toggleFullscreen() {
   settings.window.fullscreen = !settings.window.fullscreen;
@@ -461,6 +500,7 @@ void VOLUME_MIN_DB;
 globalThis.__display = {
   // One game picture (RGBA, 256 x 224); unchanged pictures cost nothing.
   draw(pixels) {
+    start.picture();
     crt.draw(pixels);
   },
   // The window layout for a window size in pixels; 1 if it changed (host.setFrame).
@@ -477,12 +517,23 @@ globalThis.__display = {
     if (!(px >= 0 && py >= 0 && px < SNES_PAL_RGB.width && py < SNES_PAL_RGB.height)) return -1;
     return py * 65536 + px;
   },
-  // Menu: open state, actions (up, down, left, right, accept, back), the mouse in
-  // menu pixels, and the image for the host (menuPixels; 1 if new, 0 if unchanged).
-  menuOpen: () => (menu.open ? 1 : 0),
+  // Menu and start screen: whether either takes the input (1 or 0), actions (up,
+  // down, left, right, accept, back, and pointer-back for the right mouse button), the
+  // mouse in menu pixels and in window pixels, and the menu image for the host
+  // (menuPixels; 1 if new, 0 if unchanged).
+  menuOpen: () => (menu.open || start.active ? 1 : 0),
   openMenu: () => menu.show(),
-  menuAction: (name) => menu.action(name),
-  menuPointer: (x, y, click) => menu.pointer(x, y, click === 1),
+  menuAction(name) {
+    if (menu.open) menu.action(name === 'pointer-back' ? 'back' : name);
+    else if (name !== 'pointer-back') start.action(name);
+  },
+  menuPointer(x, y, click, windowX, windowY) {
+    if (menu.open) menu.pointer(x, y, click === 1);
+    else if (inPicture(windowX, windowY)) {
+      const point = crt.toSource(windowX, windowY);
+      start.pointer(point.x, point.y, click === 1);
+    }
+  },
   menuPixels: null,
   renderMenu(width, height) {
     const image = menu.render(width, height);

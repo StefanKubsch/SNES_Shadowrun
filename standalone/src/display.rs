@@ -132,6 +132,26 @@ fn bezel_size(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv
     }
 }
 
+// decodePng(bytes): [width, height, RGBA pixels] of a PNG, or null if it is not one.
+fn decode_png(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let decoded = js::bytes_of(args.get(0)).map(|bytes| webgl::decode_png(&bytes));
+    match decoded {
+        Some(Ok((width, height, pixels))) => {
+            let values = [
+                v8::Integer::new(scope, width).into(),
+                v8::Integer::new(scope, height).into(),
+                js::uint8_array(scope, &pixels),
+            ];
+            rv.set(v8::Array::new_with_elements(scope, &values).into());
+        }
+        _ => rv.set_null(),
+    }
+}
+
 // setFrame(canvas, opening, front, artwork): the window layout as four boxes of left,
 // top, width and height in window pixels, sixteen numbers in all (webgl::Frame).
 fn set_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
@@ -162,6 +182,7 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "quit", quit);
     set_function(scope, host, "bezelSize", bezel_size);
     set_function(scope, host, "setFrame", set_frame);
+    set_function(scope, host, "decodePng", decode_png);
 }
 
 /// A menu action for a key, if the key has one (js/menu.mjs).

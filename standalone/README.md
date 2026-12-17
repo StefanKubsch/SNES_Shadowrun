@@ -57,6 +57,15 @@ first, Android and iOS later.
   `SHADOWRUN_DISPLAY_LOG=1` prints the OpenGL renderer and the canvas layout;
   `SHADOWRUN_SNAPSHOT=<file.bmp>` saves the canvas once, `SHADOWRUN_SNAPSHOT_AT`
   seconds (default 20) after the start.
+- **Start screen** ([js/start-screen.mjs](js/start-screen.mjs)): the page's start screen
+  ([docs/START-SCREEN.md](../docs/START-SCREEN.md)) in the game's pixel style (user
+  decision 2026-12-17): a 256 x 224 overlay through the tube (`crt.setOverlay`) with the
+  supplied logo ([shadowrun-logo.png](../src/browser/shadowrun-logo.png), decoded by the
+  host's `decodePng` and scaled by area averaging with the page's pixel-aspect rule),
+  the "Enhanced" subtitle in the game font and a game window with Start game, Menu and
+  Quit. Start sends `begin`; [js/main.mjs](js/main.mjs) starts the session once the data
+  has loaded, and the game's first picture ends the screen. Keys, gamepad and mouse
+  work as in the menu; Esc opens the menu over it.
 - **Menu** ([js/menu.mjs](js/menu.mjs), [js/pixel-font.mjs](js/pixel-font.mjs), pages in
   [js/display.mjs](js/display.mjs)): user decisions 2026-12-17: drawn outside the game
   picture at window resolution in the game's pixel style (the dialog windows' frame
@@ -142,13 +151,13 @@ Controls (the browser defaults of [controls.mjs](../src/browser/controls.mjs)):
 
 The first cut (2026-12-17) runs intro, title, menu and play on Windows and Linux with
 picture, sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried on
-hardware. The start screen, options and manual will be drawn in the game's original
-pixel style (user decision 2026-12-17). The audio output chain runs as in the browser
+hardware. The start screen is drawn in the game's original pixel style; options and
+manual will follow it (user decision 2026-12-17). The audio output chain runs as in the browser
 (no underrun over a measured 50 s of intro, menu and play). The CRT picture runs as in
 the browser, framed by the monitor bezel; the menu holds the video and audio settings. Linux (2026-12-17, Ubuntu
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Not yet carried over from the page
 ([src/browser/start.mjs](../src/browser/start.mjs)): Display P3 output, the Tribute
-soundtrack (prepared only), game options and key bindings, start screen, manual, save
+soundtrack (prepared only), game options and key bindings, manual, save
 slots and save previews, recordings, cheats and the language switch. Packaging the game files into the program and
 Linux packages are open too.

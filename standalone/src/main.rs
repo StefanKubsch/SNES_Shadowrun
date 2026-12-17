@@ -369,14 +369,13 @@ fn main() {
                     }
                     continue;
                 }
-                // The mouse in the menu: hover chooses, left click accepts, right goes back.
+                // The mouse in the menu or on the start screen: hover chooses, left click
+                // accepts, right goes back in the menu.
                 if menu_open && let Some((x, y)) = mouse_position(&event) {
-                    let (x, y) = (
-                        (x * density) as i32 / menu_scale,
-                        (y * density) as i32 / menu_scale,
-                    );
+                    let (window_x, window_y) = ((x * density) as f64, (y * density) as f64);
+                    let (x, y) = (window_x as i32 / menu_scale, window_y as i32 / menu_scale);
                     if kind == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == 3 {
-                        menu_call(scope, "back");
+                        menu_call(scope, "pointer-back");
                     } else if kind == SDL_EVENT_MOUSE_MOTION
                         || (kind == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == 1)
                     {
@@ -386,6 +385,8 @@ fn main() {
                                 js::number(s, x as f64),
                                 js::number(s, y as f64),
                                 js::number(s, click),
+                                js::number(s, window_x),
+                                js::number(s, window_y),
                             ]
                         });
                     }
@@ -406,7 +407,7 @@ fn main() {
                 });
                 input.handle(&event, pointer);
             }
-            // The menu takes the input and pauses the game and the sound.
+            // The menu (or the start screen) takes the input and pauses the game and the sound.
             let now_open = display_call(scope, &display, "menuOpen", &no_args) == 1.0;
             if now_open != menu_open || now_open {
                 input.release_all();

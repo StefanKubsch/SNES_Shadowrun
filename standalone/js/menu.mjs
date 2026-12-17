@@ -4,20 +4,20 @@
 // with a label, an optional value, an adjustment (left and right) and an action.
 // Coordinates are menu pixels; the host scales the image to the window.
 
-const FILL = [0x29, 0x00, 0x00],
+export const FILL = [0x29, 0x00, 0x00],
   RED = [0xd6, 0x39, 0x39],
   WHITE = [0xff, 0xff, 0xff],
   GREY = [0xa0, 0x80, 0x80];
 // The game picture behind the menu stays visible, darkened.
 const DIM_ALPHA = 150;
-const FRAME = 3,
+export const FRAME = 3,
   PADDING = 6,
-  ROW = 11,
-  TITLE_GAP = 4,
+  ROW = 11;
+const TITLE_GAP = 4,
   VALUE_GAP = 16,
   MIN_WIDTH = 160;
 
-function fillRect({ width, height, pixels }, x, y, w, h, [r, g, b], alpha = 255) {
+export function fillRect({ width, height, pixels }, x, y, w, h, [r, g, b], alpha = 255) {
   for (let py = Math.max(0, y); py < Math.min(height, y + h); py++)
     for (let px = Math.max(0, x); px < Math.min(width, x + w); px++) {
       const at = (py * width + px) * 4;
@@ -29,7 +29,7 @@ function fillRect({ width, height, pixels }, x, y, w, h, [r, g, b], alpha = 255)
 }
 
 // The game's window: red, white, red, then the fill.
-function drawWindow(image, x, y, w, h) {
+export function drawWindow(image, x, y, w, h) {
   fillRect(image, x, y, w, h, RED);
   fillRect(image, x + 1, y + 1, w - 2, h - 2, WHITE);
   fillRect(image, x + 2, y + 2, w - 4, h - 4, RED);
