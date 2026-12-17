@@ -14,6 +14,18 @@ host.bindShared(words);
 // A message to the worker, delivered later as the browser would.
 const send = (data) => setTimeout(() => self.onmessage({ data }), 0);
 
+// Page commands from the display thread (js/display.mjs), such as the 50/60 Hz switch.
+// Before the session starts, the picture rate is kept for the start message.
+let started = false,
+  video = 'pal';
+globalThis.__game = {
+  command(json) {
+    const data = JSON.parse(json);
+    if (data.command === 'video') video = data.video;
+    if (started || data.command !== 'video') send(data);
+  },
+};
+
 globalThis.__onPost = (message) => {
   if (message.frame) {
     host.frame(
@@ -26,12 +38,13 @@ globalThis.__onPost = (message) => {
     return;
   }
   if (message.content) {
+    started = true;
     send({
       command: 'start',
       shared: words,
       sram: host.readSave() ?? null,
       language: ENGLISH,
-      video: 'pal',
+      video,
     });
     return;
   }

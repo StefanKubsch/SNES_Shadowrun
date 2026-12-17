@@ -8,7 +8,8 @@ const NANOFARADS_PER_FARAD = 1e9,
   OHMS_PER_KILOOHM = 1000,
   HZ_PER_KHZ = 1000;
 
-const COPY = {
+// Also the standalone host's audio menu (standalone/js/display.mjs).
+export const AUDIO_COPY = {
   en: {
     title: 'Audio',
     volume: 'Volume',
@@ -116,7 +117,7 @@ export function createAudioSettings({
   if (soundtrackControls) soundtrackControls.hidden = false;
   const overlay = createOverlayDialog({
     id: 'audio-settings',
-    titles: { en: COPY.en.title, de: COPY.de.title },
+    titles: { en: AUDIO_COPY.en.title, de: AUDIO_COPY.de.title },
     frame,
     opener,
     returnFocus,
@@ -129,9 +130,9 @@ export function createAudioSettings({
   let chart = null;
   function render(withChart = chart !== null) {
     chart = withChart
-      ? createAudioFrequencyChart({ copy: COPY[language], language, profile, enabled })
+      ? createAudioFrequencyChart({ copy: AUDIO_COPY[language], language, profile, enabled })
       : null;
-    const copy = COPY[language],
+    const copy = AUDIO_COPY[language],
       filterCard = document.createElement('section'),
       filter = document.createElement('button'),
       filterHelp = document.createElement('p'),

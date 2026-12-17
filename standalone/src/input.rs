@@ -159,7 +159,8 @@ impl Input {
                 SDL_EVENT_KEY_DOWN if !event.key.repeat => {
                     let key = event.key;
                     let code = key.scancode.0 as u32;
-                    if key.scancode == SDL_SCANCODE_ESCAPE {
+                    // Esc opens the standalone menu (main.rs); Backspace is Back.
+                    if key.scancode == SDL_SCANCODE_BACKSPACE {
                         self.back_keys.insert(code);
                     } else {
                         let bits = key_bits(key.scancode, key.key);
@@ -245,6 +246,13 @@ impl Input {
             word |= unsafe { gamepad_bits(pad) };
         }
         self.gamepad = word;
+    }
+
+    /// No input while the menu is open (start.mjs publishes zero under an overlay).
+    pub fn publish_idle(&self) {
+        shared::store(shared::PAD, 0);
+        shared::store(shared::KEYS, 0);
+        shared::store(shared::BUTTONS, 0);
     }
 
     /// Publishes the words for the worker's next pad read (start.mjs publishPad).

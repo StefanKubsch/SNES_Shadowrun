@@ -49,6 +49,19 @@ first, Android and iOS later.
   `SHADOWRUN_DISPLAY_LOG=1` prints the OpenGL renderer and the canvas layout;
   `SHADOWRUN_SNAPSHOT=<file.bmp>` saves the canvas once, `SHADOWRUN_SNAPSHOT_AT`
   seconds (default 20) after the start.
+- **Menu** ([js/menu.mjs](js/menu.mjs), [js/pixel-font.mjs](js/pixel-font.mjs), pages in
+  [js/display.mjs](js/display.mjs)): user decisions 2026-12-17: drawn outside the game
+  picture at window resolution in the game's pixel style (the dialog windows' frame
+  and the game font with the German umlauts of the language asset), opened with Esc,
+  the gamepad's Home or Select+Start; the game and the sound device pause while it is
+  open. First version: Video (CRT picture, brightness, contrast, 50/60 Hz with the
+  page's automatic rule, window or full screen, window size in 4:3 steps) and Audio
+  (three volumes, analog filter, audio profile). Texts come from the page
+  (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
+  (German or English). Settings are kept in `settings.json` beside the save. The host
+  draws the menu image over the window at the largest whole scale of 320 x 240
+  ([src/webgl.rs](src/webgl.rs)); [src/display.rs](src/display.rs) holds the display
+  isolate's host functions.
 - **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page
   reads them, with the default bindings of
   [controls.mjs](../src/browser/controls.mjs). Mouse buttons count on the picture and
@@ -104,12 +117,16 @@ The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
 Controls (the browser defaults of [controls.mjs](../src/browser/controls.mjs)):
 
 - Keyboard: WASD or arrows move, F is A, B is B, X is X, Y is Y, Q is L, E is Start,
-  G is Select, Escape is Back.
+  G is Select, Backspace is Back (Esc opens the menu).
 - Mouse on the picture: left L (examine), middle B, right R (acts by context), wheel
   as in the browser.
 - Gamepad (SDL's positional layout, as the W3C standard mapping): bottom B, right A,
   left Y, top X, shoulders and triggers L and R, Back is Select, Start, D-pad and left
   stick move.
+- Esc, Home or Select+Start open the menu: arrows or WASD choose, left and right
+  change a value, Enter or Space accept, Esc or Backspace go back; on the gamepad
+  the D-pad or left stick, south or Start accept, east goes back; the mouse chooses,
+  left click accepts, right click goes back.
 - P pauses, F9 switches the CRT picture, F11 switches full screen.
 
 ## Status
@@ -119,10 +136,11 @@ picture, sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried
 hardware. The start screen, options and manual will be drawn in the game's original
 pixel style (user decision 2026-12-17). The audio output chain runs as in the browser
 (no underrun over a measured 50 s of intro, menu and play). The CRT picture runs as in
-the browser. Linux (2026-12-17, Ubuntu 24.04 under WSL2 on the GPU through d3d12):
-picture, CRT, sound and keyboard checked; mouse and gamepad not yet. Not yet carried
-over from the page ([src/browser/start.mjs](../src/browser/start.mjs)): the monitor
-bezel, CRT controls and Display P3 output, the Tribute soundtrack (prepared only),
-options for volume and output model, key bindings, start screen, manual, save slots and
-save previews, recordings, cheats, language switch and the 50/60 Hz switch. Packaging
-the game files into the program and Linux packages are open too.
+the browser; the menu holds the video and audio settings. Linux (2026-12-17, Ubuntu
+24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
+mouse and gamepad not yet. Not yet carried over from the page
+([src/browser/start.mjs](../src/browser/start.mjs)): the monitor bezel, CRT controls and
+Display P3 output, the Tribute soundtrack (prepared only), game options and key
+bindings, start screen, manual, save slots and save previews, recordings, cheats,
+language switch and the 50/60 Hz switch. Packaging the game files into the program and
+Linux packages are open too.

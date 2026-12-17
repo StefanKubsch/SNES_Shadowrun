@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicI32;
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Receiver, Sender};
 
 use crate::js::{self, array_buffer, bytes_of, string_arg};
 use crate::shared;
@@ -41,18 +41,7 @@ pub fn fatal(message: String) {
 
 /// Where the saved game (the cartridge SRAM) lives.
 pub fn save_path() -> PathBuf {
-    let base = if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from)
-    } else {
-        std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
-            })
-    };
-    base.unwrap_or_else(|| PathBuf::from("."))
-        .join("Shadowrun")
-        .join("shadowrun.srm")
+    js::data_dir().join("shadowrun.srm")
 }
 
 // Host functions ----------------------------------------------------------------------
@@ -131,12 +120,7 @@ fn host_write_save(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _:
         return;
     };
     let path = save_path();
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    // Write beside, then replace, so a crash never leaves half a save.
-    let temporary = path.with_extension("srm.new");
-    match std::fs::write(&temporary, &bytes).and_then(|_| std::fs::rename(&temporary, &path)) {
+    match js::write_file(&path, &bytes) {
         Ok(()) => println!("Saved {} bytes to {}", bytes.len(), path.display()),
         Err(error) => eprintln!("Could not save to {}: {error}", path.display()),
     }
@@ -153,7 +137,7 @@ fn install_host(scope: &mut v8::PinScope) {
 }
 
 /// Runs the game until it fails; `root` is the repository (src/, assets/, standalone/js/).
-pub fn run(root: PathBuf, events: Sender<Event>) {
+pub fn run(root: PathBuf, events: Sender<Event>, commands: Receiver<String>) {
     let _ = EVENTS.set(events);
     let isolate = &mut js::new_isolate();
     v8::scope!(let scope, isolate);
@@ -168,8 +152,20 @@ pub fn run(root: PathBuf, events: Sender<Event>) {
     if let Err(error) = js::run_main(scope, &scripts.join("main.mjs")) {
         return fatal(format!("Start failed: {error}"));
     }
-    // The event loop: due timers, then their promise jobs; wait for the next timer.
+    let game = match js::global_object(scope, "__game") {
+        Ok(game) => game,
+        Err(error) => return fatal(format!("Start failed: {error}")),
+    };
+    // The event loop: page commands, due timers, then their promise jobs; wait for the
+    // next timer.
     loop {
+        for json in commands.try_iter() {
+            if let Err(error) =
+                js::call_method(scope, &game, "command", &|s| vec![js::string(s, &json)])
+            {
+                return fatal(format!("Game error: {error}"));
+            }
+        }
         if let Err(error) = js::call_global(scope, "__runTimers") {
             return fatal(format!("Game error: {error}"));
         }

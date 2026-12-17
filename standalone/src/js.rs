@@ -137,6 +137,61 @@ fn host_utf8(
     }
 }
 
+/// The folder of the save and the settings: %APPDATA%/Shadowrun on Windows,
+/// $XDG_DATA_HOME/Shadowrun (default ~/.local/share) elsewhere.
+pub fn data_dir() -> PathBuf {
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else {
+        std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
+            })
+    };
+    base.unwrap_or_else(|| PathBuf::from(".")).join("Shadowrun")
+}
+
+/// Writes beside, then replaces, so a crash never leaves half a file.
+pub fn write_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(".new");
+    std::fs::write(&temporary, bytes)?;
+    std::fs::rename(&temporary, path)
+}
+
+fn settings_path() -> PathBuf {
+    data_dir().join("settings.json")
+}
+
+fn host_read_settings(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    match std::fs::read_to_string(settings_path()) {
+        Ok(text) => {
+            let value = v8::String::new(scope, &text).unwrap();
+            rv.set(value.into());
+        }
+        Err(_) => rv.set_undefined(),
+    }
+}
+
+fn host_write_settings(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    let text = string_arg(scope, &args, 0);
+    if let Err(error) = write_file(&settings_path(), text.as_bytes()) {
+        eprintln!("Could not save the settings: {error}");
+    }
+}
+
 /// Creates globalThis.__host with the common functions; callers add their own.
 pub fn install_host<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Object> {
     START.get_or_init(Instant::now);
@@ -146,6 +201,8 @@ pub fn install_host<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::O
     set_function(scope, host, "randomByte", host_random_byte);
     set_function(scope, host, "readFile", host_read_file);
     set_function(scope, host, "utf8", host_utf8);
+    set_function(scope, host, "readSettings", host_read_settings);
+    set_function(scope, host, "writeSettings", host_write_settings);
     let global = scope.get_current_context().global(scope);
     let key = v8::String::new(scope, "__host").unwrap();
     global.set(scope, key.into(), host.into());
@@ -219,6 +276,19 @@ pub fn uint8_array<'s>(scope: &mut v8::PinScope<'s, '_>, bytes: &[u8]) -> v8::Lo
 
 pub fn number<'s>(scope: &mut v8::PinScope<'s, '_>, value: f64) -> v8::Local<'s, v8::Value> {
     v8::Number::new(scope, value).into()
+}
+
+/// The bytes of a typed-array property of an object, if it has one.
+pub fn property_bytes(
+    scope: &mut v8::PinScope,
+    object: &v8::Global<v8::Object>,
+    name: &str,
+) -> Option<Vec<u8>> {
+    v8::scope!(let scope, scope);
+    let object = v8::Local::new(scope, object);
+    let key = v8::String::new(scope, name).unwrap();
+    let value = object.get(scope, key.into())?;
+    bytes_of(value)
 }
 
 /// A global object by name, kept beyond the current scope.

@@ -7,6 +7,7 @@
 //! (input.rs) and the pictures shown go into the shared input words (shared.rs).
 
 mod audio;
+mod display;
 mod game;
 mod input;
 mod js;
@@ -24,6 +25,8 @@ use sdl3_sys::everything::*;
 // The first window size in window points.
 const WINDOW_WIDTH: i32 = 960;
 const WINDOW_HEIGHT: i32 = 720;
+// The menu's base size in menu pixels: the window holds it at the largest whole scale.
+const MENU_BASE: [i32; 2] = [320, 240];
 // The source pixel packing of js/display.mjs toSource.
 const PIXEL_ROW: f64 = 65536.0;
 const SAMPLE_RATE: i32 = 32000;
@@ -160,12 +163,13 @@ fn main() {
     v8::V8::initialize();
 
     let (events_in, events) = mpsc::channel();
+    let (game_commands_in, game_commands) = mpsc::channel();
     let game_root = root.clone();
     std::thread::Builder::new()
         .name("game".into())
         // The game's script interpreter recurses deeply; give V8 room.
         .stack_size(64 << 20)
-        .spawn(move || game::run(game_root, events_in))
+        .spawn(move || game::run(game_root, events_in, game_commands))
         .expect("game thread");
 
     unsafe {
@@ -211,28 +215,6 @@ fn main() {
             println!("OpenGL {} on {}", text(gl::VERSION), text(gl::RENDERER));
         }
 
-        // The display isolate: the CRT filter on this thread's OpenGL context.
-        let isolate = &mut js::new_isolate();
-        v8::scope!(let scope, isolate);
-        let v8_context = v8::Context::new(scope, Default::default());
-        let scope = &mut v8::ContextScope::new(scope, v8_context);
-        js::install_host(scope);
-        webgl::install(scope);
-        let scripts = root.join("standalone").join("js");
-        let started = js::run_script(scope, &scripts.join("prelude.js"))
-            .and_then(|_| js::run_main(scope, &scripts.join("display.mjs")))
-            .and_then(|_| js::global_object(scope, "__display"));
-        let display = started.unwrap_or_else(|error| fail(&format!("CRT start failed: {error}")));
-        let mut canvas = (0, 0, 0, 0);
-        // SHADOWRUN_SNAPSHOT=<file.bmp>: the canvas once, SHADOWRUN_SNAPSHOT_AT seconds
-        // (default 20) after the start; for checks without a screen capture.
-        let mut snapshot = std::env::var_os("SHADOWRUN_SNAPSHOT").map(PathBuf::from);
-        let snapshot_at = std::env::var("SHADOWRUN_SNAPSHOT_AT")
-            .ok()
-            .and_then(|text| text.parse::<f64>().ok())
-            .unwrap_or(20.0);
-        let started_at = std::time::Instant::now();
-
         // The worklet's output: Float32 stereo at the DSP rate (audio.rs).
         let spec = SDL_AudioSpec {
             format: SDL_AUDIO_F32,
@@ -260,6 +242,31 @@ fn main() {
                 .expect("audio thread");
         }
 
+        display::connect(window, commands_in.clone(), game_commands_in);
+
+        // The display isolate: the CRT filter and the menu on this thread's OpenGL
+        // context; at its start it applies the stored settings (display.mjs).
+        let isolate = &mut js::new_isolate();
+        v8::scope!(let scope, isolate);
+        let v8_context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, v8_context);
+        display::install(scope);
+        webgl::install(scope);
+        let scripts = root.join("standalone").join("js");
+        let started = js::run_script(scope, &scripts.join("prelude.js"))
+            .and_then(|_| js::run_main(scope, &scripts.join("display.mjs")))
+            .and_then(|_| js::global_object(scope, "__display"));
+        let display = started.unwrap_or_else(|error| fail(&format!("CRT start failed: {error}")));
+        let mut canvas = (0, 0, 0, 0);
+        // SHADOWRUN_SNAPSHOT=<file.bmp>: the canvas once, SHADOWRUN_SNAPSHOT_AT seconds
+        // (default 20) after the start; for checks without a screen capture.
+        let mut snapshot = std::env::var_os("SHADOWRUN_SNAPSHOT").map(PathBuf::from);
+        let snapshot_at = std::env::var("SHADOWRUN_SNAPSHOT_AT")
+            .ok()
+            .and_then(|text| text.parse::<f64>().ok())
+            .unwrap_or(20.0);
+        let started_at = std::time::Instant::now();
+
         let mut incoming: VecDeque<game::Event> = VecDeque::new();
         let mut pending: VecDeque<Pending> = VecDeque::new();
         let mut pushed: i64 = 0;
@@ -267,8 +274,16 @@ fn main() {
         let mut input = input::Input::default();
         let mut paused = false;
         let mut glove = false;
+        // The menu (display.mjs): open state as last seen, the left stick's direction for
+        // menu steps, and whether the device is paused (menu or P).
+        let mut menu_open = false;
+        let mut stick = (0i32, 0i32);
+        let mut device_paused = false;
 
         'running: loop {
+            if display::QUIT.load(Ordering::SeqCst) {
+                break 'running;
+            }
             // The canvas follows the window and the output's aspect (CRT on or off).
             let (mut window_width, mut window_height) = (0, 0);
             SDL_GetWindowSizeInPixels(window, &mut window_width, &mut window_height);
@@ -289,26 +304,112 @@ fn main() {
                 });
             }
             let density = SDL_GetWindowPixelDensity(window);
+            let menu_scale = (window_width / MENU_BASE[0])
+                .min(window_height / MENU_BASE[1])
+                .max(1);
+            let menu_call = |scope: &mut v8::PinScope, action: &str| {
+                display_call(scope, &display, "menuAction", &|s| {
+                    vec![js::string(s, action)]
+                });
+            };
             let mut event: SDL_Event = std::mem::zeroed();
             while SDL_PollEvent(&mut event) {
                 let kind = SDL_EventType(event.r#type);
                 if kind == SDL_EVENT_QUIT {
                     break 'running;
                 }
-                if kind == SDL_EVENT_KEY_DOWN && !event.key.repeat {
-                    if event.key.scancode == SDL_SCANCODE_F9 {
-                        display_call(scope, &display, "toggle", &no_args);
+                menu_open = display_call(scope, &display, "menuOpen", &no_args) == 1.0;
+                if kind == SDL_EVENT_KEY_DOWN {
+                    let key = event.key;
+                    if !key.repeat && key.scancode == SDL_SCANCODE_F9 {
+                        display_call(scope, &display, "toggleCrt", &no_args);
                         continue;
                     }
-                    if event.key.scancode == SDL_SCANCODE_P {
+                    if !key.repeat && key.scancode == SDL_SCANCODE_F11 {
+                        display_call(scope, &display, "toggleFullscreen", &no_args);
+                        continue;
+                    }
+                    if menu_open {
+                        if let Some(action) = display::key_action(key.scancode) {
+                            menu_call(scope, action);
+                        }
+                        continue;
+                    }
+                    if !key.repeat && key.scancode == SDL_SCANCODE_ESCAPE {
+                        display_call(scope, &display, "openMenu", &no_args);
+                        continue;
+                    }
+                    if !key.repeat && key.scancode == SDL_SCANCODE_P {
                         paused = !paused;
                         continue;
                     }
-                    if event.key.scancode == SDL_SCANCODE_F11 {
-                        let full = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN != 0;
-                        SDL_SetWindowFullscreen(window, !full);
+                }
+                if kind == SDL_EVENT_GAMEPAD_BUTTON_DOWN {
+                    let button = SDL_GamepadButton(event.gbutton.button as i32);
+                    let pad = SDL_GetGamepadFromID(event.gbutton.which);
+                    let held = |b| !pad.is_null() && SDL_GetGamepadButton(pad, b);
+                    if menu_open {
+                        if let Some(action) = display::button_action(button) {
+                            menu_call(scope, action);
+                        }
                         continue;
                     }
+                    // Home, or Select and Start together, open the menu.
+                    if button == SDL_GAMEPAD_BUTTON_GUIDE
+                        || (button == SDL_GAMEPAD_BUTTON_START && held(SDL_GAMEPAD_BUTTON_BACK))
+                        || (button == SDL_GAMEPAD_BUTTON_BACK && held(SDL_GAMEPAD_BUTTON_START))
+                    {
+                        display_call(scope, &display, "openMenu", &no_args);
+                        continue;
+                    }
+                }
+                // The left stick steps through the menu once per push beyond half way.
+                if menu_open && kind == SDL_EVENT_GAMEPAD_AXIS_MOTION {
+                    let value = event.gaxis.value as f32 / 32767.0;
+                    let direction = if value <= -0.5 {
+                        -1
+                    } else if value >= 0.5 {
+                        1
+                    } else {
+                        0
+                    };
+                    let axis = SDL_GamepadAxis(event.gaxis.axis as i32);
+                    let (slot, actions) = if axis == SDL_GAMEPAD_AXIS_LEFTX {
+                        (&mut stick.0, ["left", "right"])
+                    } else if axis == SDL_GAMEPAD_AXIS_LEFTY {
+                        (&mut stick.1, ["up", "down"])
+                    } else {
+                        continue;
+                    };
+                    if direction != *slot {
+                        *slot = direction;
+                        if direction != 0 {
+                            menu_call(scope, actions[usize::from(direction > 0)]);
+                        }
+                    }
+                    continue;
+                }
+                // The mouse in the menu: hover chooses, left click accepts, right goes back.
+                if menu_open && let Some((x, y)) = mouse_position(&event) {
+                    let (x, y) = (
+                        (x * density) as i32 / menu_scale,
+                        (y * density) as i32 / menu_scale,
+                    );
+                    if kind == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == 3 {
+                        menu_call(scope, "back");
+                    } else if kind == SDL_EVENT_MOUSE_MOTION
+                        || (kind == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == 1)
+                    {
+                        let click = f64::from(kind == SDL_EVENT_MOUSE_BUTTON_DOWN);
+                        display_call(scope, &display, "menuPointer", &|s| {
+                            vec![
+                                js::number(s, x as f64),
+                                js::number(s, y as f64),
+                                js::number(s, click),
+                            ]
+                        });
+                    }
+                    continue;
                 }
                 // The source pixel under the mouse, through the tube's geometry.
                 let pointer = mouse_position(&event).and_then(|(x, y)| {
@@ -325,8 +426,27 @@ fn main() {
                 });
                 input.handle(&event, pointer);
             }
+            // The menu takes the input and pauses the game and the sound.
+            let now_open = display_call(scope, &display, "menuOpen", &no_args) == 1.0;
+            if now_open != menu_open || now_open {
+                input.release_all();
+            }
+            menu_open = now_open;
             input.poll_gamepads();
-            input.publish();
+            if menu_open {
+                input.publish_idle();
+            } else {
+                input.publish();
+            }
+            let pause_device = (paused || menu_open) && !stream.is_null();
+            if pause_device != device_paused {
+                device_paused = pause_device;
+                if pause_device {
+                    SDL_PauseAudioStreamDevice(stream);
+                } else {
+                    SDL_ResumeAudioStreamDevice(stream);
+                }
+            }
 
             while let Ok(event) = events.try_recv() {
                 match event {
@@ -345,7 +465,7 @@ fn main() {
             // lets the worker compute the next ones (LEAD in game-worker.mjs).
             let wanted =
                 audio::STREAM_FRAMES + audio::NEEDED.load(Ordering::SeqCst) + PICTURE_PAIRS;
-            while !paused && pushed - heard < wanted {
+            while !paused && !menu_open && pushed - heard < wanted {
                 let Some(game::Event::Frame {
                     pixels,
                     audio,
@@ -399,14 +519,30 @@ fn main() {
                 });
             }
 
-            if started_at.elapsed().as_secs_f64() >= snapshot_at
-                && let Some(path) = snapshot.take()
-            {
-                match webgl::save_canvas(&path) {
-                    Ok(()) => println!("Snapshot saved to {}", path.display()),
-                    Err(error) => eprintln!("Snapshot failed: {error}"),
+            // The menu image in menu pixels, renewed when it changed (display.mjs).
+            let (menu_width, menu_height) = (
+                (window_width + menu_scale - 1) / menu_scale,
+                (window_height + menu_scale - 1) / menu_scale,
+            );
+            let renewed = display_call(scope, &display, "renderMenu", &|s| {
+                vec![
+                    js::number(s, menu_width as f64),
+                    js::number(s, menu_height as f64),
+                ]
+            });
+            if renewed == 1.0 {
+                if std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
+                    println!("menu image {menu_width}x{menu_height}, open {menu_open}");
+                }
+                if menu_open {
+                    let pixels =
+                        js::property_bytes(scope, &display, "menuPixels").unwrap_or_default();
+                    webgl::set_menu(Some((menu_width, menu_height, &pixels)));
+                } else {
+                    webgl::set_menu(None);
                 }
             }
+
             let (left, top, _, height) = canvas;
             webgl::present(
                 window_width,
@@ -414,6 +550,15 @@ fn main() {
                 left,
                 window_height - top - height,
             );
+            webgl::draw_menu(window_height, menu_scale);
+            if started_at.elapsed().as_secs_f64() >= snapshot_at
+                && let Some(path) = snapshot.take()
+            {
+                match webgl::save_window(&path, window_width, window_height) {
+                    Ok(()) => println!("Snapshot saved to {}", path.display()),
+                    Err(error) => eprintln!("Snapshot failed: {error}"),
+                }
+            }
             SDL_GL_SwapWindow(window);
         }
 

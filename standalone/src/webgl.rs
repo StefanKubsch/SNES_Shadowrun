@@ -426,9 +426,10 @@ pub unsafe fn present(window_width: i32, window_height: i32, x: i32, y: i32) {
     }
 }
 
-/// Writes the canvas as a 32-bit BMP (rows from the bottom, as OpenGL reads them).
-pub unsafe fn save_canvas(path: &std::path::Path) -> std::io::Result<()> {
-    let (framebuffer, _, width, height) = CANVAS.get();
+/// Writes the window's back buffer (picture and menu) as a 32-bit BMP (rows from the
+/// bottom, as OpenGL reads them).
+pub unsafe fn save_window(path: &std::path::Path, width: i32, height: i32) -> std::io::Result<()> {
+    let framebuffer = 0;
     let mut pixels = vec![0u8; (width * height * 4) as usize];
     unsafe {
         gl::BindFramebuffer(gl::READ_FRAMEBUFFER, framebuffer);
@@ -458,4 +459,123 @@ pub unsafe fn save_canvas(path: &std::path::Path) -> std::io::Result<()> {
     file.extend_from_slice(&[0u8; 24]);
     file.extend_from_slice(&pixels);
     std::fs::write(path, file)
+}
+
+// The menu layer (js/menu.mjs): an RGBA image in menu pixels, drawn over the window
+// at a whole-number scale with alpha blending.
+const MENU_VERTEX: &str = "#version 330 core
+void main() {
+  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}
+";
+const MENU_FRAGMENT: &str = "#version 330 core
+uniform sampler2D menu;
+uniform float scale;
+uniform float top;
+out vec4 colour;
+void main() {
+  ivec2 size = textureSize(menu, 0);
+  ivec2 at = ivec2(floor(gl_FragCoord.x / scale), floor((top - gl_FragCoord.y) / scale));
+  if (at.x < 0 || at.y < 0 || at.x >= size.x || at.y >= size.y) discard;
+  colour = texelFetch(menu, at, 0);
+}
+";
+
+thread_local! {
+    // Program, texture, image width and height, shown.
+    static MENU: Cell<(u32, u32, i32, i32, bool)> = const { Cell::new((0, 0, 0, 0, false)) };
+}
+
+unsafe fn compile(kind: u32, text: &str) -> u32 {
+    unsafe {
+        let shader = gl::CreateShader(kind);
+        let source = CString::new(text).unwrap();
+        gl::ShaderSource(shader, 1, &source.as_ptr(), std::ptr::null());
+        gl::CompileShader(shader);
+        shader
+    }
+}
+
+/// Replaces the menu image (rows from the top), or hides the layer with None.
+pub unsafe fn set_menu(image: Option<(i32, i32, &[u8])>) {
+    let (mut program, mut texture, mut width, mut height, _) = MENU.get();
+    let Some((w, h, pixels)) = image else {
+        MENU.set((program, texture, width, height, false));
+        return;
+    };
+    unsafe {
+        if program == 0 {
+            program = gl::CreateProgram();
+            for (kind, text) in [
+                (gl::VERTEX_SHADER, MENU_VERTEX),
+                (gl::FRAGMENT_SHADER, MENU_FRAGMENT),
+            ] {
+                let shader = compile(kind, text);
+                gl::AttachShader(program, shader);
+                gl::DeleteShader(shader);
+            }
+            gl::LinkProgram(program);
+            let mut linked = 0;
+            gl::GetProgramiv(program, gl::LINK_STATUS, &mut linked);
+            if linked == 0 {
+                let mut length = 0;
+                gl::GetProgramiv(program, gl::INFO_LOG_LENGTH, &mut length);
+                let log = info_log(length, |n, w, t| gl::GetProgramInfoLog(program, n, w, t));
+                eprintln!("Menu program failed: {log}");
+            }
+        }
+        if texture == 0 || w != width || h != height {
+            if texture != 0 {
+                gl::DeleteTextures(1, &texture);
+            }
+            gl::GenTextures(1, &mut texture);
+            gl::BindTexture(gl::TEXTURE_2D, texture);
+            gl::TexStorage2D(gl::TEXTURE_2D, 1, gl::RGBA8, w, h);
+            for name in [gl::TEXTURE_MIN_FILTER, gl::TEXTURE_MAG_FILTER] {
+                gl::TexParameteri(gl::TEXTURE_2D, name, gl::NEAREST as i32);
+            }
+            (width, height) = (w, h);
+        }
+        gl::ActiveTexture(gl::TEXTURE0);
+        gl::BindTexture(gl::TEXTURE_2D, texture);
+        gl::TexSubImage2D(
+            gl::TEXTURE_2D,
+            0,
+            0,
+            0,
+            w,
+            h,
+            gl::RGBA,
+            gl::UNSIGNED_BYTE,
+            pixels.as_ptr().cast(),
+        );
+    }
+    MENU.set((program, texture, width, height, true));
+}
+
+/// Draws the menu layer over the window at the given scale (window pixels per menu
+/// pixel); call after `present` and before swapping.
+pub unsafe fn draw_menu(window_height: i32, scale: i32) {
+    let (program, texture, _, _, shown) = MENU.get();
+    if !shown || program == 0 {
+        return;
+    }
+    unsafe {
+        gl::UseProgram(program);
+        let name = |text: &str| {
+            let text = CString::new(text).unwrap();
+            gl::GetUniformLocation(program, text.as_ptr())
+        };
+        gl::Uniform1i(name("menu"), 0);
+        gl::Uniform1f(name("scale"), scale as f32);
+        gl::Uniform1f(name("top"), window_height as f32);
+        gl::ActiveTexture(gl::TEXTURE0);
+        gl::BindTexture(gl::TEXTURE_2D, texture);
+        gl::Enable(gl::BLEND);
+        gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA);
+        gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
+        gl::Disable(gl::BLEND);
+        gl::UseProgram(0);
+    }
 }
