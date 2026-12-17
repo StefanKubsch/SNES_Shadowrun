@@ -143,6 +143,17 @@ fn game_command(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _
     }
 }
 
+// setGameClock(ms): the game's picture period (game_clock.rs).
+fn set_game_clock(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    if let Some(ms) = args.get(0).number_value(scope) {
+        crate::game_clock::set_period_ms(ms);
+    }
+}
+
 // [width, height] of the bezel artwork, or null when it did not load.
 fn bezel_size(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
     match webgl::bezel_size() {
@@ -223,6 +234,7 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "setWindow", set_window);
     set_function(scope, host, "audioCommand", audio_command);
     set_function(scope, host, "gameCommand", game_command);
+    set_function(scope, host, "setGameClock", set_game_clock);
     set_function(scope, host, "quit", quit);
     set_function(scope, host, "setBindings", set_bindings);
     set_function(scope, host, "displayLog", display_log);

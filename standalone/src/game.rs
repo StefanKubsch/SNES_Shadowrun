@@ -17,9 +17,6 @@ pub enum Event {
     /// full original mix and its effects bus) and the worker's music state as JSON.
     Frame {
         pixels: Option<Vec<u8>>,
-        audio: Vec<i16>,
-        effects: Vec<i16>,
-        music: Option<String>,
         // The glove is open (the pointer control's hand, src/game/pointer.mjs).
         glove: bool,
     },
@@ -91,12 +88,17 @@ fn int16s(value: v8::Local<v8::Value>) -> Vec<i16> {
 // frame(pixels or null, audio, effects, glove, music state JSON)
 fn host_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     let music = args.get(4);
+    // The clock counts the picture (game_clock.rs); the sound goes to the audio thread
+    // at once (audio.rs), the picture to the display.
+    crate::game_clock::produced();
+    crate::audio::send_frame(
+        int16s(args.get(1)),
+        int16s(args.get(2)),
+        music.is_string().then(|| music.to_rust_string_lossy(scope)),
+    );
     send(Event::Frame {
         pixels: bytes_of(args.get(0)),
-        audio: int16s(args.get(1)),
-        effects: int16s(args.get(2)),
         glove: args.get(3).is_true(),
-        music: music.is_string().then(|| music.to_rust_string_lossy(scope)),
     });
 }
 

@@ -12,6 +12,7 @@ mod audio;
 mod display;
 mod display_profile;
 mod game;
+mod game_clock;
 mod input;
 mod js;
 mod pack;
@@ -263,6 +264,7 @@ fn main() {
             eprintln!("No sound: {}", sdl_error());
         } else {
             SDL_ResumeAudioStreamDevice(stream);
+            audio::connect(commands_in.clone());
             let audio_root = root.clone();
             let audio_stream = audio::Stream(stream);
             std::thread::Builder::new()
@@ -271,6 +273,7 @@ fn main() {
                 .expect("audio thread");
         }
 
+        game_clock::start();
         display::connect(window, commands_in.clone(), game_commands_in);
 
         // The display isolate: the CRT filter and the menu on this thread's OpenGL
@@ -299,7 +302,8 @@ fn main() {
         let started_at = std::time::Instant::now();
 
         let mut incoming: VecDeque<game::Event> = VecDeque::new();
-        let mut shown: i32 = 0;
+        // Pictures taken from the worker so far (game_clock::presentable).
+        let mut taken: i32 = 0;
         let mut input = input::Input::default();
         let mut paused = false;
         let mut glove = false;
@@ -528,6 +532,7 @@ fn main() {
                 || (SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)).0 != 0;
             let was_idle = idle;
             idle = paused || menu_open || hidden;
+            game_clock::hold(idle);
             if was_idle && !idle {
                 swapped_at = clock.resume_ms();
             }
@@ -559,52 +564,38 @@ fn main() {
                 }
             }
 
-            // Take the pictures due at this refresh (display.mjs pace, the page's
-            // FramePacer): on a display locked to the picture rate exactly one picture
-            // per refresh (or per n refreshes), else by the wall clock; the sound follows
-            // through the worklet queue, whose rate control follows the display while
-            // locked. Each picture taken counts as shown, which lets the worker compute
-            // the next ones (LEAD in game-worker.mjs). As on the page (start.mjs tick),
-            // the newest picture taken is shown at once. Taking pictures by the sound
-            // heard instead came in the audio device's bursts and stuttered.
+            // The game runs on its own clock (game_clock.rs) and the sound goes to the
+            // audio thread as the worker produces it (audio.rs). Each refresh takes the
+            // pictures the clock has reached (presentable) and shows the newest, so a
+            // display slower than the game drops a picture now and then and a faster
+            // one repeats one. (Pacing the game by the display made a late refresh
+            // delay the sound, and taking pictures by the sound heard stuttered.)
             // The open glove is the pointer; the mouse cursor hides over it.
             let mut newest = None;
             let mut glove_now = glove;
             let due = if idle {
-                display_call(scope, &display, "holdPacing", &no_args);
                 0.0
             } else {
                 display_call(scope, &display, "pace", &|s| {
                     vec![
                         js::number(s, swapped_at),
-                        js::number(s, shown as f64),
-                        js::number(s, incoming.len() as f64),
+                        js::number(
+                            s,
+                            (incoming.len() as i32)
+                                .min(game_clock::presentable() - taken)
+                                .max(0) as f64,
+                        ),
                     ]
                 })
             };
             for _ in 0..due.max(0.0) as usize {
-                let Some(game::Event::Frame {
-                    pixels,
-                    audio,
-                    effects,
-                    glove,
-                    music,
-                }) = incoming.pop_front()
-                else {
+                let Some(game::Event::Frame { pixels, glove }) = incoming.pop_front() else {
                     break;
                 };
+                taken += 1;
                 glove_now = glove;
                 if pixels.is_some() {
                     newest = pixels;
-                }
-                let _ = commands_in.send(audio::Command::Frame {
-                    original: audio,
-                    effects,
-                    music,
-                });
-                shown += 1;
-                if shared::is_bound() {
-                    shared::store(shared::SHOWN, shown);
                 }
             }
 
@@ -703,16 +694,21 @@ fn main() {
                 pending_event = SDL_WaitEventTimeout(&mut event, timeout);
                 continue;
             }
-            // The display mode's rate sets the substitute refresh without vsync (vsync.rs).
+            // The display mode's rate sets the substitute refresh without vsync (vsync.rs)
+            // and the game clock's lock (game_clock.rs), exactly where SDL knows it.
             let mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
             let display_hz = if mode.is_null() {
                 0.0
+            } else if (*mode).refresh_rate_denominator > 0 {
+                f64::from((*mode).refresh_rate_numerator)
+                    / f64::from((*mode).refresh_rate_denominator)
             } else {
                 (*mode).refresh_rate as f64
             };
             let refresh = clock.refresh(display_hz, sample.is_some());
             let interval_ms = refresh.at_ms - swapped_at;
             swapped_at = refresh.at_ms;
+            game_clock::refreshed(refresh.at, display_hz);
             if timed {
                 let query_started = sample.as_ref().map(|_| std::time::Instant::now());
                 let mut nanoseconds = 0u64;

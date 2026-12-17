@@ -18,21 +18,26 @@ first, Android and iOS later.
 - **Page role** ([js/main.mjs](js/main.mjs)): loads the game data, starts a session with
   shared input words and hands pictures, sound and saves to the host.
 - **Display thread** ([src/main.rs](src/main.rs)): SDL3 (built from source and linked
-  statically) for the window, an OpenGL 4.3 core context and the input. Pictures
-  are paced as on the page (start.mjs tick) by its FramePacer
-  ([frame-pacing.mjs](../src/browser/frame-pacing.mjs)) in js/display.mjs: the game runs
-  at its fixed picture rate, and each refresh shows the newest picture due; on a display
-  locked to that rate (60 Hz pictures on 60 Hz) exactly one picture per refresh, with the
-  worklet's rate control following the display, else by the wall clock. The time of
+  statically) for the window, an OpenGL 4.3 core context and the input. The game runs
+  on its own clock (user decision 2026-12-17, [src/game_clock.rs](src/game_clock.rs)):
+  a clock thread advances the worker's "shown" word once per game picture, and the
+  unchanged worker computes until it is two pictures ahead of it (`LEAD` in
+  game-worker.mjs). Each picture's sound goes from the game thread straight to the
+  audio thread, and at each refresh the display shows the newest picture up to one
+  past the clock. When the display's rate is within 1 % of the game's (NTSC on 60 Hz),
+  the clock locks to the display mode's rate and keeps its ticks midway between
+  refreshes, so exactly one picture is shown per refresh; otherwise it runs at the
+  game's own rate and drops or repeats a picture now and then. The worklet's rate
+  control holds its queue against the sound device's clock. The time of
   each refresh is taken once the GPU has executed the swap ([src/vsync.rs](src/vsync.rs):
   a fence polled with short sleeps; in full screen the swap itself does not block once per
   refresh). Without vsync (the swap returns at once, seen under WSLg) the clock sleeps
   to the display mode's refresh period instead (60 Hz when unknown); under WSLg this cut
-  the load from about 60 % to 25 % of one core. The pictures taken count as shown, which paces
-  the worker exactly as the page does (`LEAD` in game-worker.mjs), and the sound follows
-  through the worklet queue (2026-12-17: showing each picture only when its sound was
-  heard delayed the controls by the whole sound in flight, and taking pictures by the
-  sound heard stuttered). Only the borders around the canvas are cleared. The tube's render resolution (Video: dynamic, up to 1080 lines, full) is by default
+  the load from about 60 % to 25 % of one core. Formerly the display paced the game,
+  as on the page, and handed each picture's sound on when it took the picture: a late
+  refresh then delayed the sound, and the worklet queue ran dry several times a
+  minute (2026-12-17). With the game clock, two-minute intro runs had one underrun
+  each, at a 37 ms stall of the worker itself around 66 s. Only the borders around the canvas are cleared. The tube's render resolution (Video: dynamic, up to 1080 lines, full) is by default
   dynamic (user decision 2026-12-17, instead of forcing the GPU's power state): a timer
   query measures the CRT filter's GPU time per picture, read after the executed swap;
   above 60 % of a refresh the render size shrinks (to at least half), below 35 % for 5 s
@@ -41,10 +46,10 @@ first, Android and iOS later.
   driver busy-waits a core on any query in a picture (glGetUniformLocation, glFinish,
   blocking fence waits): the layer shaders fix their uniform locations, js/webgl2.mjs
   keeps the CRT filter's locations per program, and fences are only polled. The
-  first poll flushes the fence and blocks until the swap has executed, and that
-  flush also spun the CPU on NVIDIA's driver. While the swap follows the display,
-  the thread therefore sleeps until 2 ms before the expected refresh before it
-  flushes.
+  fence is flushed with glFlush right after the swap; a fence query with the flush
+  flag blocked until the swap had executed and spun the CPU on NVIDIA's driver.
+  While the swap follows the display, the thread then sleeps until 2 ms before the
+  expected refresh before it polls.
   On the start screen, in Options and the handbook, or while paused, the
   window presents only when the picture or menu changes or the window needs
   repainting. The display thread waits for SDL events between those updates.
@@ -194,6 +199,12 @@ session the previous build also used only 5.8 % and 12.4 % in full screen, so
 the spinning mainly affected the window. Audio underruns occurred in single
 runs of both builds. Linux and the path without vsync are unchanged by design
 but were not rerun.
+
+Flushing only after that sleep handed the picture's GPU work over late: two-minute
+intro runs with the user's settings then had 6–8 worklet queue underruns, against 1–2
+without the sleep, and the user heard them. Flushing with glFlush right after the
+swap and then sleeping kept the lower CPU time (6.7–11.8 % process CPU) with 1
+underrun per run (2026-12-17).
 
 ## Build and run
 

@@ -1,12 +1,19 @@
 //! The audio thread: its own V8 isolate runs js/audio.mjs, which holds the unchanged
 //! audio worklet (src/browser/audio-worklet.mjs). The thread keeps the SDL output
 //! stream filled with rendered quanta (Float32 stereo at the DSP rate; SDL converts to
-//! the device rate) and publishes how many DSP pairs have been heard, which paces the
-//! pictures (main.rs).
+//! the device rate) and publishes how many DSP pairs have been heard.
+//!
+//! Each picture's sound comes straight from the game thread as the worker produces it
+//! (game.rs, `send_frame`), not when the display takes the picture: a late refresh
+//! then no longer delays the sound, which made the worklet queue run dry
+//! (2026-12-17). The worker still runs at most LEAD pictures ahead of the display
+//! (game-worker.mjs), so the sound keeps the display's rate and the worklet's rate
+//! control still holds the queue at its prebuffer.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::Duration;
 
 use sdl3_sys::everything::*;
@@ -14,7 +21,7 @@ use sdl3_sys::everything::*;
 use crate::game;
 use crate::js;
 
-/// What the display thread sends to the audio thread.
+/// What the game and display threads send to the audio thread.
 pub enum Command {
     /// One picture's sound: the full original mix, its effects bus (32 kHz Int16 pairs)
     /// and the worker's music state as JSON.
@@ -26,6 +33,24 @@ pub enum Command {
     /// A page command for the worklet, as JSON ('volume', 'audio-profile', ...).
     #[allow(dead_code)]
     Page(String),
+}
+
+static COMMANDS: OnceLock<Sender<Command>> = OnceLock::new();
+
+/// Connects the game thread's sound to the audio thread (none without a device).
+pub fn connect(commands: Sender<Command>) {
+    let _ = COMMANDS.set(commands);
+}
+
+/// One picture's sound from the game thread.
+pub fn send_frame(original: Vec<i16>, effects: Vec<i16>, music: Option<String>) {
+    if let Some(commands) = COMMANDS.get() {
+        let _ = commands.send(Command::Frame {
+            original,
+            effects,
+            music,
+        });
+    }
 }
 
 /// DSP pairs heard so far (taken from the worklet's queue minus those still waiting in

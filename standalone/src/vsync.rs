@@ -1,5 +1,4 @@
-//! The time of each display refresh for the picture pacing (display.mjs pace, the
-//! page's FramePacer), as requestAnimationFrame gives the page.
+//! The time of each display refresh, which the game clock locks to (game_clock.rs).
 //!
 //! After each swap the display thread waits until the GPU has executed it, polling a
 //! fence with short sleeps, and takes the time then. The driver can queue the swap
@@ -16,15 +15,18 @@
 //! rate (60 Hz when unknown). The loop's own time is measured after each sleep, so
 //! a swap that blocks again (full screen with vsync) ends the substitute by itself.
 //!
-//! The first fence query flushes the fence to the GPU, and that flush itself blocks
-//! until the driver has executed the queued swap. NVIDIA's driver (621.47, Windows,
-//! 2026-12-17) spun the CPU for about 12 ms in roughly a third of those flushes, about
-//! a fifth of a core in total. While the previous fence wait lasted a good part of a
-//! refresh period (the swap is bound to the display), the thread therefore sleeps
-//! until `EARLY` before the expected executed swap and only then flushes and polls.
-//! A swap executed before that point is timestamped late by up to `EARLY`; a missed
-//! refresh only adds polls. The swap stays counted as bound only while it is still
-//! pending at that point, so a display that stops pacing returns to the substitute.
+//! A fence query with the flush flag blocks until the driver has executed the queued
+//! swap, and NVIDIA's driver (621.47, Windows, 2026-12-17) spun the CPU for about
+//! 12 ms in roughly a third of those flushes, in some game phases in every one. So the
+//! fence is flushed with glFlush right after the swap, which hands the picture's GPU
+//! work over at once. While the previous fence wait lasted a good part of a refresh
+//! period (the swap is bound to the display), the thread then sleeps until `EARLY`
+//! before the expected executed swap and only polls from there. Flushing only after
+//! that sleep cut the CPU time as well, but handed the work over late and caused
+//! several sound queue underruns a minute. A swap executed before the first poll is
+//! timestamped late by up to `EARLY`; a missed refresh only adds polls. The swap stays
+//! counted as bound only while it is still pending at that point, so a display that
+//! stops pacing returns to the substitute.
 
 use std::time::{Duration, Instant};
 
@@ -56,6 +58,7 @@ pub struct Clock {
 
 pub struct Refresh {
     pub at_ms: f64,
+    pub at: Instant,
     pub fence: Duration,
     pub fallback: Duration,
     // Thread CPU cycles in the fence wait (only when profiling).
@@ -96,11 +99,17 @@ impl Clock {
         let period = Duration::from_secs_f64(period_ms / 1000.0);
         let first_query = self.last + period.saturating_sub(EARLY);
         let slept = self.bound && first_query > started;
+        // SAFETY: the display thread owns the current OpenGL context.
+        let fence = unsafe {
+            let fence = gl::FenceSync(gl::SYNC_GPU_COMMANDS_COMPLETE, 0);
+            gl::Flush();
+            fence
+        };
         if slept {
             std::thread::sleep(first_query - started);
         }
         let waited = Instant::now();
-        self.wait_for_swap();
+        Self::wait_for_swap(fence);
         let completed = Instant::now();
         let fence_cycles =
             cycles.map_or(0, |cycles| crate::display_profile::thread_cycles() - cycles);
@@ -129,6 +138,7 @@ impl Clock {
         self.last = Instant::now();
         Refresh {
             at_ms: (self.last - self.started).as_secs_f64() * 1000.0,
+            at: self.last,
             fence: if profile {
                 completed - started
             } else {
@@ -139,19 +149,16 @@ impl Clock {
         }
     }
 
-    fn wait_for_swap(&mut self) {
+    // Polls the flushed fence until the GPU has executed the swap.
+    fn wait_for_swap(fence: gl::types::GLsync) {
         // SAFETY: the display thread owns the current OpenGL context.
         unsafe {
-            let fence = gl::FenceSync(gl::SYNC_GPU_COMMANDS_COMPLETE, 0);
             if !fence.is_null() {
                 let waited = Instant::now();
-                let mut flags = gl::SYNC_FLUSH_COMMANDS_BIT;
                 while waited.elapsed() < LIMIT {
-                    let state = gl::ClientWaitSync(fence, flags, 0);
-                    if state != gl::TIMEOUT_EXPIRED {
+                    if gl::ClientWaitSync(fence, 0, 0) != gl::TIMEOUT_EXPIRED {
                         break;
                     }
-                    flags = 0;
                     std::thread::sleep(POLL);
                 }
                 gl::DeleteSync(fence);
