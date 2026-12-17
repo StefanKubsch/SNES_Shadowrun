@@ -38,9 +38,9 @@ export const RECORD_FLAGS = 3,
   ENTRY_LENGTH = 1,
   ENTRY_TOPICS = 3,
   TOPIC_COUNT_MASK = 0x0f,
-  FLAG_SCRIPT = 0x80,
-  // Number keys below the record end byte; F8 and up are the end and named keys.
-  KEY_MAX = RECORD_END - 1;
+  FLAG_SCRIPT = 0x80;
+// Number keys below the record end byte; F8 and up are the end and named keys.
+const KEY_MAX = RECORD_END - 1;
 
 const KEY_BYTES = Object.fromEntries(Object.entries(KEYS).map(([b, name]) => [name, +b]));
 const byte = (v, max, at) => {

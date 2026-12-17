@@ -1,12 +1,10 @@
 // Original constants of src/data/wram.mjs that only tools use (user decision 2026-11-27:
 // src keeps no original addresses it does not need). Re-exports the src module.
 export * from '../src/data/wram.mjs';
-import { BUTTON, DIRECTION_BUTTONS } from '../src/constants/buttons.mjs';
+import { BUTTON } from '../src/constants/buttons.mjs';
 export { PROGRAMS_SHADOW, WINDOW_LAYERS_SHADOW } from '../src/platform/screen-shadows.mjs';
 export { PORTRAIT_WINDOW_EDGES } from '../src/platform/window-edges.mjs';
 export const DP_SELECTION_POINTER = 0xa2;
-export const NMI_SAVED_A = 0x1c78;
-export const NMI_SAVED_STACK = 0x1c7a;
 export const SCENE_BRIGHTNESS = 0x11a3;
 export const GLOVE_SCREEN_X = 0x01d5; // OAM byte of the glove sprite (game NMI)
 export const GLOVE_SCREEN_Y = 0x01d7;
@@ -54,7 +52,6 @@ export const PAD_B = BUTTON.b,
   PAD_Y = BUTTON.y,
   PAD_SELECT = BUTTON.select,
   PAD_START = BUTTON.start,
-  PAD_DIRECTIONS = DIRECTION_BUTTONS,
   PAD_UP = BUTTON.up,
   PAD_DOWN = BUTTON.down,
   PAD_A = BUTTON.a,

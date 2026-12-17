@@ -18,22 +18,23 @@ import { DSP_ADDRESS_MASK, DSP_REGISTER_COUNT } from './dsp-registers.mjs';
 
 // Sound processor memory: 64 KiB ARAM; the page-0 addresses $F0-$FF are the
 // I/O registers (table 3-3-1, PDF 160), selected by IO_PAGE_MASK = IO_BASE.
+const TIMER_COUNT = 3;
 export const ARAM_SIZE = 0x10000,
   IO_BASE = 0xf0,
   IO_PAGE_MASK = 0xfff0,
-  PORT_COUNT = 4,
-  TIMER_COUNT = 3;
+  PORT_COUNT = 4;
 // Control register $F1 (chapter 4, PDF 162): ST0-ST2 in D0-D2, PC10 (D4)
 // clears the input ports 0/1, PC32 (D5) the input ports 2/3.
-export const CONTROL_TIMER0 = 0x01,
-  CONTROL_TIMER1 = 0x02,
-  CONTROL_CLEAR_PORTS_01 = 0x10,
+const CONTROL_CLEAR_PORTS_01 = 0x10,
   CONTROL_CLEAR_PORTS_23 = 0x20;
+export const CONTROL_TIMER0 = 0x01,
+  CONTROL_TIMER1 = 0x02;
 // Timers (chapter 5, PDF 164): T2 runs at 64 kHz, eight steps per 8 kHz clock;
 // the counters CN are four bits wide.
 const TIMER2_STEPS_PER_CLOCK = 8;
 export const COUNTER_MASK = 0x0f;
 
+const TIMER2 = 0xfc;
 export const CONTROL = 0xf1,
   DSP_ADDRESS = 0xf2,
   DSP_DATA = 0xf3,
@@ -43,7 +44,6 @@ export const CONTROL = 0xf1,
   PORT3 = 0xf7,
   TIMER0 = 0xfa,
   TIMER1 = 0xfb,
-  TIMER2 = 0xfc,
   COUNTER0 = 0xfd,
   COUNTER1 = 0xfe,
   COUNTER2 = 0xff;

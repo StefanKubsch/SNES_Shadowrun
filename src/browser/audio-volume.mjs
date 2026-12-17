@@ -3,9 +3,9 @@
 // lowest position mutes. Music and effects may rise above the original level (user
 // decision 2026-12-15: up to +12 dB, sized by tools/audio-peak-survey.mjs), the
 // master control only lowers. 0 dB everywhere reproduces the original mix exactly.
+const MASTER_MAX_DB = 0;
 export const VOLUME_MIN_DB = -40,
-  BUS_MAX_DB = 12,
-  MASTER_MAX_DB = 0;
+  BUS_MAX_DB = 12;
 const DB_PER_DECADE = 20,
   DECIMAL_BASE = 10;
 

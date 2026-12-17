@@ -26,9 +26,9 @@ import { dialogState, TOPIC_LIST_END } from '../state/dialog.mjs';
 import { FIRST_ARGUMENT, leafArgument, setLeafWord } from '../system/native-leaf-support.mjs';
 
 // The keys as the callers pass them.
+const FALLBACK_KEY = 0xfffd;
 export const GREETING_KEY = 0xffff,
-  TALK_KEY = 0xfffe,
-  FALLBACK_KEY = 0xfffd;
+  TALK_KEY = 0xfffe;
 const KEY_BYTE = 0xff;
 // The byte each named key compares as.
 const NAMED_KEYS = { [GREETING]: 0xff, [TALK]: 0xfe, [FALLBACK]: 0xfd };

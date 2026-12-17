@@ -16,8 +16,8 @@ export const SHEET = 256,
 export const TILES_PER_STREAM = 4,
   TILE_PLANES = 4,
   TILE_BYTES = 32,
-  PIXEL_MAX = (1 << TILE_PLANES) - 1,
   LEFT_PIXEL_BIT = TILE_SIZE - 1;
+const PIXEL_MAX = (1 << TILE_PLANES) - 1;
 export const tileOrigin = (stream, t) => {
   const n = (stream & BYTE_MASK) * TILES_PER_STREAM + t;
   return [(n % PER_ROW) * TILE_SIZE, Math.floor(n / PER_ROW) * TILE_SIZE];

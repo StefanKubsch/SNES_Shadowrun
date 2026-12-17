@@ -24,8 +24,8 @@ const WINDOW = 120,
 // Intervals above this are pauses or a hidden page, not refreshes.
 const MAX_INTERVAL_MS = 100;
 // Relative period deviations for taking and for keeping a lock.
-export const LOCK_TOLERANCE = 0.004,
-  RELEASE_TOLERANCE = 0.005;
+const RELEASE_TOLERANCE = 0.005;
+export const LOCK_TOLERANCE = 0.004;
 // The highest refresh multiple of 50 Hz that is locked (400 Hz).
 const MAX_MULTIPLE = 8;
 

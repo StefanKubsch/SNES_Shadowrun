@@ -29,9 +29,9 @@ export const itemCountColumns = (counts) =>
 
 // E834: skill names 80:E8BC in window 0D/0C/0F (two rows more than skills), values
 // at column 0B.
-export const SKILL_NAMES = 0xe8bc,
-  SKILL_WINDOW = Object.freeze({ left: 0x0d, top: 0x0c, columns: 0x0f }),
+const SKILL_WINDOW = Object.freeze({ left: 0x0d, top: 0x0c, columns: 0x0f }),
   SKILL_VALUE_COLUMN = 0x0b;
+export const SKILL_NAMES = 0xe8bc;
 
 // E8C8: the notes window 11/10/0C; three rows for a runner, four plus one per
 // cyberware flag for Jake.

@@ -22,9 +22,9 @@ export const TEXT_TREE = 0x9d8000,
 // Tree node: two words (bit 0, bit 1). A leaf has bit 15 set, the first
 // character in bits 8-14 and the second in bits 0-6 with bit 7 as its flag.
 export const NODE_BYTES = 4;
+const SECOND_CHARACTER = 0x80;
 export const LEAF = 0x8000,
   CHARACTER_MASK = 0x7f,
-  SECOND_CHARACTER = 0x80,
   CHARACTER_PAIR = (CHARACTER_MASK << BYTE_BITS) | CHARACTER_MASK;
 export const leafWord = (s) =>
   LEAF | (s.charCodeAt(0) << BYTE_BITS) | (s.length > 1 ? s.charCodeAt(1) | SECOND_CHARACTER : 0);

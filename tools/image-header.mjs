@@ -43,9 +43,9 @@ export const VECTORS = [
   'reset',
   'emulation_irq',
 ];
+const TITLE_PAD = 0x20;
 export const TITLE = 0xffc0,
   TITLE_LENGTH = 21,
-  TITLE_PAD = 0x20,
   VECTOR_TABLE = 0xffe0;
 
 export function placeHeader(rom, present, header) {

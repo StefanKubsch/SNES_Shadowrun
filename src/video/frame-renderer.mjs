@@ -45,17 +45,17 @@ import {
 export const BLANK_FRAME = Object.freeze({ blank: true });
 
 // Composition sources and layer bits: BG1-BG4 0-3, OBJ 4, backdrop or colour window 5.
+const BACKDROP = 5;
 export const OBJ_LAYER = 4,
-  BACKDROP = 5,
   COLOUR_WINDOW = 5,
   WINDOW_AREAS = 6;
 const OBJ_LAYER_BIT = 1 << OBJ_LAYER;
 // Where the main screen is black, and where colour math applies, relative to the
 // colour window.
+const CLIP_ALWAYS = 3;
 export const CLIP_NEVER = 0,
   CLIP_OUTSIDE = 1,
-  CLIP_INSIDE = 2,
-  CLIP_ALWAYS = 3;
+  CLIP_INSIDE = 2;
 // Colour math selects (0 is always).
 export const MATH_INSIDE = 1,
   MATH_OUTSIDE = 2;

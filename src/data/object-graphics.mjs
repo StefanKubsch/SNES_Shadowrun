@@ -50,9 +50,9 @@ export const label = (cpu) => `${hex2(cpu >> WORD_BITS)}:${hex4(cpu & WORD_MASK)
 // Graphic: size byte (columns - 1 in the high, rows - 1 in the low nibble),
 // attribute byte (bits 0-6, bit 7: one depth byte per row instead of per cell),
 // then per cell an optional depth byte and a word. Table entries are long pointers.
+const MAX_CELLS = NIBBLE_MASK + 1,
+  CELL_BYTES = 3;
 export const ATTRIBUTE_MASK = 0x7f,
-  MAX_CELLS = NIBBLE_MASK + 1,
-  CELL_BYTES = 3,
   ENTRY_BYTES = LONG_BYTES;
 
 const need = (ok, reason, n) => {

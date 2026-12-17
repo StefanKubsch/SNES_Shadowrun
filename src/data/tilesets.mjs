@@ -24,9 +24,9 @@ export const TILESET_BLOCKS = 0x8df1a0,
   TILESETS = 6,
   TILESET_DATA = 0x8dd0b0;
 
-export const BLOCK_ROWS = 4,
-  BLOCK_WORDS = 2 * BLOCK_ROWS,
-  BLOCK_BYTES = 2 * BLOCK_WORDS;
+export const BLOCK_ROWS = 4;
+const BLOCK_WORDS = 2 * BLOCK_ROWS;
+export const BLOCK_BYTES = 2 * BLOCK_WORDS;
 
 // Lays the tilesets back to back from 8D:D0B0; the data must end before 8D:F1A0.
 // Only tools write their bytes and both pointer tables (tools/image-content.mjs).

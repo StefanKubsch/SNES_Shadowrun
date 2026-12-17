@@ -66,11 +66,11 @@ export const ADSR1_ENABLE = 0x80,
   ADSR2_SUSTAIN_RATE = 0x1f,
   GAIN_MODE_SHIFT = 5,
   GAIN_RATE = 0x1f;
-// GAIN >> GAIN_MODE_SHIFT: below 4 direct designation, then the four modes.
+// GAIN >> GAIN_MODE_SHIFT: below 4 direct designation, then the four modes (7: bent line
+// increase).
 export const GAIN_LINEAR_DECREASE = 4,
   GAIN_EXPONENTIAL_DECREASE = 5,
-  GAIN_LINEAR_INCREASE = 6,
-  GAIN_BENT_LINE_INCREASE = 7;
+  GAIN_LINEAR_INCREASE = 6;
 
 // EDL: echo delay in D3-D0, 2 KByte (1 << 11 bytes) per step (7.2.2.8, PDF 176).
 // ESA and DIR name a page: address = value * $100 (PDF 176).
@@ -83,11 +83,10 @@ export const DIRECTORY_ENTRY_SHIFT = 2,
   DIRECTORY_LOOP_OFFSET = 2;
 // BRR block (table 3-7-6, PDF 179): nine bytes, a header byte RF and eight
 // data bytes with sixteen 4-bit values. RF: D7-D4 range, D3/D2 filter,
-// D1 loop, D0 end.
+// D1 loop, D0 end; filter 1 is 0x04.
 export const BRR_BLOCK_BYTES = 9,
   BRR_END = 0x01,
   BRR_LOOP = 0x02,
   BRR_FILTER_MASK = 0x0c,
-  BRR_FILTER_1 = 0x04,
   BRR_FILTER_2 = 0x08,
   BRR_RANGE_SHIFT = 4;

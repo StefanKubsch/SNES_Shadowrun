@@ -102,10 +102,10 @@ export function encodeBrr(pcm, headers, nibbles, address) {
 // RIFF WAV: "RIFF", size, "WAVE", then chunks of a four-byte tag, a size and
 // the body, padded to even length. The fmt chunk (16 bytes) holds format 1 (PCM),
 // channels, rate, byte rate, block align and bits per sample.
+const RIFF_HEADER_BYTES = 12;
 export const TAG_BYTES = 4,
   CHUNK_HEADER_BYTES = 8,
   CHUNK_SIZE = 4,
-  RIFF_HEADER_BYTES = 12,
   WAVE_TAG = 8,
   FMT_CHUNK = 12,
   FMT_BYTES = 16,

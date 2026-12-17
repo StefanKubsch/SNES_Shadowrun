@@ -11,8 +11,8 @@ import { TILE_SIZE } from '../constants/ppu.mjs';
 
 // A glyph: eight row bytes, bit 7 on the left; the sheet holds 16 glyphs per row
 // with pixel INK for a set bit.
+const GLYPHS_PER_ROW = 16;
 export const GLYPH_BYTES = TILE_SIZE,
-  GLYPHS_PER_ROW = 16,
   INK = 15;
 export const FONT = 0x95f2d0,
   FONT_GLYPHS = 142,

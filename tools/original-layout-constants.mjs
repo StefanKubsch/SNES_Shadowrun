@@ -53,11 +53,9 @@ export const ACTOR_END = ACTOR_TABLE + ACTOR_BYTES * ACTORS,
   ACTION_BANK_BASE = 0x8c0000,
   ROOM_TABLE_END = ROOM_TABLE + ROOM_ENTRY_BYTES * ROOM_ENTRIES,
   CYCLE_BANK_BASE = 0x8b0000;
-// The dialog record bank, the portrait colours after the long stream pointer and that
-// pointer's bank byte.
+// The dialog record bank and the portrait colours after the long stream pointer.
 export const DIALOG_BANK_BASE = 0x8d0000,
-  PORTRAIT_COLOURS_START = 3,
-  PORTRAIT_RECORD_BANK_BYTE = 2;
+  PORTRAIT_COLOURS_START = 3;
 // The karma menu lists in WRAM: names, values and choice indices.
 export const KARMA_MENU_NAMES = 0x1da9,
   KARMA_MENU_VALUES = 0x1eaf,
