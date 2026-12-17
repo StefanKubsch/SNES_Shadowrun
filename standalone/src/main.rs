@@ -10,6 +10,7 @@
 
 mod audio;
 mod display;
+mod display_profile;
 mod game;
 mod input;
 mod js;
@@ -309,7 +310,7 @@ fn main() {
         // NVIDIA's driver busy-wait).
         let mut timer = 0;
         gl::GenQueries(1, &mut timer);
-        let mut timed = false;
+        let mut profile = display_profile::Profile::from_env();
         let mut swapped_at = 0.0;
         let mut idle = false;
         let mut repaint = true;
@@ -609,16 +610,28 @@ fn main() {
                     SDL_ShowCursor();
                 }
             }
+            let mut sample = profile.as_ref().map(|_| display_profile::Sample::default());
+            let mut timed = false;
             if let Some(pixels) = newest {
-                timed = timer != 0;
-                if timed {
+                let draw_started = sample.as_ref().map(|_| std::time::Instant::now());
+                // Layout and UI redraws are separate from the incoming game picture.
+                repaint |= webgl::take_canvas_dirty();
+                if timer != 0 {
                     gl::BeginQuery(gl::TIME_ELAPSED, timer);
                 }
                 display_call(scope, &display, "draw", &|s| {
                     vec![js::uint8_array(s, &pixels)]
                 });
-                if timed {
+                if timer != 0 {
                     gl::EndQuery(gl::TIME_ELAPSED);
+                }
+                let drawn = webgl::take_canvas_dirty();
+                repaint |= drawn;
+                // Identical pixels can skip all GPU work. An empty query would give
+                // the resolution controller a misleading sample of zero GPU time.
+                timed = timer != 0 && drawn;
+                if let Some(sample) = &mut sample {
+                    sample.draw = draw_started.map(|started| started.elapsed());
                 }
             }
 
@@ -651,15 +664,23 @@ fn main() {
                 snapshot.is_some() && started_at.elapsed().as_secs_f64() >= snapshot_at;
             repaint |= webgl::take_canvas_dirty() || layout_changed || menu_changed;
             if !hidden && (!idle || repaint || snapshot_due) {
+                let compose_started = sample.as_ref().map(|_| std::time::Instant::now());
                 webgl::present(window_width, window_height);
                 webgl::draw_menu(window_height, menu_scale);
+                if let Some(sample) = &mut sample {
+                    sample.compose = compose_started.unwrap().elapsed();
+                }
                 if snapshot_due && let Some(path) = snapshot.take() {
                     match webgl::save_window(&path, window_width, window_height) {
                         Ok(()) => println!("Snapshot saved to {}", path.display()),
                         Err(error) => eprintln!("Snapshot failed: {error}"),
                     }
                 }
+                let swap_started = sample.as_ref().map(|_| std::time::Instant::now());
                 SDL_GL_SwapWindow(window);
+                if let Some(sample) = &mut sample {
+                    sample.swap = swap_started.unwrap().elapsed();
+                }
                 repaint = false;
             }
             if idle {
@@ -679,14 +700,24 @@ fn main() {
             } else {
                 (*mode).refresh_rate as f64
             };
-            swapped_at = clock.refresh_ms(display_hz);
+            let refresh = clock.refresh(display_hz, sample.is_some());
+            swapped_at = refresh.at_ms;
             if timed {
-                timed = false;
+                let query_started = sample.as_ref().map(|_| std::time::Instant::now());
                 let mut nanoseconds = 0u64;
                 gl::GetQueryObjectui64v(timer, gl::QUERY_RESULT, &mut nanoseconds);
+                if let Some(sample) = &mut sample {
+                    sample.query = query_started.map(|started| started.elapsed());
+                    sample.gpu = Some(std::time::Duration::from_nanos(nanoseconds));
+                }
                 display_call(scope, &display, "gpuTime", &|s| {
                     vec![js::number(s, nanoseconds as f64 / 1e6)]
                 });
+            }
+            if let (Some(profile), Some(mut sample)) = (&mut profile, sample) {
+                sample.fence = refresh.fence;
+                sample.fallback = refresh.fallback;
+                profile.record(sample);
             }
         }
 

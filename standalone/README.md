@@ -80,6 +80,11 @@ first, Android and iOS later.
   `SHADOWRUN_DISPLAY_LOG=1` prints the OpenGL renderer and the canvas layout;
   `SHADOWRUN_SNAPSHOT=<file.bmp>` saves the canvas once, `SHADOWRUN_SNAPSHOT_AT`
   seconds (default 20) after the start.
+  `SHADOWRUN_DISPLAY_PROFILE=1` prints median and 95th-percentile times after
+  every 300 active refreshes. Draw submission, composition, swap, fence wait,
+  fallback sleep and query read are elapsed host times. The GPU timer covers
+  the game picture draw. Unchanged pictures can skip rendering. Empty GPU
+  queries are excluded from both the log and the dynamic resolution control.
 - **Start screen** ([js/start-screen.mjs](js/start-screen.mjs)): the page's start screen
   ([docs/START-SCREEN.md](../docs/START-SCREEN.md)) in the game's pixel style (user
   decision 2026-12-17): a 256 x 224 overlay through the tube (`crt.setOverlay`) with the
@@ -137,6 +142,34 @@ Measured on the reference machine (Ryzen 7 5800X3D, GeForce RTX 4070): about 28 
 one core in play with the CRT picture and bezel (2026-12-17), 260 MB working set; the game core needs 0.85 ms per picture with the JIT. The
 same core without a JIT needs about 18 ms per picture (`node --jitless
 tools/live-benchmark.mjs`), so an interpreter-only engine is not enough.
+
+### Display profile on Windows
+
+On 2026-12-17 the Ryzen 7 5800X3D and RTX 4070 (driver 621.47) ran the same
+60 Hz intro (seed 12345) once in each mode. The automatic window was 2160 x 1620
+and full screen was 3840 x 2160. CRT modes used the bezel. The GPU timer
+reports pictures actually drawn during refreshes 901–1200. Windows process
+CPU and 3D-engine load were sampled separately over about seconds 6–19.
+CPU percentages are shares of one logical core.
+
+| Mode                | Process CPU | Display thread CPU | GPU 3D busy | Picture GPU median / p95 |
+| ------------------- | ----------: | -----------------: | ----------: | -----------------------: |
+| Window, dynamic CRT |       27.3% |              20.4% |       14.3% |           9.44 / 9.53 ms |
+| Window, 1080 lines  |       28.1% |              20.5% |        9.4% |           6.34 / 6.52 ms |
+| Window, plain       |       25.2% |              19.3% |        2.6% |           0.37 / 0.40 ms |
+| 4K, dynamic CRT     |       30.1% |              20.0% |       12.1% |           6.50 / 9.67 ms |
+| 4K, 1080 lines      |       27.5% |              20.5% |       15.4% |           6.30 / 6.36 ms |
+| 4K, plain           |       26.7% |              19.2% |       16.4% |           0.56 / 1.20 ms |
+
+Across that interval, the median swap call took 0.023–0.025 ms, reading the
+GPU timer took 0.024–0.026 ms and the fence wait took 16.47–16.51 ms of
+elapsed time. The display thread used about one fifth of a logical core in
+every mode. All runs settled around 60 Hz. The audio worklet reported zero
+underruns in all six runs. The device stream sometimes found an empty queue
+while starting. Each configuration ran once. The Windows 3D counter includes
+presentation work outside the picture timer, and GPU clocks were not logged
+per run. Compare fence poll frequency and CPU time next, with picture cadence
+and audio queue checks.
 
 ## Build and run
 

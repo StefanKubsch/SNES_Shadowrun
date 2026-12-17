@@ -2,11 +2,11 @@
 //! page's FramePacer), as requestAnimationFrame gives the page.
 //!
 //! After each swap the display thread waits until the GPU has executed it, polling a
-//! fence with short sleeps, and takes the time then. In a window the swap itself
-//! blocks until the refresh; in full screen it does not (the driver queues pictures),
-//! so the time after the swap was no refresh time there (2026-12-17: the pacer lost its
-//! lock, pictures stuttered and the sound ran dry). Waiting for the executed swap keeps
-//! the loop at one picture per refresh and no picture queued ahead. glFinish or a
+//! fence with short sleeps, and takes the time then. The driver can queue the swap
+//! and return before the refresh, depending on the window mode and driver. Using
+//! that early timestamp in full screen made the pacer lose its lock (2026-12-17).
+//! Waiting for the executed swap keeps the loop at one picture per refresh
+//! with no picture queued ahead. glFinish or a
 //! blocking fence wait would do the same but busy-wait a core on NVIDIA's driver.
 //!
 //! Without vsync the swap does not wait at all (seen under WSLg, 2026-12-17: about
@@ -36,6 +36,12 @@ pub struct Clock {
     own_ms: Option<f64>,
 }
 
+pub struct Refresh {
+    pub at_ms: f64,
+    pub fence: Duration,
+    pub fallback: Duration,
+}
+
 impl Clock {
     pub fn new() -> Self {
         let now = Instant::now();
@@ -55,29 +61,39 @@ impl Clock {
 
     /// Call after each swap with the display's refresh rate in Hz (0 when unknown):
     /// waits for the swap to execute, without vsync also for the substitute refresh,
-    /// and returns the time in ms.
-    pub fn refresh_ms(&mut self, display_hz: f64) -> f64 {
+    /// and returns the timestamp and wait durations.
+    pub fn refresh(&mut self, display_hz: f64, profile: bool) -> Refresh {
+        let started = profile.then(Instant::now);
         self.wait_for_swap();
+        let completed = Instant::now();
         let period_ms = 1000.0
             / if display_hz > 0.0 {
                 display_hz
             } else {
                 FALLBACK_HZ
             };
-        let own_ms = self.last.elapsed().as_secs_f64() * 1000.0;
+        let own_ms = (completed - self.last).as_secs_f64() * 1000.0;
         let average = self
             .own_ms
             .map_or(own_ms, |average| average + SMOOTH * (own_ms - average));
         self.own_ms = Some(average);
+        let mut fallback = Duration::ZERO;
         if average < UNPACED * period_ms {
             let due = self.last + Duration::from_secs_f64(period_ms / 1000.0);
             let now = Instant::now();
             if due > now {
                 std::thread::sleep(due - now);
+                if profile {
+                    fallback = now.elapsed();
+                }
             }
         }
         self.last = Instant::now();
-        self.started.elapsed().as_secs_f64() * 1000.0
+        Refresh {
+            at_ms: (self.last - self.started).as_secs_f64() * 1000.0,
+            fence: started.map_or(Duration::ZERO, |started| completed - started),
+            fallback,
+        }
     }
 
     fn wait_for_swap(&mut self) {

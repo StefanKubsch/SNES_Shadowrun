@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-17",
-  "focus": "Standalone performance: the Rust/SDL3 display waits for events on static screens, during pause, and while the window is minimised (standalone/README.md).",
-  "next_step": "The next standalone performance candidate is profiling the CRT passes and swap wait. Save previews, recording export, and game file and Linux packaging remain open. The Tribute soundtrack is prepared for activation when requested. See standalone/README.md, Status.",
+  "focus": "Standalone display profiling separates game-picture GPU time, host submission, swap and refresh waits. The Windows reference intro was measured in six window and fullscreen configurations (standalone/README.md).",
+  "next_step": "Compare fewer fence polls against the measured Windows intro and check picture cadence and audio queues. Save previews, recording export, and game file and Linux packaging remain open. The Tribute soundtrack is prepared for activation when requested. See standalone/README.md, Status.",
   "porting_resume": "216 original-form bytes remain as named contracts in assets/vm-raw.json (2026-12-17): 121 code bytes in 87 runs, each naming the data it follows, its evidence (40 recorded reads, 81 margins) and reader, and 95 unidentified bytes in three named ranges. Boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [],
   "accepted_model_assumptions": [
