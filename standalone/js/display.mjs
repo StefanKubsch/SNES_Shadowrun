@@ -52,7 +52,6 @@ const OWN_TEXT = {
     video: 'Video',
     audio: 'Audio',
     quit: 'Quit game',
-    back: 'Back',
     display: 'Display',
     window: 'Window',
     windowSize: 'Window size',
@@ -64,7 +63,6 @@ const OWN_TEXT = {
     video: 'Video',
     audio: 'Audio',
     quit: 'Spiel beenden',
-    back: 'Zurück',
     display: 'Anzeige',
     window: 'Fenster',
     windowSize: 'Fenstergröße',
@@ -260,7 +258,6 @@ const videoPage = {
       },
       disabled: () => settings.window.fullscreen,
     },
-    { label: () => own('back'), activate: (menu) => menu.back() },
   ],
 };
 
@@ -291,7 +288,6 @@ const audioPage = {
       },
       disabled: () => !settings.audio.analog,
     },
-    { label: () => own('back'), activate: (menu) => menu.back() },
   ],
 };
 
