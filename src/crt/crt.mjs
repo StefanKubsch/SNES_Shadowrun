@@ -19,7 +19,13 @@
 // always shown as sRGB. Only the tube converts phosphor light into Display P3,
 // and only where the browser can tag the drawing buffer accordingly.
 import { crtContext } from './context.mjs';
-import { monitorSurface, outputLayout, outputToSource, pictureInRaster } from './geometry.mjs';
+import {
+  monitorSurface,
+  outputLayout,
+  outputToSource,
+  outputToSurface,
+  pictureInRaster,
+} from './geometry.mjs';
 import {
   DITHER_OFFSETS,
   bandwidthSigma,
@@ -44,7 +50,8 @@ import {
 import { ANTIALIAS, pitchPixels, screenHeightMm } from './screen.mjs';
 import { DISPLAY_P3, MATRIX_ENTRIES, SRGB, phosphorToOutput } from './colour.mjs';
 import {
-  BEAM,
+  beamShader,
+  WIRE_BOUND,
   HALO_BASE,
   HALO_BLUR,
   LIGHT,
@@ -70,7 +77,7 @@ const OUTPUTS = new Set(['auto', 'srgb', 'display-p3']);
 // truncated silently, so it is rejected before any GPU allocation.
 const SHADER_LIMITS = { spotReach: 64, haloReach: 128, oversample: 16, wires: 2 };
 const PREPARED_PROGRAMS = new WeakMap();
-const PREPARE_FRAGMENTS = [PLAIN, LIGHT, SPOT, HALO_BASE, HALO_BLUR, HALO_BLUR, BEAM];
+const PREPARE_FRAGMENTS = [PLAIN, LIGHT, SPOT, HALO_BASE, HALO_BLUR, HALO_BLUR];
 // BEAM's texture unit for the output dither tile (units 0 to 2: spread, halo, widths).
 const DITHER_UNIT = 3;
 const COMPILE_POLL_MS = 16;
@@ -84,7 +91,15 @@ export async function createCrtAsync(canvas, options) {
   const prepared = new Map();
   const linked = [];
   try {
-    for (const fragment of PREPARE_FRAGMENTS) {
+    // BEAM is prepared in the variants of the requested monitor (beamVariant).
+    const monitor = options?.monitor;
+    const kernels = monitor && tubeKernels(options.source, monitor);
+    const beam = monitor
+      ? [false, ...(damped(monitor) ? [true] : [])].map((wires) =>
+          beamVariant(kernels, monitorSurface(monitor), wires),
+        )
+      : [];
+    for (const fragment of [...PREPARE_FRAGMENTS, ...beam]) {
       const handle = gl.createProgram();
       linked.push(handle);
       for (const [type, text] of [
@@ -297,7 +312,7 @@ export function createCrt(
     gl.bindTexture(gl.TEXTURE_2D, (spread.second ?? frame).texture);
     gl.activeTexture(gl.TEXTURE0 + DITHER_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, ditherTile.texture);
-    pass(beam, null, spread, {
+    const values = {
       picture,
       sigma: deflection.lines,
       gain: deflection.gain,
@@ -309,7 +324,30 @@ export function createCrt(
       ],
       pitch: pitchPixels(monitor, canvas.width),
       wires: wireUniform(monitor, canvas.height),
-    });
+    };
+    // The rows within the damper wires' reach take the program with wires,
+    // all others the cheaper one without; both give the same bytes there.
+    const bands = wireBands(surface, values.wires);
+    if (!bands.length) {
+      pass(beam.bare, null, spread, values);
+      return;
+    }
+    gl.enable(gl.SCISSOR_TEST);
+    let row = 0;
+    for (const [first, end] of bands) {
+      if (first > row) {
+        gl.scissor(0, row, canvas.width, first - row);
+        pass(beam.bare, null, spread, values);
+      }
+      gl.scissor(0, first, canvas.width, end - first);
+      pass(beam.wired, null, spread, values);
+      row = end;
+    }
+    if (row < canvas.height) {
+      gl.scissor(0, row, canvas.width, canvas.height - row);
+      pass(beam.bare, null, spread, values);
+    }
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   // One full-target draw; input is bound to texture unit 0.
@@ -679,7 +717,7 @@ function tubePasses(gl, owned, make, source, monitor, kernels, space, surface) {
   const none = { x: [0, 0, 0, 0], y: [0, 0, 0, 0] };
   const red = monitor.convergence?.red ?? none;
   const blue = monitor.convergence?.blue ?? none;
-  const beam = make(BEAM, {
+  const beamValues = {
     spread: 0,
     halo: 1,
     widths: 2,
@@ -702,17 +740,73 @@ function tubePasses(gl, owned, make, source, monitor, kernels, space, surface) {
     redY: red.y,
     blueX: blue.x,
     blueY: blue.y,
-  });
+  };
+  const beam = {
+    bare: make(beamVariant(kernels, surface, false), beamValues),
+    wired: damped(monitor) ? make(beamVariant(kernels, surface, true), beamValues) : null,
+  };
   const side = Math.sqrt(DITHER_OFFSETS.length);
   const ditherTile = texture(gl, owned, gl.R32F, side, side);
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, side, side, gl.RED, gl.FLOAT, DITHER_OFFSETS);
   return { light, spread, halo: scattered, beam, ditherTile };
 }
 
+// BEAM specialised to the profile's fixed features (shaders.mjs beamShader);
+// they depend on the monitor only, so a source switch keeps the programs.
+// wires selects the variant for rows within the damper wires' reach.
+const beamVariant = (kernels, surface, wires) =>
+  beamShader({
+    growth: kernels.growth.perLight !== 0,
+    halo: !!kernels.halo.energy,
+    curved: (surface?.radius ?? 0) > 0,
+    wires,
+  });
+
+// Whether the monitor has damper wires; only then is the wired BEAM made.
+const damped = (monitor) =>
+  (monitor.damperWires?.widthMm ?? 0) > 0 && monitor.damperWires.positions.length > 0;
+
+// Output rows, counted from the bottom as gl.scissor counts them, in which
+// BEAM may need its damper-wire terms: [first, end) pairs in ascending order.
+// Outside them every pixel's wire bound (shaders.mjs main, wireBound) stays
+// below WIRE_BOUND, where wiredLine returns the bare line in both variants.
+// A pixel at output row r (from the top, centre r + 0.5) on a column with
+// surface scale t lies |r + 0.5 - c| from wire k at c = H / 2 + (f_k - 0.5) H / t,
+// in the units of the shader's sampled rows; its bound is (W / t) times the
+// sum of both wires' Gaussian densities (sigma ANTIALIAS) at that distance
+// less half a row. t is monotonic in the column (geometry.mjs), so the
+// screen centre and edge bound it. Each density stays below a quarter of the
+// bound at the smallest t; one more row on each side absorbs rounding.
+export function wireBands(surface, [firstWire, secondWire, width, height]) {
+  if (!(width > 0)) return [];
+  const scales = surface ? [0.5, 1].map((u) => outputToSurface({ surface }, u, 0.5).scaleY) : [1];
+  const smallest = Math.min(...scales);
+  const density = (WIRE_BOUND / 4) * (smallest / width);
+  const reach =
+    ANTIALIAS * Math.sqrt(2 * Math.log(1 / (density * ANTIALIAS * Math.sqrt(2 * Math.PI))));
+  const bands = [];
+  for (const position of [firstWire, secondWire]) {
+    const centres = scales.map((t) => height / 2 + ((position - 0.5) * height) / t);
+    const top = Math.floor(Math.min(...centres) - reach - 1) - 1;
+    const bottom = Math.ceil(Math.max(...centres) + reach) + 1;
+    const first = Math.max(0, height - 1 - bottom);
+    const end = Math.min(height, height - top);
+    if (first < end) bands.push([first, end]);
+  }
+  bands.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const band of bands) {
+    const last = merged.at(-1);
+    if (last && band[0] <= last[1]) last[1] = Math.max(last[1], band[1]);
+    else merged.push([...band]);
+  }
+  return merged;
+}
+
 // BEAM wires uniform: two positions (fractions of screen height), shared
 // width and full height, both in output pixels. An unused slot sits one
 // screen height above the top, where its Gaussian underflows to zero.
-function wireUniform(monitor, height) {
+export function wireUniform(monitor, height) {
   const wires = monitor.damperWires;
   if (!wires) return [0, 0, 0, height];
   const [first = -1, second = -1] = wires.positions;

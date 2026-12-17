@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findEdge, withStartPage } from './browser-frame.mjs';
-import { createCrt, samePixels } from '../src/crt/crt.mjs';
+import { createCrt, samePixels, wireBands, wireUniform } from '../src/crt/crt.mjs';
+import { monitorSurface, outputToSurface } from '../src/crt/geometry.mjs';
 import { SNES_PAL_RGB, SONY_PVM_20M2E } from '../src/crt/profiles.mjs';
+import { ANTIALIAS } from '../src/crt/screen.mjs';
+import { WIRE_BOUND } from '../src/crt/shaders.mjs';
 
 // Renderer boundaries of src/crt/crt.mjs (docs/CRT-FILTER.md, "Renderer").
 // Profile checks run before any canvas access, so Node needs no browser.
@@ -31,6 +34,50 @@ test('the renderer rejects unknown outputs and profiles beyond the shader limits
   rejects(
     { monitor: { ...SONY_PVM_20M2E, damperWires: { positions: [0.2, 0.5, 0.8], widthMm: 0.05 } } },
     /damper wire count 3 exceeds shader limit 2/,
+  );
+});
+
+// BEAM draws rows outside wireBands without the damper-wire terms. This
+// repeats the shader's per-pixel wire bound (shaders.mjs BEAM main) for every
+// pixel of those rows: each must stay below the bound where wiredLine
+// returns the bare line, so both programs give the same bytes there.
+test('rows outside the damper-wire bands have a wire bound below the cutoff', () => {
+  const surface = monitorSurface(SONY_PVM_20M2E);
+  const density = (x) =>
+    Math.exp((-0.5 * x * x) / (ANTIALIAS * ANTIALIAS)) / (ANTIALIAS * Math.sqrt(2 * Math.PI));
+  for (const [width, height] of [
+    [333, 251],
+    [640, 480],
+    [1440, 1080],
+    [2880, 2160],
+    [3000, 2300],
+  ]) {
+    const wires = wireUniform(SONY_PVM_20M2E, height);
+    const bands = wireBands(surface, wires);
+    assert.equal(bands.length, 2, `two separate bands at ${width} x ${height}`);
+    // The bands stay narrow: the wire reach plus the curvature's spread.
+    for (const [first, end] of bands) assert.ok(end - first <= 32, `band of ${end - first} rows`);
+    const scales = Array.from(
+      { length: width },
+      (_, column) => outputToSurface({ surface }, (column + 0.5) / width, 0.5).scaleY,
+    );
+    let largest = 0;
+    for (let row = 0; row < height; row++) {
+      const fromBottom = height - 1 - row;
+      if (bands.some(([first, end]) => fromBottom >= first && fromBottom < end)) continue;
+      for (const t of scales) {
+        const screenY = 0.5 + ((row + 0.5) / height - 0.5) * t;
+        const [first, second, wide, high] = [wires[0], wires[1], wires[2] / t, wires[3] / t];
+        const y = screenY * high;
+        const nearest = (position) => Math.max(Math.abs(y - position * high) - 0.5, 0);
+        largest = Math.max(largest, wide * (density(nearest(first)) + density(nearest(second))));
+      }
+    }
+    assert.ok(largest < WIRE_BOUND, `wire bound ${largest} outside the bands`);
+  }
+  assert.deepEqual(
+    wireBands(surface, wireUniform({ ...SONY_PVM_20M2E, damperWires: null }, 1080)),
+    [],
   );
 });
 
@@ -335,13 +382,13 @@ test(
 
     // Frame, LIGHT response table, light, spot with its spot-width texture (spot
     // growth), three halo targets and the dither tile; programs PLAIN, LIGHT, SPOT, HALO_BASE, two
-    // HALO_BLUR and BEAM. destroy() deletes each exactly once.
+    // HALO_BLUR and BEAM without and with damper wires. destroy() deletes each exactly once.
     assert.deepEqual(p3.created, {
       texStorage2D: 9,
       deleteTexture: 0,
       createFramebuffer: 5,
       deleteFramebuffer: 0,
-      createProgram: 7,
+      createProgram: 8,
       deleteProgram: 0,
     });
     assert.deepEqual(p3.deleted, {
@@ -350,17 +397,18 @@ test(
       createFramebuffer: 0,
       deleteFramebuffer: 5,
       createProgram: 0,
-      deleteProgram: 7,
+      deleteProgram: 8,
     });
     assert.equal(p3.glError, 0, 'the tube raised a WebGL error');
     assert.equal(p3.afterDestroy, 'crt: renderer was destroyed');
-    // No halo targets or programs; spot growth keeps the spot-width texture.
+    // No halo targets or programs; spot growth keeps the spot-width texture;
+    // its one damper wire keeps the wired BEAM.
     assert.deepEqual(reduced.created, {
       texStorage2D: 6,
       deleteTexture: 0,
       createFramebuffer: 2,
       deleteFramebuffer: 0,
-      createProgram: 4,
+      createProgram: 5,
       deleteProgram: 0,
     });
     assert.ok(reduced.diff <= 2, `reduced profile differs from the reference by ${reduced.diff}`);

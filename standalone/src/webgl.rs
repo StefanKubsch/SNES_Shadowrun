@@ -278,6 +278,20 @@ gl_void!(delete_framebuffer, |s, a| {
 gl_void!(viewport, |s, a| {
     gl::Viewport(int(s, &a, 0), int(s, &a, 1), int(s, &a, 2), int(s, &a, 3))
 });
+// enable and disable accept only the scissor test, the one capability the CRT uses.
+gl_void!(enable, |s, a| {
+    if uint(s, &a, 0) == gl::SCISSOR_TEST {
+        gl::Enable(gl::SCISSOR_TEST)
+    }
+});
+gl_void!(disable, |s, a| {
+    if uint(s, &a, 0) == gl::SCISSOR_TEST {
+        gl::Disable(gl::SCISSOR_TEST)
+    }
+});
+gl_void!(scissor_box, |s, a| {
+    gl::Scissor(int(s, &a, 0), int(s, &a, 1), int(s, &a, 2), int(s, &a, 3))
+});
 gl_void!(draw_arrays, |s, a| {
     gl::DrawArrays(uint(s, &a, 0), int(s, &a, 1), int(s, &a, 2))
 });
@@ -380,6 +394,9 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, object, "drawBuffers", draw_buffers);
     set_function(scope, object, "deleteFramebuffer", delete_framebuffer);
     set_function(scope, object, "viewport", viewport);
+    set_function(scope, object, "enable", enable);
+    set_function(scope, object, "disable", disable);
+    set_function(scope, object, "scissor", scissor_box);
     set_function(scope, object, "drawArrays", draw_arrays);
     set_function(scope, object, "readPixels", read_pixels);
     set_function(scope, object, "canvasResize", canvas_resize);

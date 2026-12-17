@@ -342,7 +342,19 @@ Passes ([shaders.mjs](../src/crt/shaders.mjs)), all within one draw:
 | HALO_BASE | RGBA16F, 318 x 310        | Mean light per source pixel, with its own zero margin.                                              |
 | HALO_BLUR | RGBA16F, 318 x 310, twice | Separable Gaussian, full-support normalization, zero outside.                                       |
 | BEAM      | canvas                    | Curved projection, convergence, output-area integral, halo mix, colour matrix, transfer and dither. |
-| PLAIN     | canvas                    | Nearest source texel inside the picture, black outside (CRT off).                                   |
+
+- **BEAM variants** ([shaders.mjs](../src/crt/shaders.mjs) `beamShader`): the
+  renderer compiles BEAM with the profile's fixed features as constants (spot
+  growth, halation, curved surface, output dither), so the compiler drops the
+  unused paths. Two variants differ only in the damper wires: the rows within
+  a wire's reach (`wireBands` in [crt.mjs](../src/crt/crt.mjs)) take the
+  variant with wires, all other rows the one without, each under a scissor
+  box. Outside the bands every pixel's wire bound stays below `WIRE_BOUND`
+  (1e-8), where the wired shader also returns the bare line, so both give the
+  same bytes; [crt-renderer.test.mjs](../tools/crt-renderer.test.mjs) repeats
+  the bound for every pixel of five canvas sizes. The generic `BEAM` export
+  keeps every feature as a uniform choice for the shader tests.
+  | PLAIN | canvas | Nearest source texel inside the picture, black outside (CRT off). |
 
 - **Limits**, checked before any GPU allocation: source level bits 1 to 8,
   oversampling at most 16, LIGHT and spot reach at most 64 texels (spot at the
@@ -369,16 +381,32 @@ runs headless Edge with hardware acceleration on an empty page
 80 changed draws per case, and records browser, renderer, texture allocation,
 submission time and GPU time (`EXT_disjoint_timer_query_webgl2`, disjoint
 results discarded). It measures the isolated renderer, not game FPS or
-latency. 2026-12-16, Edge 159.0.4402.55, RTX 4070 through ANGLE/D3D11:
+latency. 2026-12-17, Edge 159, RTX 4070 through ANGLE/D3D11:
 
-| Canvas      | CRT off, GPU median | CRT on, GPU median / p95 | Submission median |
+| Canvas      | CRT off, GPU median | CRT on, GPU median / p95 | Before 2026-12-17 |
 | ----------- | ------------------- | ------------------------ | ----------------- |
-| 1440 x 1080 | 0.024 ms            | 0.62 / 0.63 ms           | 0.045 ms          |
-| 2880 x 2160 | 0.052 ms            | 1.83 / 1.88 ms           | 0.045 ms          |
+| 1440 x 1080 | 0.024 ms            | 0.50 / 0.52 ms           | 0.62 ms           |
+| 2880 x 2160 | 0.052 ms            | 1.45 / 1.51 ms           | 1.85 ms           |
 
-Run-to-run spread is about ±0.05 ms at 4K. BEAM takes about 80% of the GPU
-time at 1080p and over 90% at 4K; SPOT about 0.08 ms with spot growth, the
-three halo passes together about 0.03 ms. Identical frames cost no GPU work.
+Run-to-run spread is about ±0.05 ms at 4K. BEAM takes most of the GPU time;
+the passes before it cost about 0.2 ms whatever the canvas size. Identical
+frames cost no GPU work.
+
+**Shader optimisation 2026-12-17** (4K, GPU median; all 28 byte comparisons
+below unchanged). Kept: BEAM variants with fixed profile features (1.85 to
+1.69 ms), the halo read as a fixed 3 x 3 sum when the footprint is under one
+halo texel (to 1.57 ms), the variant without wires outside the wire bands (to
+1.45 ms), and texel reads with a clamped index instead of a branch (within
+the noise, kept as branch-free). Removal experiments on the original BEAM
+located the cost: the grille moments about 0.45 ms, the wire terms about
+0.25 ms (registers more than arithmetic, since few rows use them), the halo
+read about 0.2 ms, the erf pairs of the vertical spot about 0.2 ms. Rejected,
+because slower on this compiler: sine and cosine recurrences over the grille
+harmonics with multiplied weights (1.99 instead of 1.85 ms, and 1.79 instead
+of 1.67 ms on the specialised shader; at 4K the pitch is about
+three output pixels, so only harmonics 1 and 2 pass the cutoff and the
+unrolled original loop is cheap) and reading only the nonzero near texels
+behind branches (1.80 instead of 1.69 ms: the branches serialize the texture reads).
 A 4:3 picture is 1440 x 1080 on a 1080p screen and 2880 x 2160 at 4K (about 7
 output pixels per raster line); with the bezel the canvas is smaller.
 

@@ -5,6 +5,9 @@
 import { BOX_MINIMUM, LINE_REACH, REACH_TOLERANCE } from './beam.mjs';
 
 export const LIGHT_MAX_REACH = 64;
+// Upper bound of a pixel's wire shadow density below which BEAM leaves the
+// damper wires out (wiredLine; crt.mjs wireBands keeps such rows outside).
+export const WIRE_BOUND = 1e-8;
 
 // GLSL literal of a JS number; integers keep a decimal point.
 const glslFloat = (value) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
@@ -22,11 +25,15 @@ const ERF = `float erf(float x) {
 // offset) / 255 with the pixel's offset from the repeated blue-noise tile
 // (ditherTile, signal.mjs DITHER_OFFSETS in its red channel), shared by all
 // channels. pixel counts rows from the top. dither 0 (the uniform default)
-// returns the value as is and reads no tile.
+// returns the value as is and reads no tile. A program may fix the choice
+// beforehand with #define OUTPUT_DITHER true or false (beamShader).
 export const DITHER = `uniform float dither;
 uniform sampler2D ditherTile;
+#ifndef OUTPUT_DITHER
+#define OUTPUT_DITHER (dither != 0.0)
+#endif
 vec3 quantize(vec3 encoded, ivec2 pixel) {
-  if (dither == 0.0) return encoded;
+  if (!OUTPUT_DITHER) return encoded;
   float offset = texelFetch(ditherTile, pixel % textureSize(ditherTile, 0), 0).r;
   return floor(clamp(encoded, 0.0, 1.0) * 255.0 + offset) / 255.0;
 }
@@ -253,6 +260,20 @@ void main() {
 // only overlapping samples and are bounded by the actual texture dimensions.
 export const BEAM = `#version 300 es
 precision highp float;
+// Profile features, decided by uniforms unless beamShader fixed them.
+#ifndef BEAM_GROWTH
+#define BEAM_GROWTH (growth != 0.0)
+#endif
+#ifndef BEAM_HALO
+#define BEAM_HALO (haloEnergy != 0.0)
+#endif
+#ifndef BEAM_CURVED
+#define BEAM_CURVED (curvature.x > 0.0)
+#endif
+// false: the drawn rows lie outside every damper wire's reach (crt.mjs wireBands).
+#ifndef BEAM_WIRES
+#define BEAM_WIRES true
+#endif
 // widths: SPOT's mean squared spot scales, read only with spot growth.
 uniform sampler2D spread, halo, widths;
 uniform vec4 picture;
@@ -309,14 +330,16 @@ float maskedSegment(float channel, float x, float first, float last, float value
 
 ${ERF}
 float texel(int index, int row, int channel) {
-  return index >= 0 && index < textureSize(spread, 0).x
-    ? texelFetch(spread, ivec2(index, row), 0)[channel] : 0.0;
+  int inside = clamp(index, 0, textureSize(spread, 0).x - 1);
+  float value = texelFetch(spread, ivec2(inside, row), 0)[channel];
+  return inside == index ? value : 0.0;
 }
 // Spread light and its moment (light times mean squared spot scale).
 vec2 lightMoments(int index, int row, int channel) {
-  if (index < 0 || index >= textureSize(spread, 0).x) return vec2(0.0);
-  float value = texelFetch(spread, ivec2(index, row), 0)[channel];
-  return value * vec2(1.0, texelFetch(widths, ivec2(index, row), 0)[channel]);
+  int inside = clamp(index, 0, textureSize(spread, 0).x - 1);
+  float value = texelFetch(spread, ivec2(inside, row), 0)[channel];
+  float square = texelFetch(widths, ivec2(inside, row), 0)[channel];
+  return inside == index ? value * vec2(1.0, square) : vec2(0.0);
 }
 
 // Integral of the unit hat (linear interpolation basis) up to x.
@@ -449,7 +472,7 @@ float wireShadow(float y) {
 float wiredLine(float distance, float y, float bound) {
   float bare = lineWeight(distance);
   // This upper bound makes far-away wires negligible before Gaussian products.
-  if (bound < 1e-8) return bare;
+  if (!BEAM_WIRES || bound < ${glslFloat(WIRE_BOUND)}) return bare;
   vec2 offsets = vec2(y) - sampleWires.xy * sampleWires[3];
   if (bound > 1.0 || sampleFootprint.y < ${glslFloat(BOX_MINIMUM)}) {
     bool point = sampleFootprint.y < ${glslFloat(BOX_MINIMUM)};
@@ -498,7 +521,7 @@ float beam(int channel, vec2 at, float screenX, float screenY, float wireBound) 
   rowSigma = sigma;
   for (int row = first; row <= last; row++) {
     float value;
-    if (growth == 0.0) {
+    if (!BEAM_GROWTH) {
       value = along(box, row, channel);
     } else {
       // The box's spread light carries the spots of the samples it came from:
@@ -518,6 +541,13 @@ float beam(int channel, vec2 at, float screenX, float screenY, float wireBound) 
   return sum;
 }
 
+// Weight of halo texel index in the output pixel's box first..last around
+// texel: the hat's mean over the box, or its value for a point footprint.
+float haloWeight(float texel, float first, float last, float footprint, float index) {
+  return footprint < ${glslFloat(BOX_MINIMUM)} ? max(0.0, 1.0 - abs(texel - index))
+    : (hatIntegral(last - index) - hatIntegral(first - index)) / footprint;
+}
+
 vec3 haloAt(vec2 at) {
   vec2 texel = at * size + haloMargin - 0.5;
   ivec2 size = textureSize(halo, 0);
@@ -525,12 +555,25 @@ vec3 haloAt(vec2 at) {
   ivec2 from = max(ivec2(floor(first)), ivec2(0));
   ivec2 to = min(ivec2(ceil(last)), size - 1);
   vec3 sum = vec3(0.0);
+  // A box under one texel touches at most three texels per axis. The fixed
+  // 3 x 3 sum has no loop bounds and keeps the order of the general loop; a
+  // texel beyond to has weight 0 and adds exactly nothing.
+  if (all(lessThan(sampleFootprint, vec2(1.0))) && all(lessThanEqual(from + 2, size - 1))) {
+    vec3 wx = vec3(
+      haloWeight(texel.x, first.x, last.x, sampleFootprint.x, float(from.x)),
+      haloWeight(texel.x, first.x, last.x, sampleFootprint.x, float(from.x + 1)),
+      haloWeight(texel.x, first.x, last.x, sampleFootprint.x, float(from.x + 2)));
+    for (int row = 0; row < 3; row++) {
+      float wy = haloWeight(texel.y, first.y, last.y, sampleFootprint.y, float(from.y + row));
+      for (int column = 0; column < 3; column++)
+        sum += texelFetch(halo, from + ivec2(column, row), 0).rgb * wx[column] * wy;
+    }
+    return sum;
+  }
   for (int row = from.y; row <= to.y; row++) {
-    float wy = sampleFootprint.y < ${glslFloat(BOX_MINIMUM)} ? max(0.0, 1.0 - abs(texel.y - float(row)))
-      : (hatIntegral(last.y - float(row)) - hatIntegral(first.y - float(row))) / sampleFootprint.y;
+    float wy = haloWeight(texel.y, first.y, last.y, sampleFootprint.y, float(row));
     for (int column = from.x; column <= to.x; column++) {
-      float wx = sampleFootprint.x < ${glslFloat(BOX_MINIMUM)} ? max(0.0, 1.0 - abs(texel.x - float(column)))
-        : (hatIntegral(last.x - float(column)) - hatIntegral(first.x - float(column))) / sampleFootprint.x;
+      float wx = haloWeight(texel.x, first.x, last.x, sampleFootprint.x, float(column));
       sum += texelFetch(halo, ivec2(column, row), 0).rgb * wx * wy;
     }
   }
@@ -555,7 +598,7 @@ void main() {
   samplePitch = pitch;
   sampleWires = wires;
   float x = gl_FragCoord.x;
-  if (curvature.x > 0.0) {
+  if (BEAM_CURVED) {
     // The same stable front ray/cylinder intersection as geometry.mjs.
     float r = curvature.x, d = curvature.y, u = position.x - 0.5;
     float root = sqrt(d * d * r * r - u * u * d * (d + 2.0 * r));
@@ -585,9 +628,23 @@ void main() {
   // mean grille transmission 1/3, without wires) carries it. The uniform branch
   // avoids four unused texture reads at zero energy.
   vec3 scattered = vec3(0.0);
-  if (haloEnergy != 0.0) scattered = haloEnergy * haloAt(green) / 3.0;
+  if (BEAM_HALO) scattered = haloEnergy * haloAt(green) / 3.0;
   vec3 light = gain * ((1.0 - haloEnergy) * direct + scattered);
   ivec2 pixel = ivec2(int(gl_FragCoord.x), int(outputSize.y) - 1 - int(gl_FragCoord.y));
   color = vec4(quantize(srgb(colour * light), pixel), 1.0);
 }
 `;
+
+// BEAM for one renderer: its profile's fixed features become constants, so
+// the compiler drops the unused paths and needs fewer registers
+// (docs/CRT-FILTER.md, "Performance"). The uniforms keep their values; growth,
+// halo and curved must match them. wires false is the variant for rows
+// outside the damper wires' reach. The output is dithered.
+export const beamShader = ({ growth, halo, curved, wires }) =>
+  BEAM.replace(
+    'precision highp float;\n',
+    'precision highp float;\n' +
+      `#define BEAM_GROWTH ${!!growth}\n#define BEAM_HALO ${!!halo}\n` +
+      `#define BEAM_CURVED ${!!curved}\n#define BEAM_WIRES ${!!wires}\n` +
+      '#define OUTPUT_DITHER true\n',
+  );

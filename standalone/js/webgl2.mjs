@@ -7,6 +7,7 @@ const native = globalThis.__gl;
 // WebGL enums are the OpenGL values.
 const CONSTANTS = {
   TRIANGLE_STRIP: 0x0005,
+  SCISSOR_TEST: 0x0c11,
   TEXTURE_2D: 0x0de1,
   UNSIGNED_BYTE: 0x1401,
   INT: 0x1404,
@@ -117,6 +118,9 @@ function createContext(canvas) {
     drawBuffers: (buffers) => native.drawBuffers([...buffers]),
     deleteFramebuffer: (framebuffer) => native.deleteFramebuffer(id(framebuffer)),
     viewport: (x, y, width, height) => native.viewport(x, y, width, height),
+    enable: (capability) => native.enable(capability),
+    disable: (capability) => native.disable(capability),
+    scissor: (x, y, width, height) => native.scissor(x, y, width, height),
     drawArrays: (mode, first, count) => native.drawArrays(mode, first, count),
     readPixels: (x, y, width, height, format, type, out) =>
       native.readPixels(x, y, width, height, format, type, out),
