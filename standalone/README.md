@@ -30,8 +30,12 @@ first, Android and iOS later.
   the worker exactly as the page does (`LEAD` in game-worker.mjs), and the sound follows
   through the worklet queue (2026-12-17: showing each picture only when its sound was
   heard delayed the controls by the whole sound in flight, and taking pictures by the
-  sound heard stuttered). Only the borders around the canvas are cleared. The tube can render at most 1080 lines
-  and be scaled to its box (Video: tube resolution; default full). NVIDIA's
+  sound heard stuttered). Only the borders around the canvas are cleared. The tube's render resolution (Video: dynamic, up to 1080 lines, full) is by default
+  dynamic (user decision 2026-12-17, instead of forcing the GPU's power state): a timer
+  query measures the CRT filter's GPU time per picture, read after the executed swap;
+  above 60 % of a refresh the render size shrinks (to at least half), below 35 % for 5 s
+  it grows again, and the host scales it to the box. In 4K full screen on an RTX 4070
+  in its lowest power state (210 MHz) it settles at about half the size. NVIDIA's
   driver busy-waits a core on any query in a picture (glGetUniformLocation, glFinish,
   blocking fence waits): the layer shaders fix their uniform locations, js/webgl2.mjs
   keeps the CRT filter's locations per program, and fences are only polled.

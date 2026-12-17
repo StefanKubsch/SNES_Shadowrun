@@ -253,6 +253,13 @@ fn main() {
         // The time of the refresh showing the last picture, in ms (vsync.rs), as
         // requestAnimationFrame gives the page (frame-pacing.mjs).
         let mut clock = vsync::Clock::new();
+        // The GPU time of the CRT filter's last picture, for the dynamic tube resolution
+        // (display.mjs gpuTime): a timer query read once the swap has executed, when the
+        // result is ready and the driver idle (a query in the middle of a picture made
+        // NVIDIA's driver busy-wait).
+        let mut timer = 0;
+        gl::GenQueries(1, &mut timer);
+        let mut timed = false;
         let mut swapped_at = 0.0;
         'running: loop {
             if display::QUIT.load(Ordering::SeqCst) {
@@ -513,9 +520,16 @@ fn main() {
                 }
             }
             if let Some(pixels) = newest {
+                timed = timer != 0;
+                if timed {
+                    gl::BeginQuery(gl::TIME_ELAPSED, timer);
+                }
                 display_call(scope, &display, "draw", &|s| {
                     vec![js::uint8_array(s, &pixels)]
                 });
+                if timed {
+                    gl::EndQuery(gl::TIME_ELAPSED);
+                }
             }
 
             // The menu image in menu pixels, renewed when it changed (display.mjs).
@@ -554,6 +568,14 @@ fn main() {
             }
             SDL_GL_SwapWindow(window);
             swapped_at = clock.refresh_ms();
+            if timed {
+                timed = false;
+                let mut nanoseconds = 0u64;
+                gl::GetQueryObjectui64v(timer, gl::QUERY_RESULT, &mut nanoseconds);
+                display_call(scope, &display, "gpuTime", &|s| {
+                    vec![js::number(s, nanoseconds as f64 / 1e6)]
+                });
+            }
         }
 
         // The audio thread still uses the stream; silence the device and leave the rest

@@ -60,10 +60,30 @@ const host = globalThis.__host;
 // Preset of start.mjs: V.SIZE 110 % narrows the PAL borders above and below.
 const PRESET_VERTICAL_SIZE = 1.1;
 const SIZE_CONTROLS = ['horizontalSize', 'verticalSize'];
-// The tube's render height limit (settings.crt.resolution auto); the documented
-// reference size of the CRT filter (docs/CRT-FILTER.md: 1080p).
+// The tube's render resolution (settings.crt.resolution): dynamic (default) renders at
+// the box's full size while the GPU keeps up and steps down while refreshes are missed;
+// lines1080 renders at most TUBE_LINES lines (the CRT filter's documented reference,
+// docs/CRT-FILTER.md: 1080p); full always renders at the box's size. A lower render
+// size is scaled to the box when shown.
 const TUBE_LINES = 1080;
-const RESOLUTIONS = ['auto', 'full'];
+const RESOLUTIONS = ['dynamic', 'lines1080', 'full'];
+const RESOLUTION_TEXT = { dynamic: 'tubeDynamic', lines1080: 'tubeLines', full: 'tubeFull' };
+// Dynamic resolution (user decision 2026-12-17, instead of forcing the GPU's power
+// state), by the CRT filter's measured GPU time per picture (main.rs timer query),
+// smoothed by SMOOTH: above BUDGET of a refresh the render size shrinks so that the
+// time comes to TARGET of the budget (the time follows the pixel count, the square of
+// the scale), at most to MIN_SCALE; below RELAX of a refresh for RECOVER_MS it grows
+// by STEP. Missed refreshes were no measure: they also come from the game and the
+// display, and the scale fell to its minimum without need.
+const DYNAMIC = {
+  BUDGET: 0.6,
+  TARGET: 0.8,
+  RELAX: 0.35,
+  STEP: 1 / 0.85,
+  MIN_SCALE: 0.5,
+  RECOVER_MS: 5000,
+  SMOOTH: 0.2,
+};
 // The stored controls with their defaults (the page's CRT_DEFAULTS, without the
 // controls the page has no slider for).
 const CRT_DEFAULTS = {
@@ -95,8 +115,9 @@ const OWN_TEXT = {
     window: 'Window',
     windowSize: 'Window size',
     tubeResolution: 'Tube resolution',
-    tubeAuto: 'up to 1080 lines',
-    tubeFull: 'full',
+    tubeDynamic: 'dynamic',
+    tubeLines: 'up to 1080 lines',
+    tubeFull: 'full (fixed)',
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
     position: 'Lines {from}-{to} of {all}   Esc: back',
@@ -115,8 +136,9 @@ const OWN_TEXT = {
     window: 'Fenster',
     windowSize: 'Fenstergröße',
     tubeResolution: 'Röhrenbild-Auflösung',
-    tubeAuto: 'bis 1080 Zeilen',
-    tubeFull: 'voll',
+    tubeDynamic: 'dynamisch',
+    tubeLines: 'bis 1080 Zeilen',
+    tubeFull: 'voll (fest)',
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
     position: 'Zeilen {from}-{to} von {all}   Esc: zurück',
@@ -167,7 +189,7 @@ function loadSettings() {
     crt: {
       enabled: crt.enabled !== false,
       bezel: crt.bezel !== false,
-      resolution: RESOLUTIONS.includes(crt.resolution) ? crt.resolution : 'full',
+      resolution: RESOLUTIONS.includes(crt.resolution) ? crt.resolution : 'dynamic',
       ...Object.fromEntries(
         Object.entries(CRT_DEFAULTS).map(([name, value]) => [
           name,
@@ -350,7 +372,13 @@ function layout(width, height) {
   // The tube renders at most TUBE_LINES lines and is scaled to its box (user,
   // 2026-12-17: low system load; 4K full screen kept the GPU in its lowest power state
   // too busy). Plain pixels keep the box's size.
-  const scale = crt.enabled && settings.crt.resolution === 'auto' ? Math.min(1, TUBE_LINES / h) : 1;
+  const scale = !crt.enabled
+    ? 1
+    : settings.crt.resolution === 'lines1080'
+      ? Math.min(1, TUBE_LINES / h)
+      : settings.crt.resolution === 'dynamic'
+        ? dynamic.scale
+        : 1;
   const [renderWidth, renderHeight] = [Math.round(w * scale), Math.round(h * scale)];
   if (
     renderWidth !== canvas.box.renderWidth ||
@@ -372,6 +400,35 @@ function inPicture(x, y) {
   return x >= left && y >= top && x < left + width && y < top + height;
 }
 
+// Dynamic tube resolution from the GPU time of the last picture in ms.
+const dynamic = { scale: 1, average: null, calm: null };
+function setDynamicScale(scale) {
+  dynamic.scale = scale;
+  dynamic.average = dynamic.calm = null;
+  frame = '';
+  if (pacingLog)
+    host.log(`${(host.now() / 1000).toFixed(1)} s: tube render scale ${scale.toFixed(2)}`);
+}
+function gpuTime(ms) {
+  if (settings.crt.resolution !== 'dynamic' || !crt.enabled) return;
+  dynamic.average =
+    dynamic.average === null ? ms : dynamic.average + DYNAMIC.SMOOTH * (ms - dynamic.average);
+  const period = pacer.periodMs ?? pictureMs(effectiveVideo()),
+    budget = DYNAMIC.BUDGET * period;
+  if (dynamic.average > budget) {
+    const scale = Math.max(
+      DYNAMIC.MIN_SCALE,
+      dynamic.scale * Math.sqrt((DYNAMIC.TARGET * budget) / dynamic.average),
+    );
+    if (scale < dynamic.scale) setDynamicScale(scale);
+  } else if (dynamic.average < DYNAMIC.RELAX * period && dynamic.scale < 1) {
+    const now = host.now();
+    dynamic.calm ??= now;
+    if (now - dynamic.calm >= DYNAMIC.RECOVER_MS)
+      setDynamicScale(Math.min(1, dynamic.scale * DYNAMIC.STEP));
+  } else dynamic.calm = null;
+}
+
 // Picture pacing as on the page (start.mjs tick, frame-pacing.mjs): resynchronise when
 // more than MAX_FRAMES_BEHIND pictures are due or none is ready, and take at most
 // MAX_FRAMES_PER_TICK per refresh. The worklet's rate control follows the display
@@ -391,7 +448,7 @@ function logPacing(now, taken) {
   if (now - pacingLog.since < 5000) return;
   const [none, one, more] = pacingLog.counts;
   host.log(
-    `pacing: lock ${pacer.multiple}, refresh ${pacer.refreshHz?.toFixed(3)} Hz, refreshes with 0/1/2+ pictures ${none}/${one}/${more}, stalls ${pacingLog.stalls}, resets ${pacingLog.resets}`,
+    `${(now / 1000).toFixed(1)} s pacing: lock ${pacer.multiple}, refresh ${pacer.refreshHz?.toFixed(3)} Hz, refreshes with 0/1/2+ pictures ${none}/${one}/${more}, stalls ${pacingLog.stalls}, resets ${pacingLog.resets}, tube gpu ${dynamic.average?.toFixed(1) ?? '-'} ms at scale ${dynamic.scale.toFixed(2)}`,
   );
   pacingLog.counts = [0, 0, 0];
   pacingLog.stalls = pacingLog.resets = 0;
@@ -539,13 +596,13 @@ const videoPage = {
     },
     {
       label: () => own('tubeResolution'),
-      value: () => own(settings.crt.resolution === 'auto' ? 'tubeAuto' : 'tubeFull'),
+      value: () => own(RESOLUTION_TEXT[settings.crt.resolution]),
       adjust: (step) => {
         settings.crt.resolution = cycle(RESOLUTIONS, settings.crt.resolution, step);
         frame = '';
         save();
       },
-      samples: () => [own('tubeAuto'), own('tubeFull')],
+      samples: () => RESOLUTIONS.map((id) => own(RESOLUTION_TEXT[id])),
       disabled: () => !crt.enabled,
     },
     controlItem('brightness', BRIGHTNESS_STEP, (v) => percent(v, PERMILLE), {
@@ -848,6 +905,8 @@ globalThis.__display = {
   },
   // The window layout for a window size in pixels; 1 if it changed (host.setFrame).
   layout,
+  // The GPU time in ms of the CRT filter's last picture (dynamic tube resolution).
+  gpuTime,
   // Picture pacing: pictures to take now; holdPacing while paused or in the menu
   // restarts the schedule afterwards.
   pace,
