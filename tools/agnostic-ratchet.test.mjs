@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 import { agnosticCounts } from './agnostic-counts.mjs';
 
 const CEILINGS = Object.freeze({
-  romLiterals: 748,
+  romLiterals: 708,
   wramImports: 35,
   hardwareImports: 1,
   directPageNames: 18,
-  addressComments: 1298,
+  addressComments: 1296,
 });
 
 // Code lines of src/ outside src/browser/, src/crt/ and src/platform/ (user decision
@@ -59,7 +59,8 @@ const CEILINGS = Object.freeze({
 // Raised by 155 lines to 68,412 for the sample records (phase 7 part B, b-retirement; rule 4):
 // BRR encoding and the WAV reader move from the exempt src/platform/ to src/audio/brr.mjs;
 // the SNES content forms (driver lists, driver bytes, SPC700 text) leave src/ for tools/.
-const LINE_CEILING = 68412;
+// Lowered to 68,233 with the named frame waits (2026-12-17).
+const LINE_CEILING = 68233;
 
 test('src/ gains no new references to the original system', () => {
   const { totals } = agnosticCounts();

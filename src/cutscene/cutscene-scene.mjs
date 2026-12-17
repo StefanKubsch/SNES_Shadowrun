@@ -132,8 +132,8 @@ export function* playCutscene(h, events, scene, argument) {
     m.audio.soundAtVolume(SCENE_END_SOUND);
     state.brightnessTarget = 0;
   };
-  // Wait until the NMI callback has faded the brightness to 0 (the fade poll 81:CF4C; a
-  // recorded run polls its observations instead).
+  // Wait until the NMI callback has faded the brightness to 0 (a recorded run polls its
+  // observations instead).
   if (clock.brightnessZero) yield* clock.brightnessZero(m);
   else while (state.brightness !== 0) yield* clock.atWait('cutsceneFade');
   yield* wait();

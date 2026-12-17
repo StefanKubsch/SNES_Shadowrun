@@ -20,7 +20,7 @@
 // VRAM data port (mode 1, VMDATAL and VMDATAH, the address incremented after the high
 // byte; Book I 2-17-1, 2-27-14), puts the VRAM word address into the request 7E:0140
 // and waits until the NMI has run the transfer and set the request negative. With the
-// lag-free frame model the NMI arrives in that wait (80:901C, the portraitRequest wait).
+// lag-free frame model the NMI arrives in that wait (portraitRequest).
 import { frameRequests } from './frame-requests.mjs';
 import { servicePointers } from '../state/service-pointers.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';

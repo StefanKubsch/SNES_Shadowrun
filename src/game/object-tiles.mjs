@@ -23,8 +23,7 @@ function countJobList(wram) {
   animationState(wram).jobs = animationState(wram).jobs + 1;
 }
 
-// Wait until the NMI has run all job lists (LDA 7E:1562, BNE back, at 80:AE0C and
-// 80:AE5E).
+// Wait until the NMI has run all job lists (LDA 7E:1562, BNE back).
 function* waitForJobLists(h, events) {
   const { wram } = h.a.mem;
   if (!lagFree(events)) taskStop('game_lag_free_required');

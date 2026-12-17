@@ -238,9 +238,9 @@ export function* chooseStartGame(h, events, afterTitle) {
     input = () => clock.input(m),
     cursor = () => state.cursor,
     pressed = () => state.pressed;
-  // The music cue: wait until the sound driver's beat shows the cue (CMP and BNE at
-  // 81:E1B6 and 81:E510). The compare's carry (beat at or above the cue) reaches the
-  // frame jobs, whose random numbers add it.
+  // The music cue: wait until the sound driver's beat shows the cue (CMP and BNE). The
+  // compare's carry (beat at or above the cue) reaches the frame jobs, whose random
+  // numbers add it.
   const cue = function* (value) {
     for (;;) {
       let port;
