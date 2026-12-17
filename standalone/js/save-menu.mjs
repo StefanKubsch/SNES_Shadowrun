@@ -4,6 +4,12 @@ import {
   SRAM_SIZE_FOUR_SLOTS,
   occupiedSlots,
 } from '../../src/storage/srm.mjs';
+import {
+  describeSaveSlots,
+  parseSaveDetails,
+  saveRoomName,
+} from '../../src/browser/save-details.mjs';
+import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from '../../src/browser/save-preview.mjs';
 
 const COPY = {
   en: {
@@ -44,9 +50,24 @@ const COPY = {
   },
 };
 
+// The time of a save in the menu language, as the page's slot cards show it.
+function formatDate(iso, language) {
+  const date = new Date(iso);
+  try {
+    return new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' }).format(
+      date,
+    );
+  } catch {
+    return date.toISOString().slice(0, 16).replace('T', ' ');
+  }
+}
+
 export function createSaveMenu({ host, language, text, atStart, inGame, fourSlots, send }) {
   const copy = (key) => COPY[language()][key];
   let stored = null,
+    details = [],
+    // The decoded preview of the last data URL shown.
+    decoded = { url: null, image: null },
     status = null,
     savedSlot = null,
     pendingSave = false,
@@ -55,27 +76,56 @@ export function createSaveMenu({ host, language, text, atStart, inGame, fourSlot
     const result = host.readSave();
     stored = result instanceof ArrayBuffer ? new Uint8Array(result) : null;
     if (typeof result === 'string') status = result;
+    details = describeSaveSlots(stored, parseSaveDetails(host.readSaveDetails() ?? '[]'));
+  };
+  const slotCount = () => (fourSlots() ? FOUR_SAVE_SLOTS : ORIGINAL_SAVE_SLOTS);
+  const previewImage = (url) => {
+    if (decoded.url !== url) {
+      const result = host.decodePreview(url);
+      decoded = {
+        url,
+        image:
+          result && result[0] === PREVIEW_WIDTH && result[1] === PREVIEW_HEIGHT
+            ? { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT, pixels: result[2] }
+            : null,
+      };
+    }
+    return decoded.image;
+  };
+  // The slot cards of the page: preview, room and time of each stored game.
+  const figure = {
+    width: PREVIEW_WIDTH,
+    height: PREVIEW_HEIGHT,
+    of(index) {
+      if (index >= slotCount()) return null;
+      const detail = details[index];
+      if (!detail) return { placeholder: text('saveSlotEmpty') };
+      const image = detail.preview && previewImage(detail.preview);
+      return {
+        image,
+        placeholder: image ? null : text('savePreviewMissing'),
+        caption: [
+          saveRoomName(detail.room, language()) ?? text('saveRoom', { room: detail.room }),
+          detail.savedAt ? text('saveDate', { date: formatDate(detail.savedAt, language()) }) : '',
+        ],
+      };
+    },
   };
   const choices = () => {
     const used = occupiedSlots(stored);
-    return Array.from(
-      { length: fourSlots() ? FOUR_SAVE_SLOTS : ORIGINAL_SAVE_SLOTS },
-      (_, slot) => ({
-        label: () =>
-          inGame()
-            ? text('saveNow', { slot: slot + 1 })
-            : text('saveSlotTitle', { slot: slot + 1 }),
-        value: () => (used[slot] ? copy('used') : text('saveSlotEmpty')),
-        disabled: () => !inGame() || pendingSave,
-        help: () => (inGame() && used[slot] ? text('slotUsed') : copy('saveHelp')),
-        activate(menu) {
-          status = null;
-          pendingSave = true;
-          send({ command: 'save-slot', slot });
-          menu.close();
-        },
-      }),
-    );
+    return Array.from({ length: slotCount() }, (_, slot) => ({
+      label: () =>
+        inGame() ? text('saveNow', { slot: slot + 1 }) : text('saveSlotTitle', { slot: slot + 1 }),
+      value: () => (used[slot] ? copy('used') : text('saveSlotEmpty')),
+      disabled: () => !inGame() || pendingSave,
+      help: () => (inGame() && used[slot] ? text('slotUsed') : copy('saveHelp')),
+      activate(menu) {
+        status = null;
+        pendingSave = true;
+        send({ command: 'save-slot', slot });
+        menu.close();
+      },
+    }));
   };
   const startDialog = (type) => {
     dialog = type;
@@ -83,6 +133,7 @@ export function createSaveMenu({ host, language, text, atStart, inGame, fourSlot
   };
   const page = {
     title: () => text('saves'),
+    figure,
     footer: () => {
       if (dialog) return copy('dialog');
       if (pendingSave) return copy('pending');

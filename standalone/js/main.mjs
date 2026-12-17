@@ -5,6 +5,8 @@
 import '../../src/browser/game-worker.mjs';
 import { SHARED_CHEATS, SHARED_WORDS } from '../../src/browser/shared-input.mjs';
 import { mergeSave } from '../../src/browser/save-file.mjs';
+import { parseSaveDetails, updateSaveDetails } from '../../src/browser/save-details.mjs';
+import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from '../../src/browser/save-preview.mjs';
 import { ENGLISH, LANGUAGES, loadLanguageAsset } from '../../src/data/language.mjs';
 import { cheatMask } from '../../src/game/cheat-settings.mjs';
 
@@ -86,6 +88,25 @@ globalThis.__game = {
   },
 };
 
+// The page's slot details beside the save (save-details.mjs, as start.mjs keeps
+// them): each saved slot's time and preview, bound to its exact slot bytes.
+// The previews are PNG data URLs, encoded by the host.
+function keepSaveDetails(previous, { savePreviews, savedSlots }) {
+  const previews = (savePreviews ?? []).map((preview) => {
+    const image = preview && host.encodePreview(PREVIEW_WIDTH, PREVIEW_HEIGHT, preview.pixels);
+    return image ? { room: preview.room, image } : null;
+  });
+  const details = updateSaveDetails(
+    previous,
+    save,
+    parseSaveDetails(host.readSaveDetails() ?? '[]'),
+    new Date().toISOString(),
+    previews,
+    savedSlots ?? [],
+  );
+  host.writeSaveDetails(JSON.stringify(details));
+}
+
 globalThis.__onPost = (message) => {
   if (message.frame) {
     host.frame(
@@ -108,8 +129,10 @@ globalThis.__onPost = (message) => {
   }
   // The new SRAM after a save (the ready message's save is only its hash).
   if (message.save instanceof Uint8Array) {
+    const previous = save;
     save = mergeSave(save, message.save);
     const kept = saveWritable && host.writeSave(save);
+    if (kept) keepSaveDetails(previous, message);
     host.saveResult(kept ? (message.savedSlots[0] ?? 4) : -2);
     return;
   }

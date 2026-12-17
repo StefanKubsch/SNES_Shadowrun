@@ -7,6 +7,8 @@
 // samples. Adjustable rows use fixed < and > arrows at its sides. An arrow is
 // left out where the value cannot step further (canAdjust). Help appears below the
 // entries while it is chosen, wrapped, in a space as tall as the page's longest help.
+// A page can show a figure beside the entries (figure: the chosen entry's image with
+// its caption lines, or placeholder text), such as the save page's slot previews.
 // Coordinates are menu pixels; the host scales the image to the window.
 //
 // The handbook uses its own view for layout, drawing and navigation.
@@ -31,7 +33,9 @@ const TITLE_GAP = 4,
   VALUE_GAP = 16,
   MIN_WIDTH = 160,
   // Pages with help texts are wider, so the help needs fewer lines.
-  HELP_WIDTH = 400;
+  HELP_WIDTH = 400,
+  FIGURE_GAP = 10,
+  FIGURE_CAPTION_LINES = 2;
 
 // Splits a text into lines no wider than width (words longer than a line stay whole).
 export function wrap(font, text, width) {
@@ -63,6 +67,38 @@ export function fillRect({ width, height, pixels }, x, y, w, h, [r, g, b], alpha
 export function drawWindow(image, x, y, w, h) {
   fillRect(image, x, y, w, h, LINE);
   fillRect(image, x + FRAME, y + FRAME, w - 2 * FRAME, h - 2 * FRAME, CARD);
+}
+
+// The chosen entry's figure: { image, placeholder, caption } with an RGBA image of
+// the figure's size, or placeholder text without one, framed by a line, and caption
+// lines below.
+function drawFigure(image, font, shown, left, top, { width, height }) {
+  fillRect(image, left - FRAME, top - FRAME, width + 2 * FRAME, height + 2 * FRAME, LINE);
+  fillRect(image, left, top, width, height, [0, 0, 0]);
+  if (shown?.image) {
+    const { pixels } = shown.image;
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const from = (y * width + x) * 4,
+          to = ((top + y) * image.width + left + x) * 4;
+        image.pixels.set(pixels.subarray(from, from + 3), to);
+        image.pixels[to + 3] = 255;
+      }
+  } else if (shown?.placeholder) {
+    const text = shown.placeholder;
+    font.draw(
+      image,
+      left + Math.floor((width - font.measure(text)) / 2),
+      top + Math.floor((height - ROW) / 2) + 2,
+      text,
+      MUTED,
+    );
+  }
+  (shown?.caption ?? [])
+    .slice(0, FIGURE_CAPTION_LINES)
+    .forEach((line, i) =>
+      font.draw(image, left, top + height + TITLE_GAP + 1 + i * ROW, line, MUTED),
+    );
 }
 
 export class Menu {
@@ -199,33 +235,39 @@ export class Menu {
         ? Math.max(font.measure('<'), rightArrowWidth) + font.measure(' ')
         : 0,
       valueWidth = columnWidth + 2 * arrowSpace,
+      figure = page.figure,
+      figureSpace = figure ? FIGURE_GAP + figure.width : 0,
       title = page.title(),
       // Pages with help texts leave out the footer hint, so they fit the screen.
       hint = page.footer?.() ?? (entries.some((item) => item.help) ? '' : this.hint()),
       inner = Math.max(
         MIN_WIDTH,
         labelWidth + (valueWidth ? VALUE_GAP + valueWidth : 0),
-        font.measure(title),
-        font.measure(hint),
-        entries.some((item) => item.help) ? HELP_WIDTH : 0,
+        font.measure(hint) - figureSpace,
+        entries.some((item) => item.help) ? HELP_WIDTH - figureSpace : 0,
       ),
-      w = Math.min(width, inner + 2 * (FRAME + PADDING)),
-      // Help lines of every entry, wrapped to the window, for a steady height.
-      helps = entries.map((item) => wrap(font, item.help?.() ?? '', w - 2 * (FRAME + PADDING))),
+      w = Math.min(
+        width,
+        Math.max(inner + figureSpace, font.measure(title)) + 2 * (FRAME + PADDING),
+      ),
+      listWidth = w - 2 * (FRAME + PADDING) - figureSpace,
+      // Help lines of every entry, wrapped to the list, for a steady height.
+      helps = entries.map((item) => wrap(font, item.help?.() ?? '', listWidth)),
       footer = wrap(font, hint, w - 2 * (FRAME + PADDING)),
       helpLines = Math.max(0, ...helps.map((lines) => lines.length)),
+      body = Math.max(
+        entries.length * ROW + (helpLines ? helpLines * ROW + TITLE_GAP : 0),
+        figure ? figure.height + TITLE_GAP + FIGURE_CAPTION_LINES * ROW + TITLE_GAP : 0,
+      ),
       h = Math.min(
         height,
-        2 * (FRAME + PADDING) +
-          (1 + Math.max(1, footer.length)) * ROW +
-          TITLE_GAP * 2 +
-          entries.length * ROW +
-          (helpLines ? helpLines * ROW + TITLE_GAP : 0),
+        2 * (FRAME + PADDING) + (1 + Math.max(1, footer.length)) * ROW + TITLE_GAP * 2 + body,
       ),
       x = Math.floor((width - w) / 2),
       y = Math.floor((height - h) / 2),
       textX = x + FRAME + PADDING,
-      textRight = x + w - FRAME - PADDING,
+      figureLeft = x + w - FRAME - PADDING - (figure?.width ?? 0),
+      textRight = textX + listWidth,
       valueRight = textRight - arrowSpace,
       valueLeft = valueRight - columnWidth,
       leftArrow = valueLeft - arrowSpace;
@@ -235,9 +277,12 @@ export class Menu {
     rowY += ROW;
     fillRect(image, textX, rowY, textRight - textX, 1, LINE);
     rowY += TITLE_GAP;
+    const rowRight = figure ? textRight + Math.floor(FIGURE_GAP / 2) : x + w - FRAME;
+    if (figure) drawFigure(image, font, figure.of(this.page.index), figureLeft, rowY, figure);
+    const bodyTop = rowY;
     this.layout = {
       left: x + FRAME,
-      right: x + w - FRAME,
+      right: rowRight,
       top: rowY,
       count: entries.length,
       valueColumn: { leftArrow, left: valueLeft, right: valueRight },
@@ -246,7 +291,7 @@ export class Menu {
       const chosen = i === this.page.index,
         enabled = !item.disabled?.(),
         colour = !enabled ? LINE : chosen ? BRIGHT : PHOSPHOR;
-      if (chosen) fillRect(image, x + FRAME, rowY, w - 2 * FRAME, ROW, ACTIVE);
+      if (chosen) fillRect(image, x + FRAME, rowY, rowRight - x - FRAME, ROW, ACTIVE);
       font.draw(image, textX, rowY + 2, labels[i], colour);
       if (item.slider) {
         fillRect(image, valueLeft, rowY + 1, columnWidth, ROW - 1, chosen ? PHOSPHOR : LINE);
@@ -284,6 +329,7 @@ export class Menu {
       font.draw(image, textX, rowY + 1 + i * ROW, line, MUTED),
     );
     if (helpLines) rowY += helpLines * ROW + TITLE_GAP;
+    rowY = Math.max(rowY, bodyTop + body);
     footer.forEach((line, i) => font.draw(image, textX, rowY + 1 + i * ROW, line, MUTED));
     return image;
   }

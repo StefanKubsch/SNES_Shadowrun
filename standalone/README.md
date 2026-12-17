@@ -239,7 +239,13 @@ The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
 
 - **Options > Save/load game** shows which save slots are occupied. Save at a bed or
   use this menu while Jake can move freely. Load through **Start saved game** at the
-  title menu.
+  title menu. Beside the slots, the page shows the chosen game's preview, room and
+  save time, as the browser's slot cards do
+  ([save-details.mjs](../src/browser/save-details.mjs)). Each save keeps them in
+  `save-details.json` beside the `.srm`, with the preview as a PNG data URL encoded
+  by the host ([src/saves.rs](src/saves.rs)). They are bound to the exact slot
+  bytes, so a game saved elsewhere or imported shows "No image" until it is saved
+  here.
 - **Export .srm** copies the current disk save. On the standalone start screen,
   **Import .srm** accepts 8 KiB and 16 KiB raw files and asks before replacing the
   stored save. To use games 3 and 4, enable **Four save slots** in the game options
@@ -279,6 +285,5 @@ the browser, framed by the monitor bezel; the menu holds the video and audio set
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Remaining browser features
 ([src/browser/start.mjs](../src/browser/start.mjs)) include Display P3 output,
-the Tribute soundtrack (prepared only), handbook search, save previews and
-recording export. Packaging the game files into the program and Linux packages
+the Tribute soundtrack (prepared only), handbook search and recording export. Packaging the game files into the program and Linux packages
 are open too.

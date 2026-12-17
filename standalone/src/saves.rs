@@ -1,4 +1,5 @@
-//! Raw cartridge saves and the display thread's native file dialogs.
+//! Raw cartridge saves, their slot details with preview images, and the display
+//! thread's native file dialogs.
 
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::fs::File;
@@ -9,7 +10,7 @@ use std::sync::Mutex;
 
 use sdl3_sys::everything::*;
 
-use crate::{display, js};
+use crate::{display, js, webgl};
 
 // The original SRAM and the optional extension in src/storage/srm.mjs.
 const TWO_SLOTS: usize = 0x2000;
@@ -18,6 +19,10 @@ const FILTER: &SDL_DialogFileFilter = &SDL_DialogFileFilter {
     name: c"Shadowrun SRAM (*.srm)".as_ptr(),
     pattern: c"srm".as_ptr(),
 };
+
+// The page's save details (src/browser/save-details.mjs): previews are PNG data URLs.
+const DATA_URL: &str = "data:image/png;base64,";
+const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 static FILE_WRITE: Mutex<()> = Mutex::new(());
 static CHOICE: Mutex<Option<Result<Option<PathBuf>, ()>>> = Mutex::new(None);
@@ -82,9 +87,154 @@ fn write_save(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv:
     }
 }
 
+fn details_path() -> PathBuf {
+    js::data_dir().join("save-details.json")
+}
+
+fn read_details(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    match std::fs::read_to_string(details_path()) {
+        Ok(text) => rv.set(js::string(scope, &text)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => rv.set_undefined(),
+        Err(error) => {
+            eprintln!("Could not read the save details: {error}");
+            rv.set_undefined();
+        }
+    }
+}
+
+fn write_details(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let text = js::string_arg(scope, &args, 0);
+    let _guard = FILE_WRITE.lock().unwrap();
+    match js::write_file(&details_path(), text.as_bytes()) {
+        Ok(()) => rv.set_bool(true),
+        Err(error) => {
+            eprintln!("Could not save the save details: {error}");
+            rv.set_bool(false);
+        }
+    }
+}
+
+fn base64_encode(bytes: &[u8]) -> String {
+    let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let word = chunk.iter().enumerate().fold(0u32, |word, (i, &byte)| {
+            word | (byte as u32) << (16 - 8 * i)
+        });
+        for i in 0..4 {
+            text.push(if i <= chunk.len() {
+                BASE64[(word >> (18 - 6 * i) & 63) as usize] as char
+            } else {
+                '='
+            });
+        }
+    }
+    text
+}
+
+fn base64_decode(text: &str) -> Option<Vec<u8>> {
+    let text = text.trim_end_matches('=');
+    let mut bytes = Vec::with_capacity(text.len() * 3 / 4);
+    let (mut word, mut bits) = (0u32, 0);
+    for symbol in text.bytes() {
+        word = word << 6 | BASE64.iter().position(|&c| c == symbol)? as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((word >> bits) as u8);
+        }
+    }
+    Some(bytes)
+}
+
+// encodePreview(width, height, rgba): a PNG data URL, or null.
+fn encode_preview(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let width = args.get(0).uint32_value(scope).unwrap_or(0);
+    let height = args.get(1).uint32_value(scope).unwrap_or(0);
+    let Some(pixels) = js::bytes_of(args.get(2))
+        .filter(|pixels| width > 0 && pixels.len() == (width * height * 4) as usize)
+    else {
+        rv.set_null();
+        return;
+    };
+    let mut png = Vec::new();
+    let mut encoder = png::Encoder::new(&mut png, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let written = encoder
+        .write_header()
+        .and_then(|mut writer| writer.write_image_data(&pixels));
+    match written {
+        Ok(()) => rv.set(js::string(
+            scope,
+            &format!("{DATA_URL}{}", base64_encode(&png)),
+        )),
+        Err(error) => {
+            eprintln!("Could not encode a save preview: {error}");
+            rv.set_null();
+        }
+    }
+}
+
+// decodePreview(dataUrl): [width, height, rgba], or null.
+fn decode_preview(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let url = js::string_arg(scope, &args, 0);
+    let decoded = url
+        .strip_prefix(DATA_URL)
+        .and_then(base64_decode)
+        .and_then(|png| webgl::decode_png(&png).ok());
+    match decoded {
+        Some((width, height, pixels)) => {
+            let values = [
+                v8::Integer::new(scope, width).into(),
+                v8::Integer::new(scope, height).into(),
+                js::uint8_array(scope, &pixels),
+            ];
+            rv.set(v8::Array::new_with_elements(scope, &values).into());
+        }
+        None => rv.set_null(),
+    }
+}
+
 pub fn install(scope: &mut v8::PinScope, host: v8::Local<v8::Object>) {
     js::set_function(scope, host, "readSave", read_save);
     js::set_function(scope, host, "writeSave", write_save);
+    js::set_function(scope, host, "readSaveDetails", read_details);
+    js::set_function(scope, host, "writeSaveDetails", write_details);
+    js::set_function(scope, host, "encodePreview", encode_preview);
+    js::set_function(scope, host, "decodePreview", decode_preview);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_round_trip() {
+        for bytes in [&b""[..], b"f", b"fo", b"foo", b"foob", b"fooba", b"foobar"] {
+            let text = base64_encode(bytes);
+            assert_eq!(text.len() % 4, 0);
+            assert_eq!(base64_decode(&text).as_deref(), Some(bytes));
+        }
+        assert_eq!(base64_encode(b"foobar"), "Zm9vYmFy");
+        assert_eq!(base64_encode(b"fo"), "Zm8=");
+        assert_eq!(base64_decode("not base64!"), None);
+    }
 }
 
 // SDL owns the path strings and may call back from another thread.
