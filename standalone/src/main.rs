@@ -243,6 +243,7 @@ fn main() {
         let mut input = input::Input::default();
         let mut paused = false;
         let mut glove = false;
+        let mut cursor_hidden = false;
         // The menu (display.mjs): open state as last seen, the left stick's direction for
         // menu steps, and whether the device is paused (menu or P).
         let mut menu_open = false;
@@ -499,9 +500,13 @@ fn main() {
                 }
             }
 
-            if glove_now != glove {
-                glove = glove_now;
-                if glove {
+            glove = glove_now;
+            // The cursor hides over the open glove, but never over the menu or the
+            // start screen, which the mouse operates.
+            let hide = glove && !menu_open;
+            if hide != cursor_hidden {
+                cursor_hidden = hide;
+                if hide {
                     SDL_HideCursor();
                 } else {
                     SDL_ShowCursor();
