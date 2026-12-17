@@ -77,9 +77,9 @@ export class Menu {
   get page() {
     return this.stack.at(-1);
   }
-  show() {
+  show(page = this.root) {
     this.open = true;
-    this.stack = [{ page: this.root, index: 0 }];
+    this.stack = [{ page, index: 0 }];
     this.dirty = true;
   }
   close() {

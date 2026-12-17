@@ -69,8 +69,7 @@ function scaleOverBlack(image, width, height) {
 
 export class StartScreen {
   // crt: the CRT filter; font: pixel-font.mjs; logo: { width, height, pixels } or
-  // null; text(key): 'start', 'menu', 'quit', 'loading', 'title'; actions: the
-  // entries' effects (start, menu, quit).
+  // null; text(key) supplies the labels, and actions supplies the entry callbacks.
   constructor(crt, font, logo, text, actions) {
     this.crt = crt;
     this.font = font;
@@ -79,6 +78,7 @@ export class StartScreen {
     this.entries = [
       { key: 'start', activate: actions.start },
       { key: 'menu', activate: actions.menu },
+      { key: 'handbook', activate: actions.handbook },
       { key: 'quit', activate: actions.quit },
     ];
     this.index = 0;

@@ -823,19 +823,6 @@ const rootPage = {
     { label: () => page('saves'), activate: (menu) => saves.open(menu) },
     { label: () => cheatCopy().title, activate: (menu) => menu.enter(cheatsPage) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
-    {
-      label: () => MANUAL_COPY[language].title,
-      activate: (menu) => {
-        const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = ARROW_NAMES[language];
-        const view = createHandbook({
-          language,
-          bindings: settings.bindings,
-          inputText,
-          arrowNames: { '↑': ArrowUp, '↓': ArrowDown, '←': ArrowLeft, '→': ArrowRight },
-        });
-        menu.enter({ view });
-      },
-    },
     // The start screen has its own Quit entry.
     { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
   ],
@@ -860,13 +847,23 @@ const start = new StartScreen(
   crt,
   font,
   readLogo(),
-  (key) => (key === 'title' ? 'Shadowrun' : own(key)),
+  (key) => ({ title: 'Shadowrun', handbook: MANUAL_COPY[language].title })[key] ?? own(key),
   {
     start() {
       start.starting();
       host.gameCommand(JSON.stringify({ command: 'begin', gameplay: settings.gameplay }));
     },
     menu: () => menu.show(),
+    handbook() {
+      const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = ARROW_NAMES[language];
+      const view = createHandbook({
+        language,
+        bindings: settings.bindings,
+        inputText,
+        arrowNames: { '↑': ArrowUp, '↓': ArrowDown, '←': ArrowLeft, '→': ArrowRight },
+      });
+      menu.show({ view });
+    },
     quit: () => host.quit(),
   },
 );

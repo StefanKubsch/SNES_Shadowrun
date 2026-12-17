@@ -3,6 +3,7 @@ import test from 'node:test';
 import { DEFAULT_BINDINGS } from '../src/browser/controls.mjs';
 import { createHandbook } from '../standalone/js/handbook.mjs';
 import { Menu } from '../standalone/js/menu.mjs';
+import { StartScreen } from '../standalone/js/start-screen.mjs';
 
 function openHandbook(width, height, inputText = (name) => name) {
   const view = createHandbook({
@@ -17,8 +18,7 @@ function openHandbook(width, height, inputText = (name) => name) {
     draw: (_, x, y, text) => draws.push({ x, y, text, end: x + font.measure(text) }),
   };
   const menu = new Menu(font, {});
-  menu.show();
-  menu.enter({ view });
+  menu.show({ view });
   const render = () => {
     draws.length = 0;
     menu.render(width, height);
@@ -44,7 +44,37 @@ test('handbook keeps chapters available while reading and supports returning by 
   assert.ok(render().includes('Kampf & Begleiter'));
   const back = draws.find(({ text }) => text === 'Zurück');
   menu.pointer(back.x, back.y, true);
-  assert.equal(menu.stack.length, 1);
+  assert.equal(menu.open, false);
+});
+
+test('the start screen opens the handbook directly without starting the game', () => {
+  const draws = [];
+  const font = {
+    height: 8,
+    measure: (text) => text.length * 5,
+    draw: (_, x, y, text) => draws.push({ x, y, text }),
+  };
+  const options = { items: () => [] };
+  const view = {};
+  const menu = new Menu(font, options);
+  const start = new StartScreen({ draw() {}, setOverlay() {} }, font, null, (key) => key, {
+    start: () => assert.fail('Unexpected game start'),
+    menu: () => menu.show(),
+    handbook: () => menu.show({ view }),
+    quit: () => assert.fail('Unexpected quit'),
+  });
+  const handbook = draws.find(({ text }) => text === 'handbook');
+  start.pointer(handbook.x, handbook.y, true);
+  assert.equal(menu.page.page.view, view);
+  assert.equal(start.active, true);
+  menu.action('back');
+  assert.equal(menu.open, false);
+  start.action('accept');
+  assert.equal(menu.page.page.view, view);
+  menu.action('back');
+  start.action('up');
+  start.action('accept');
+  assert.equal(menu.page.page, options);
 });
 
 test('handbook wraps long bindings in a narrow window without colliding with descriptions', () => {

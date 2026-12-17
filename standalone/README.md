@@ -80,10 +80,16 @@ first, Android and iOS later.
   decision 2026-12-17): a 256 x 224 overlay through the tube (`crt.setOverlay`) with the
   supplied logo ([shadowrun-logo.png](../src/browser/shadowrun-logo.png), decoded by the
   host's `decodePng` and scaled by area averaging with the page's pixel-aspect rule),
-  the "Enhanced" subtitle in the game font and a window with Start game, Options and
-  Quit. Start sends `begin`; [js/main.mjs](js/main.mjs) starts the session once the data
-  has loaded, and the game's first picture ends the screen. Keys, gamepad and mouse
-  work as in the menu; Esc does nothing there (user, 2026-12-17), the Options entry opens the menu (then without its own Quit).
+  the "Enhanced" subtitle in the game font and a window with Start game, Options,
+  Handbook and Quit. Start sends `begin`. [js/main.mjs](js/main.mjs) starts the session
+  once the data has loaded, and the game's first picture ends the screen. Keys,
+  gamepad and mouse work as in the menu. Handbook opens directly from the start
+  screen and returns there when closed.
+- **Handbook** ([js/handbook.mjs](js/handbook.mjs)): the bilingual guide from
+  [manual-data.mjs](../src/browser/manual-data.mjs) uses a chapter sidebar, article
+  panels, and tables with wrapped columns for current bindings and equipment.
+  Choose a chapter with the mouse or Left/Right. Read with Up/Down,
+  Page Up/Page Down or the wheel.
 - **Text language**: the page's switch (English or German game texts,
   [language.mjs](../src/data/language.mjs)) in the options, by default the system's; it
   applies at once, also in a running game ([js/main.mjs](js/main.mjs) loads the
@@ -101,12 +107,9 @@ first, Android and iOS later.
   and keeps a 4:3 aspect ratio. Manual sizes use whole 4:3 scale steps.
   The other pages cover Audio (three volumes, analog filter, audio profile),
   Game (the page's seven gameplay choices with its defaults and help texts,
-  fixed once the game has started), Controls (each function's keys and mouse buttons with the page's
-  explanations; Enter waits for the new key or mouse button, Esc cancels) and Handbook
-  (the page's guide, [manual-data.mjs](../src/browser/manual-data.mjs)). The Handbook
-  has a chapter sidebar, separate article panels, and tables with wrapped columns
-  for current bindings and equipment. Choose a chapter with the mouse or Left/Right.
-  Read with Up/Down, Page Up/Page Down or the wheel. The chosen
+  fixed once the game has started), and Controls (each function's keys and mouse
+  buttons with the page's explanations. Enter waits for the new key or mouse button
+  and Esc cancels). The chosen
   entry's help text shows below the entries. Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host
