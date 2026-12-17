@@ -100,7 +100,7 @@ first, Android and iOS later.
   entry's help text shows below the entries. Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host
-  draws the menu image over the window at the largest whole scale of 480 x 360
+  draws the menu image over the window at the largest whole scale of 800 x 600 (user, 2026-12-17: coarser bases looked clumsy and too large)
   ([src/webgl.rs](src/webgl.rs)); [src/display.rs](src/display.rs) holds the display
   isolate's host functions.
 - **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page

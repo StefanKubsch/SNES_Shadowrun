@@ -27,7 +27,7 @@ use sdl3_sys::everything::*;
 const WINDOW_WIDTH: i32 = 960;
 const WINDOW_HEIGHT: i32 = 720;
 // The menu's base size in menu pixels: the window holds it at the largest whole scale.
-const MENU_BASE: [i32; 2] = [480, 360];
+const MENU_BASE: [i32; 2] = [800, 600];
 // The source pixel packing of js/display.mjs toSource.
 const PIXEL_ROW: f64 = 65536.0;
 const SAMPLE_RATE: i32 = 32000;

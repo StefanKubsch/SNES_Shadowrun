@@ -32,8 +32,11 @@ const TITLE_GAP = 4,
   MIN_WIDTH = 160,
   // Pages with help texts are wider, so the help needs fewer lines.
   HELP_WIDTH = 400,
-  // Text pages: the window's margin to the image edge, and lines per wheel step.
+  // Text pages: the window's margin to the image edge, its largest size, and lines
+  // per wheel step.
   TEXT_MARGIN = 4,
+  TEXT_WIDTH = 520,
+  TEXT_HEIGHT = 420,
   WHEEL_LINES = 3;
 
 // Splits a text into lines no wider than width (words longer than a line stay whole).
@@ -170,16 +173,16 @@ export class Menu {
     else if (arrows && x >= arrows.value && x < arrows.down) this.action('left');
     else if (!arrows || x < arrows.value) this.action('accept');
   }
-  // Draws a text page over the whole image: title, the visible lines, and a footer with
+  // Draws a text page in a window centred in the image: title, the visible lines, and a footer with
   // the position.
   renderText(image) {
     const { font } = this,
       state = this.page,
       page = state.page,
-      w = image.width - 2 * TEXT_MARGIN,
-      h = image.height - 2 * TEXT_MARGIN,
-      x = TEXT_MARGIN,
-      y = TEXT_MARGIN,
+      w = Math.min(TEXT_WIDTH, image.width - 2 * TEXT_MARGIN),
+      h = Math.min(TEXT_HEIGHT, image.height - 2 * TEXT_MARGIN),
+      x = Math.floor((image.width - w) / 2),
+      y = Math.floor((image.height - h) / 2),
       textX = x + FRAME + PADDING,
       textRight = x + w - FRAME - PADDING,
       lines = page.text(textRight - textX),
