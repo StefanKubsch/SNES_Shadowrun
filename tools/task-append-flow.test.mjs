@@ -33,18 +33,13 @@ const RECORD = 0x6000,
 // Game code reaches tasks through the JS scheduler (task-api.mjs).
 function fixture() {
   const side = textWindowSide(),
-    { h, a, mem, events } = side;
+    { a, mem, events } = side;
   a.tasks = new JsTasks(new Scheduler(mem));
   tasksOf(a).reset();
-  h.ctx.s = STACK_END - 1;
-  const context = { ...h.ctx },
-    stack = mem.wram.slice(STACK_START, STACK_END);
+  const stack = mem.wram.slice(STACK_START, STACK_END);
   const unchanged = () => {
-    assert.deepEqual(h.ctx, context);
     assert.deepEqual(mem.wram.slice(STACK_START, STACK_END), stack);
   };
-  const forbidden = () => assert.fail('direct task creation must not use CPU frames');
-  h.push = h.pushByte = h.rts = h.rtl = a.pushWord = a.pullWord = forbidden;
   events.frameJobs = () => assert.fail('fixture services each live frame');
   events.valueRounds = true;
   return { ...side, unchanged };

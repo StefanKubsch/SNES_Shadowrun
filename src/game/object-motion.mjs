@@ -95,8 +95,7 @@ function buildCollisionList(wram) {
 
 // Move and animate the objects (80:AFC4) on the main loop's access h (data bank 80);
 // movement, target walking and animation compose their actual bodies directly. The main
-// loop runs it without its JSR frame; the RTS form for register-level callers is
-// moveAndAnimateJsr in tools/register-forms/jsr-forms.mjs.
+// loop runs it without its JSR frame.
 export function moveAndAnimateInPlace(h) {
   const { wram } = h.a.mem,
     objects = objectTable(wram),

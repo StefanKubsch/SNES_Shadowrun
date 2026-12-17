@@ -86,8 +86,7 @@ export function* waitForFrame(h, events, port) {
 // The word wait (81:B0A1), a sequence like waitForFrame: wait until the NMI has
 // changed the frame counter word 7E:1C76, whatever the interrupt mask says. The NMI
 // arrives at the branch with the compare equal in 16-bit mode. Lifted callers read no
-// registers (user decision 2026-11-17); the register form with the counter in A is in
-// tools/register-forms/input-routines.mjs.
+// registers (user decision 2026-11-17).
 export function* waitForCounterWord(h, events) {
   const state = frameControlState(h.a.mem.wram);
   let start;

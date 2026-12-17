@@ -8,8 +8,7 @@ import { buildTextEdits, TEXT_EDITS_FILE, TEXT_EDITS_FORMAT } from '../src/data/
 import { FRONTEND_TEXT_LIMIT } from '../src/data/frontend-text-edits.mjs';
 import { buildLanguage, languageMenuText, languageMenuArrowShift } from '../src/data/language.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
-import { TaskAccessor } from './register-forms/task-accessor.mjs';
-import { dialogAccess } from './register-forms/native-dialog-support.mjs';
+import { gameServices } from './game-services.mjs';
 import { sceneRuntime } from '../src/system/scene-runtime.mjs';
 import { saveSlotCount } from '../src/game/save-slots.mjs';
 import {
@@ -62,24 +61,16 @@ function gameFor(edits, language = 'en', options = {}) {
   );
 }
 function invoke(game, target, { a = 0, x = 0, y = 0 } = {}) {
-  const accessor = new TaskAccessor({
-    mem: game.memory,
-    a,
-    x,
-    y,
-    s: 0x1ef0,
-    d: 0,
-    dbr: 0x81,
-    p: 0,
-    pc: target,
-    gameplay: game.gameplay,
-    startMenuCredits: game.vm.startMenuCredits,
-  });
-  accessor.load();
-  accessor.ctx.programBank = 0x81;
   // The menu drawing reaches the game's picture back end directly.
-  accessor.devices = { bus: game.picture };
-  const h = dialogAccess(accessor),
+  const accessor = gameServices(
+      {
+        mem: game.memory,
+        gameplay: game.gameplay,
+        startMenuCredits: game.vm.startMenuCredits,
+      },
+      { bus: game.picture },
+    ),
+    h = Object.freeze({ a: accessor }),
     m = sceneRuntime(h);
   // The lifted menu functions of the original routines.
   const run = {

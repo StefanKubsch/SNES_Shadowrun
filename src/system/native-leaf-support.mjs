@@ -1,7 +1,6 @@
 import { scriptCallState } from '../state/script-calls.mjs';
 // The script natives' arguments and result for lifted callees (game state only, user
-// decision 2026-11-17). Register-level test callers add the native's RTS with leafRts
-// (tools/register-forms/leaf-return.mjs).
+// decision 2026-11-17).
 // No ROM instructions are decoded or dispatched by this module.
 
 // Script arguments arrive by position (script-calls.mjs names the words).

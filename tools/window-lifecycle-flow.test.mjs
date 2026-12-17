@@ -21,7 +21,7 @@ import * as W from './original-wram.mjs';
 
 function fixture(request) {
   const side = createSide({ seed: 1, wram: new Uint8Array(0x20000) }, new Map());
-  const { mem, h, a } = side;
+  const { mem, a } = side;
   windowMapSource(mem.wram, mem);
   const put = (at, value) => mem.write16(0x7e0000 | at, value);
   for (const [at, value] of [
@@ -50,11 +50,8 @@ function fixture(request) {
   put(0, 0);
   const read = a.devices.read;
   a.devices.read = (address, width) => ((address & 0xffff) === 0x2134 ? 1 : read(address, width));
-  Object.assign(h.ctx, { programBank: 0x84, bank: 0x81, pc: 0x5678, status: 0xa5 });
-  const context = { ...h.ctx };
   const stack = mem.wram.slice(0x100, 0x1ca);
   const unchanged = () => {
-    assert.deepEqual(h.ctx, context, 'window flow preserves every CPU register');
     assert.deepEqual(mem.wram.slice(0x100, 0x1ca), stack, 'window flow never writes the CPU stack');
   };
   const polls = [];
@@ -117,7 +114,7 @@ for (const operation of operations)
     });
 
 for (const operation of [drawWindowListSequence, openWindow, prepareWindowListSequence])
-  test(`${operation.name} preserves the caller context when upload service fails`, () => {
+  test(`${operation.name} keeps the stack area when upload service fails`, () => {
     const side = fixture(0);
     const failure = new Error('upload failed');
     side.frames.textWait = () => {

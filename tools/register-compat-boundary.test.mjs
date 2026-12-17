@@ -1,7 +1,7 @@
-// The register compatibility code is gone from the game (2026-11-27): no src module installs or looks up register-level entries, and the
-// register forms used by the frozen tests live in tools/register-forms. The browser
-// entries reach nothing in tools/. The live-loop contract keeps the same clean graph, so
-// its run from power-on into the main loop proves that live play needs no register form.
+// The register compatibility code is gone from the game (2026-11-27): no src module
+// installs or looks up register-level entries. The register forms of the frozen tests
+// followed on 2026-12-17: test fixtures build the game services as the product does
+// (tools/game-services.mjs). The browser entries reach nothing in tools/.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,10 +37,8 @@ test('the browser game graph reaches nothing in tools/', () => {
     assert.ok(!/^tools\//.test(file), `${file} is imported by ${from}`);
 });
 
-test('the live-loop contract runs without register forms', () => {
-  const graph = importGraph(['tools/live-loop-services.test.mjs']);
-  for (const [file, from] of graph)
-    assert.ok(!/^tools\/register-forms\//.test(file), `${file} is imported by ${from}`);
+test('no register forms remain for test fixtures', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'tools/register-forms')), false);
 });
 
 test('no src module keeps a register compatibility hook', () => {

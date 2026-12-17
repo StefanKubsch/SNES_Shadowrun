@@ -17,16 +17,13 @@ const choices = [
 
 function fixture(request, delay) {
   const side = textWindowSide(),
-    { h, mem, put, events } = side;
+    { mem, put, events } = side;
   put(W.DRAW_LIST_INDEX, 0xffff);
   put(W.GLOVE_TARGET_TAG, 0xffff);
   put(W.GLOVE_NAME_WINDOW, 0xffff);
   put(W.TEXT_MAP_UPLOAD, request);
-  Object.assign(h.ctx, { programBank: 0x84, bank: 0x81, pc: 0x5678, status: 0xa5 });
-  const context = { ...h.ctx },
-    stack = mem.wram.slice(0x100, 0x1ca);
+  const stack = mem.wram.slice(0x100, 0x1ca);
   const unchanged = () => {
-    assert.deepEqual(h.ctx, context, 'choice preserves every CPU register');
     assert.deepEqual(mem.wram.slice(0x100, 0x1ca), stack, 'choice never writes the CPU stack');
   };
   const service = events.interrupts.textWait;
@@ -72,7 +69,7 @@ for (const operation of choices) {
         assert.equal(side.input(), delay + 1, 'completion never consumes more input');
       });
 
-  test(`${operation.name} preserves CPU context and rejects replay after wait failure`, () => {
+  test(`${operation.name} keeps the stack area and rejects replay after wait failure`, () => {
     const side = fixture(0, 0),
       failure = new Error('choice wait failed');
     side.events.interrupts.textWait = () => {

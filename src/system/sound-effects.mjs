@@ -94,5 +94,3 @@ export function playSoundEffectCall(h) {
   });
   setDataBankOf(h.a, CODE_BANK);
 }
-// The RTS form for register-level callers is playSoundEffectJsr in
-// tools/register-forms/jsr-forms.mjs.

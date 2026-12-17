@@ -5,8 +5,7 @@ import { prepareSceneCommands } from '../src/data/scene-commands.mjs';
 // WRAM with the picture back end as its device bus), the outcome of a run on it and the
 // differences of two outcomes.
 import { DialogTestMemory, prng } from './task-native-dialog-harness.mjs';
-import { dialogAccess } from './register-forms/native-dialog-support.mjs';
-import { TaskAccessor } from './register-forms/task-accessor.mjs';
+import { gameServices } from './game-services.mjs';
 import { PictureVideo } from '../src/video/picture-video.mjs';
 import { setLiveChannels } from './picture-fixture.mjs';
 import { readNumericTables, readAnimations } from './read-tables.mjs';
@@ -25,15 +24,7 @@ import {
 } from '../src/constants/hardware-registers.mjs';
 
 const ANIMATION_ENDS = { loop: 0xffff, stop: 0xfffe };
-const STACK = 0x1c9,
-  // The main and NMI stacks: return words and saved registers, no game state.
-  CPU_STACKS = [
-    [0x0100, 0x01ca],
-    [0x1c7c, 0x1cbc],
-  ],
-  // Bank 81 for the data bank and the long caller frame.
-  LONG_CALLER_BANK = 0x81,
-  BYTE_VALUES = 0x100,
+const BYTE_VALUES = 0x100,
   WORD_VALUES = 0x10000,
   COUNTER_SALT = 0x5a5a5a5a,
   LISTED_BYTES = 8,
@@ -69,7 +60,7 @@ export function pictureState(picture) {
   return out;
 }
 
-// One side: a task accessor on its own copy of the sample's WRAM with its device
+// One side: the game services on their own copy of the sample's WRAM with its device
 // writes recorded. The picture back end (src/video/picture-video.mjs) is the device bus:
 // lifted code calls it directly, register-level code reaches it through its PPU and
 // DMA register writes, and only the other device writes are listed. The sound player records its
@@ -107,19 +98,7 @@ export function createSide(s, routines, prepare = () => {}) {
   mem.gameContent.matrixTables = prepareMatrixTables(records);
   mem.gameContent.sceneDispatch = prepareSceneCommands(records);
   prepare(mem, s);
-  const a = new TaskAccessor({
-    mem,
-    a: 0,
-    x: 0,
-    y: 0,
-    s: STACK,
-    d: 0,
-    dbr: LONG_CALLER_BANK,
-    p: 0,
-    pc: 0,
-  });
-  a.load();
-  a.ctx.programBank = LONG_CALLER_BANK;
+  const a = gameServices({ mem });
   const writes = [],
     counter = prng(s.seed ^ COUNTER_SALT),
     record = (address, value, width) =>
@@ -162,7 +141,7 @@ export function createSide(s, routines, prepare = () => {}) {
       else record(address, value, width);
     },
   };
-  return { mem, a, h: dialogAccess(a), writes, picture, routines };
+  return { mem, a, h: Object.freeze({ a }), writes, picture, routines };
 }
 export function outcome(state, run, ignored) {
   let result, stop;
@@ -173,7 +152,7 @@ export function outcome(state, run, ignored) {
     stop = error.reason;
   }
   const wram = state.mem.wram.slice();
-  for (const [from, to] of [...CPU_STACKS, ...ignored]) wram.fill(0, from, to);
+  for (const [from, to] of ignored) wram.fill(0, from, to);
   return {
     result,
     stop,

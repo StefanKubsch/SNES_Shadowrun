@@ -5,8 +5,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 // src holds exactly the shipped game: every module there is reached by a static
 // import chain from the page, worker or audio worklet entry, and none of them
-// imports from tools/. Register-level forms used only by tests live in
-// tools/register-forms (proof/ was deleted on 2026-11-27).
+// imports from tools/.
 const entries = [
   'src/browser/boot.mjs',
   'src/browser/game-worker.mjs',

@@ -48,8 +48,7 @@ function* waitForJobLists(h, events, site) {
 // Request the tiles of the draw list's objects again (80:ADF4), a sequence composing the
 // live frame wait, for lifted callers without the JSR frame (the caller's return word
 // lies only in free stack bytes); the per-object request (80:AE12) runs without its
-// frame as well. The RTS form for register-level call tables is in
-// tools/register-forms/upkeep-routines.mjs.
+// frame as well.
 export function* reloadObjectTiles(h, events) {
   const { mem } = h.a,
     { wram } = mem;

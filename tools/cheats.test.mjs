@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { cartridge } from './cartridge-harness.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { compareRun } from './member-menu-caller-harness.mjs';
-import { TaskAccessor } from './register-forms/task-accessor.mjs';
+import { gameServices } from './game-services.mjs';
 import { takeDamage } from '../src/matrix/matrix-world.mjs';
 import { hitObject } from '../src/game/object-hit.mjs';
 import { HIT_EVENT } from '../src/data/native-object-hit.mjs';
@@ -13,28 +13,22 @@ import { JsTasks } from '../src/script/task-api.mjs';
 import { Scheduler } from '../src/script/scheduler.mjs';
 import { scriptArgumentWords } from '../src/script/tasks.mjs';
 import * as W from '../src/data/wram.mjs';
-import { setObjectRecordCount as setObjectRecordCountLifted } from '../src/script/native-object-record-count-set.mjs';
-import { decrementObjectStateCount as decrementObjectStateCountLifted } from '../src/script/native-object-record-count-decrement.mjs';
+import { setObjectRecordCount } from '../src/script/native-object-record-count-set.mjs';
+import { decrementObjectStateCount } from '../src/script/native-object-record-count-decrement.mjs';
 import { CHEAT, CHEAT_MASK, CHEAT_EVENTS } from '../src/game/cheat-settings.mjs';
 import { applyCheats, JAKE_STATE_RECORD } from '../src/game/cheats.mjs';
 import { RECORD_ATTRIBUTE, RECORD_SKILL, RECORD_SPELL } from '../src/data/runners.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { Recorder, parseRecording, replayRecording } from '../src/browser/recording.mjs';
-import { leafRts } from './register-forms/leaf-return.mjs';
 import { toWram } from './to-wram.mjs';
 import { readStateByte, writeStateByte } from '../src/state/objects.mjs';
-// The natives with the RTS of their register-level entry (2026-11-27).
-const setObjectRecordCount = leafRts(setObjectRecordCountLifted);
-const decrementObjectStateCount = leafRts(decrementObjectStateCountLifted);
 
 // The game state the cheat checks read: memory and the cheat mask of the accessor's VM.
 function fixture(mask = 0) {
   const memory = new VmMemory(cartridge.rom),
-    vm = { mem: memory, a: 0, x: 0, y: 0, s: 0x1eee, d: 0, dbr: 0x80, p: 0, pc: 0x8691 };
-  vm.cheats = mask;
-  const a = new TaskAccessor(vm);
-  a.load();
+    vm = { mem: memory, cheats: mask };
+  const a = gameServices(vm);
   return { memory, vm, a };
 }
 const initialize = (f) => {
@@ -114,7 +108,6 @@ test('lethal 8691 damage cannot kill Jake with protection, but still kills other
     let tasks = null;
     const got = compareRun(
       (h, events, renderer) => hitObject(h, events, renderer, 0xff, 4, 0xffff),
-      true,
       ({ put, mem, a }) => {
         a.vm.cheats = mask;
         for (const field of [W.OBJECT_X, W.OBJECT_Y, W.OBJECT_HEIGHT]) put(field + 4, 0x500);
@@ -158,7 +151,6 @@ test('Matrix damage protects only Jake and only the active callback permits scra
     initialize(f);
     f.memory.write16(0x1d93, record);
     f.memory.write16(0x1754, 1);
-    Object.assign(f.a.ctx, { a: 100, bank: 0x81 });
     // The lifted matrix damage (81:B1B5) honours the health cheat.
     takeDamage({ wram: f.memory.wram, h: { a: f.a } }, 100);
     assert.equal(f.memory.read16(0x1754), expected);

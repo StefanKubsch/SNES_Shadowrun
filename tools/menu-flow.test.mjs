@@ -21,7 +21,6 @@ const TOKENS = 0x6000,
   SOUND_TABLE = 0x80c4b3,
   STACK_START = 0x1e80,
   STACK_END = 0x1ef0,
-  STACK_TOP = STACK_END - 1,
   FRAME_BRANCH = 0x81b0a9,
   ROWS = 7,
   VISIBLE_ROWS = 3,
@@ -31,7 +30,9 @@ const TOKENS = 0x6000,
 
 function fixture(pads) {
   const side = textWindowSide(),
-    { h, a, mem, put, events } = side;
+    { a, mem, put, events } = side;
+  // The token and value lists live in WRAM bank 7E, the menu's data bank here.
+  a.dataBank = WRAM_BANK;
   for (const [at, value] of [
     [0, 0],
     [2, 1],
@@ -47,15 +48,10 @@ function fixture(pads) {
     put(TOKENS + 2 * row, BLANK_TEXT);
     put(VALUES + 2 * row, row === 2 ? W.PAD_R : 0);
   }
-  Object.assign(h.ctx, { bank: WRAM_BANK, s: STACK_TOP });
-  const context = { ...h.ctx },
-    stack = mem.wram.slice(STACK_START, STACK_END);
+  const stack = mem.wram.slice(STACK_START, STACK_END);
   const unchanged = () => {
-    assert.deepEqual(h.ctx, context);
     assert.deepEqual(mem.wram.slice(STACK_START, STACK_END), stack);
   };
-  const forbidden = () => assert.fail('direct menus must not use CPU call/return helpers');
-  h.push = h.pushByte = h.rts = h.rtl = a.pushWord = a.pullWord = forbidden;
   events.frameJobs = () => assert.fail('fixture services every live wait');
   const serviceUpload = events.interrupts.textWait;
   let input = 0;
@@ -105,7 +101,7 @@ const NAVIGATE = [
 ];
 for (const entry of [MENU, MENU_WITH_HOTKEYS, MENU_WITH_NUMBERS, MENU_WITH_NUMBERS_AT]) {
   for (const cancel of [false, true])
-    test(`direct menu preserves context and stack through paging/repeat: ${entry}, cancel ${cancel}`, () => {
+    test(`direct menu keeps the stack area through paging/repeat: ${entry}, cancel ${cancel}`, () => {
       // Hotkeys use R, so navigation omits the page keys for that entry.
       const moves = entry === MENU_WITH_HOTKEYS ? [W.PAD_DOWN, 0] : NAVIGATE;
       const pads = [...moves, cancel ? W.PAD_SELECT : W.PAD_B],
@@ -125,7 +121,7 @@ test('a direct hotkey returns its row without a later confirm', () => {
 });
 
 for (const button of [W.PAD_B, W.PAD_Y, W.PAD_SELECT, W.PAD_A, W.PAD_X])
-  test(`direct confirmation preserves context and requires a new press: ${button}`, () => {
+  test(`direct confirmation requires a new press: ${button}`, () => {
     const pads = [button, 0, W.PAD_START, W.PAD_UP, W.PAD_R, button],
       side = fixture(pads);
     side.put(W.PAD_PREVIOUS, button);

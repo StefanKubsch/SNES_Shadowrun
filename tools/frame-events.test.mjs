@@ -7,19 +7,12 @@ import assert from 'node:assert/strict';
 import { LagFreeFrames, BLOCKING_BRANCHES } from '../src/vm/frame-events.mjs';
 import { LiveDevices, nmiRead } from '../src/platform/devices.mjs';
 import { CONTROLLER_BUTTONS } from '../src/platform/controller.mjs';
-import { TaskAccessor } from './register-forms/task-accessor.mjs';
-import { dialogAccess } from './register-forms/native-dialog-support.mjs';
+import { gameServices } from './game-services.mjs';
 import { DialogTestMemory, rom } from './task-native-dialog-harness.mjs';
 
 const romAt = (address) => rom[((address >>> 16) & 0x7f) * 0x8000 + (address & 0x7fff)];
 // Synthetic WRAM; not a PAL timing fixture.
-function side({
-  bank = 0x80,
-  pad = 0x8000,
-  interruptMask = 0x81,
-  pc = 0x81b0a1,
-  returnBank = 0x80,
-} = {}) {
+function side({ pad = 0x8000, interruptMask = 0x81 } = {}) {
   const mem = new DialogTestMemory(new Uint8Array(0x20000), null, rom);
   for (const [at, value] of [
     [0x6e, 0xc152],
@@ -30,24 +23,7 @@ function side({
   ])
     mem.write16(at, value);
   mem.write8(0x70, 0x80);
-  const a = new TaskAccessor({
-    mem,
-    a: 0xbead,
-    x: 0xabcd,
-    y: 0x3456,
-    s: 0x1eed,
-    d: 0,
-    dbr: bank,
-    p: 0x41,
-    pc: pc & 65535,
-  });
-  a.load();
-  a.ctx.e = 0;
-  a.ctx.programBank = pc >>> 16;
-  const h = dialogAccess(a);
-  // The caller's long JSL frame, returned by the original RTL.
-  h.pushByte(returnBank);
-  a.pushWord(0x1234);
+  const a = gameServices({ mem });
   const pads = [];
   const frames = new LagFreeFrames({
     interruptMask: interruptMask ?? undefined,
@@ -62,7 +38,6 @@ function side({
   return {
     mem,
     a,
-    h,
     frames,
     pads,
     events: { interrupts: frames },
@@ -131,14 +106,13 @@ test('recorded device streams are consumed before a live device answers', () => 
   const v = side();
   v.a.io = Object.freeze([{ pc: 0x809e0b, address: 0x804212, width: 2, value: 1 }]);
   // The first read must match its record; a mismatch is not replaced by the live source.
-  v.a.ctx.bank = 0x80;
   v.frames.enterNmi();
   assert.throws(
-    () => v.a.absoluteRead(0x4218, 2, 0x809e13),
+    () => v.a.busRead(0x804218, 2, 0x809e13),
     (e) => e.reason === 'device_observation_required',
   );
-  assert.equal(v.a.absoluteRead(0x4212, 2, 0x809e0b), 1);
-  assert.equal(v.a.absoluteRead(0x4212, 2, 0x809e0b), 0);
+  assert.equal(v.a.busRead(0x804212, 2, 0x809e0b), 1);
+  assert.equal(v.a.busRead(0x804212, 2, 0x809e0b), 0);
 });
 
 test('the PPU multiplier is signed 16 x 8 bits and rejects an interleaved latch', async () => {

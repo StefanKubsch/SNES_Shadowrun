@@ -3,7 +3,7 @@ import { createSide, pictureState } from './lift-function-harness.mjs';
 import { cartridge } from './cartridge-harness.mjs';
 import { windowMapSource } from './lift-window-samples.mjs';
 import { LagFreeFrames } from '../src/vm/frame-events.mjs';
-import { NativeCallContinuation } from './register-forms/native-call-continuation.mjs';
+import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { WAIT_PAUSED } from '../src/system/native-wait-continuation.mjs';
 import {
   TEXT_BUFFER,
@@ -23,13 +23,7 @@ const HEX_RADIX = 16,
   WRAM_BASE = 0x7e0000,
   WRAM_BYTES = 0x20000,
   GAME_STATE_START = 0x1cc,
-  SAVED_REGISTERS_START = 0x1c78,
-  SAVED_REGISTERS_END = 0x1cbc,
-  CPU_STACK_START = 0x100,
-  CPU_STACK_END = 0x1ca,
-  CALLER_RETURN = 0x1234,
   CODE_BANK = 0x80,
-  DIALOG_ENTRY = 0x9178,
   MASK_BYTES = 32,
   TEXT_DATA_BANK = 0x7e,
   CAPTURE_BYTES = 256,
@@ -83,7 +77,6 @@ export function textWindowSide() {
     put(UPLOAD_REQUESTS.get(pc), 0);
     return true;
   };
-  Object.assign(a.ctx, { programBank: CODE_BANK, bank: CODE_BANK, pc: DIALOG_ENTRY });
   // A lit fixed colour and colour math on every layer, so that their resets show in
   // the picture state.
   side.picture.fixedColour = FIXTURE_FIXED_COLOUR;
@@ -106,17 +99,14 @@ export function textWindowSide() {
 }
 
 export function finishTextWindow(side, sequence, budget) {
-  const { a, h, mem } = side;
-  h.push(CALLER_RETURN, 2);
-  const continuation = new NativeCallContinuation(a, sequence),
+  const { mem } = side;
+  const continuation = new SequenceRunner(sequence),
     before = toWram(mem);
   assert.equal(continuation.run(0), WAIT_PAUSED);
   assert.deepEqual(toWram(mem), before);
   let steps = 0;
   while (continuation.run(budget) === WAIT_PAUSED)
     assert.ok(++steps < STEP_LIMIT, 'bounded caller');
-  fillStateBytes(mem.wram, 0, CPU_STACK_START, CPU_STACK_END);
-  fillStateBytes(mem.wram, 0, SAVED_REGISTERS_START, SAVED_REGISTERS_END);
   const picture = pictureState(side.picture);
   // The projection: owned fields at their old offsets, for comparisons between runs.
   return {

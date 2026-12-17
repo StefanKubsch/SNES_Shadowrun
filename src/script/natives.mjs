@@ -52,7 +52,7 @@ export class ScriptNatives {
     this.depth = 0;
     // Synchronous lifted leaves need only game services, never CPU registers.
     this.leaf = new DeviceAccess(host);
-    Object.assign(this.leaf, { dataBank: CODE_BANK, valueReturn: true, devices });
+    Object.assign(this.leaf, { dataBank: CODE_BANK, devices });
     this.calls = 0;
     // The scheduler callback: native(id, args, scheduler).
     this.native = (id, args, scheduler) => this.call(id, args, scheduler);
@@ -102,7 +102,7 @@ export class ScriptNatives {
     const depth = this.depth++;
     if (depth === this.services.length) {
       const a = new DeviceAccess(this.host);
-      Object.assign(a, { dataBank: CODE_BANK, valueReturn: true, devices: this.devices });
+      Object.assign(a, { dataBank: CODE_BANK, devices: this.devices });
       this.services.push(a);
     }
     return this.services[depth];
@@ -161,7 +161,6 @@ export class ScriptNatives {
 
   options(a, target, scheduler, set, interruptEvents) {
     return {
-      valueReturn: true,
       valueRounds: true,
       waitMode: 'record-observations',
       waitObservations: set.wait,

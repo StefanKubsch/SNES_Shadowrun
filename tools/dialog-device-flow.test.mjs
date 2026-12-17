@@ -11,7 +11,7 @@ import { toWram } from './to-wram.mjs';
 
 function fixture({ tiles = 1, upload = 0, pending = false, jobs = 0 } = {}) {
   const side = textWindowSide(),
-    { h, a, mem, put, events } = side,
+    { mem, put, events } = side,
     serviceUpload = events.interrupts.textWait;
   for (const [at, value] of [
     [W.DRAW_LIST_INDEX, 0],
@@ -46,19 +46,14 @@ function fixture({ tiles = 1, upload = 0, pending = false, jobs = 0 } = {}) {
   };
   // Dialog close rebuilds the sprite list; this fixture keeps its object hidden.
   put(W.OBJECT_FLAGS, 0x80);
-  Object.assign(h.ctx, { programBank: 0x84, bank: 0x81, pc: 0x5678, status: 0xa5, s: 0x1eef });
-  const context = { ...h.ctx },
-    stack = mem.wram.slice(0x1e80, 0x1ef0);
+  const stack = mem.wram.slice(0x1e80, 0x1ef0);
   const unchanged = () => {
-    assert.deepEqual(h.ctx, context, 'device composition preserves the CPU context');
     assert.deepEqual(
       mem.wram.slice(0x1e80, 0x1ef0),
       stack,
       'device composition preserves the stack',
     );
   };
-  const forbidden = () => assert.fail('device composition must not use CPU call or return helpers');
-  h.push = h.pushByte = h.rts = h.rtl = a.pushWord = forbidden;
   const polls = [],
     counts = new Map();
   events.frameJobs = () => assert.fail('fixture services every wait');

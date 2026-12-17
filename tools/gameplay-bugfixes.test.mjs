@@ -13,14 +13,14 @@ import {
   EXIT_NATIVE,
 } from './script-interpreter.mjs';
 import { nativeTarget as nativeEntry } from '../src/script/natives.mjs';
-import { TaskAccessor } from './register-forms/task-accessor.mjs';
+import { gameServices } from './game-services.mjs';
 import { JsTasks } from '../src/script/task-api.mjs';
 import { Scheduler } from '../src/script/scheduler.mjs';
 import { nativeTarget as nativeImplementation } from '../src/script/native-targets.mjs';
-import { setItemPropertyAndUnequip as setItemPropertyAndUnequipLifted } from '../src/script/native-object-record-property-equip.mjs';
-import { setActorItemPropertyAndUnequip as setActorItemPropertyAndUnequipLifted } from '../src/script/native-record-property-equip.mjs';
-import { getActorStateFlags as getActorStateFlagsLifted } from '../src/script/native-record-flags-get.mjs';
-import { setActorStateFlags as setActorStateFlagsLifted } from '../src/script/native-record-flags-set.mjs';
+import { setItemPropertyAndUnequip } from '../src/script/native-object-record-property-equip.mjs';
+import { setActorItemPropertyAndUnequip } from '../src/script/native-record-property-equip.mjs';
+import { getActorStateFlags } from '../src/script/native-record-flags-get.mjs';
+import { setActorStateFlags } from '../src/script/native-record-flags-set.mjs';
 import { setUpNewGameState, loadSavedGame } from '../src/game/game-start.mjs';
 import {
   DEFAULT_GAMEPLAY,
@@ -30,17 +30,11 @@ import {
   fixesEnabled,
   preparePushkinTopics,
 } from '../src/game/bugfixes.mjs';
-import { leafRts } from './register-forms/leaf-return.mjs';
 import { toWram } from './to-wram.mjs';
 import { writeStateByte } from '../src/state/objects.mjs';
 // Bytes written through the byte boundary, so that resident owners receive them.
 const setBytes = (mem, bytes, at) =>
   bytes.forEach((value, n) => writeStateByte(mem.wram, at + n, value));
-// The natives with the RTS of their register-level entry (2026-11-27).
-const setItemPropertyAndUnequip = leafRts(setItemPropertyAndUnequipLifted);
-const setActorItemPropertyAndUnequip = leafRts(setActorItemPropertyAndUnequipLifted);
-const getActorStateFlags = leafRts(getActorStateFlagsLifted);
-const setActorStateFlags = leafRts(setActorStateFlagsLifted);
 
 const manifest = JSON.parse(readFileSync(new URL('../assets/vm-cartridge.json', import.meta.url)));
 const scripts = JSON.parse(
@@ -55,10 +49,8 @@ const FRAME = 0x600,
 function fixture(gameplay = DEFAULT_GAMEPLAY) {
   const mem = cartridgeMemory(new Uint8Array(0x20000), new Uint8Array(0x2000));
   // The settings the natives read through their accessor's VM (a.vm.gameplay).
-  const vm = { mem, a: 0, x: 0, y: 0, s: 0x1eee, d: 0, dbr: 0x80, p: 0, pc: 0 };
-  vm.gameplay = gameplaySettings(gameplay);
-  const a = new TaskAccessor(vm);
-  a.load();
+  const vm = { mem, gameplay: gameplaySettings(gameplay) };
+  const a = gameServices(vm);
   return { mem, vm, a };
 }
 // The natives ask the task API which script runs (bugfixes.mjs akimiArrivalFlags). A JS
@@ -73,9 +65,6 @@ function runningScript(f, script) {
 }
 function invoke(f, run, args) {
   args.forEach((v, i) => f.mem.write16Bank0(i * 2, v));
-  f.a.ctx.s = 0x1eee;
-  f.a.ctx.status = 0;
-  f.a.ctx.bank = 0x80;
   return run(f.a, false);
 }
 // Script id from byte offset on the reference interpreter (tools/script-interpreter.mjs).

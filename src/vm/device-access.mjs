@@ -1,9 +1,8 @@
-// Device access for the game's services (and the CPU accessor of the register forms in
-// tools/register-forms/task-accessor.mjs). Observation ordering and the live fallback
+// Device access for the game's services. Observation ordering and the live fallback
 // share one boundary.
 import { VmFault } from './memory.mjs';
 import { isIoAddress } from './devices.mjs';
-import { BYTE_MASK, WORD_MASK, LONG_MASK, LONG_WRAP } from '../constants/bits.mjs';
+import { BYTE_MASK, WORD_MASK, LONG_MASK } from '../constants/bits.mjs';
 
 export class DeviceAccess {
   // The register-free picture back end of live play (src/video/picture-video.mjs), when
@@ -34,8 +33,7 @@ export class DeviceAccess {
     // recording of the original's (80:2140) by register; register-level reads keep
     // the recorded address, which also attests their data bank.
     this.busRead = (address, width, pc = 0, anyBank = false) => {
-      if (!isIoAddress(address))
-        return width === 1 ? mem.read8(address) : this.readWord(address, LONG_WRAP);
+      if (!isIoAddress(address)) return width === 1 ? mem.read8(address) : this.readWord(address);
       let value;
       const observation = this.io === null ? undefined : this.io[this.ioIndex];
       // Live devices (src/platform/devices.mjs) answer only after all recorded reads.
@@ -69,7 +67,7 @@ export class DeviceAccess {
     this.busWrite = (address, value, width, pc = 0, anyBank = false) => {
       if (!isIoAddress(address)) {
         if (width === 1) mem.write8(address, value & BYTE_MASK);
-        else this.writeWord(address, value, LONG_WRAP);
+        else this.writeWord(address, value);
         return;
       }
       if (this.trace !== null) this.trace.push({ kind: 'write', pc, address, width, value });

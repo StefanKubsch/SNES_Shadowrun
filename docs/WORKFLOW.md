@@ -258,9 +258,9 @@ in files you edit.
 
 `src/` holds exactly the shipped game: every module there is reached by a
 static import chain from `src/browser/start.mjs`, `game-worker.mjs` or
-`audio-worklet.mjs`. Register-level forms and helpers used only by tests live
-in `tools/register-forms/`; tools may import game modules, never the other way
-round, and [production-boundary.test.mjs](../tools/production-boundary.test.mjs)
+`audio-worklet.mjs`. Tools may import game modules, never the other way round;
+test fixtures build the game services as the product does
+([game-services.mjs](../tools/game-services.mjs)), without a CPU context, and [production-boundary.test.mjs](../tools/production-boundary.test.mjs)
 checks both directions. `proof/` (user decision 2026-11-01) was deleted on
 2026-11-27; its last tree is commit 1b1a524. The browser server serves only `src/`.
 

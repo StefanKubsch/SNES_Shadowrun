@@ -35,10 +35,6 @@ export const WORD_BITS = 16;
 /** Bytes per 64 KiB bank; bank * BANK_SIZE + offset gives a long address. */
 export const BANK_SIZE = 0x10000;
 
-// Address wrap of the word accessors readWord/writeWord (tools/register-forms/task-accessor.mjs).
-/** The second byte continues in the full 24-bit address space. */
-export const LONG_WRAP = 24;
-
 // Hexadecimal notation of addresses and data in JSON assets and labels.
 /** Radix of parseInt/toString for hexadecimal text. */
 export const HEX_RADIX = 16;

@@ -25,20 +25,15 @@ const operations = [
 
 function fixture(jobs) {
   const side = textWindowSide(),
-    { h, a, mem, put, events } = side;
+    { mem, put, events } = side;
   put(W.NMI_JOB_LISTS, jobs);
   put(W.RANDOM_STATE, 0xffff);
   put(W.DIALOG_RECORD_FLAGS, 0x80);
   put(W.MEMBER_PORTRAIT, 0x4e);
-  Object.assign(h.ctx, { programBank: 0x84, bank: 0x81, pc: 0x5678, status: 0xa5, s: 0x1eef });
-  const context = { ...h.ctx },
-    stack = mem.wram.slice(0x1e80, 0x1ef0);
+  const stack = mem.wram.slice(0x1e80, 0x1ef0);
   const unchanged = () => {
-    assert.deepEqual(h.ctx, context, 'portrait flow preserves the CPU context');
     assert.deepEqual(mem.wram.slice(0x1e80, 0x1ef0), stack, 'portrait flow preserves the stack');
   };
-  const forbidden = () => assert.fail('portrait flow must not use CPU call or return helpers');
-  h.push = h.pushByte = h.rts = h.rtl = a.pushWord = forbidden;
   const polls = [];
   let requests = 0;
   events.frameJobs = () => assert.fail('fixture services every wait');
@@ -72,7 +67,7 @@ function assertOnePortraitSetUp(side) {
 
 for (const operation of operations) {
   for (const jobs of [0, 0x7fff, 0xffff])
-    test(`${operation.name} preserves CPU context at every pause, jobs ${jobs}`, () => {
+    test(`${operation.name} keeps the stack area at every pause, jobs ${jobs}`, () => {
       const side = fixture(jobs),
         runner = new SequenceRunner(operation(side.h, side.events, 0));
       const before = side.mem.wram.slice();

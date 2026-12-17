@@ -49,7 +49,7 @@ function invoke(game, target, x = 0, y = 0) {
   else if (target === 0x81b282) queueText(m, (y << 16) | x, y);
   else if (target === 0x81b2d1) more = typeText(m);
   else throw new Error('no lifted matrix text entry ' + target.toString(16));
-  return { ctx: { status: more ? 1 : 0 } };
+  return more;
 }
 function setup(game, columns = 32) {
   invoke(game, 0x81b2a0);
@@ -61,7 +61,7 @@ function drain(game, limit = 4096) {
   const tiles = new Map();
   const batches = [];
   for (let n = 0; n < limit; n++) {
-    const h = invoke(game, 0x81b2d1);
+    const more = invoke(game, 0x81b2d1);
     const count = game.memory.read16(0x113e);
     if (game.memory.read16(0x1748)) {
       const start = game.memory.read16(0x1144);
@@ -74,7 +74,7 @@ function drain(game, limit = 4096) {
     // Explicit synthetic DMA consumption for these writer-only checks.
     game.memory.write16(0x1748, 0);
     game.memory.write16(0x174a, 0);
-    if (!(h.ctx.status & 1)) return { tiles, batches, calls: n + 1 };
+    if (!more) return { tiles, batches, calls: n + 1 };
   }
   assert.fail('matrix stream did not finish');
 }
@@ -230,11 +230,7 @@ test('the real writer consumes long streams, palettes, wait operands and backtra
     assert.equal(matrixTextAddress(game.memory, (text.pointerBank << 16) | text.pointer), 0x81c5d1);
     game.memory.read8 = original;
     for (let i = 0; i < 4; i++)
-      assert.equal(
-        invoke(game, 0x81b2d1).ctx.status & 1,
-        0,
-        'idle does not replay the original text',
-      );
+      assert.equal(invoke(game, 0x81b2d1), false, 'idle does not replay the original text');
   }
 });
 

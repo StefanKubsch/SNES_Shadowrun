@@ -6,8 +6,6 @@ import { KIND_BYTES, KIND_TABLE, KINDS } from '../src/data/kinds.mjs';
 import { ACTION_TABLE } from '../src/data/actions.mjs';
 import { ROOM_ENTRIES, ROOM_ENTRY_BYTES, ROOM_TABLE } from '../src/data/rooms.mjs';
 
-/** The second byte wraps inside the 16-bit bank (direct page, stack, bank 0). */
-export const BANK_WRAP = 16;
 // The object graphics shared by every scene.
 export const GRAPHIC_SHARED = [0x8dfd78, 0x8dfdb8];
 // Graphic attribute bit 7: one depth byte per row instead of per cell.

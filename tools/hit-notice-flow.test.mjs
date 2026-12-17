@@ -10,20 +10,15 @@ for (const hits of [3, 7])
   for (const counter of [0, 0xffff])
     test(`hit notice composes thirty waits without CPU frames: hits ${hits}, counter ${counter}`, () => {
       const side = textWindowSide(),
-        { h, a, mem, put, events } = side;
+        { h, mem, put, events } = side;
       put(W.OBJECT_FLAGS + 2, 0x8000);
       put(W.HARMLESS_HITS, hits);
       put(W.KARMA, 9);
       put(W.RANDOM_STATE, counter);
-      Object.assign(h.ctx, { s: 0x1eef, pc: 0x5678, programBank: 0x84 });
-      const context = { ...h.ctx },
-        stack = mem.wram.slice(0x1e80, 0x1ef0);
+      const stack = mem.wram.slice(0x1e80, 0x1ef0);
       const unchanged = () => {
-        assert.deepEqual(h.ctx, context);
         assert.deepEqual(mem.wram.slice(0x1e80, 0x1ef0), stack);
       };
-      const forbidden = () => assert.fail('notice used a CPU call or return helper');
-      h.push = h.pushByte = h.rts = h.rtl = a.pushWord = a.pullWord = forbidden;
       events.frameJobs = () => assert.fail('fixture services every wait');
       const upload = events.interrupts.textWait;
       let waits = 0;

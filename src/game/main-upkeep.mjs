@@ -1,8 +1,5 @@
 // The lifted sequences the script natives run with lag-free frames. The main loop
-// composes its own callees directly (src/game/frame-loop.mjs); their RTS and RTL forms for
-// register-level tables are in proof/caller/live-loop-routines.mjs and
-// tools/register-forms/jsr-forms.mjs, their register-level references in
-// proof/game-reference/main-upkeep.mjs (MAIN_UPKEEP_REFERENCE_ENTRIES).
+// composes its own callees directly (src/game/frame-loop.mjs).
 import { showNoticeSequence } from './notice-show.mjs';
 import { talkSequence } from './dialog-talk.mjs';
 import { printTopicTextSequence, printWindowTextSequence } from './dialog-text.mjs';

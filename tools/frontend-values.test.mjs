@@ -28,7 +28,7 @@ for (const budget of [1, 7])
     ['intro scene', (h, e) => playCutscene(h, e, 0x14, 0), undefined, W.PAD_START],
   ])
     test(`ordinary ${name} takes game services only, budget ${budget}`, () => {
-      const { h, a, mem } = createSide(
+      const { a, mem } = createSide(
         { seed: 17, wram: new Uint8Array(0x20000), sram: new Uint8Array(0x2000) },
         new Map(),
       );
@@ -61,14 +61,11 @@ for (const budget of [1, 7])
         return true;
       };
       const noFrame = () => assert.fail('ordinary playback used a CPU frame');
-      a.pushWord = a.pullWord = h.pushByte = h.pullByte = h.rts = h.rtl = noFrame;
-      // Only the game services h.a are reachable; the CPU context is frozen.
+      // Only the game services h.a are reachable.
       const services = new Proxy(
         { a },
         { get: (target, key) => (key === 'a' ? a : assert.fail(`scene read h.${String(key)}`)) },
       );
-      const context = { ...a.ctx };
-      Object.freeze(a.ctx);
       const runner = new SequenceRunner(
         sequence(services, { interrupts: frames, frameJobs: noFrame }, { get: noFrame }),
       );
@@ -80,5 +77,4 @@ for (const budget of [1, 7])
         if (status !== WAIT_PAUSED) break;
       }
       assert.equal(runner.result, expected);
-      assert.deepEqual({ ...a.ctx }, context, 'scene leaves the CPU context alone');
     });
