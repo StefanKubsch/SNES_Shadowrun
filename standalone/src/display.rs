@@ -219,6 +219,8 @@ pub fn key_action(scancode: SDL_Scancode) -> Option<&'static str> {
         SDL_SCANCODE_DOWN | SDL_SCANCODE_S | SDL_SCANCODE_KP_2 => "down",
         SDL_SCANCODE_LEFT | SDL_SCANCODE_A | SDL_SCANCODE_KP_4 => "left",
         SDL_SCANCODE_RIGHT | SDL_SCANCODE_D | SDL_SCANCODE_KP_6 => "right",
+        SDL_SCANCODE_PAGEUP => "page-up",
+        SDL_SCANCODE_PAGEDOWN => "page-down",
         SDL_SCANCODE_RETURN | SDL_SCANCODE_KP_ENTER | SDL_SCANCODE_SPACE => "accept",
         SDL_SCANCODE_ESCAPE | SDL_SCANCODE_BACKSPACE => "back",
         _ => return None,

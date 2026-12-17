@@ -103,9 +103,10 @@ first, Android and iOS later.
   Game (the page's seven gameplay choices with its defaults and help texts,
   fixed once the game has started), Controls (each function's keys and mouse buttons with the page's
   explanations; Enter waits for the new key or mouse button, Esc cancels) and Handbook
-  (the page's guide, [manual-data.mjs](../src/browser/manual-data.mjs): a text page
-  per chapter with the current bindings; arrows, page keys and the wheel scroll; the
-  page's search is left out). The chosen
+  (the page's guide, [manual-data.mjs](../src/browser/manual-data.mjs)). The Handbook
+  has a chapter sidebar, separate article panels, and tables with wrapped columns
+  for current bindings and equipment. Choose a chapter with the mouse or Left/Right.
+  Read with Up/Down, Page Up/Page Down or the wheel. The chosen
   entry's help text shows below the entries. Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host

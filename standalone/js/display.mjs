@@ -31,14 +31,8 @@ import {
   bind,
   parseBindings,
 } from '../../src/browser/controls.mjs';
-import { CONTROL_ACTIONS, resolveControlText } from '../../src/browser/control-help.mjs';
-import {
-  MANUAL_ARTICLES,
-  MANUAL_CHAPTERS,
-  MANUAL_COPY,
-  MANUAL_EQUIPMENT,
-  MANUAL_SPELLS,
-} from '../../src/browser/manual-data.mjs';
+import { CONTROL_ACTIONS } from '../../src/browser/control-help.mjs';
+import { MANUAL_COPY } from '../../src/browser/manual-data.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
 import { storedGameplay } from '../../src/game/bugfixes.mjs';
 import { CHEAT } from '../../src/game/cheat-settings.mjs';
@@ -54,7 +48,8 @@ import {
 } from '../../src/browser/audio-volume.mjs';
 import { createCanvas, resizeCanvas } from './webgl2.mjs';
 import { loadPixelFont } from './pixel-font.mjs';
-import { BRIGHT, MUTED, Menu, wrap } from './menu.mjs';
+import { Menu } from './menu.mjs';
+import { createHandbook } from './handbook.mjs';
 import { createSaveMenu } from './save-menu.mjs';
 import { StartScreen } from './start-screen.mjs';
 
@@ -124,7 +119,6 @@ const OWN_TEXT = {
     tubeFull: 'full (fixed)',
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
-    position: 'Lines {from}-{to} of {all}   Esc: back',
     start: 'Start game',
     game: 'Game',
     fourSaveSlotsHelp: 'Saving and loading offer four slots instead of the original two.',
@@ -146,7 +140,6 @@ const OWN_TEXT = {
     tubeFull: 'voll (fest)',
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
-    position: 'Zeilen {from}-{to} von {all}   Esc: zurück',
     start: 'Spiel starten',
     game: 'Spiel',
     fourSaveSlotsHelp: 'Speichern und Laden bieten vier statt der ursprünglichen zwei Plätze.',
@@ -805,84 +798,6 @@ const controlsPage = {
   ],
 };
 
-// Handbook (src/browser/manual.mjs, docs/MANUAL.md): the page's bilingual guide,
-// one text page per chapter, with the current bindings in its texts. The page's
-// search needs text entry and is left out here.
-const ARROWS = /[↑↓←→]/g,
-  ARROW_CODES = { '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight' };
-// Menu paths keep their arrow as >; arrows of key names become words.
-// Titles that name the browser get the standalone program's wording.
-const BROWSER_TITLES = {
-  'browser-controls': { en: 'Mouse and gamepad', de: 'Maus und Gamepad' },
-  'browser-save-options': { en: 'Save and load', de: 'Speichern und laden' },
-};
-const SAVE_HELP = {
-  en: 'Save at a bed or through Options > Save/load game while Jake can move freely. Loading starts at the current room entrance. Export an .srm backup after saving. Import from Options on the standalone start screen. An import replaces all stored games. To load one, choose Start game, then Start saved game at the title. Choose Four save slots before starting if you want to use games 3 and 4.',
-  de: 'Speichere an einem Bett oder unter Optionen > Spiel speichern/laden, solange Jake sich frei bewegen kann. Beim Laden beginnt er am Eingang des aktuellen Raums. Exportiere nach dem Speichern eine .srm-Sicherung. Importiere über die Optionen im Standalone-Startbildschirm. Der Import ersetzt alle gespeicherten Spiele. Wähle zum Laden Spiel starten und dann Gesichertes Spiel starten im Titelmenü. Aktiviere vor dem Start Vier Speicherplätze, um Spiel 3 und 4 zu verwenden.',
-};
-const manualText = (text) =>
-  resolveControlText(text.replaceAll('→', '>'), settings.bindings, language).replace(
-    ARROWS,
-    (arrow) => ARROW_NAMES[language][ARROW_CODES[arrow]],
-  );
-function chapterLines(id, width) {
-  const copy = MANUAL_COPY[language],
-    lines = [];
-  const heading = (text) => {
-    if (lines.length) lines.push({ text: '' });
-    for (const line of wrap(font, text, width)) lines.push({ text: line, colour: BRIGHT });
-  };
-  const paragraph = (text, colour) => {
-    for (const line of wrap(font, text, width)) lines.push({ text: line, colour });
-  };
-  const article = (entry) => {
-    heading(
-      manualText(
-        BROWSER_TITLES[entry.id]?.[language] ??
-          (entry.name ? `${entry.name} - ${entry.title[language]}` : entry.title[language]),
-      ),
-    );
-    paragraph(
-      manualText(entry.id === 'browser-save-options' ? SAVE_HELP[language] : entry.text[language]),
-    );
-    if (entry.bindings) {
-      for (const name of BINDABLE) lines.push({ text: name, right: inputText(name) });
-      lines.push({ text: copy.pause, right: 'P' });
-    }
-  };
-  for (const entry of MANUAL_ARTICLES.filter((entry) => entry.chapter === id)) article(entry);
-  if (id === 'equipment')
-    for (const category of ['weapon', 'armor']) {
-      heading(copy[category]);
-      paragraph(copy.tableNote, MUTED);
-      lines.push({ text: copy.name, right: copy.strength, colour: MUTED });
-      for (const item of MANUAL_EQUIPMENT.filter((item) => item.category === category))
-        lines.push({ text: item.name, right: String(item.requiredStrength) });
-    }
-  if (id === 'magic') {
-    heading(copy.spell);
-    for (const spell of MANUAL_SPELLS) article(spell);
-  }
-  return lines;
-}
-const chapterPage = (chapter) => ({
-  title: () => chapter.title[language],
-  text: (width) => chapterLines(chapter.id, width),
-  footer: (top, rows, all) =>
-    own('position')
-      .replace('{from}', String(Math.min(all, top + 1)))
-      .replace('{to}', String(Math.min(all, top + rows)))
-      .replace('{all}', String(all)),
-});
-const manualPage = {
-  title: () => MANUAL_COPY[language].title,
-  items: () =>
-    MANUAL_CHAPTERS.map((chapter) => ({
-      label: () => chapter.title[language],
-      activate: (menu) => menu.enter(chapterPage(chapter)),
-    })),
-};
-
 // Text language (the page's switch, src/data/language.mjs): the game's texts change at
 // once, also in a running game (main.mjs loads the language asset), and so does this menu.
 const languageName = (code) => split(menuText(code, 'language'))[1];
@@ -908,7 +823,19 @@ const rootPage = {
     { label: () => page('saves'), activate: (menu) => saves.open(menu) },
     { label: () => cheatCopy().title, activate: (menu) => menu.enter(cheatsPage) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
-    { label: () => MANUAL_COPY[language].title, activate: (menu) => menu.enter(manualPage) },
+    {
+      label: () => MANUAL_COPY[language].title,
+      activate: (menu) => {
+        const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = ARROW_NAMES[language];
+        const view = createHandbook({
+          language,
+          bindings: settings.bindings,
+          inputText,
+          arrowNames: { '↑': ArrowUp, '↓': ArrowDown, '←': ArrowLeft, '→': ArrowRight },
+        });
+        menu.enter({ view });
+      },
+    },
     // The start screen has its own Quit entry.
     { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
   ],

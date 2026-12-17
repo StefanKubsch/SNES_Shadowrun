@@ -9,10 +9,7 @@
 // entries while it is chosen, wrapped, in a space as tall as the page's longest help.
 // Coordinates are menu pixels; the host scales the image to the window.
 //
-// A text page (page.text) shows lines to read instead of entries: text(width) gives
-// lines of { text, colour, right } (right: a second, right-aligned column), wrapped to
-// the width; up and down scroll by a line, left and right by a screen, the wheel by
-// WHEEL_LINES.
+// The handbook uses its own view for layout, drawing and navigation.
 
 // --ui-card, --ui-line-dim, --ui-active, --ui-phosphor, --ui-phosphor-bright and
 // --ui-text-muted of index.html.
@@ -31,13 +28,7 @@ const TITLE_GAP = 4,
   VALUE_GAP = 16,
   MIN_WIDTH = 160,
   // Pages with help texts are wider, so the help needs fewer lines.
-  HELP_WIDTH = 400,
-  // Text pages: the window's margin to the image edge, its largest size, and lines
-  // per wheel step.
-  TEXT_MARGIN = 4,
-  TEXT_WIDTH = 520,
-  TEXT_HEIGHT = 420,
-  WHEEL_LINES = 3;
+  HELP_WIDTH = 400;
 
 // Splits a text into lines no wider than width (words longer than a line stay whole).
 export function wrap(font, text, width) {
@@ -114,8 +105,10 @@ export class Menu {
   // Actions: up, down, left, right, accept, back, and wheel-up and wheel-down.
   action(name) {
     if (!this.open) return;
-    if (this.page.page.text) {
-      this.scroll(name);
+    const view = this.page.page.view;
+    if (view) {
+      if (name === 'back') this.back();
+      else if (view.action(name)) this.dirty = true;
       return;
     }
     if (name === 'wheel-up') name = 'up';
@@ -137,26 +130,18 @@ export class Menu {
     } else if (name === 'back') this.back();
     this.dirty = true;
   }
-  // Scrolling a text page (render clamps it to the text).
-  scroll(name) {
-    const state = this.page,
-      screen = Math.max(1, (this.textRows ?? 1) - 1);
-    const steps = {
-      up: -1,
-      down: 1,
-      left: -screen,
-      right: screen,
-      'wheel-up': -WHEEL_LINES,
-      'wheel-down': WHEEL_LINES,
-    };
-    if (name === 'back') this.back();
-    else if (name in steps) state.top = Math.max(0, (state.top ?? 0) + steps[name]);
-    this.dirty = true;
-  }
   // The mouse at (x, y): hover chooses; a click on the chosen value's < or > steps it
   // down or up, a click on the label accepts.
   pointer(x, y, click) {
-    if (!this.open || !this.layout || this.page.page.text) return;
+    if (!this.open) return;
+    const view = this.page.page.view;
+    if (view) {
+      const action = view.pointer(x, y, click);
+      if (action === 'back') this.back();
+      else if (action) this.dirty = true;
+      return;
+    }
+    if (!this.layout) return;
     const { left, right, top, count, arrows } = this.layout;
     if (x < left || x >= right || y < top || y >= top + count * ROW) return;
     const index = Math.floor((y - top) / ROW);
@@ -173,39 +158,6 @@ export class Menu {
     else if (arrows && x >= arrows.value && x < arrows.down) this.action('left');
     else if (!arrows || x < arrows.value) this.action('accept');
   }
-  // Draws a text page in a window centred in the image: title, the visible lines, and a footer with
-  // the position.
-  renderText(image) {
-    const { font } = this,
-      state = this.page,
-      page = state.page,
-      w = Math.min(TEXT_WIDTH, image.width - 2 * TEXT_MARGIN),
-      h = Math.min(TEXT_HEIGHT, image.height - 2 * TEXT_MARGIN),
-      x = Math.floor((image.width - w) / 2),
-      y = Math.floor((image.height - h) / 2),
-      textX = x + FRAME + PADDING,
-      textRight = x + w - FRAME - PADDING,
-      lines = page.text(textRight - textX),
-      rows = Math.max(1, Math.floor((h - 2 * (FRAME + PADDING) - 2 * ROW - 2 * TITLE_GAP) / ROW));
-    this.textRows = rows;
-    state.top = Math.min(state.top ?? 0, Math.max(0, lines.length - rows));
-    drawWindow(image, x, y, w, h);
-    let rowY = y + FRAME + PADDING;
-    font.draw(image, textX, rowY + 1, page.title(), BRIGHT);
-    rowY += ROW;
-    fillRect(image, textX, rowY, textRight - textX, 1, LINE);
-    rowY += TITLE_GAP;
-    for (const line of lines.slice(state.top, state.top + rows)) {
-      const colour = line.colour ?? PHOSPHOR;
-      font.draw(image, textX, rowY + 2, line.text, colour);
-      if (line.right)
-        font.draw(image, textRight - font.measure(line.right), rowY + 2, line.right, colour);
-      rowY += ROW;
-    }
-    const footer = page.footer?.(state.top, rows, lines.length) ?? '';
-    if (footer) font.draw(image, textX, y + h - FRAME - PADDING - ROW + 1, footer, MUTED);
-    return image;
-  }
   // Draws the menu into a new RGBA image of the given size, or returns null when
   // nothing changed since the last call for the same size.
   render(width, height) {
@@ -216,7 +168,11 @@ export class Menu {
     const image = { width, height, pixels: new Uint8Array(width * height * 4) };
     if (!this.open) return image;
     fillRect(image, 0, 0, width, height, [0, 0, 0], DIM_ALPHA);
-    if (this.page.page.text) return this.renderText(image);
+    const view = this.page.page.view;
+    if (view) {
+      view.render(image, this.font);
+      return image;
+    }
     const { font } = this,
       page = this.page.page,
       entries = this.entries(),
