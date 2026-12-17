@@ -43,40 +43,6 @@ pub struct Stream(pub *mut SDL_AudioStream);
 // SAFETY: SDL audio streams lock internally and may be used from any thread.
 unsafe impl Send for Stream {}
 
-fn int16_array<'s>(scope: &mut v8::PinScope<'s, '_>, samples: &[i16]) -> v8::Local<'s, v8::Value> {
-    let bytes = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
-    let buffer = js::array_buffer(scope, bytes);
-    v8::Int16Array::new(scope, buffer, 0, samples.len())
-        .unwrap()
-        .into()
-}
-
-fn string<'s>(scope: &mut v8::PinScope<'s, '_>, text: &str) -> v8::Local<'s, v8::Value> {
-    v8::String::new(scope, text).unwrap().into()
-}
-
-/// Calls __audio[name](...args) and returns its number result (NaN if none).
-fn call(
-    scope: &mut v8::PinScope,
-    audio: &v8::Global<v8::Object>,
-    name: &str,
-    args: &dyn for<'s, 'i> Fn(&mut v8::PinScope<'s, 'i>) -> Vec<v8::Local<'s, v8::Value>>,
-) -> Result<f64, String> {
-    v8::scope!(let scope, scope);
-    v8::tc_scope!(let tc, scope);
-    let object = v8::Local::new(tc, audio);
-    let key = v8::String::new(tc, name).unwrap();
-    let function = object
-        .get(tc, key.into())
-        .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
-        .ok_or_else(|| format!("__audio.{name} is missing"))?;
-    let values = args(tc);
-    match function.call(tc, object.into(), &values) {
-        Some(value) => Ok(value.number_value(tc).unwrap_or(f64::NAN)),
-        None => Err(js::exception_text(tc)),
-    }
-}
-
 fn setup(
     scope: &mut v8::PinScope,
     root: &Path,
@@ -130,7 +96,7 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
     loop {
         if log && last_log.elapsed() >= Duration::from_secs(5) {
             last_log = std::time::Instant::now();
-            let _ = call(scope, &audio, "logReport", &none);
+            let _ = js::call_method(scope, &audio, "logReport", &none);
         }
         for command in commands.try_iter() {
             let result = match command {
@@ -139,17 +105,21 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
                     effects,
                     music,
                 } => {
-                    let pushed = call(scope, &audio, "push", &|s| {
-                        vec![int16_array(s, &original), int16_array(s, &effects)]
+                    let pushed = js::call_method(scope, &audio, "push", &|s| {
+                        vec![js::int16_array(s, &original), js::int16_array(s, &effects)]
                     });
                     match music {
                         Some(music) if pushed.is_ok() => {
-                            call(scope, &audio, "music", &|s| vec![string(s, &music)])
+                            js::call_method(scope, &audio, "music", &|s| {
+                                vec![js::string(s, &music)]
+                            })
                         }
                         _ => pushed,
                     }
                 }
-                Command::Page(json) => call(scope, &audio, "command", &|s| vec![string(s, &json)]),
+                Command::Page(json) => {
+                    js::call_method(scope, &audio, "command", &|s| vec![js::string(s, &json)])
+                }
             };
             if let Err(error) = result {
                 return game::fatal(format!("Audio error: {error}"));
@@ -160,7 +130,7 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
             (SDL_GetAudioStreamQueued(stream).max(0) / FLOAT_STEREO_BYTES) as i64
         };
         while queued(stream) < STREAM_FRAMES {
-            if let Err(error) = call(scope, &audio, "render", &none) {
+            if let Err(error) = js::call_method(scope, &audio, "render", &none) {
                 return game::fatal(format!("Audio error: {error}"));
             }
             unsafe {
@@ -168,8 +138,8 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
             }
         }
         match (
-            call(scope, &audio, "played", &none),
-            call(scope, &audio, "needed", &none),
+            js::call_method(scope, &audio, "played", &none),
+            js::call_method(scope, &audio, "needed", &none),
         ) {
             (Ok(played), Ok(needed)) => {
                 HEARD.store(played as i64 - queued(stream), Ordering::SeqCst);

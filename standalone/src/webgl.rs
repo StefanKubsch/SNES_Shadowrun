@@ -1,0 +1,427 @@
+//! The native half of the WebGL 2 subset the CRT filter uses (src/crt), on desktop
+//! OpenGL 4.3 core, which compiles the filter's GLSL ES 3.00 shaders unchanged. The JS
+//! half (js/webgl2.mjs) wraps these functions in WebGL's object API; WebGL enums are
+//! the OpenGL values, so they pass through. The default framebuffer of WebGL (the
+//! canvas) is an offscreen framebuffer here, sized by canvasResize and copied into the
+//! window by `present`.
+
+use std::cell::Cell;
+use std::ffi::CString;
+
+use crate::js::{bytes_of, set_function, string_arg};
+
+thread_local! {
+    // The canvas framebuffer, its colour texture and size.
+    static CANVAS: Cell<(u32, u32, i32, i32)> = const { Cell::new((0, 0, 0, 0)) };
+}
+
+fn int(scope: &mut v8::PinScope, args: &v8::FunctionCallbackArguments, index: i32) -> i32 {
+    args.get(index).int32_value(scope).unwrap_or(0)
+}
+
+fn uint(scope: &mut v8::PinScope, args: &v8::FunctionCallbackArguments, index: i32) -> u32 {
+    args.get(index).uint32_value(scope).unwrap_or(0)
+}
+
+fn float(scope: &mut v8::PinScope, args: &v8::FunctionCallbackArguments, index: i32) -> f32 {
+    args.get(index).number_value(scope).unwrap_or(0.0) as f32
+}
+
+fn info_log(length: i32, read: impl FnOnce(i32, *mut i32, *mut i8)) -> String {
+    let mut text = vec![0u8; length.max(1) as usize];
+    let mut written = 0;
+    read(length.max(1), &mut written, text.as_mut_ptr().cast());
+    text.truncate(written.max(0) as usize);
+    String::from_utf8_lossy(&text).into_owned()
+}
+
+fn set_string(scope: &mut v8::PinScope, rv: &mut v8::ReturnValue, text: &str) {
+    let value = v8::String::new(scope, text).unwrap();
+    rv.set(value.into());
+}
+
+// A function that returns nothing; its body sees `s` (scope) and `a` (arguments).
+macro_rules! gl_void {
+    ($name:ident, |$s:ident, $a:ident| $body:block) => {
+        fn $name($s: &mut v8::PinScope, $a: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            #[allow(unused_unsafe)]
+            unsafe {
+                $body
+            }
+        }
+    };
+}
+
+// A function that returns a 32-bit integer.
+macro_rules! gl_int {
+    ($name:ident, |$s:ident, $a:ident| $body:block) => {
+        fn $name(
+            $s: &mut v8::PinScope,
+            $a: v8::FunctionCallbackArguments,
+            mut rv: v8::ReturnValue,
+        ) {
+            #[allow(unused_unsafe)]
+            let value = unsafe { $body };
+            rv.set_int32(value as i32);
+        }
+    };
+}
+
+gl_int!(create_shader, |s, a| { gl::CreateShader(uint(s, &a, 0)) });
+gl_void!(shader_source, |s, a| {
+    let text = CString::new(string_arg(s, &a, 1).replace('\0', " ")).unwrap();
+    gl::ShaderSource(uint(s, &a, 0), 1, &text.as_ptr(), std::ptr::null());
+});
+gl_void!(compile_shader, |s, a| { gl::CompileShader(uint(s, &a, 0)) });
+gl_int!(get_shader_parameter, |s, a| {
+    let mut value = 0;
+    gl::GetShaderiv(uint(s, &a, 0), uint(s, &a, 1), &mut value);
+    value
+});
+fn get_shader_info_log(
+    s: &mut v8::PinScope,
+    a: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let shader = uint(s, &a, 0);
+    let mut length = 0;
+    unsafe { gl::GetShaderiv(shader, gl::INFO_LOG_LENGTH, &mut length) };
+    let text = info_log(length, |n, w, t| unsafe {
+        gl::GetShaderInfoLog(shader, n, w, t)
+    });
+    set_string(s, &mut rv, &text);
+}
+gl_void!(delete_shader, |s, a| { gl::DeleteShader(uint(s, &a, 0)) });
+
+gl_int!(create_program, |_s, _a| { gl::CreateProgram() });
+gl_void!(attach_shader, |s, a| {
+    gl::AttachShader(uint(s, &a, 0), uint(s, &a, 1))
+});
+gl_void!(detach_shader, |s, a| {
+    gl::DetachShader(uint(s, &a, 0), uint(s, &a, 1))
+});
+gl_void!(link_program, |s, a| { gl::LinkProgram(uint(s, &a, 0)) });
+gl_int!(get_program_parameter, |s, a| {
+    let mut value = 0;
+    gl::GetProgramiv(uint(s, &a, 0), uint(s, &a, 1), &mut value);
+    value
+});
+fn get_program_info_log(
+    s: &mut v8::PinScope,
+    a: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let program = uint(s, &a, 0);
+    let mut length = 0;
+    unsafe { gl::GetProgramiv(program, gl::INFO_LOG_LENGTH, &mut length) };
+    let text = info_log(length, |n, w, t| unsafe {
+        gl::GetProgramInfoLog(program, n, w, t)
+    });
+    set_string(s, &mut rv, &text);
+}
+gl_void!(delete_program, |s, a| { gl::DeleteProgram(uint(s, &a, 0)) });
+gl_void!(use_program, |s, a| { gl::UseProgram(uint(s, &a, 0)) });
+
+// [name, size, type] of an active uniform.
+fn get_active_uniform(
+    s: &mut v8::PinScope,
+    a: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let (program, index) = (uint(s, &a, 0), uint(s, &a, 1));
+    let mut length = 0;
+    unsafe { gl::GetProgramiv(program, gl::ACTIVE_UNIFORM_MAX_LENGTH, &mut length) };
+    let (mut size, mut kind) = (0, 0);
+    let name = info_log(length, |n, w, t| unsafe {
+        gl::GetActiveUniform(program, index, n, w, &mut size, &mut kind, t)
+    });
+    // WebGL names arrays by their first element with "[0]", as OpenGL does.
+    let values = [
+        v8::String::new(s, &name).unwrap().into(),
+        v8::Integer::new(s, size).into(),
+        v8::Integer::new_from_unsigned(s, kind).into(),
+    ];
+    let array = v8::Array::new_with_elements(s, &values);
+    rv.set(array.into());
+}
+gl_int!(get_uniform_location, |s, a| {
+    let name = CString::new(string_arg(s, &a, 1)).unwrap();
+    gl::GetUniformLocation(uint(s, &a, 0), name.as_ptr())
+});
+gl_void!(uniform1i, |s, a| {
+    gl::Uniform1i(int(s, &a, 0), int(s, &a, 1))
+});
+gl_void!(uniform1f, |s, a| {
+    gl::Uniform1f(int(s, &a, 0), float(s, &a, 1))
+});
+gl_void!(uniform2f, |s, a| {
+    gl::Uniform2f(int(s, &a, 0), float(s, &a, 1), float(s, &a, 2))
+});
+gl_void!(uniform3f, |s, a| {
+    gl::Uniform3f(
+        int(s, &a, 0),
+        float(s, &a, 1),
+        float(s, &a, 2),
+        float(s, &a, 3),
+    )
+});
+gl_void!(uniform4f, |s, a| {
+    gl::Uniform4f(
+        int(s, &a, 0),
+        float(s, &a, 1),
+        float(s, &a, 2),
+        float(s, &a, 3),
+        float(s, &a, 4),
+    )
+});
+// uniformMatrix3fv(location, transpose, Float32Array of nine values)
+gl_void!(uniform_matrix3fv, |s, a| {
+    let bytes = bytes_of(a.get(2)).unwrap_or_default();
+    let values: Vec<f32> = bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| f32::from_le_bytes(*b))
+        .collect();
+    if values.len() >= 9 {
+        let transpose = if a.get(1).is_true() {
+            gl::TRUE
+        } else {
+            gl::FALSE
+        };
+        gl::UniformMatrix3fv(int(s, &a, 0), 1, transpose, values.as_ptr());
+    }
+});
+
+gl_int!(create_texture, |_s, _a| {
+    let mut id = 0;
+    gl::GenTextures(1, &mut id);
+    id
+});
+gl_void!(bind_texture, |s, a| {
+    gl::BindTexture(uint(s, &a, 0), uint(s, &a, 1))
+});
+gl_void!(active_texture, |s, a| { gl::ActiveTexture(uint(s, &a, 0)) });
+gl_void!(tex_parameteri, |s, a| {
+    gl::TexParameteri(uint(s, &a, 0), uint(s, &a, 1), int(s, &a, 2))
+});
+gl_void!(tex_storage_2d, |s, a| {
+    gl::TexStorage2D(
+        uint(s, &a, 0),
+        int(s, &a, 1),
+        uint(s, &a, 2),
+        int(s, &a, 3),
+        int(s, &a, 4),
+    )
+});
+// texSubImage2D(target, level, x, y, width, height, format, type, typed array)
+gl_void!(tex_sub_image_2d, |s, a| {
+    let data = bytes_of(a.get(8)).unwrap_or_default();
+    gl::TexSubImage2D(
+        uint(s, &a, 0),
+        int(s, &a, 1),
+        int(s, &a, 2),
+        int(s, &a, 3),
+        int(s, &a, 4),
+        int(s, &a, 5),
+        uint(s, &a, 6),
+        uint(s, &a, 7),
+        data.as_ptr().cast(),
+    );
+});
+gl_void!(delete_texture, |s, a| {
+    let id = uint(s, &a, 0);
+    gl::DeleteTextures(1, &id);
+});
+
+gl_int!(create_framebuffer, |_s, _a| {
+    let mut id = 0;
+    gl::GenFramebuffers(1, &mut id);
+    id
+});
+gl_void!(bind_framebuffer, |s, a| {
+    gl::BindFramebuffer(uint(s, &a, 0), uint(s, &a, 1))
+});
+gl_void!(framebuffer_texture_2d, |s, a| {
+    gl::FramebufferTexture2D(
+        uint(s, &a, 0),
+        uint(s, &a, 1),
+        uint(s, &a, 2),
+        uint(s, &a, 3),
+        int(s, &a, 4),
+    )
+});
+gl_int!(check_framebuffer_status, |s, a| {
+    gl::CheckFramebufferStatus(uint(s, &a, 0))
+});
+// drawBuffers(array of attachments)
+gl_void!(draw_buffers, |s, a| {
+    let list: Vec<u32> = v8::Local::<v8::Array>::try_from(a.get(0))
+        .map(|array| {
+            (0..array.length())
+                .map(|i| {
+                    array
+                        .get_index(s, i)
+                        .and_then(|v| v.uint32_value(s))
+                        .unwrap_or(gl::NONE)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    gl::DrawBuffers(list.len() as i32, list.as_ptr());
+});
+gl_void!(delete_framebuffer, |s, a| {
+    let id = uint(s, &a, 0);
+    gl::DeleteFramebuffers(1, &id);
+});
+
+gl_void!(viewport, |s, a| {
+    gl::Viewport(int(s, &a, 0), int(s, &a, 1), int(s, &a, 2), int(s, &a, 3))
+});
+gl_void!(draw_arrays, |s, a| {
+    gl::DrawArrays(uint(s, &a, 0), int(s, &a, 1), int(s, &a, 2))
+});
+// readPixels(x, y, width, height, format, type, Uint8Array to fill)
+gl_void!(read_pixels, |s, a| {
+    if let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(a.get(6)) {
+        let mut data = vec![0u8; view.byte_length()];
+        gl::PixelStorei(gl::PACK_ALIGNMENT, 4);
+        gl::ReadPixels(
+            int(s, &a, 0),
+            int(s, &a, 1),
+            int(s, &a, 2),
+            int(s, &a, 3),
+            uint(s, &a, 4),
+            uint(s, &a, 5),
+            data.as_mut_ptr().cast(),
+        );
+        if let Some(buffer) = view.buffer(s)
+            && let Some(start) = buffer.data()
+        {
+            let target = (start.as_ptr() as *mut u8).add(view.byte_offset());
+            std::ptr::copy_nonoverlapping(data.as_ptr(), target, data.len());
+        }
+    }
+});
+
+// canvasResize(width, height): reallocates the canvas framebuffer; returns its id.
+gl_int!(canvas_resize, |s, a| {
+    let (width, height) = (int(s, &a, 0).max(1), int(s, &a, 1).max(1));
+    let (mut framebuffer, mut texture, _, _) = CANVAS.get();
+    if framebuffer == 0 {
+        gl::GenFramebuffers(1, &mut framebuffer);
+    }
+    if texture != 0 {
+        gl::DeleteTextures(1, &texture);
+    }
+    gl::GenTextures(1, &mut texture);
+    gl::BindTexture(gl::TEXTURE_2D, texture);
+    gl::TexStorage2D(gl::TEXTURE_2D, 1, gl::RGBA8, width, height);
+    gl::BindFramebuffer(gl::FRAMEBUFFER, framebuffer);
+    gl::FramebufferTexture2D(
+        gl::FRAMEBUFFER,
+        gl::COLOR_ATTACHMENT0,
+        gl::TEXTURE_2D,
+        texture,
+        0,
+    );
+    gl::ClearColor(0.0, 0.0, 0.0, 1.0);
+    gl::Clear(gl::COLOR_BUFFER_BIT);
+    CANVAS.set((framebuffer, texture, width, height));
+    framebuffer
+});
+
+/// Creates globalThis.__gl with the native functions.
+pub fn install(scope: &mut v8::PinScope) {
+    let object = v8::Object::new(scope);
+    set_function(scope, object, "createShader", create_shader);
+    set_function(scope, object, "shaderSource", shader_source);
+    set_function(scope, object, "compileShader", compile_shader);
+    set_function(scope, object, "getShaderParameter", get_shader_parameter);
+    set_function(scope, object, "getShaderInfoLog", get_shader_info_log);
+    set_function(scope, object, "deleteShader", delete_shader);
+    set_function(scope, object, "createProgram", create_program);
+    set_function(scope, object, "attachShader", attach_shader);
+    set_function(scope, object, "detachShader", detach_shader);
+    set_function(scope, object, "linkProgram", link_program);
+    set_function(scope, object, "getProgramParameter", get_program_parameter);
+    set_function(scope, object, "getProgramInfoLog", get_program_info_log);
+    set_function(scope, object, "deleteProgram", delete_program);
+    set_function(scope, object, "useProgram", use_program);
+    set_function(scope, object, "getActiveUniform", get_active_uniform);
+    set_function(scope, object, "getUniformLocation", get_uniform_location);
+    set_function(scope, object, "uniform1i", uniform1i);
+    set_function(scope, object, "uniform1f", uniform1f);
+    set_function(scope, object, "uniform2f", uniform2f);
+    set_function(scope, object, "uniform3f", uniform3f);
+    set_function(scope, object, "uniform4f", uniform4f);
+    set_function(scope, object, "uniformMatrix3fv", uniform_matrix3fv);
+    set_function(scope, object, "createTexture", create_texture);
+    set_function(scope, object, "bindTexture", bind_texture);
+    set_function(scope, object, "activeTexture", active_texture);
+    set_function(scope, object, "texParameteri", tex_parameteri);
+    set_function(scope, object, "texStorage2D", tex_storage_2d);
+    set_function(scope, object, "texSubImage2D", tex_sub_image_2d);
+    set_function(scope, object, "deleteTexture", delete_texture);
+    set_function(scope, object, "createFramebuffer", create_framebuffer);
+    set_function(scope, object, "bindFramebuffer", bind_framebuffer);
+    set_function(
+        scope,
+        object,
+        "framebufferTexture2D",
+        framebuffer_texture_2d,
+    );
+    set_function(
+        scope,
+        object,
+        "checkFramebufferStatus",
+        check_framebuffer_status,
+    );
+    set_function(scope, object, "drawBuffers", draw_buffers);
+    set_function(scope, object, "deleteFramebuffer", delete_framebuffer);
+    set_function(scope, object, "viewport", viewport);
+    set_function(scope, object, "drawArrays", draw_arrays);
+    set_function(scope, object, "readPixels", read_pixels);
+    set_function(scope, object, "canvasResize", canvas_resize);
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "__gl").unwrap();
+    global.set(scope, key.into(), object.into());
+}
+
+/// Prepares the context state WebGL implies: a vertex array for attribute-less draws
+/// and WebGL's default pixel alignment.
+pub unsafe fn prepare() {
+    unsafe {
+        let mut vertex_array = 0;
+        gl::GenVertexArrays(1, &mut vertex_array);
+        gl::BindVertexArray(vertex_array);
+        gl::PixelStorei(gl::UNPACK_ALIGNMENT, 4);
+    }
+}
+
+/// Clears the window and copies the canvas into it at (x, y) from the bottom left.
+pub unsafe fn present(window_width: i32, window_height: i32, x: i32, y: i32) {
+    let (framebuffer, _, width, height) = CANVAS.get();
+    unsafe {
+        gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+        gl::Viewport(0, 0, window_width, window_height);
+        gl::ClearColor(0.0, 0.0, 0.0, 1.0);
+        gl::Clear(gl::COLOR_BUFFER_BIT);
+        if framebuffer != 0 {
+            gl::BindFramebuffer(gl::READ_FRAMEBUFFER, framebuffer);
+            gl::BlitFramebuffer(
+                0,
+                0,
+                width,
+                height,
+                x,
+                y,
+                x + width,
+                y + height,
+                gl::COLOR_BUFFER_BIT,
+                gl::NEAREST,
+            );
+            gl::BindFramebuffer(gl::READ_FRAMEBUFFER, 0);
+        }
+    }
+}

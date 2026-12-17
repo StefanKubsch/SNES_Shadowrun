@@ -170,6 +170,72 @@ pub fn new_isolate() -> v8::OwnedIsolate {
     isolate
 }
 
+// Calls from the host -------------------------------------------------------------
+
+pub fn int16_array<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    samples: &[i16],
+) -> v8::Local<'s, v8::Value> {
+    let bytes = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+    let buffer = array_buffer(scope, bytes);
+    v8::Int16Array::new(scope, buffer, 0, samples.len())
+        .unwrap()
+        .into()
+}
+
+pub fn string<'s>(scope: &mut v8::PinScope<'s, '_>, text: &str) -> v8::Local<'s, v8::Value> {
+    v8::String::new(scope, text).unwrap().into()
+}
+
+/// Calls object[name](...args) and returns its number result (NaN if none).
+pub fn call_method(
+    scope: &mut v8::PinScope,
+    object: &v8::Global<v8::Object>,
+    name: &str,
+    args: &dyn for<'s, 'i> Fn(&mut v8::PinScope<'s, 'i>) -> Vec<v8::Local<'s, v8::Value>>,
+) -> Result<f64, String> {
+    v8::scope!(let scope, scope);
+    v8::tc_scope!(let tc, scope);
+    let object = v8::Local::new(tc, object);
+    let key = v8::String::new(tc, name).unwrap();
+    let function = object
+        .get(tc, key.into())
+        .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
+        .ok_or_else(|| format!("{name} is missing"))?;
+    let values = args(tc);
+    match function.call(tc, object.into(), &values) {
+        Some(value) => Ok(value.number_value(tc).unwrap_or(f64::NAN)),
+        None => Err(exception_text(tc)),
+    }
+}
+
+pub fn uint8_array<'s>(scope: &mut v8::PinScope<'s, '_>, bytes: &[u8]) -> v8::Local<'s, v8::Value> {
+    let length = bytes.len();
+    let buffer = array_buffer(scope, bytes.to_vec());
+    v8::Uint8Array::new(scope, buffer, 0, length)
+        .unwrap()
+        .into()
+}
+
+pub fn number<'s>(scope: &mut v8::PinScope<'s, '_>, value: f64) -> v8::Local<'s, v8::Value> {
+    v8::Number::new(scope, value).into()
+}
+
+/// A global object by name, kept beyond the current scope.
+pub fn global_object(
+    scope: &mut v8::PinScope,
+    name: &str,
+) -> Result<v8::Global<v8::Object>, String> {
+    v8::scope!(let scope, scope);
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, name).unwrap();
+    let object = global
+        .get(scope, key.into())
+        .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+        .ok_or_else(|| format!("{name} is missing"))?;
+    Ok(v8::Global::new(scope, object))
+}
+
 // Modules ---------------------------------------------------------------------------
 
 fn compile_module<'s>(

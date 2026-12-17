@@ -1,16 +1,17 @@
 //! Standalone host for the Shadowrun port, without a browser engine.
 //!
 //! The game thread (game.rs) runs the unchanged game worker in V8. This display thread
-//! plays the page's part (src/browser/start.mjs) with SDL3: it shows each picture when
-//! its sound starts playing, feeds the sound to the audio device, and writes keyboard,
-//! mouse and gamepad input (input.rs) and the pictures shown into the shared input
-//! words (shared.rs).
+//! plays the page's part (src/browser/start.mjs) with SDL3 and OpenGL: a third isolate
+//! runs the unchanged CRT filter (js/display.mjs, webgl.rs), which shows each picture
+//! when its sound starts to be heard (audio.rs); keyboard, mouse and gamepad input
+//! (input.rs) and the pictures shown go into the shared input words (shared.rs).
 
 mod audio;
 mod game;
 mod input;
 mod js;
 mod shared;
+mod webgl;
 
 use std::collections::VecDeque;
 use std::ffi::CStr;
@@ -20,13 +21,11 @@ use std::sync::mpsc;
 
 use sdl3_sys::everything::*;
 
-const WIDTH: i32 = 256;
-// The picture height before the first picture arrives (src/constants/ppu.mjs).
-const DEFAULT_HEIGHT: i32 = 224;
-// The SNES picture on a 4:3 screen (shown letterboxed in any window shape).
-const LOGICAL_WIDTH: i32 = 1024;
-const LOGICAL_HEIGHT: i32 = 768;
-const WINDOW_SCALE: i32 = 3;
+// The first window size in window points.
+const WINDOW_WIDTH: i32 = 960;
+const WINDOW_HEIGHT: i32 = 720;
+// The source pixel packing of js/display.mjs toSource.
+const PIXEL_ROW: f64 = 65536.0;
 const SAMPLE_RATE: i32 = 32000;
 // Sound in flight (taken from the game, not yet heard): the device stream, the worklet
 // queue's prebuffer (sample-queue.mjs) and one picture period at 50 Hz.
@@ -78,6 +77,57 @@ fn fail(message: &str) -> ! {
     std::process::exit(1);
 }
 
+/// Calls a method of globalThis.__display; a failure ends the program.
+fn display_call(
+    scope: &mut v8::PinScope,
+    display: &v8::Global<v8::Object>,
+    name: &str,
+    args: &dyn for<'s, 'i> Fn(&mut v8::PinScope<'s, 'i>) -> Vec<v8::Local<'s, v8::Value>>,
+) -> f64 {
+    js::call_method(scope, display, name, args)
+        .unwrap_or_else(|error| fail(&format!("Display error: {error}")))
+}
+
+fn no_args<'s>(_: &mut v8::PinScope<'s, '_>) -> Vec<v8::Local<'s, v8::Value>> {
+    Vec::new()
+}
+
+/// The canvas box (left, top, width, height) in window pixels: the output's aspect,
+/// as large as fits, centred.
+fn canvas_box(window_width: i32, window_height: i32, aspect: f64) -> (i32, i32, i32, i32) {
+    let aspect = if aspect.is_finite() && aspect > 0.0 {
+        aspect
+    } else {
+        4.0 / 3.0
+    };
+    let mut width = window_width;
+    let mut height = (width as f64 / aspect).round() as i32;
+    if height > window_height {
+        height = window_height;
+        width = (height as f64 * aspect).round() as i32;
+    }
+    (
+        (window_width - width) / 2,
+        (window_height - height) / 2,
+        width.max(1),
+        height.max(1),
+    )
+}
+
+/// The mouse position of an event in window points, for mouse events.
+unsafe fn mouse_position(event: &SDL_Event) -> Option<(f32, f32)> {
+    unsafe {
+        match SDL_EventType(event.r#type) {
+            SDL_EVENT_MOUSE_MOTION => Some((event.motion.x, event.motion.y)),
+            SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP => {
+                Some((event.button.x, event.button.y))
+            }
+            SDL_EVENT_MOUSE_WHEEL => Some((event.wheel.mouse_x, event.wheel.mouse_y)),
+            _ => None,
+        }
+    }
+}
+
 /// A picture waiting for its sound to start playing.
 struct Pending {
     // Sound pairs queued before this picture's sound.
@@ -111,26 +161,47 @@ fn main() {
         if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) {
             fail(&format!("SDL_Init failed: {}", sdl_error()));
         }
+        // Desktop OpenGL 4.3 core compiles the CRT filter's GLSL ES 3.00 (webgl.rs).
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE.0);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
         let window = SDL_CreateWindow(
             c"Shadowrun".as_ptr(),
-            LOGICAL_WIDTH * WINDOW_SCALE / 4,
-            LOGICAL_HEIGHT * WINDOW_SCALE / 4,
-            SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY,
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT,
+            SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY,
         );
         if window.is_null() {
             fail(&format!("Cannot open a window: {}", sdl_error()));
         }
-        let renderer = SDL_CreateRenderer(window, std::ptr::null());
-        if renderer.is_null() {
-            fail(&format!("Cannot create a renderer: {}", sdl_error()));
+        let context = SDL_GL_CreateContext(window);
+        if context.is_null() {
+            fail(&format!("OpenGL 4.3 is not available: {}", sdl_error()));
         }
-        SDL_SetRenderVSync(renderer, 1);
-        SDL_SetRenderLogicalPresentation(
-            renderer,
-            LOGICAL_WIDTH,
-            LOGICAL_HEIGHT,
-            SDL_LOGICAL_PRESENTATION_LETTERBOX,
-        );
+        SDL_GL_MakeCurrent(window, context);
+        SDL_GL_SetSwapInterval(1);
+        gl::load_with(|name| {
+            let name = std::ffi::CString::new(name).unwrap();
+            SDL_GL_GetProcAddress(name.as_ptr()).map_or(std::ptr::null(), |function| {
+                function as *const std::ffi::c_void
+            })
+        });
+        webgl::prepare();
+
+        // The display isolate: the CRT filter on this thread's OpenGL context.
+        let isolate = &mut js::new_isolate();
+        v8::scope!(let scope, isolate);
+        let v8_context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, v8_context);
+        js::install_host(scope);
+        webgl::install(scope);
+        let scripts = root.join("standalone").join("js");
+        let started = js::run_script(scope, &scripts.join("prelude.js"))
+            .and_then(|_| js::run_main(scope, &scripts.join("display.mjs")))
+            .and_then(|_| js::global_object(scope, "__display"));
+        let display = started.unwrap_or_else(|error| fail(&format!("CRT start failed: {error}")));
+        let mut canvas = (0, 0, 0, 0);
 
         // The worklet's output: Float32 stereo at the DSP rate (audio.rs).
         let spec = SDL_AudioSpec {
@@ -159,8 +230,6 @@ fn main() {
                 .expect("audio thread");
         }
 
-        let mut texture: *mut SDL_Texture = std::ptr::null_mut();
-        let mut texture_height = DEFAULT_HEIGHT;
         let mut incoming: VecDeque<game::Event> = VecDeque::new();
         let mut pending: VecDeque<Pending> = VecDeque::new();
         let mut pushed: i64 = 0;
@@ -170,20 +239,37 @@ fn main() {
         let mut glove = false;
 
         'running: loop {
-            let picture = input::Picture {
-                width: LOGICAL_WIDTH as f32,
-                height: LOGICAL_HEIGHT as f32,
-                pixels_wide: WIDTH,
-                pixels_high: texture_height,
-            };
+            // The canvas follows the window and the output's aspect (CRT on or off).
+            let (mut window_width, mut window_height) = (0, 0);
+            SDL_GetWindowSizeInPixels(window, &mut window_width, &mut window_height);
+            let aspect = display_call(scope, &display, "aspect", &no_args);
+            let wanted_box = canvas_box(window_width, window_height, aspect);
+            if wanted_box != canvas {
+                canvas = wanted_box;
+                let (left, top, width, height) = canvas;
+                if std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
+                    println!(
+                        "window {window_width}x{window_height}, aspect {aspect:.4}, canvas {width}x{height} at {left},{top}"
+                    );
+                }
+                display_call(scope, &display, "resize", &|s| {
+                    [left, top, width, height]
+                        .map(|v| js::number(s, v as f64))
+                        .to_vec()
+                });
+            }
+            let density = SDL_GetWindowPixelDensity(window);
             let mut event: SDL_Event = std::mem::zeroed();
             while SDL_PollEvent(&mut event) {
                 let kind = SDL_EventType(event.r#type);
                 if kind == SDL_EVENT_QUIT {
                     break 'running;
                 }
-                SDL_ConvertEventToRenderCoordinates(renderer, &mut event);
                 if kind == SDL_EVENT_KEY_DOWN && !event.key.repeat {
+                    if event.key.scancode == SDL_SCANCODE_F9 {
+                        display_call(scope, &display, "toggle", &no_args);
+                        continue;
+                    }
                     if event.key.scancode == SDL_SCANCODE_P {
                         paused = !paused;
                         continue;
@@ -194,7 +280,20 @@ fn main() {
                         continue;
                     }
                 }
-                input.handle(&event, picture);
+                // The source pixel under the mouse, through the tube's geometry.
+                let pointer = mouse_position(&event).and_then(|(x, y)| {
+                    let (x, y) = ((x * density) as f64, (y * density) as f64);
+                    let packed = display_call(scope, &display, "toSource", &|s| {
+                        vec![js::number(s, x), js::number(s, y)]
+                    });
+                    (packed >= 0.0).then(|| {
+                        (
+                            (packed % PIXEL_ROW) as i32,
+                            (packed / PIXEL_ROW).floor() as i32,
+                        )
+                    })
+                });
+                input.handle(&event, pointer);
             }
             input.poll_gamepads();
             input.publish();
@@ -265,30 +364,19 @@ fn main() {
                 }
             }
             if let Some(pixels) = newest {
-                let height = (pixels.len() / (WIDTH as usize * 4)) as i32;
-                if texture.is_null() || height != texture_height {
-                    if !texture.is_null() {
-                        SDL_DestroyTexture(texture);
-                    }
-                    texture = SDL_CreateTexture(
-                        renderer,
-                        SDL_PIXELFORMAT_RGBA32,
-                        SDL_TEXTUREACCESS_STREAMING,
-                        WIDTH,
-                        height,
-                    );
-                    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART);
-                    texture_height = height;
-                }
-                SDL_UpdateTexture(texture, std::ptr::null(), pixels.as_ptr().cast(), WIDTH * 4);
+                display_call(scope, &display, "draw", &|s| {
+                    vec![js::uint8_array(s, &pixels)]
+                });
             }
 
-            SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-            SDL_RenderClear(renderer);
-            if !texture.is_null() {
-                SDL_RenderTexture(renderer, texture, std::ptr::null(), std::ptr::null());
-            }
-            SDL_RenderPresent(renderer);
+            let (left, top, _, height) = canvas;
+            webgl::present(
+                window_width,
+                window_height,
+                left,
+                window_height - top - height,
+            );
+            SDL_GL_SwapWindow(window);
         }
 
         // The audio thread still uses the stream; silence the device and leave the rest

@@ -6,6 +6,7 @@ description = "Standalone host for the Shadowrun port: V8 runs the unchanged gam
 publish = false
 
 [dependencies]
+gl = "0.14.0"
 # SDL3 is built from source and linked statically: the program needs no SDL library at run time.
 sdl3-sys = { version = "0.7.4", default-features = false, features = ["build-from-source-static"] }
 v8 = "158.1.0"

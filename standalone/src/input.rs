@@ -134,24 +134,6 @@ unsafe fn gamepad_bits(pad: *mut SDL_Gamepad) -> i32 {
     word
 }
 
-/// Where the game picture lies in render coordinates, and its size in SNES pixels.
-#[derive(Clone, Copy)]
-pub struct Picture {
-    pub width: f32,
-    pub height: f32,
-    pub pixels_wide: i32,
-    pub pixels_high: i32,
-}
-
-impl Picture {
-    /// The SNES pixel under a point in render coordinates, if it lies on the picture.
-    fn pixel(&self, x: f32, y: f32) -> Option<(i32, i32)> {
-        let px = (x * self.pixels_wide as f32 / self.width).floor() as i32;
-        let py = (y * self.pixels_high as f32 / self.height).floor() as i32;
-        (px >= 0 && py >= 0 && px < self.pixels_wide && py < self.pixels_high).then_some((px, py))
-    }
-}
-
 #[derive(Default)]
 pub struct Input {
     // Held keys with the bits they had when pressed (release also counts after a
@@ -168,9 +150,9 @@ pub struct Input {
 }
 
 impl Input {
-    /// Handles one event whose mouse coordinates are already in render coordinates
-    /// (SDL_ConvertEventToRenderCoordinates). Returns true when the event was an input.
-    pub unsafe fn handle(&mut self, event: &SDL_Event, picture: Picture) -> bool {
+    /// Handles one event; `pointer` is the SNES pixel under the mouse for mouse events
+    /// (None off the picture). Returns true when the event was an input.
+    pub unsafe fn handle(&mut self, event: &SDL_Event, pointer: Option<(i32, i32)>) -> bool {
         unsafe {
             let kind = SDL_EventType(event.r#type);
             match kind {
@@ -194,7 +176,7 @@ impl Input {
                 // Buttons count on the picture; they are released anywhere.
                 SDL_EVENT_MOUSE_BUTTON_DOWN => {
                     let button = event.button;
-                    if picture.pixel(button.x, button.y).is_some()
+                    if pointer.is_some()
                         && let Some(number) = browser_button(button.button)
                     {
                         self.mouse.insert(number);
@@ -207,8 +189,7 @@ impl Input {
                 }
                 // Movement on the picture in SNES pixels; the counter reports every movement.
                 SDL_EVENT_MOUSE_MOTION => {
-                    let motion = event.motion;
-                    if let Some((x, y)) = picture.pixel(motion.x, motion.y) {
+                    if let Some((x, y)) = pointer {
                         let counter =
                             ((self.pointer >> MOUSE_COUNTER_SHIFT) + 1) & MOUSE_COUNTER_MASK;
                         let packed = (counter << MOUSE_COUNTER_SHIFT) | (y << MOUSE_Y_SHIFT) | x;
@@ -220,7 +201,7 @@ impl Input {
                 // Whole wheel steps; positive is toward the user, as the browser's deltaY.
                 SDL_EVENT_MOUSE_WHEEL => {
                     let wheel = event.wheel;
-                    if picture.pixel(wheel.mouse_x, wheel.mouse_y).is_some() {
+                    if pointer.is_some() {
                         let flipped = wheel.direction == SDL_MOUSEWHEEL_FLIPPED;
                         self.wheel_rest += if flipped { wheel.y } else { -wheel.y };
                         let steps = self.wheel_rest.trunc();
