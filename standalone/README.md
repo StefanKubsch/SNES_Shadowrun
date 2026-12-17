@@ -82,7 +82,8 @@ first, Android and iOS later.
   seconds (default 20) after the start.
   `SHADOWRUN_DISPLAY_PROFILE=1` prints median and 95th-percentile times after
   every 300 active refreshes. Draw submission, composition, swap, fence wait,
-  fallback sleep and query read are elapsed host times. The GPU timer covers
+  fallback sleep, the interval between refresh timestamps and query read are
+  elapsed host times. The GPU timer covers
   the game picture draw. Unchanged pictures can skip rendering. Empty GPU
   queries are excluded from both the log and the dynamic resolution control.
 - **Start screen** ([js/start-screen.mjs](js/start-screen.mjs)): the page's start screen
@@ -168,8 +169,19 @@ every mode. All runs settled around 60 Hz. The audio worklet reported zero
 underruns in all six runs. The device stream sometimes found an empty queue
 while starting. Each configuration ran once. The Windows 3D counter includes
 presentation work outside the picture timer, and GPU clocks were not logged
-per run. Compare fence poll frequency and CPU time next, with picture cadence
-and audio queue checks.
+per run.
+
+A follow-up test on the same day compared fewer fence polls in the automatic
+window with dynamic CRT and bezel. The variant slept until 2 ms before the
+expected executed swap and then polled. It cut the polls per refresh from
+about 33 to a median of 1 (p95 3). Three alternating runs per build measured
+the display thread between seconds 6 and 19. The current build used
+23.3–23.7 % of a logical core and the variant used 23.0–24.1 %. Fence wait and
+refresh interval medians were 16.5 and 16.6 ms in both builds, with p95 values
+of 18.4–19.3 ms in both. A single audio underrun appeared in one run of each
+build. The fence polls therefore do not explain the display thread's CPU time.
+The variant was not kept, because an early executed swap could be timestamped
+up to 2 ms late.
 
 ## Build and run
 

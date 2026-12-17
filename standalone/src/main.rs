@@ -701,6 +701,7 @@ fn main() {
                 (*mode).refresh_rate as f64
             };
             let refresh = clock.refresh(display_hz, sample.is_some());
+            let interval_ms = refresh.at_ms - swapped_at;
             swapped_at = refresh.at_ms;
             if timed {
                 let query_started = sample.as_ref().map(|_| std::time::Instant::now());
@@ -717,6 +718,7 @@ fn main() {
             if let (Some(profile), Some(mut sample)) = (&mut profile, sample) {
                 sample.fence = refresh.fence;
                 sample.fallback = refresh.fallback;
+                sample.interval = std::time::Duration::from_secs_f64(interval_ms.max(0.0) / 1000.0);
                 profile.record(sample);
             }
         }

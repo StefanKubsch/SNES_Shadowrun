@@ -11,6 +11,8 @@ pub struct Sample {
     pub swap: Duration,
     pub fence: Duration,
     pub fallback: Duration,
+    // Time since the previous refresh timestamp.
+    pub interval: Duration,
     pub query: Option<Duration>,
     pub gpu: Option<Duration>,
 }
@@ -41,13 +43,14 @@ impl Profile {
             .count();
         let first = self.refreshes - self.samples.len() + 1;
         println!(
-            "display profile refreshes {first}-{} draws {draws} median/p95 ms: draw {} compose {} swap {} fence {} fallback {} query {} gpu {}",
+            "display profile refreshes {first}-{} draws {draws} median/p95 ms: draw {} compose {} swap {} fence {} fallback {} interval {} query {} gpu {}",
             self.refreshes,
             self.summary(|s| s.draw),
             self.summary(|s| Some(s.compose)),
             self.summary(|s| Some(s.swap)),
             self.summary(|s| Some(s.fence)),
             self.summary(|s| Some(s.fallback)),
+            self.summary(|s| Some(s.interval)),
             self.summary(|s| s.query),
             self.summary(|s| s.gpu),
         );
