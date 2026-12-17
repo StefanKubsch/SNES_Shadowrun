@@ -114,8 +114,9 @@ first, Android and iOS later.
   Game (the page's seven gameplay choices with its defaults and help texts,
   fixed once the game has started), and Controls (each function's keys and mouse
   buttons with the page's explanations. Enter waits for the new key or mouse button
-  and Esc cancels). The chosen
-  entry's help text shows below the entries. Texts come from the page
+  and Esc cancels). Values share a centred column on each page. The selected
+  row shows its arrows at the sides of that column and its help text below
+  the entries. Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host
   draws the menu image at the largest whole scale that leaves a layout of at

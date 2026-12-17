@@ -3,9 +3,9 @@
 // 2026-12-17): a thin line around a dark card, phosphor text, a dim bar on the chosen
 // entry. Pages hold entries
 // with a label, an optional value, an adjustment (left and right) and an action.
-// Adjustable values sit between fixed < and > arrows in a column as wide as the
-// widest text the row's value can show (samples); an arrow is left out where
-// the value cannot step further (canAdjust). An entry's help text appears below the
+// Values share a centred column sized for the widest value on the page, including
+// samples. Adjustable rows use fixed < and > arrows at its sides. An arrow is
+// left out where the value cannot step further (canAdjust). Help appears below the
 // entries while it is chosen, wrapped, in a space as tall as the page's longest help.
 // Coordinates are menu pixels; the host scales the image to the window.
 //
@@ -142,21 +142,22 @@ export class Menu {
       return;
     }
     if (!this.layout) return;
-    const { left, right, top, count, arrows } = this.layout;
+    const { left, right, top, count, valueColumn } = this.layout;
     if (x < left || x >= right || y < top || y >= top + count * ROW) return;
     const index = Math.floor((y - top) / ROW);
+    const adjustable = click && this.entries()[index]?.adjust;
     if (index !== this.page.index) {
       this.page.index = index;
       this.dirty = true;
       // The arrows belong to the row chosen before; a click on a new row accepts it
       // unless its value is stepped with the arrows.
-      if (click && !this.entries()[index]?.adjust) this.action('accept');
+      if (click && !adjustable) this.action('accept');
       return;
     }
     if (!click) return;
-    if (arrows && x >= arrows.up) this.action('right');
-    else if (arrows && x >= arrows.value && x < arrows.down) this.action('left');
-    else if (!arrows || x < arrows.value) this.action('accept');
+    if (!adjustable || x < valueColumn.leftArrow) this.action('accept');
+    else if (x < valueColumn.left) this.action('left');
+    else if (x >= valueColumn.right) this.action('right');
   }
   // Draws the menu into a new RGBA image of the given size, or returns null when
   // nothing changed since the last call for the same size.
@@ -179,20 +180,17 @@ export class Menu {
       labels = entries.map((item) => item.label()),
       values = entries.map((item) => item.value?.() ?? ''),
       labelWidth = Math.max(0, ...labels.map((text) => font.measure(text))),
-      // Each adjustable row's value column: every text its value can show, so the
-      // arrows stay put.
-      slots = entries.map((item, i) =>
-        item.adjust
-          ? Math.max(...[values[i], ...(item.samples?.() ?? [])].map((t) => font.measure(t)))
-          : 0,
+      valueWidths = values.map((value) => font.measure(value)),
+      columnWidth = Math.max(
+        0,
+        ...valueWidths,
+        ...entries.flatMap((item) => (item.samples?.() ?? []).map((text) => font.measure(text))),
       ),
-      slot = Math.max(0, ...slots),
-      left = font.measure('< '),
-      right = font.measure(' >'),
-      valueWidth = Math.max(
-        slot ? left + slot + right : 0,
-        ...values.map((text, i) => (entries[i].adjust ? 0 : font.measure(text))),
-      ),
+      rightArrowWidth = font.measure('>'),
+      arrowSpace = entries.some((item) => item.adjust)
+        ? Math.max(font.measure('<'), rightArrowWidth) + font.measure(' ')
+        : 0,
+      valueWidth = columnWidth + 2 * arrowSpace,
       title = page.title(),
       // Pages with help texts leave out the footer hint, so they fit the screen.
       hint = page.footer?.() ?? (entries.some((item) => item.help) ? '' : this.hint()),
@@ -219,7 +217,10 @@ export class Menu {
       x = Math.floor((width - w) / 2),
       y = Math.floor((height - h) / 2),
       textX = x + FRAME + PADDING,
-      textRight = x + w - FRAME - PADDING;
+      textRight = x + w - FRAME - PADDING,
+      valueRight = textRight - arrowSpace,
+      valueLeft = valueRight - columnWidth,
+      leftArrow = valueLeft - arrowSpace;
     drawWindow(image, x, y, w, h);
     let rowY = y + FRAME + PADDING;
     font.draw(image, textX, rowY + 1, title, BRIGHT);
@@ -231,7 +232,7 @@ export class Menu {
       right: x + w - FRAME,
       top: rowY,
       count: entries.length,
-      arrows: null,
+      valueColumn: { leftArrow, left: valueLeft, right: valueRight },
     };
     entries.forEach((item, i) => {
       const chosen = i === this.page.index,
@@ -239,27 +240,19 @@ export class Menu {
         colour = !enabled ? LINE : chosen ? BRIGHT : PHOSPHOR;
       if (chosen) fillRect(image, x + FRAME, rowY, w - 2 * FRAME, ROW, ACTIVE);
       font.draw(image, textX, rowY + 2, labels[i], colour);
-      if (item.adjust) {
-        // Fixed arrows around the value column; the value is centred between them.
-        const up = textRight - right,
-          down = up - slots[i],
-          arrowX = down - left;
+      if (values[i])
         font.draw(
           image,
-          down + Math.floor((slots[i] - font.measure(values[i])) / 2),
+          valueLeft + Math.floor((columnWidth - valueWidths[i]) / 2),
           rowY + 2,
           values[i],
           colour,
         );
-        if (chosen) {
-          if (item.canAdjust?.(-1) !== false) font.draw(image, arrowX, rowY + 2, '<', colour);
-          if (item.canAdjust?.(1) !== false)
-            font.draw(image, textRight - font.measure('>'), rowY + 2, '>', colour);
-        }
-        // The arrows' click areas (pointer); clicks on the value itself do nothing.
-        if (chosen && enabled) this.layout.arrows = { value: arrowX, down, up };
-      } else if (values[i])
-        font.draw(image, textRight - font.measure(values[i]), rowY + 2, values[i], colour);
+      if (chosen && item.adjust) {
+        if (item.canAdjust?.(-1) !== false) font.draw(image, leftArrow, rowY + 2, '<', colour);
+        if (item.canAdjust?.(1) !== false)
+          font.draw(image, textRight - rightArrowWidth, rowY + 2, '>', colour);
+      }
       rowY += ROW;
     });
     rowY += TITLE_GAP;
