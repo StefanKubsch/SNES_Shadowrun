@@ -118,9 +118,11 @@ first, Android and iOS later.
   entry's help text shows below the entries. Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host
-  draws the menu image over the window at the largest whole scale of 800 x 600 (user, 2026-12-17: coarser bases looked clumsy and too large)
-  ([src/webgl.rs](src/webgl.rs)); [src/display.rs](src/display.rs) holds the display
-  isolate's host functions.
+  draws the menu image at the largest whole scale that leaves a layout of at
+  least 720 x 540 menu pixels, with a minimum scale of 1. At 2160 x 1620,
+  each menu pixel occupies a 3 x 3 block of window pixels. Drawing is in
+  [src/webgl.rs](src/webgl.rs) and the display isolate's host functions are
+  in [src/display.rs](src/display.rs).
 - **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page
   reads them, with the default bindings of
   [controls.mjs](../src/browser/controls.mjs). Mouse buttons count on the picture and
