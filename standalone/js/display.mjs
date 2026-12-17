@@ -49,7 +49,6 @@ const PROFILE_IDS = Object.keys(AUDIO_PROFILES);
 const OWN_TEXT = {
   en: {
     menu: 'Menu',
-    resume: 'Continue',
     video: 'Video',
     audio: 'Audio',
     quit: 'Quit game',
@@ -62,7 +61,6 @@ const OWN_TEXT = {
   },
   de: {
     menu: 'Menü',
-    resume: 'Weiter',
     video: 'Video',
     audio: 'Audio',
     quit: 'Spiel beenden',
@@ -300,7 +298,6 @@ const audioPage = {
 const rootPage = {
   title: () => own('menu'),
   items: () => [
-    { label: () => own('resume'), activate: (menu) => menu.close() },
     { label: () => own('video'), activate: (menu) => menu.enter(videoPage) },
     { label: () => audioCopy.title, activate: (menu) => menu.enter(audioPage) },
     { label: () => own('quit'), activate: () => host.quit() },
