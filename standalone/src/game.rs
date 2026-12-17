@@ -9,7 +9,7 @@ use std::sync::atomic::AtomicI32;
 use std::sync::mpsc::{Receiver, Sender};
 
 use crate::js::{self, bytes_of, string_arg};
-use crate::{saves, shared};
+use crate::{display, saves, shared};
 
 /// What the game thread hands to the display thread.
 pub enum Event {
@@ -31,7 +31,10 @@ static EVENTS: OnceLock<Sender<Event>> = OnceLock::new();
 
 fn send(event: Event) {
     if let Some(events) = EVENTS.get() {
-        let _ = events.send(event);
+        let wake = !matches!(&event, Event::Frame { .. });
+        if events.send(event).is_ok() && wake {
+            display::wake();
+        }
     }
 }
 

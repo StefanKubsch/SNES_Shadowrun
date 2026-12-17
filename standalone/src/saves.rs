@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 use sdl3_sys::everything::*;
 
-use crate::js;
+use crate::{display, js};
 
 // The original SRAM and the optional extension in src/storage/srm.mjs.
 const TWO_SLOTS: usize = 0x2000;
@@ -105,6 +105,7 @@ unsafe extern "C" fn selected(_: *mut c_void, files: *const *const c_char, _: c_
         }
     };
     *CHOICE.lock().unwrap() = Some(choice);
+    display::wake();
 }
 
 pub fn open_dialog(window: *mut SDL_Window, export: bool) {

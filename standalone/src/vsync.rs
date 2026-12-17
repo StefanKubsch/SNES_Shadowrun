@@ -46,6 +46,13 @@ impl Clock {
         }
     }
 
+    /// Begin a fresh refresh interval after waiting for events.
+    pub fn resume_ms(&mut self) -> f64 {
+        self.last = Instant::now();
+        self.own_ms = None;
+        (self.last - self.started).as_secs_f64() * 1000.0
+    }
+
     /// Call after each swap with the display's refresh rate in Hz (0 when unknown):
     /// waits for the swap to execute, without vsync also for the substitute refresh,
     /// and returns the time in ms.

@@ -41,6 +41,11 @@ first, Android and iOS later.
   driver busy-waits a core on any query in a picture (glGetUniformLocation, glFinish,
   blocking fence waits): the layer shaders fix their uniform locations, js/webgl2.mjs
   keeps the CRT filter's locations per program, and fences are only polled.
+  On the start screen, in Options and the handbook, or while paused, the
+  window presents only when the picture or menu changes or the window needs
+  repainting. The display thread waits for SDL events between those updates.
+  Save results and native file dialogs wake it when they finish. Minimising
+  the window pauses picture and audio delivery until it is restored.
 - **Audio thread** ([src/audio.rs](src/audio.rs)): a second V8 isolate runs
   [js/audio.mjs](js/audio.mjs) with the unchanged audio worklet
   [src/browser/audio-worklet.mjs](../src/browser/audio-worklet.mjs) (bus mix, PAL

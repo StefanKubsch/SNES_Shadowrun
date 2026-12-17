@@ -5,7 +5,7 @@
 
 use std::ffi::CStr;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 
 use sdl3_sys::everything::*;
@@ -17,8 +17,24 @@ use crate::{saves, webgl};
 static WINDOW: AtomicPtr<SDL_Window> = AtomicPtr::new(std::ptr::null_mut());
 static AUDIO: OnceLock<Sender<audio::Command>> = OnceLock::new();
 static GAME: OnceLock<Sender<String>> = OnceLock::new();
+static WAKE_EVENT: AtomicU32 = AtomicU32::new(0);
 /// Set by the menu's quit entry; the display loop ends.
 pub static QUIT: AtomicBool = AtomicBool::new(false);
+
+pub fn register_wake_event() -> bool {
+    let event = unsafe { SDL_RegisterEvents(1) };
+    WAKE_EVENT.store(event, Ordering::Relaxed);
+    event != 0
+}
+
+/// Wake the display after publishing a result from another thread.
+pub fn wake() {
+    let mut event = SDL_Event::default();
+    event.r#type = WAKE_EVENT.load(Ordering::Relaxed);
+    // The result itself lives outside the SDL queue. If the queue is full,
+    // the display is already due to wake and will pick up the result there.
+    unsafe { SDL_PushEvent(&mut event) };
+}
 
 pub fn connect(window: *mut SDL_Window, audio: Sender<audio::Command>, game: Sender<String>) {
     WINDOW.store(window, Ordering::SeqCst);

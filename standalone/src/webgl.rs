@@ -13,6 +13,11 @@ use crate::js::{bytes_of, set_function, string_arg};
 thread_local! {
     // The canvas framebuffer, its colour texture and size.
     static CANVAS: Cell<(u32, u32, i32, i32)> = const { Cell::new((0, 0, 0, 0)) };
+    static CANVAS_DIRTY: Cell<bool> = const { Cell::new(true) };
+}
+
+pub fn take_canvas_dirty() -> bool {
+    CANVAS_DIRTY.replace(false)
 }
 
 fn int(scope: &mut v8::PinScope, args: &v8::FunctionCallbackArguments, index: i32) -> i32 {
@@ -293,7 +298,8 @@ gl_void!(scissor_box, |s, a| {
     gl::Scissor(int(s, &a, 0), int(s, &a, 1), int(s, &a, 2), int(s, &a, 3))
 });
 gl_void!(draw_arrays, |s, a| {
-    gl::DrawArrays(uint(s, &a, 0), int(s, &a, 1), int(s, &a, 2))
+    gl::DrawArrays(uint(s, &a, 0), int(s, &a, 1), int(s, &a, 2));
+    CANVAS_DIRTY.set(true);
 });
 // readPixels(x, y, width, height, format, type, Uint8Array to fill)
 gl_void!(read_pixels, |s, a| {
@@ -342,6 +348,7 @@ gl_int!(canvas_resize, |s, a| {
     gl::ClearColor(0.0, 0.0, 0.0, 1.0);
     gl::Clear(gl::COLOR_BUFFER_BIT);
     CANVAS.set((framebuffer, texture, width, height));
+    CANVAS_DIRTY.set(true);
     framebuffer
 });
 

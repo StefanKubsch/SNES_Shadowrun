@@ -34,6 +34,8 @@ const MENU_BASE: [i32; 2] = [800, 600];
 // The source pixel packing of js/display.mjs toSource.
 const PIXEL_ROW: f64 = 65536.0;
 const SAMPLE_RATE: i32 = 32000;
+// POSIX signal handlers can set QUIT, but cannot push an SDL event.
+const IDLE_TIMEOUT_MS: i32 = if cfg!(unix) { 250 } else { i32::MAX };
 
 /// The repository: SHADOWRUN_ROOT, else the first folder above the program or the
 /// working directory that holds the game worker.
@@ -166,6 +168,12 @@ fn main() {
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();
 
+    if !unsafe { SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) }
+        || !display::register_wake_event()
+    {
+        fail(&format!("SDL initialization failed: {}", sdl_error()));
+    }
+
     let (events_in, events) = mpsc::channel();
     let (game_commands_in, game_commands) = mpsc::channel();
     let game_root = root.clone();
@@ -177,9 +185,6 @@ fn main() {
         .expect("game thread");
 
     unsafe {
-        if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) {
-            fail(&format!("SDL_Init failed: {}", sdl_error()));
-        }
         #[cfg(unix)]
         signals::install();
         // Desktop OpenGL 4.3 core compiles the CRT filter's GLSL ES 3.00 (webgl.rs).
@@ -306,6 +311,10 @@ fn main() {
         gl::GenQueries(1, &mut timer);
         let mut timed = false;
         let mut swapped_at = 0.0;
+        let mut idle = false;
+        let mut repaint = true;
+        let mut event = SDL_Event::default();
+        let mut pending_event = false;
         'running: loop {
             if display::QUIT.load(Ordering::SeqCst) {
                 break 'running;
@@ -313,13 +322,15 @@ fn main() {
             // The layout follows the window, the output's aspect and the bezel (display.mjs).
             let (mut window_width, mut window_height) = (0, 0);
             SDL_GetWindowSizeInPixels(window, &mut window_width, &mut window_height);
-            let changed = display_call(scope, &display, "layout", &|s| {
-                vec![
-                    js::number(s, window_width as f64),
-                    js::number(s, window_height as f64),
-                ]
-            });
-            if changed == 1.0 && std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
+            let drawable = window_width > 0 && window_height > 0;
+            let layout_changed = drawable
+                && display_call(scope, &display, "layout", &|s| {
+                    vec![
+                        js::number(s, window_width as f64),
+                        js::number(s, window_height as f64),
+                    ]
+                }) == 1.0;
+            if layout_changed && std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
                 let frame = webgl::frame();
                 println!(
                     "window {window_width}x{window_height}, canvas {:?}, opening {:?}, artwork {:?}",
@@ -335,12 +346,22 @@ fn main() {
                     vec![js::string(s, action)]
                 });
             };
-            let mut event: SDL_Event = std::mem::zeroed();
-            while SDL_PollEvent(&mut event) {
+            let mut size_event = false;
+            while std::mem::take(&mut pending_event) || SDL_PollEvent(&mut event) {
                 let kind = SDL_EventType(event.r#type);
-                if kind == SDL_EVENT_QUIT {
+                if matches!(kind, SDL_EVENT_QUIT | SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
                     break 'running;
                 }
+                if matches!(
+                    kind,
+                    SDL_EVENT_WINDOW_EXPOSED
+                        | SDL_EVENT_WINDOW_SHOWN
+                        | SDL_EVENT_WINDOW_RESTORED
+                        | SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
+                ) {
+                    repaint = true;
+                }
+                size_event |= kind == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED;
                 menu_open = display_call(scope, &display, "menuOpen", &no_args) == 1.0;
                 if kind == SDL_EVENT_KEY_DOWN {
                     let key = event.key;
@@ -474,19 +495,38 @@ fn main() {
                 });
                 input.handle(&event, pointer);
             }
+            if display::QUIT.load(Ordering::SeqCst) {
+                break 'running;
+            }
+            if size_event {
+                let (mut width, mut height) = (0, 0);
+                SDL_GetWindowSizeInPixels(window, &mut width, &mut height);
+                if (width, height) != (window_width, window_height) {
+                    // Event pumping changed the size after layout. Recompute it
+                    // before swapping or waiting for the next event.
+                    continue;
+                }
+            }
             // The menu (or the start screen) takes the input and pauses the game and the sound.
             let now_open = display_call(scope, &display, "menuOpen", &no_args) == 1.0;
             if now_open != menu_open || now_open {
                 input.release_all();
             }
             menu_open = now_open;
+            let hidden = !drawable
+                || (SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)).0 != 0;
+            let was_idle = idle;
+            idle = paused || menu_open || hidden;
+            if was_idle && !idle {
+                swapped_at = clock.resume_ms();
+            }
             input.poll_gamepads();
             if menu_open {
                 input.publish_idle();
             } else {
                 input.publish();
             }
-            let pause_device = (paused || menu_open) && !stream.is_null();
+            let pause_device = idle && !stream.is_null();
             if pause_device != device_paused {
                 device_paused = pause_device;
                 if pause_device {
@@ -519,7 +559,7 @@ fn main() {
             // The open glove is the pointer; the mouse cursor hides over it.
             let mut newest = None;
             let mut glove_now = glove;
-            let due = if paused || menu_open {
+            let due = if idle {
                 display_call(scope, &display, "holdPacing", &no_args);
                 0.0
             } else {
@@ -587,13 +627,14 @@ fn main() {
                 (window_width + menu_scale - 1) / menu_scale,
                 (window_height + menu_scale - 1) / menu_scale,
             );
-            let renewed = display_call(scope, &display, "renderMenu", &|s| {
-                vec![
-                    js::number(s, menu_width as f64),
-                    js::number(s, menu_height as f64),
-                ]
-            });
-            if renewed == 1.0 {
+            let menu_changed = drawable
+                && display_call(scope, &display, "renderMenu", &|s| {
+                    vec![
+                        js::number(s, menu_width as f64),
+                        js::number(s, menu_height as f64),
+                    ]
+                }) == 1.0;
+            if menu_changed {
                 if std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
                     println!("menu image {menu_width}x{menu_height}, open {menu_open}");
                 }
@@ -606,17 +647,31 @@ fn main() {
                 }
             }
 
-            webgl::present(window_width, window_height);
-            webgl::draw_menu(window_height, menu_scale);
-            if started_at.elapsed().as_secs_f64() >= snapshot_at
-                && let Some(path) = snapshot.take()
-            {
-                match webgl::save_window(&path, window_width, window_height) {
-                    Ok(()) => println!("Snapshot saved to {}", path.display()),
-                    Err(error) => eprintln!("Snapshot failed: {error}"),
+            let snapshot_due =
+                snapshot.is_some() && started_at.elapsed().as_secs_f64() >= snapshot_at;
+            repaint |= webgl::take_canvas_dirty() || layout_changed || menu_changed;
+            if !hidden && (!idle || repaint || snapshot_due) {
+                webgl::present(window_width, window_height);
+                webgl::draw_menu(window_height, menu_scale);
+                if snapshot_due && let Some(path) = snapshot.take() {
+                    match webgl::save_window(&path, window_width, window_height) {
+                        Ok(()) => println!("Snapshot saved to {}", path.display()),
+                        Err(error) => eprintln!("Snapshot failed: {error}"),
+                    }
                 }
+                SDL_GL_SwapWindow(window);
+                repaint = false;
             }
-            SDL_GL_SwapWindow(window);
+            if idle {
+                let timeout = if !hidden && snapshot.is_some() {
+                    let remaining = snapshot_at - started_at.elapsed().as_secs_f64();
+                    ((remaining * 1000.0).ceil() as i32).clamp(0, IDLE_TIMEOUT_MS)
+                } else {
+                    IDLE_TIMEOUT_MS
+                };
+                pending_event = SDL_WaitEventTimeout(&mut event, timeout);
+                continue;
+            }
             // The display mode's rate sets the substitute refresh without vsync (vsync.rs).
             let mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
             let display_hz = if mode.is_null() {
