@@ -4,7 +4,7 @@
 // writes the pad and the pictures shown into the shared words, as start.mjs does.
 import '../../src/browser/game-worker.mjs';
 import { SHARED_WORDS } from '../../src/browser/shared-input.mjs';
-import { ENGLISH } from '../../src/data/language.mjs';
+import { ENGLISH, LANGUAGES, loadLanguageAsset } from '../../src/data/language.mjs';
 
 const host = globalThis.__host;
 const words = new SharedArrayBuffer(SHARED_WORDS * Int32Array.BYTES_PER_ELEMENT);
@@ -18,26 +18,52 @@ const send = (data) => setTimeout(() => self.onmessage({ data }), 0);
 // Before the session starts, the picture rate is kept for the start message. The
 // session starts once the data has loaded and the start screen's Start was chosen
 // (begin, with the gameplay choices), as the page's Start Game button does.
+// The text language (display.mjs) and its asset (null for English, the cartridge's own).
+const readAsset = async (name) => {
+  const response = await fetch(new URL(`../../assets/${name}`, import.meta.url));
+  if (!response.ok) throw Error(`Game data missing: ${name}`);
+  return new Uint8Array(await response.arrayBuffer());
+};
+let language = ENGLISH,
+  languageAsset = Promise.resolve(null);
 let started = false,
   loaded = false,
   begun = false,
   gameplay,
   video = 'pal';
-function startSession() {
+async function startSession() {
   if (started || !loaded || !begun) return;
   started = true;
+  const code = language;
   send({
     command: 'start',
     shared: words,
     sram: host.readSave() ?? null,
-    language: ENGLISH,
+    language: code,
+    languageAsset: await languageAsset,
     video,
     gameplay,
   });
 }
+// A language switch: before the start it is kept for the start message; in a running
+// game the worker switches at its next pad read, as on the page.
+function switchLanguage(code) {
+  if (!LANGUAGES.includes(code)) return;
+  language = code;
+  languageAsset = code === ENGLISH ? Promise.resolve(null) : loadLanguageAsset(readAsset, code);
+  if (started)
+    languageAsset.then(
+      (asset) => language === code && send({ command: 'language', language: code, asset }),
+      (error) => host.log(`Language ${code} failed: ${error.message}`),
+    );
+}
 globalThis.__game = {
   command(json) {
     const data = JSON.parse(json);
+    if (data.command === 'language') {
+      switchLanguage(data.language);
+      return;
+    }
     if (data.command === 'begin') {
       begun = true;
       gameplay = data.gameplay;

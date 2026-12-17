@@ -40,6 +40,7 @@ import {
 } from '../../src/browser/manual-data.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
 import { storedGameplay } from '../../src/game/bugfixes.mjs';
+import { ENGLISH, GERMAN, LANGUAGES } from '../../src/data/language.mjs';
 import { BEZEL_ASPECT, BEZEL_OPENING, bezelImageBox, fitBezel } from '../../src/browser/bezel.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from '../../src/browser/audio-profiles.mjs';
 import {
@@ -116,10 +117,12 @@ const OWN_TEXT = {
     loading: 'Lade ...',
   },
 };
-const language = host.locale() === 'de' ? 'de' : 'en';
+// The language of the game's texts and of the menu (settings.language, by default the
+// system's): set after the settings load, switched in the options.
+let language = 'en';
 const own = (key) => OWN_TEXT[language][key];
 const page = (key, values) => menuText(language, key, values);
-const audioCopy = AUDIO_COPY[language];
+const audioCopy = () => AUDIO_COPY[language];
 // A page phrase "Label: value" split for the menu's columns.
 const split = (phrase) => {
   const at = phrase.indexOf(': ');
@@ -174,11 +177,17 @@ function loadSettings() {
       profile: PROFILE_IDS.includes(audio.profile) ? audio.profile : DEFAULT_AUDIO_PROFILE,
     },
     bindings: loadBindings(stored.bindings),
+    language: LANGUAGES.includes(stored.language)
+      ? stored.language
+      : host.locale() === GERMAN
+        ? GERMAN
+        : ENGLISH,
     // The page's gameplay choices (start.mjs, bugfixes.mjs) with its defaults.
     gameplay: storedGameplay(JSON.stringify(stored.gameplay ?? null)),
   };
 }
 const settings = loadSettings();
+language = settings.language;
 const save = () => host.writeSettings(JSON.stringify(settings, null, 2));
 
 // Picture --------------------------------------------------------------------------
@@ -562,11 +571,11 @@ const videoPage = {
 };
 
 const audioPage = {
-  title: () => audioCopy.title,
+  title: () => audioCopy().title,
   items: () => [
     ...Object.keys(VOLUME_CONTROLS).map((name) => ({
-      label: () => audioCopy[name],
-      value: () => volumeText(settings.audio.levels[name], audioCopy.off),
+      label: () => audioCopy()[name],
+      value: () => volumeText(settings.audio.levels[name], audioCopy().off),
       adjust: (step) => adjustLevel(name, step),
       canAdjust: (step) => {
         const level = settings.audio.levels[name];
@@ -574,13 +583,13 @@ const audioPage = {
       },
       samples: () =>
         Array.from({ length: VOLUME_CONTROLS[name].max - VOLUME_MIN_DB + 1 }, (_, i) =>
-          volumeText(VOLUME_MIN_DB + i, audioCopy.off),
+          volumeText(VOLUME_MIN_DB + i, audioCopy().off),
         ),
     })),
     {
-      label: () => audioCopy.filter,
-      value: () => (settings.audio.analog ? audioCopy.on : audioCopy.off),
-      samples: () => [audioCopy.on, audioCopy.off],
+      label: () => audioCopy().filter,
+      value: () => (settings.audio.analog ? audioCopy().on : audioCopy().off),
+      samples: () => [audioCopy().on, audioCopy().off],
       adjust: () => {
         settings.audio.analog = !settings.audio.analog;
         audioCommand({ command: 'analog-filter', enabled: settings.audio.analog });
@@ -589,8 +598,8 @@ const audioPage = {
     },
     {
       label: () => own('profile'),
-      value: () => audioCopy[settings.audio.profile]?.[0] ?? settings.audio.profile,
-      samples: () => PROFILE_IDS.map((id) => audioCopy[id]?.[0] ?? id),
+      value: () => audioCopy()[settings.audio.profile]?.[0] ?? settings.audio.profile,
+      samples: () => PROFILE_IDS.map((id) => audioCopy()[id]?.[0] ?? id),
       adjust: (step) => {
         settings.audio.profile = cycle(PROFILE_IDS, settings.audio.profile, step);
         audioCommand({ command: 'audio-profile', profile: settings.audio.profile });
@@ -722,11 +731,27 @@ const manualPage = {
     })),
 };
 
+// Text language (the page's switch, src/data/language.mjs): the game's texts change at
+// once, also in a running game (main.mjs loads the language asset), and so does this menu.
+const languageName = (code) => split(menuText(code, 'language'))[1];
+function setLanguage(code) {
+  settings.language = language = code;
+  save();
+  host.gameCommand(JSON.stringify({ command: 'language', language: code }));
+  start.refresh();
+}
+
 const rootPage = {
   title: () => own('menu'),
   items: () => [
+    {
+      label: () => split(page('language'))[0],
+      value: () => languageName(language),
+      adjust: (step) => setLanguage(cycle(LANGUAGES, language, step)),
+      samples: () => LANGUAGES.map(languageName),
+    },
     { label: () => own('video'), activate: (menu) => menu.enter(videoPage) },
-    { label: () => audioCopy.title, activate: (menu) => menu.enter(audioPage) },
+    { label: () => audioCopy().title, activate: (menu) => menu.enter(audioPage) },
     { label: () => own('game'), activate: (menu) => menu.enter(gamePage) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
     { label: () => MANUAL_COPY[language].title, activate: (menu) => menu.enter(manualPage) },
@@ -772,6 +797,7 @@ function toggleFullscreen() {
 }
 
 // Start: the stored settings reach the game, the audio thread and the window.
+host.gameCommand(JSON.stringify({ command: 'language', language }));
 applyVideo();
 applyAudio();
 applyBindings();
