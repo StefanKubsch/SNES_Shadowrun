@@ -425,3 +425,37 @@ pub unsafe fn present(window_width: i32, window_height: i32, x: i32, y: i32) {
         }
     }
 }
+
+/// Writes the canvas as a 32-bit BMP (rows from the bottom, as OpenGL reads them).
+pub unsafe fn save_canvas(path: &std::path::Path) -> std::io::Result<()> {
+    let (framebuffer, _, width, height) = CANVAS.get();
+    let mut pixels = vec![0u8; (width * height * 4) as usize];
+    unsafe {
+        gl::BindFramebuffer(gl::READ_FRAMEBUFFER, framebuffer);
+        gl::PixelStorei(gl::PACK_ALIGNMENT, 4);
+        gl::ReadPixels(
+            0,
+            0,
+            width,
+            height,
+            gl::BGRA,
+            gl::UNSIGNED_BYTE,
+            pixels.as_mut_ptr().cast(),
+        );
+        gl::BindFramebuffer(gl::READ_FRAMEBUFFER, 0);
+    }
+    const HEADER: u32 = 14 + 40;
+    let mut file = Vec::with_capacity(HEADER as usize + pixels.len());
+    file.extend_from_slice(b"BM");
+    file.extend_from_slice(&(HEADER + pixels.len() as u32).to_le_bytes());
+    file.extend_from_slice(&0u32.to_le_bytes());
+    file.extend_from_slice(&HEADER.to_le_bytes());
+    file.extend_from_slice(&40u32.to_le_bytes());
+    file.extend_from_slice(&width.to_le_bytes());
+    file.extend_from_slice(&height.to_le_bytes());
+    file.extend_from_slice(&1u16.to_le_bytes());
+    file.extend_from_slice(&32u16.to_le_bytes());
+    file.extend_from_slice(&[0u8; 24]);
+    file.extend_from_slice(&pixels);
+    std::fs::write(path, file)
+}

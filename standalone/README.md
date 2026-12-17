@@ -46,7 +46,9 @@ first, Android and iOS later.
   window, centred at the output's aspect. Without a bezel the tube shows the largest
   picture, as the page does with its bezel off. F9 switches between tube and plain
   pixels; the mouse maps through the tube's geometry (`crt.toSource`).
-  `SHADOWRUN_DISPLAY_LOG=1` prints the canvas layout.
+  `SHADOWRUN_DISPLAY_LOG=1` prints the OpenGL renderer and the canvas layout;
+  `SHADOWRUN_SNAPSHOT=<file.bmp>` saves the canvas once, `SHADOWRUN_SNAPSHOT_AT`
+  seconds (default 20) after the start.
 - **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page
   reads them, with the default bindings of
   [controls.mjs](../src/browser/controls.mjs). Mouse buttons count on the picture and
@@ -77,6 +79,23 @@ On Windows, CMake ships with Visual Studio; put
 found. The C runtime is linked statically ([.cargo/config.toml](.cargo/config.toml)), so
 the program needs no Visual C++ runtime.
 
+On Linux (checked on Ubuntu 24.04 under WSL2 with WSLg), install the build tools and
+the headers SDL3 builds against, then Rust with rustup:
+
+```sh
+sudo apt-get install build-essential cmake git curl pkg-config python3 \
+  libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+  libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+  libdecor-0-dev libegl-dev libgl-dev libgles-dev libdrm-dev libgbm-dev \
+  libpulse-dev libpipewire-0.3-dev libasound2-dev libudev-dev libdbus-1-dev
+```
+
+The Linux program links only the C library; SDL loads X11 or Wayland, OpenGL and the
+sound system at run time. It needs OpenGL 4.3 core (Mesa provides it). Under WSL, Mesa
+falls back to software rendering, which is too slow for the CRT filter; the program
+then selects Mesa's d3d12 driver itself (`GALLIUM_DRIVER=d3d12`, the Windows GPU)
+unless `GALLIUM_DRIVER` is set.
+
 The program finds the game files (`src/`, `assets/`, `standalone/js/`) in the first
 folder above itself or the working directory that holds them, or in `SHADOWRUN_ROOT`.
 The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
@@ -95,13 +114,15 @@ Controls (the browser defaults of [controls.mjs](../src/browser/controls.mjs)):
 
 ## Status
 
-The first cut (2026-12-17) runs intro, title, menu and play on Windows with picture,
-sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried on hardware. The
-start screen, options and manual will be drawn in the game's original pixel style (user
-decision 2026-12-17). The audio output chain runs as in the browser (no underrun over a
-measured 50 s of intro, menu and play). The CRT picture runs as in the browser. Not yet
-carried over from the page ([src/browser/start.mjs](../src/browser/start.mjs)): the
-monitor bezel, CRT controls and Display P3 output, the Tribute soundtrack (prepared
-only), options for volume and output model, key bindings, start screen, manual, save
-slots and save previews, recordings, cheats, language switch and the 50/60 Hz switch.
-Packaging the game files into the program and the Linux build are open too.
+The first cut (2026-12-17) runs intro, title, menu and play on Windows and Linux with
+picture, sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried on
+hardware. The start screen, options and manual will be drawn in the game's original
+pixel style (user decision 2026-12-17). The audio output chain runs as in the browser
+(no underrun over a measured 50 s of intro, menu and play). The CRT picture runs as in
+the browser. Linux (2026-12-17, Ubuntu 24.04 under WSL2 on the GPU through d3d12):
+picture, CRT, sound and keyboard checked; mouse and gamepad not yet. Not yet carried
+over from the page ([src/browser/start.mjs](../src/browser/start.mjs)): the monitor
+bezel, CRT controls and Display P3 output, the Tribute soundtrack (prepared only),
+options for volume and output model, key bindings, start screen, manual, save slots and
+save previews, recordings, cheats, language switch and the 50/60 Hz switch. Packaging
+the game files into the program and Linux packages are open too.

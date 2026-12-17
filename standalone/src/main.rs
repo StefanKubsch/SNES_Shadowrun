@@ -144,6 +144,17 @@ fn main() {
         );
     };
 
+    // Under WSL, Mesa falls back to software rendering (llvmpipe), too slow for the CRT
+    // filter; its d3d12 driver reaches the Windows GPU. Set before any thread starts.
+    if cfg!(target_os = "linux")
+        && std::env::var_os("WSL_DISTRO_NAME").is_some()
+        && std::env::var_os("GALLIUM_DRIVER").is_none()
+        && std::path::Path::new("/usr/lib/wsl/lib/libd3d12.so").exists()
+    {
+        // SAFETY: no other thread exists yet.
+        unsafe { std::env::set_var("GALLIUM_DRIVER", "d3d12") };
+    }
+
     let platform = v8::new_default_platform(0, false).make_shared();
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();
@@ -188,6 +199,17 @@ fn main() {
             })
         });
         webgl::prepare();
+        if std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
+            let text = |name| {
+                let value = gl::GetString(name);
+                if value.is_null() {
+                    String::new()
+                } else {
+                    CStr::from_ptr(value.cast()).to_string_lossy().into_owned()
+                }
+            };
+            println!("OpenGL {} on {}", text(gl::VERSION), text(gl::RENDERER));
+        }
 
         // The display isolate: the CRT filter on this thread's OpenGL context.
         let isolate = &mut js::new_isolate();
@@ -202,6 +224,14 @@ fn main() {
             .and_then(|_| js::global_object(scope, "__display"));
         let display = started.unwrap_or_else(|error| fail(&format!("CRT start failed: {error}")));
         let mut canvas = (0, 0, 0, 0);
+        // SHADOWRUN_SNAPSHOT=<file.bmp>: the canvas once, SHADOWRUN_SNAPSHOT_AT seconds
+        // (default 20) after the start; for checks without a screen capture.
+        let mut snapshot = std::env::var_os("SHADOWRUN_SNAPSHOT").map(PathBuf::from);
+        let snapshot_at = std::env::var("SHADOWRUN_SNAPSHOT_AT")
+            .ok()
+            .and_then(|text| text.parse::<f64>().ok())
+            .unwrap_or(20.0);
+        let started_at = std::time::Instant::now();
 
         // The worklet's output: Float32 stereo at the DSP rate (audio.rs).
         let spec = SDL_AudioSpec {
@@ -369,6 +399,14 @@ fn main() {
                 });
             }
 
+            if started_at.elapsed().as_secs_f64() >= snapshot_at
+                && let Some(path) = snapshot.take()
+            {
+                match webgl::save_canvas(&path) {
+                    Ok(()) => println!("Snapshot saved to {}", path.display()),
+                    Err(error) => eprintln!("Snapshot failed: {error}"),
+                }
+            }
             let (left, top, _, height) = canvas;
             webgl::present(
                 window_width,
