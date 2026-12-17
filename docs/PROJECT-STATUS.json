@@ -1,7 +1,7 @@
 {
   "updated": "2026-12-17",
   "focus": "Standalone display profiling separates game-picture GPU time, host submission, swap, refresh waits and refresh intervals. Flushing the post-swap fence made NVIDIA's driver spin; sleeping until shortly before the expected swap first cut the Windows window intro from about 30 % to 6–13 % of a core (standalone/README.md).",
-  "next_step": "Recheck the fence flush change on Linux, then continue with save previews, recording export, and game file and Linux packaging. The Tribute soundtrack is prepared for activation when requested. See standalone/README.md, Status.",
+  "next_step": "Continue with save previews, recording export, and game file and Linux packaging. The Linux recheck of the fence flush change is deferred (user, 2026-12-17). The Tribute soundtrack is prepared for activation when requested. See standalone/README.md, Status.",
   "porting_resume": "216 original-form bytes remain as named contracts in assets/vm-raw.json (2026-12-17): 121 code bytes in 87 runs, each naming the data it follows, its evidence (40 recorded reads, 81 margins) and reader, and 95 unidentified bytes in three named ranges. Boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [],
   "accepted_model_assumptions": [
