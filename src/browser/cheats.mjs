@@ -1,7 +1,7 @@
 import { createOverlayDialog } from './overlay-dialog.mjs';
 import { CHEAT } from '../game/cheat-settings.mjs';
 
-const COPY = {
+export const CHEAT_COPY = {
   en: {
     title: 'Cheats',
     on: 'On',
@@ -53,7 +53,7 @@ export function createCheats({ frame, opener, returnFocus, onOpen, onClose, onCh
     mask = 0;
   const overlay = createOverlayDialog({
     id: 'cheats',
-    titles: { en: COPY.en.title, de: COPY.de.title },
+    titles: { en: CHEAT_COPY.en.title, de: CHEAT_COPY.de.title },
     frame,
     opener,
     returnFocus,
@@ -62,7 +62,7 @@ export function createCheats({ frame, opener, returnFocus, onOpen, onClose, onCh
     onClose,
   });
   function render() {
-    const copy = COPY[language];
+    const copy = CHEAT_COPY[language];
     overlay.setLanguage(language);
     content.replaceChildren();
     const intro = document.createElement('h3'),

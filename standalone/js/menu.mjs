@@ -239,7 +239,7 @@ export class Menu {
       ),
       title = page.title(),
       // Pages with help texts leave out the footer hint, so they fit the screen.
-      hint = entries.some((item) => item.help) ? '' : this.hint(),
+      hint = page.footer?.() ?? (entries.some((item) => item.help) ? '' : this.hint()),
       inner = Math.max(
         MIN_WIDTH,
         labelWidth + (valueWidth ? VALUE_GAP + valueWidth : 0),
@@ -250,11 +250,12 @@ export class Menu {
       w = Math.min(width, inner + 2 * (FRAME + PADDING)),
       // Help lines of every entry, wrapped to the window, for a steady height.
       helps = entries.map((item) => wrap(font, item.help?.() ?? '', w - 2 * (FRAME + PADDING))),
+      footer = wrap(font, hint, w - 2 * (FRAME + PADDING)),
       helpLines = Math.max(0, ...helps.map((lines) => lines.length)),
       h = Math.min(
         height,
         2 * (FRAME + PADDING) +
-          2 * ROW +
+          (1 + Math.max(1, footer.length)) * ROW +
           TITLE_GAP * 2 +
           entries.length * ROW +
           (helpLines ? helpLines * ROW + TITLE_GAP : 0),
@@ -310,7 +311,7 @@ export class Menu {
       font.draw(image, textX, rowY + 1 + i * ROW, line, MUTED),
     );
     if (helpLines) rowY += helpLines * ROW + TITLE_GAP;
-    if (hint) font.draw(image, textX, rowY + 1, hint, MUTED);
+    footer.forEach((line, i) => font.draw(image, textX, rowY + 1 + i * ROW, line, MUTED));
     return image;
   }
 }

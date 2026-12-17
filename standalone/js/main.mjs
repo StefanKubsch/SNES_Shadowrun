@@ -3,8 +3,10 @@
 // hand pictures, sound and saves to the host (src/game.rs). The host's display thread
 // writes the pad and the pictures shown into the shared words, as start.mjs does.
 import '../../src/browser/game-worker.mjs';
-import { SHARED_WORDS } from '../../src/browser/shared-input.mjs';
+import { SHARED_CHEATS, SHARED_WORDS } from '../../src/browser/shared-input.mjs';
+import { mergeSave } from '../../src/browser/save-file.mjs';
 import { ENGLISH, LANGUAGES, loadLanguageAsset } from '../../src/data/language.mjs';
+import { cheatMask } from '../../src/game/cheat-settings.mjs';
 
 const host = globalThis.__host;
 const words = new SharedArrayBuffer(SHARED_WORDS * Int32Array.BYTES_PER_ELEMENT);
@@ -30,15 +32,20 @@ let started = false,
   loaded = false,
   begun = false,
   gameplay,
-  video = 'pal';
+  video = 'pal',
+  save = null,
+  saveWritable = true;
 async function startSession() {
   if (started || !loaded || !begun) return;
   started = true;
   const code = language;
+  const stored = host.readSave();
+  saveWritable = typeof stored !== 'string';
+  save = stored instanceof ArrayBuffer ? new Uint8Array(stored) : null;
   send({
     command: 'start',
     shared: words,
-    sram: host.readSave() ?? null,
+    sram: save,
     language: code,
     languageAsset: await languageAsset,
     video,
@@ -60,6 +67,10 @@ function switchLanguage(code) {
 globalThis.__game = {
   command(json) {
     const data = JSON.parse(json);
+    if (data.command === 'cheats') {
+      Atomics.store(new Int32Array(words), SHARED_CHEATS, cheatMask(data.mask));
+      return;
+    }
     if (data.command === 'language') {
       switchLanguage(data.language);
       return;
@@ -97,7 +108,13 @@ globalThis.__onPost = (message) => {
   }
   // The new SRAM after a save (the ready message's save is only its hash).
   if (message.save instanceof Uint8Array) {
-    host.writeSave(message.save);
+    save = mergeSave(save, message.save);
+    const kept = saveWritable && host.writeSave(save);
+    host.saveResult(kept ? (message.savedSlots[0] ?? 4) : -2);
+    return;
+  }
+  if (message.savedSlot === -1) {
+    host.saveResult(-1);
     return;
   }
   if (message.contentError !== undefined || message.error !== undefined)

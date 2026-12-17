@@ -12,7 +12,7 @@ use sdl3_sys::everything::*;
 
 use crate::audio;
 use crate::js::{self, set_function, string_arg};
-use crate::webgl;
+use crate::{saves, webgl};
 
 static WINDOW: AtomicPtr<SDL_Window> = AtomicPtr::new(std::ptr::null_mut());
 static AUDIO: OnceLock<Sender<audio::Command>> = OnceLock::new();
@@ -190,6 +190,10 @@ fn quit(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnVal
     QUIT.store(true, Ordering::SeqCst);
 }
 
+fn save_dialog(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    saves::open_dialog(WINDOW.load(Ordering::SeqCst), args.get(0).is_true());
+}
+
 pub fn install(scope: &mut v8::PinScope) {
     let host = js::install_host(scope);
     set_function(scope, host, "locale", locale);
@@ -203,6 +207,9 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "bezelSize", bezel_size);
     set_function(scope, host, "setFrame", set_frame);
     set_function(scope, host, "decodePng", decode_png);
+    set_function(scope, host, "saveDialog", save_dialog);
+    set_function(scope, host, "pollSaveDialog", saves::poll_dialog);
+    saves::install(scope, host);
 }
 
 /// A menu action for a key, if the key has one (js/menu.mjs).

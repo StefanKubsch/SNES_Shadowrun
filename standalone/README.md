@@ -164,6 +164,19 @@ folder above itself or the working directory that holds them, or in `SHADOWRUN_R
 The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
 `$XDG_DATA_HOME/Shadowrun/shadowrun.srm` (default `~/.local/share`) on Linux.
 
+- **Options > Save/load game** shows which save slots are occupied. Save at a bed or
+  use this menu while Jake can move freely. Load through **Start saved game** at the
+  title menu.
+- **Export .srm** copies the current disk save. On the standalone start screen,
+  **Import .srm** accepts 8 KiB and 16 KiB raw files and asks before replacing the
+  stored save. To use games 3 and 4, enable **Four save slots** in the game options
+  before starting. Saves made with two slots enabled preserve stored games 3 and 4.
+  File selection uses SDL's system dialogs. On Linux these need a desktop file
+  chooser, such as an XDG Desktop Portal backend or Zenity.
+- **Options > Cheats** toggles health, money, attributes and skills, and spells.
+  Changes take effect at the game's next input read. The switches start off at
+  each program launch. Saved games retain changes to Jake's stats, money and spells.
+
 Controls (defaults; keyboard and mouse can be changed on the Controls page of the options,
 in the page's model of [controls.mjs](../src/browser/controls.mjs): js/display.mjs keeps
 the bindings in settings.json and hands input.rs a table of inputs and pad bits; Esc, P,
@@ -186,13 +199,13 @@ F9 and F11 cannot be bound; the gamepad layout is fixed, as on the page):
 
 The first cut (2026-12-17) runs intro, title, menu and play on Windows and Linux with
 picture, sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried on
-hardware. The start screen is drawn in the game's original pixel style; options and
-manual will follow it (user decision 2026-12-17). The audio output chain runs as in the browser
+hardware. The start screen, options and manual use the game's original pixel style.
+The audio output chain runs as in the browser
 (no underrun over a measured 50 s of intro, menu and play). The CRT picture runs as in
 the browser, framed by the monitor bezel; the menu holds the video and audio settings. Linux (2026-12-17, Ubuntu
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
-mouse and gamepad not yet. Not yet carried over from the page
-([src/browser/start.mjs](../src/browser/start.mjs)): Display P3 output, the Tribute
-soundtrack (prepared only), the handbook search, save
-slots and save previews, recordings and cheats. Packaging the game files into the program and
-Linux packages are open too.
+mouse and gamepad not yet. Remaining browser features
+([src/browser/start.mjs](../src/browser/start.mjs)) include Display P3 output,
+the Tribute soundtrack (prepared only), handbook search, save previews and
+recording export. Packaging the game files into the program and Linux packages
+are open too.

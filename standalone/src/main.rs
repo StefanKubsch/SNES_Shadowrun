@@ -11,6 +11,7 @@ mod display;
 mod game;
 mod input;
 mod js;
+mod saves;
 mod shared;
 mod vsync;
 mod webgl;
@@ -490,6 +491,11 @@ fn main() {
             while let Ok(event) = events.try_recv() {
                 match event {
                     game::Event::Fatal(message) => fail(&message),
+                    game::Event::SaveResult(result) => {
+                        display_call(scope, &display, "saveResult", &|s| {
+                            vec![js::number(s, f64::from(result))]
+                        });
+                    }
                     frame => incoming.push_back(frame),
                 }
             }

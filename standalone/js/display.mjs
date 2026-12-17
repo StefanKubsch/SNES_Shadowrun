@@ -23,6 +23,7 @@ import { SNES_PAL_RGB, SNES_PAL_RGB_60, SONY_PVM_20M2E } from '../../src/crt/pro
 import { NTSC, PAL } from '../../src/constants/video-standard.mjs';
 import { FramePacer, detectedStandard } from '../../src/browser/frame-pacing.mjs';
 import { controlInputLabel, menuText } from '../../src/browser/ui-language.mjs';
+import { CHEAT_COPY } from '../../src/browser/cheats.mjs';
 import {
   BINDABLE,
   DEFAULT_BINDINGS,
@@ -40,6 +41,7 @@ import {
 } from '../../src/browser/manual-data.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
 import { storedGameplay } from '../../src/game/bugfixes.mjs';
+import { CHEAT } from '../../src/game/cheat-settings.mjs';
 import { ENGLISH, GERMAN, LANGUAGES } from '../../src/data/language.mjs';
 import { BEZEL_ASPECT, BEZEL_OPENING, bezelImageBox, fitBezel } from '../../src/browser/bezel.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from '../../src/browser/audio-profiles.mjs';
@@ -53,6 +55,7 @@ import {
 import { createCanvas, resizeCanvas } from './webgl2.mjs';
 import { loadPixelFont } from './pixel-font.mjs';
 import { BRIGHT, MUTED, Menu, wrap } from './menu.mjs';
+import { createSaveMenu } from './save-menu.mjs';
 import { StartScreen } from './start-screen.mjs';
 
 const host = globalThis.__host;
@@ -750,6 +753,37 @@ const gamePage = {
     })),
 };
 
+const sendGame = (data) => host.gameCommand(JSON.stringify(data));
+const cheatCopy = () => CHEAT_COPY[language];
+let cheatMask = 0;
+const cheatsPage = {
+  title: () => cheatCopy().title,
+  footer: () =>
+    language === GERMAN
+      ? 'Beim Programmstart sind alle Cheats aus. Erspielte Werte bleiben in Spielständen erhalten.'
+      : 'Cheats start off each time you open the program. Saved games keep the gains.',
+  items: () =>
+    Object.entries(CHEAT).map(([name, bit]) => ({
+      label: () => cheatCopy()[name][0],
+      value: () => state(cheatMask & bit),
+      samples: onOff,
+      adjust() {
+        cheatMask ^= bit;
+        sendGame({ command: 'cheats', mask: cheatMask });
+      },
+      help: () => cheatCopy()[name][1],
+    })),
+};
+const saves = createSaveMenu({
+  host,
+  language: () => language,
+  text: page,
+  atStart: () => start.active,
+  inGame: () => start.state === 'running',
+  fourSlots: () => settings.gameplay.fourSaveSlots,
+  send: sendGame,
+});
+
 const controlsPage = {
   title: () => page('controls'),
   items: () => [
@@ -781,6 +815,11 @@ const ARROWS = /[↑↓←→]/g,
 // Titles that name the browser get the standalone program's wording.
 const BROWSER_TITLES = {
   'browser-controls': { en: 'Mouse and gamepad', de: 'Maus und Gamepad' },
+  'browser-save-options': { en: 'Save and load', de: 'Speichern und laden' },
+};
+const SAVE_HELP = {
+  en: 'Save at a bed or through Options > Save/load game while Jake can move freely. Loading starts at the current room entrance. Export an .srm backup after saving. Import from Options on the standalone start screen. An import replaces all stored games. To load one, choose Start game, then Start saved game at the title. Choose Four save slots before starting if you want to use games 3 and 4.',
+  de: 'Speichere an einem Bett oder unter Optionen > Spiel speichern/laden, solange Jake sich frei bewegen kann. Beim Laden beginnt er am Eingang des aktuellen Raums. Exportiere nach dem Speichern eine .srm-Sicherung. Importiere über die Optionen im Standalone-Startbildschirm. Der Import ersetzt alle gespeicherten Spiele. Wähle zum Laden Spiel starten und dann Gesichertes Spiel starten im Titelmenü. Aktiviere vor dem Start Vier Speicherplätze, um Spiel 3 und 4 zu verwenden.',
 };
 const manualText = (text) =>
   resolveControlText(text.replaceAll('→', '>'), settings.bindings, language).replace(
@@ -804,7 +843,9 @@ function chapterLines(id, width) {
           (entry.name ? `${entry.name} - ${entry.title[language]}` : entry.title[language]),
       ),
     );
-    paragraph(manualText(entry.text[language]));
+    paragraph(
+      manualText(entry.id === 'browser-save-options' ? SAVE_HELP[language] : entry.text[language]),
+    );
     if (entry.bindings) {
       for (const name of BINDABLE) lines.push({ text: name, right: inputText(name) });
       lines.push({ text: copy.pause, right: 'P' });
@@ -865,6 +906,8 @@ const rootPage = {
     { label: () => own('video'), activate: (menu) => menu.enter(videoPage) },
     { label: () => audioCopy().title, activate: (menu) => menu.enter(audioPage) },
     { label: () => own('game'), activate: (menu) => menu.enter(gamePage) },
+    { label: () => page('saves'), activate: (menu) => saves.open(menu) },
+    { label: () => cheatCopy().title, activate: (menu) => menu.enter(cheatsPage) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
     { label: () => MANUAL_COPY[language].title, activate: (menu) => menu.enter(manualPage) },
     // The start screen has its own Quit entry.
@@ -953,18 +996,22 @@ globalThis.__display = {
   menuKey: (text) => captureInputs(text.split('\n')),
   menuButton: (button) => captureInputs([`mouse:${button}`]),
   menuAction(name) {
+    if (saves.dialogOpen) return;
     if (menu.open) menu.action(name === 'pointer-back' ? 'back' : name);
     else if (name !== 'pointer-back') start.action(name);
   },
   menuPointer(x, y, click, windowX, windowY) {
+    if (saves.dialogOpen) return;
     if (menu.open) menu.pointer(x, y, click === 1);
     else if (inPicture(windowX, windowY)) {
       const point = crt.toSource(windowX, windowY);
       start.pointer(point.x, point.y, click === 1);
     }
   },
+  saveResult: (result) => saves.saved(result, menu),
   menuPixels: null,
   renderMenu(width, height) {
+    saves.poll(menu);
     const image = menu.render(width, height);
     if (!image) return 0;
     this.menuPixels = image.pixels;

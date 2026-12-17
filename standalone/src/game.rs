@@ -8,8 +8,8 @@ use std::sync::OnceLock;
 use std::sync::atomic::AtomicI32;
 use std::sync::mpsc::{Receiver, Sender};
 
-use crate::js::{self, array_buffer, bytes_of, string_arg};
-use crate::shared;
+use crate::js::{self, bytes_of, string_arg};
+use crate::{saves, shared};
 
 /// What the game thread hands to the display thread.
 pub enum Event {
@@ -23,6 +23,7 @@ pub enum Event {
         // The glove is open (the pointer control's hand, src/game/pointer.mjs).
         glove: bool,
     },
+    SaveResult(i32),
     Fatal(String),
 }
 
@@ -37,11 +38,6 @@ fn send(event: Event) {
 pub fn fatal(message: String) {
     eprintln!("{message}");
     send(Event::Fatal(message));
-}
-
-/// Where the saved game (the cartridge SRAM) lives.
-pub fn save_path() -> PathBuf {
-    js::data_dir().join("shadowrun.srm")
 }
 
 // Host functions ----------------------------------------------------------------------
@@ -101,28 +97,13 @@ fn host_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: 
     });
 }
 
-fn host_read_save(
+fn host_save_result(
     scope: &mut v8::PinScope,
-    _: v8::FunctionCallbackArguments,
-    mut rv: v8::ReturnValue,
+    args: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
 ) {
-    match std::fs::read(save_path()) {
-        Ok(bytes) => {
-            let buffer = array_buffer(scope, bytes);
-            rv.set(buffer.into());
-        }
-        Err(_) => rv.set_undefined(),
-    }
-}
-
-fn host_write_save(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
-    let Some(bytes) = bytes_of(args.get(0)) else {
-        return;
-    };
-    let path = save_path();
-    match js::write_file(&path, &bytes) {
-        Ok(()) => println!("Saved {} bytes to {}", bytes.len(), path.display()),
-        Err(error) => eprintln!("Could not save to {}: {error}", path.display()),
+    if let Some(result) = args.get(0).int32_value(scope) {
+        send(Event::SaveResult(result));
     }
 }
 
@@ -132,8 +113,8 @@ fn install_host(scope: &mut v8::PinScope) {
     js::set_function(scope, host, "bindShared", host_bind_shared);
     js::set_function(scope, host, "waitShared", host_wait_shared);
     js::set_function(scope, host, "frame", host_frame);
-    js::set_function(scope, host, "readSave", host_read_save);
-    js::set_function(scope, host, "writeSave", host_write_save);
+    js::set_function(scope, host, "saveResult", host_save_result);
+    saves::install(scope, host);
 }
 
 /// Runs the game until it fails; `root` is the repository (src/, assets/, standalone/js/).
