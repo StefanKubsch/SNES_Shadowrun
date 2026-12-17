@@ -30,7 +30,14 @@ import {
   bind,
   parseBindings,
 } from '../../src/browser/controls.mjs';
-import { CONTROL_ACTIONS } from '../../src/browser/control-help.mjs';
+import { CONTROL_ACTIONS, resolveControlText } from '../../src/browser/control-help.mjs';
+import {
+  MANUAL_ARTICLES,
+  MANUAL_CHAPTERS,
+  MANUAL_COPY,
+  MANUAL_EQUIPMENT,
+  MANUAL_SPELLS,
+} from '../../src/browser/manual-data.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
 import { storedGameplay } from '../../src/game/bugfixes.mjs';
 import { BEZEL_ASPECT, BEZEL_OPENING, bezelImageBox, fitBezel } from '../../src/browser/bezel.mjs';
@@ -44,7 +51,7 @@ import {
 } from '../../src/browser/audio-volume.mjs';
 import { createCanvas, resizeCanvas } from './webgl2.mjs';
 import { loadPixelFont } from './pixel-font.mjs';
-import { Menu } from './menu.mjs';
+import { BRIGHT, MUTED, Menu, wrap } from './menu.mjs';
 import { StartScreen } from './start-screen.mjs';
 
 const host = globalThis.__host;
@@ -84,6 +91,7 @@ const OWN_TEXT = {
     windowSize: 'Window size',
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
+    position: 'Lines {from}-{to} of {all}   Esc: back',
     start: 'Start game',
     game: 'Game',
     fourSaveSlotsHelp: 'Saving and loading offer four slots instead of the original two.',
@@ -100,6 +108,7 @@ const OWN_TEXT = {
     windowSize: 'Fenstergröße',
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
+    position: 'Zeilen {from}-{to} von {all}   Esc: zurück',
     start: 'Spiel starten',
     game: 'Spiel',
     fourSaveSlotsHelp: 'Speichern und Laden bieten vier statt der ursprünglichen zwei Plätze.',
@@ -642,6 +651,77 @@ const controlsPage = {
   ],
 };
 
+// Handbook (src/browser/manual.mjs, docs/MANUAL.md): the page's bilingual guide,
+// one text page per chapter, with the current bindings in its texts. The page's
+// search needs text entry and is left out here.
+const ARROWS = /[↑↓←→]/g,
+  ARROW_CODES = { '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight' };
+// Menu paths keep their arrow as >; arrows of key names become words.
+// Titles that name the browser get the standalone program's wording.
+const BROWSER_TITLES = {
+  'browser-controls': { en: 'Mouse and gamepad', de: 'Maus und Gamepad' },
+};
+const manualText = (text) =>
+  resolveControlText(text.replaceAll('→', '>'), settings.bindings, language).replace(
+    ARROWS,
+    (arrow) => ARROW_NAMES[language][ARROW_CODES[arrow]],
+  );
+function chapterLines(id, width) {
+  const copy = MANUAL_COPY[language],
+    lines = [];
+  const heading = (text) => {
+    if (lines.length) lines.push({ text: '' });
+    for (const line of wrap(font, text, width)) lines.push({ text: line, colour: BRIGHT });
+  };
+  const paragraph = (text, colour) => {
+    for (const line of wrap(font, text, width)) lines.push({ text: line, colour });
+  };
+  const article = (entry) => {
+    heading(
+      manualText(
+        BROWSER_TITLES[entry.id]?.[language] ??
+          (entry.name ? `${entry.name} - ${entry.title[language]}` : entry.title[language]),
+      ),
+    );
+    paragraph(manualText(entry.text[language]));
+    if (entry.bindings) {
+      for (const name of BINDABLE) lines.push({ text: name, right: inputText(name) });
+      lines.push({ text: copy.pause, right: 'P' });
+    }
+  };
+  for (const entry of MANUAL_ARTICLES.filter((entry) => entry.chapter === id)) article(entry);
+  if (id === 'equipment')
+    for (const category of ['weapon', 'armor']) {
+      heading(copy[category]);
+      paragraph(copy.tableNote, MUTED);
+      lines.push({ text: copy.name, right: copy.strength, colour: MUTED });
+      for (const item of MANUAL_EQUIPMENT.filter((item) => item.category === category))
+        lines.push({ text: item.name, right: String(item.requiredStrength) });
+    }
+  if (id === 'magic') {
+    heading(copy.spell);
+    for (const spell of MANUAL_SPELLS) article(spell);
+  }
+  return lines;
+}
+const chapterPage = (chapter) => ({
+  title: () => chapter.title[language],
+  text: (width) => chapterLines(chapter.id, width),
+  footer: (top, rows, all) =>
+    own('position')
+      .replace('{from}', String(Math.min(all, top + 1)))
+      .replace('{to}', String(Math.min(all, top + rows)))
+      .replace('{all}', String(all)),
+});
+const manualPage = {
+  title: () => MANUAL_COPY[language].title,
+  items: () =>
+    MANUAL_CHAPTERS.map((chapter) => ({
+      label: () => chapter.title[language],
+      activate: (menu) => menu.enter(chapterPage(chapter)),
+    })),
+};
+
 const rootPage = {
   title: () => own('menu'),
   items: () => [
@@ -649,6 +729,7 @@ const rootPage = {
     { label: () => audioCopy.title, activate: (menu) => menu.enter(audioPage) },
     { label: () => own('game'), activate: (menu) => menu.enter(gamePage) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
+    { label: () => MANUAL_COPY[language].title, activate: (menu) => menu.enter(manualPage) },
     // The start screen has its own Quit entry.
     { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
   ],

@@ -72,14 +72,15 @@ first, Android and iOS later.
   decision 2026-12-17): a 256 x 224 overlay through the tube (`crt.setOverlay`) with the
   supplied logo ([shadowrun-logo.png](../src/browser/shadowrun-logo.png), decoded by the
   host's `decodePng` and scaled by area averaging with the page's pixel-aspect rule),
-  the "Enhanced" subtitle in the game font and a game window with Start game, Menu and
+  the "Enhanced" subtitle in the game font and a window with Start game, Options and
   Quit. Start sends `begin`; [js/main.mjs](js/main.mjs) starts the session once the data
   has loaded, and the game's first picture ends the screen. Keys, gamepad and mouse
   work as in the menu; Esc does nothing there (user, 2026-12-17), the Options entry opens the menu (then without its own Quit).
 - **Menu** ([js/menu.mjs](js/menu.mjs), [js/pixel-font.mjs](js/pixel-font.mjs), pages in
   [js/display.mjs](js/display.mjs)): user decisions 2026-12-17: drawn outside the game
-  picture at window resolution in the game's pixel style (the dialog windows' frame
-  and the game font with the German umlauts of the language asset), opened with Esc,
+  picture at window resolution in the game font with the German umlauts of the language asset and the page's
+  phosphor-green interface palette (user, 2026-12-17: the first red, thick-framed
+  version looked clumsy): a thin line around a dark card, opened with Esc,
   the gamepad's Home or Select+Start; the game and the sound device pause while it is
   open. First version: Video (CRT picture, brightness, contrast, monitor bezel,
   H.SIZE and V.SIZE in 0.5 % steps up to the opening, restore defaults, 50/60 Hz with the
@@ -87,11 +88,14 @@ first, Android and iOS later.
   (three volumes, analog filter, audio profile), Game (the page's seven gameplay
   choices with its defaults and help texts, fixed once the game has started, as on the
   page; they reach the worker with the start). Controls (each function's keys and mouse buttons with the page's
-  explanations; Enter waits for the new key or mouse button, Esc cancels). The chosen
+  explanations; Enter waits for the new key or mouse button, Esc cancels) and Handbook
+  (the page's guide, [manual-data.mjs](../src/browser/manual-data.mjs): a text page
+  per chapter with the current bindings; arrows, page keys and the wheel scroll; the
+  page's search is left out). The chosen
   entry's help text shows below the entries. Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host
-  draws the menu image over the window at the largest whole scale of 320 x 240
+  draws the menu image over the window at the largest whole scale of 480 x 360
   ([src/webgl.rs](src/webgl.rs)); [src/display.rs](src/display.rs) holds the display
   isolate's host functions.
 - **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page
@@ -175,6 +179,6 @@ the browser, framed by the monitor bezel; the menu holds the video and audio set
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Not yet carried over from the page
 ([src/browser/start.mjs](../src/browser/start.mjs)): Display P3 output, the Tribute
-soundtrack (prepared only), manual, save
+soundtrack (prepared only), the handbook search, save
 slots and save previews, recordings, cheats and the language switch. Packaging the game files into the program and
 Linux packages are open too.

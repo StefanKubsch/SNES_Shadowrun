@@ -26,7 +26,7 @@ use sdl3_sys::everything::*;
 const WINDOW_WIDTH: i32 = 960;
 const WINDOW_HEIGHT: i32 = 720;
 // The menu's base size in menu pixels: the window holds it at the largest whole scale.
-const MENU_BASE: [i32; 2] = [320, 240];
+const MENU_BASE: [i32; 2] = [480, 360];
 // The source pixel packing of js/display.mjs toSource.
 const PIXEL_ROW: f64 = 65536.0;
 const SAMPLE_RATE: i32 = 32000;
@@ -377,6 +377,13 @@ fn main() {
                             vec![js::number(s, f64::from(event.button.button) - 1.0)]
                         }) == 1.0
                     {
+                        continue;
+                    }
+                    // The wheel moves the selection or scrolls a text page.
+                    if kind == SDL_EVENT_MOUSE_WHEEL && event.wheel.y != 0.0 {
+                        let flipped = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED;
+                        let up = (event.wheel.y > 0.0) != flipped;
+                        menu_call(scope, if up { "wheel-up" } else { "wheel-down" });
                         continue;
                     }
                     if kind == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == 3 {

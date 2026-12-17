@@ -5,60 +5,10 @@ import {
   MANUAL_ARTICLES,
   MANUAL_CHAPTERS,
   MANUAL_EQUIPMENT,
+  MANUAL_COPY,
   MANUAL_SPELLS,
   manualMatches,
 } from './manual-data.mjs';
-
-const COPY = {
-  en: {
-    title: 'Handbook',
-    search: 'Search the handbook',
-    placeholder: 'Weapon, spell or topic …',
-    all: 'Overview',
-    chapters: 'Chapters',
-    intro: 'Your guide to the shadows',
-    scope:
-      'Explore Seattle with guides to controls, actions, character, inventory, equipment, combat, magic, skills, recovery, Karma, dialogue and the Matrix.',
-    paused: 'The game waits while you read.',
-    weapon: 'Weapons',
-    armor: 'Armor',
-    strength: 'Required Strength',
-    name: 'Name',
-    tableNote:
-      'Original English item names. Strength is the requirement to equip an item, not its damage or protection.',
-    spell: 'Spell reference',
-    results: 'Results',
-    empty: 'No results. Try an English item name or another term.',
-    binding: 'Your binding',
-    action: 'Function / situation',
-    pause: 'Pause',
-    pauseAction: 'Pause or resume the game (fixed key).',
-  },
-  de: {
-    title: 'Handbuch',
-    search: 'Handbuch durchsuchen',
-    placeholder: 'Waffe, Zauber oder Thema …',
-    all: 'Übersicht',
-    chapters: 'Kapitel',
-    intro: 'Dein Wegweiser durch die Schatten',
-    scope:
-      'Erkunde Seattle mit Hilfen zu Steuerung, Aktionen, Charakter, Inventar, Ausrüstung, Kampf, Magie, Fertigkeiten, Erholung, Karma, Dialogen und Matrix.',
-    paused: 'Das Spiel wartet, während du liest.',
-    weapon: 'Waffen',
-    armor: 'Rüstungen',
-    strength: 'Benötigte Stärke',
-    name: 'Name',
-    tableNote:
-      'Englische Originalnamen der Gegenstände. Stärke ist die Voraussetzung zum Ausrüsten, kein Schadens- oder Schutzwert.',
-    spell: 'Zauberübersicht',
-    results: 'Treffer',
-    empty: 'Keine Treffer. Versuche einen englischen Gegenstandsnamen oder einen anderen Begriff.',
-    binding: 'Deine Belegung',
-    action: 'Funktion / Spielsituation',
-    pause: 'Pause',
-    pauseAction: 'Spiel pausieren oder fortsetzen (feste Taste).',
-  },
-};
 
 // Activate a chapter as its start reaches the reading area's upper edge.
 const SECTION_ACTIVATION_OFFSET = 24;
@@ -93,7 +43,7 @@ export function createManual({ frame, opener, returnFocus, getBindings, onOpen, 
   layout.append(searchLabel, search, body);
   const overlay = createOverlayDialog({
     id: 'manual',
-    titles: { en: COPY.en.title, de: COPY.de.title },
+    titles: { en: MANUAL_COPY.en.title, de: MANUAL_COPY.de.title },
     frame,
     opener,
     returnFocus,
@@ -119,7 +69,7 @@ export function createManual({ frame, opener, returnFocus, getBindings, onOpen, 
     );
     node.append(element('p', resolveControlText(entry.text[language], bindings, language)));
     if (entry.bindings) {
-      const copy = COPY[language];
+      const copy = MANUAL_COPY[language];
       const rows = BINDABLE.map((name) => [
         CONTROL_ACTIONS[name][language],
         controlBindingLabel(bindings, language, name),
@@ -151,7 +101,7 @@ export function createManual({ frame, opener, returnFocus, getBindings, onOpen, 
   }
 
   function renderContent() {
-    const copy = COPY[language],
+    const copy = MANUAL_COPY[language],
       query = search.value.trim();
     const bindings = getBindings();
     const matches = (entry) =>
@@ -263,7 +213,7 @@ export function createManual({ frame, opener, returnFocus, getBindings, onOpen, 
   }
 
   function render() {
-    const copy = COPY[language];
+    const copy = MANUAL_COPY[language];
     overlay.setLanguage(language);
     searchLabel.textContent = copy.search;
     search.placeholder = copy.placeholder;

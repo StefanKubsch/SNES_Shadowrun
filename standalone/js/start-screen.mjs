@@ -7,7 +7,17 @@
 // a loading line replaces the entries.
 import { pixelAspect } from '../../src/crt/geometry.mjs';
 import { RGBA_BYTES, SCREEN_HEIGHT, SCREEN_WIDTH } from '../../src/constants/ppu.mjs';
-import { FRAME, GREY, PADDING, RED, ROW, WHITE, drawWindow, fillRect } from './menu.mjs';
+import {
+  ACTIVE,
+  BRIGHT,
+  FRAME,
+  MUTED,
+  PADDING,
+  PHOSPHOR,
+  ROW,
+  drawWindow,
+  fillRect,
+} from './menu.mjs';
 
 // The page's logo area in game pixels: at most LOGO_MAX_WIDTH x LOGO_MAX_HEIGHT from
 // LOGO_TOP (start-screen.mjs).
@@ -157,11 +167,11 @@ export class StartScreen {
         left + width - font.measure(subtitle),
         LOGO_TOP + height - font.height,
         subtitle,
-        RED,
+        PHOSPHOR,
       );
     } else {
-      centre(this.text('title'), TITLE_Y, WHITE);
-      centre(subtitle, TITLE_Y + 2 * font.height, RED);
+      centre(this.text('title'), TITLE_Y, BRIGHT);
+      centre(subtitle, TITLE_Y + 2 * font.height, PHOSPHOR);
     }
 
     const labels = this.entries.map((entry) => this.text(entry.key)),
@@ -175,10 +185,10 @@ export class StartScreen {
     if (this.state === 'idle')
       labels.forEach((label, i) => {
         const rowY = top + i * ROW;
-        if (i === this.index) fillRect(image, x + FRAME, rowY, w - 2 * FRAME, ROW, RED);
-        centre(label, rowY + 2, WHITE);
+        if (i === this.index) fillRect(image, x + FRAME, rowY, w - 2 * FRAME, ROW, ACTIVE);
+        centre(label, rowY + 2, i === this.index ? BRIGHT : PHOSPHOR);
       });
-    else centre(this.text('loading'), top + ROW + 2, GREY);
+    else centre(this.text('loading'), top + ROW + 2, MUTED);
     this.crt.setOverlay(image.pixels);
   }
 }

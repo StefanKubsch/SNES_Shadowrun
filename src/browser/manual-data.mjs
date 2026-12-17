@@ -12,6 +12,58 @@ export const MANUAL_SOURCES = {
   spells: { document: SOURCE_DOCUMENT, pdfPage: 26, manualPage: 24 },
 };
 
+// The handbook's own texts (headings, table columns, search), in both languages.
+export const MANUAL_COPY = {
+  en: {
+    title: 'Handbook',
+    search: 'Search the handbook',
+    placeholder: 'Weapon, spell or topic …',
+    all: 'Overview',
+    chapters: 'Chapters',
+    intro: 'Your guide to the shadows',
+    scope:
+      'Explore Seattle with guides to controls, actions, character, inventory, equipment, combat, magic, skills, recovery, Karma, dialogue and the Matrix.',
+    paused: 'The game waits while you read.',
+    weapon: 'Weapons',
+    armor: 'Armor',
+    strength: 'Required Strength',
+    name: 'Name',
+    tableNote:
+      'Original English item names. Strength is the requirement to equip an item, not its damage or protection.',
+    spell: 'Spell reference',
+    results: 'Results',
+    empty: 'No results. Try an English item name or another term.',
+    binding: 'Your binding',
+    action: 'Function / situation',
+    pause: 'Pause',
+    pauseAction: 'Pause or resume the game (fixed key).',
+  },
+  de: {
+    title: 'Handbuch',
+    search: 'Handbuch durchsuchen',
+    placeholder: 'Waffe, Zauber oder Thema …',
+    all: 'Übersicht',
+    chapters: 'Kapitel',
+    intro: 'Dein Wegweiser durch die Schatten',
+    scope:
+      'Erkunde Seattle mit Hilfen zu Steuerung, Aktionen, Charakter, Inventar, Ausrüstung, Kampf, Magie, Fertigkeiten, Erholung, Karma, Dialogen und Matrix.',
+    paused: 'Das Spiel wartet, während du liest.',
+    weapon: 'Waffen',
+    armor: 'Rüstungen',
+    strength: 'Benötigte Stärke',
+    name: 'Name',
+    tableNote:
+      'Englische Originalnamen der Gegenstände. Stärke ist die Voraussetzung zum Ausrüsten, kein Schadens- oder Schutzwert.',
+    spell: 'Zauberübersicht',
+    results: 'Treffer',
+    empty: 'Keine Treffer. Versuche einen englischen Gegenstandsnamen oder einen anderen Begriff.',
+    binding: 'Deine Belegung',
+    action: 'Funktion / Spielsituation',
+    pause: 'Pause',
+    pauseAction: 'Spiel pausieren oder fortsetzen (feste Taste).',
+  },
+};
+
 export const MANUAL_CHAPTERS = [
   { id: 'getting-started', title: { en: 'Getting started', de: 'Spielbeginn' } },
   { id: 'controls', title: { en: 'Controls', de: 'Steuerung' } },
