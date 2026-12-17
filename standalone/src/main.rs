@@ -3,8 +3,8 @@
 //! The game thread (game.rs) runs the unchanged game worker in V8. This display thread
 //! plays the page's part (src/browser/start.mjs) with SDL3 and OpenGL: a third isolate
 //! runs the unchanged CRT filter (js/display.mjs, webgl.rs), which shows each picture
-//! when its sound starts to be heard (audio.rs); keyboard, mouse and gamepad input
-//! (input.rs) and the pictures shown go into the shared input words (shared.rs).
+//! as soon as it is taken, paced by the sound in flight (audio.rs); keyboard, mouse
+//! and gamepad input (input.rs) and the pictures shown go into the shared input words (shared.rs).
 
 mod audio;
 mod display;
@@ -107,15 +107,6 @@ unsafe fn mouse_position(event: &SDL_Event) -> Option<(f32, f32)> {
             _ => None,
         }
     }
-}
-
-/// A picture waiting for its sound to start playing.
-struct Pending {
-    // Sound pairs queued before this picture's sound.
-    at: i64,
-    pixels: Option<Vec<u8>>,
-    // The open glove is the pointer; the mouse cursor hides over it (start.mjs).
-    glove: bool,
 }
 
 fn main() {
@@ -251,7 +242,6 @@ fn main() {
         let started_at = std::time::Instant::now();
 
         let mut incoming: VecDeque<game::Event> = VecDeque::new();
-        let mut pending: VecDeque<Pending> = VecDeque::new();
         let mut pushed: i64 = 0;
         let mut shown: i32 = 0;
         let mut input = input::Input::default();
@@ -443,7 +433,13 @@ fn main() {
                 audio::HEARD.load(Ordering::SeqCst)
             };
             // Take pictures while little sound is in flight; each counts as shown, which
-            // lets the worker compute the next ones (LEAD in game-worker.mjs).
+            // lets the worker compute the next ones (LEAD in game-worker.mjs). As on the
+            // page (start.mjs tick), the newest picture taken is shown at once and its
+            // sound follows through the queue: waiting for the sound to be heard would
+            // delay every picture, and so the controls, by the whole sound in flight.
+            // The open glove is the pointer; the mouse cursor hides over it.
+            let mut newest = None;
+            let mut glove_now = glove;
             let wanted =
                 audio::STREAM_FRAMES + audio::NEEDED.load(Ordering::SeqCst) + PICTURE_PAIRS;
             while !paused && !menu_open && pushed - heard < wanted {
@@ -457,11 +453,10 @@ fn main() {
                 else {
                     break;
                 };
-                pending.push_back(Pending {
-                    at: pushed,
-                    pixels,
-                    glove,
-                });
+                glove_now = glove;
+                if pixels.is_some() {
+                    newest = pixels;
+                }
                 pushed += (audio.len() / 2) as i64;
                 let _ = commands_in.send(audio::Command::Frame {
                     original: audio,
@@ -474,18 +469,6 @@ fn main() {
                 }
             }
 
-            // Show the newest picture whose sound has started.
-            let mut newest = None;
-            let mut glove_now = glove;
-            while pending.front().is_some_and(|p| p.at <= heard) {
-                let Some(entry) = pending.pop_front() else {
-                    break;
-                };
-                glove_now = entry.glove;
-                if let Some(pixels) = entry.pixels {
-                    newest = Some(pixels);
-                }
-            }
             if glove_now != glove {
                 glove = glove_now;
                 if glove {
@@ -526,6 +509,7 @@ fn main() {
 
             webgl::present(window_width, window_height);
             webgl::draw_menu(window_height, menu_scale);
+            webgl::show(window_width, window_height);
             if started_at.elapsed().as_secs_f64() >= snapshot_at
                 && let Some(path) = snapshot.take()
             {
@@ -535,6 +519,8 @@ fn main() {
                 }
             }
             SDL_GL_SwapWindow(window);
+            // At most one picture queued in the driver (webgl.rs).
+            webgl::wait_presented();
         }
 
         // The audio thread still uses the stream; silence the device and leave the rest

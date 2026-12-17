@@ -18,11 +18,17 @@ first, Android and iOS later.
 - **Page role** ([js/main.mjs](js/main.mjs)): loads the game data, starts a session with
   shared input words and hands pictures, sound and saves to the host.
 - **Display thread** ([src/main.rs](src/main.rs)): SDL3 (built from source and linked
-  statically) for the window, an OpenGL 4.3 core context and the input. Each picture is shown
-  when its sound starts to be heard; the pictures taken from the game count as shown,
-  which paces the worker exactly as the page does (`LEAD` in game-worker.mjs). It
+  statically) for the window, an OpenGL 4.3 core context and the input. It
   takes pictures while the sound in flight is below the device stream, the worklet
-  queue's prebuffer and one picture period (about 84 ms at the default prebuffer).
+  queue's prebuffer and one picture period (about 84 ms at the default prebuffer); the
+  pictures taken count as shown, which paces the worker exactly as the page does
+  (`LEAD` in game-worker.mjs). As on the page, the newest picture taken is shown at
+  once and its sound follows (2026-12-17: showing each picture only when its sound was
+  heard delayed the controls by the whole sound in flight). After each swap the host
+  waits for the previous picture's fence, so the driver queues at most one picture.
+  The window's picture is composed offscreen and copied in with one blit, and the layer
+  shaders fix their uniform locations: per-picture driver queries or draws into the
+  window made NVIDIA's driver busy-wait for the vertical blank (a whole core).
 - **Audio thread** ([src/audio.rs](src/audio.rs)): a second V8 isolate runs
   [js/audio.mjs](js/audio.mjs) with the unchanged audio worklet
   [src/browser/audio-worklet.mjs](../src/browser/audio-worklet.mjs) (bus mix, PAL
@@ -88,8 +94,8 @@ first, Android and iOS later.
 - **Shared words** ([src/shared.rs](src/shared.rs)): the layout of
   [src/browser/shared-input.mjs](../src/browser/shared-input.mjs).
 
-Measured on the reference machine (Ryzen 7 5800X3D, GeForce RTX 4070): about 17 % of
-one core with the CRT picture (8 % without), 260 MB working set in play; the game core needs 0.85 ms per picture with the JIT. The
+Measured on the reference machine (Ryzen 7 5800X3D, GeForce RTX 4070): about 28 % of
+one core in play with the CRT picture and bezel (2026-12-17), 260 MB working set; the game core needs 0.85 ms per picture with the JIT. The
 same core without a JIT needs about 18 ms per picture (`node --jitless
 tools/live-benchmark.mjs`), so an interpreter-only engine is not enough.
 

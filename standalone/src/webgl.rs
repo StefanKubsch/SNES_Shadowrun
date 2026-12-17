@@ -444,9 +444,69 @@ unsafe fn scissor(window_height: i32, [left, top, width, height]: [i32; 4]) {
     }
 }
 
-/// Clears the window and copies the canvas into its box; with the bezel, the canvas
-/// shows through the glass opening only and the artwork is drawn over it, cropped to
-/// the monitor front (as the page does with clip-path and overflow).
+thread_local! {
+    // The window's picture is composed offscreen: framebuffer, texture, size.
+    static COMPOSITE: Cell<(u32, u32, i32, i32)> = const { Cell::new((0, 0, 0, 0)) };
+}
+
+// Binds the composition framebuffer at the window's size, made or resized as needed.
+// Drawing into the window itself costs a whole core: with any draw call into the
+// default framebuffer, the NVIDIA driver busy-waits for the vertical blank in the
+// swap (measured 2026-12-17: about 95 % of a core instead of 15 %); a single blit
+// into it does not.
+unsafe fn bind_composite(width: i32, height: i32) {
+    let (mut framebuffer, mut texture, w, h) = COMPOSITE.get();
+    unsafe {
+        if framebuffer == 0 {
+            gl::GenFramebuffers(1, &mut framebuffer);
+        }
+        gl::BindFramebuffer(gl::FRAMEBUFFER, framebuffer);
+        if texture == 0 || w != width || h != height {
+            if texture != 0 {
+                gl::DeleteTextures(1, &texture);
+            }
+            gl::GenTextures(1, &mut texture);
+            gl::BindTexture(gl::TEXTURE_2D, texture);
+            gl::TexStorage2D(gl::TEXTURE_2D, 1, gl::RGBA8, width.max(1), height.max(1));
+            gl::FramebufferTexture2D(
+                gl::FRAMEBUFFER,
+                gl::COLOR_ATTACHMENT0,
+                gl::TEXTURE_2D,
+                texture,
+                0,
+            );
+            COMPOSITE.set((framebuffer, texture, width, height));
+        }
+    }
+}
+
+/// Copies the composed picture into the window; call after `present` and
+/// `draw_menu`, before swapping.
+pub unsafe fn show(window_width: i32, window_height: i32) {
+    let (framebuffer, ..) = COMPOSITE.get();
+    unsafe {
+        gl::BindFramebuffer(gl::READ_FRAMEBUFFER, framebuffer);
+        gl::BindFramebuffer(gl::DRAW_FRAMEBUFFER, 0);
+        gl::BlitFramebuffer(
+            0,
+            0,
+            window_width,
+            window_height,
+            0,
+            0,
+            window_width,
+            window_height,
+            gl::COLOR_BUFFER_BIT,
+            gl::NEAREST,
+        );
+        gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+    }
+}
+
+/// Composes the window's picture offscreen (`show` copies it into the window): clears
+/// it and copies the canvas into its box; with the bezel, the canvas shows through the
+/// glass opening only and the artwork is drawn over it, cropped to the monitor front
+/// (as the page does with clip-path and overflow).
 pub unsafe fn present(window_width: i32, window_height: i32) {
     let (framebuffer, _, width, height) = CANVAS.get();
     let frame = FRAME.get();
@@ -454,7 +514,7 @@ pub unsafe fn present(window_width: i32, window_height: i32) {
     let [left, top, _, box_height] = frame.canvas;
     let (x, y) = (left, window_height - top - box_height);
     unsafe {
-        gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+        bind_composite(window_width, window_height);
         gl::Viewport(0, 0, window_width, window_height);
         gl::ClearColor(0.0, 0.0, 0.0, 1.0);
         gl::Clear(gl::COLOR_BUFFER_BIT);
@@ -475,7 +535,6 @@ pub unsafe fn present(window_width: i32, window_height: i32) {
                 gl::COLOR_BUFFER_BIT,
                 gl::NEAREST,
             );
-            gl::BindFramebuffer(gl::READ_FRAMEBUFFER, 0);
             gl::Disable(gl::SCISSOR_TEST);
         }
         if bezel {
@@ -487,8 +546,13 @@ pub unsafe fn present(window_width: i32, window_height: i32) {
 }
 
 // The bezel artwork: a textured box with premultiplied alpha.
-const BEZEL_VERTEX: &str = "#version 330 core
-uniform vec4 box;
+//
+// The layer shaders fix their uniform locations and sampler units (GLSL 4.30), so
+// drawing asks the driver nothing: with NVIDIA's threaded optimization, a query such
+// as glGetUniformLocation in each picture made the display thread busy-wait for the
+// vertical blank (measured 2026-12-17: about 95 % of a core instead of 15 %).
+const BEZEL_VERTEX: &str = "#version 430 core
+layout(location = 0) uniform vec4 box;
 out vec2 at;
 void main() {
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
@@ -496,8 +560,8 @@ void main() {
   gl_Position = vec4(box.xy + corner * box.zw, 0.0, 1.0);
 }
 ";
-const BEZEL_FRAGMENT: &str = "#version 330 core
-uniform sampler2D artwork;
+const BEZEL_FRAGMENT: &str = "#version 430 core
+layout(binding = 0) uniform sampler2D artwork;
 in vec2 at;
 out vec4 colour;
 void main() {
@@ -585,19 +649,14 @@ unsafe fn draw_bezel(window_width: i32, window_height: i32, [left, top, width, h
     let (w, h) = (window_width as f32, window_height as f32);
     unsafe {
         gl::UseProgram(program);
-        let name = |text: &str| {
-            let text = CString::new(text).unwrap();
-            gl::GetUniformLocation(program, text.as_ptr())
-        };
         // The box in clip space from its bottom left.
         gl::Uniform4f(
-            name("box"),
+            0,
             left as f32 / w * 2.0 - 1.0,
             1.0 - (top + height) as f32 / h * 2.0,
             width as f32 / w * 2.0,
             height as f32 / h * 2.0,
         );
-        gl::Uniform1i(name("artwork"), 0);
         gl::ActiveTexture(gl::TEXTURE0);
         gl::BindTexture(gl::TEXTURE_2D, texture);
         gl::Enable(gl::BLEND);
@@ -605,6 +664,28 @@ unsafe fn draw_bezel(window_width: i32, window_height: i32, [left, top, width, h
         gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
         gl::Disable(gl::BLEND);
         gl::UseProgram(0);
+    }
+}
+
+thread_local! {
+    // The fence after the previous picture's swap.
+    static PREVIOUS: Cell<gl::types::GLsync> = const { Cell::new(std::ptr::null()) };
+}
+
+/// Call after each swap: waits until the GPU has executed the previous picture's
+/// swap, so the driver keeps at most one picture queued ahead of the screen (each
+/// further one would add a refresh of input delay). Waiting for the current swap, as
+/// glFinish or a fence right after it would, costs about 15 % of a core on NVIDIA,
+/// which busy-waits for the vertical blank; the previous fence has mostly signalled
+/// by now. Gives up after a quarter second.
+pub unsafe fn wait_presented() {
+    const LIMIT_NS: u64 = 250_000_000;
+    unsafe {
+        let previous = PREVIOUS.replace(gl::FenceSync(gl::SYNC_GPU_COMMANDS_COMPLETE, 0));
+        if !previous.is_null() {
+            gl::ClientWaitSync(previous, gl::SYNC_FLUSH_COMMANDS_BIT, LIMIT_NS);
+            gl::DeleteSync(previous);
+        }
     }
 }
 
@@ -645,16 +726,16 @@ pub unsafe fn save_window(path: &std::path::Path, width: i32, height: i32) -> st
 
 // The menu layer (js/menu.mjs): an RGBA image in menu pixels, drawn over the window
 // at a whole-number scale with alpha blending.
-const MENU_VERTEX: &str = "#version 330 core
+const MENU_VERTEX: &str = "#version 430 core
 void main() {
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }
 ";
-const MENU_FRAGMENT: &str = "#version 330 core
-uniform sampler2D menu;
-uniform float scale;
-uniform float top;
+const MENU_FRAGMENT: &str = "#version 430 core
+layout(binding = 0) uniform sampler2D menu;
+layout(location = 0) uniform float scale;
+layout(location = 1) uniform float top;
 out vec4 colour;
 void main() {
   ivec2 size = textureSize(menu, 0);
@@ -741,8 +822,8 @@ pub unsafe fn set_menu(image: Option<(i32, i32, &[u8])>) {
     MENU.set((program, texture, width, height, true));
 }
 
-/// Draws the menu layer over the window at the given scale (window pixels per menu
-/// pixel); call after `present` and before swapping.
+/// Draws the menu layer over the composed picture at the given scale (window pixels
+/// per menu pixel); call after `present` and before `show`.
 pub unsafe fn draw_menu(window_height: i32, scale: i32) {
     let (program, texture, _, _, shown) = MENU.get();
     if !shown || program == 0 {
@@ -750,13 +831,8 @@ pub unsafe fn draw_menu(window_height: i32, scale: i32) {
     }
     unsafe {
         gl::UseProgram(program);
-        let name = |text: &str| {
-            let text = CString::new(text).unwrap();
-            gl::GetUniformLocation(program, text.as_ptr())
-        };
-        gl::Uniform1i(name("menu"), 0);
-        gl::Uniform1f(name("scale"), scale as f32);
-        gl::Uniform1f(name("top"), window_height as f32);
+        gl::Uniform1f(0, scale as f32);
+        gl::Uniform1f(1, window_height as f32);
         gl::ActiveTexture(gl::TEXTURE0);
         gl::BindTexture(gl::TEXTURE_2D, texture);
         gl::Enable(gl::BLEND);
