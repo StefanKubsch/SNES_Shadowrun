@@ -32,6 +32,60 @@ const VIEW = {
   centre: (VIEW_CENTRE - FRONT.y) / FRONT.height,
 };
 
+// The surround's front (the visible part of the artwork) as width over height.
+export const BEZEL_ASPECT = FRONT_ASPECT;
+
+// The artwork's box in fractions of the front's width and height, for an image of
+// the given natural size (the page crops it to the front).
+export function bezelImageBox(naturalWidth, naturalHeight) {
+  return {
+    x: -FRONT.x / FRONT.width,
+    y: -FRONT.y / FRONT.height,
+    width: naturalWidth / FRONT.width,
+    height: naturalHeight / FRONT.height,
+  };
+}
+
+// The glass opening in fractions of the front's width and height.
+export const BEZEL_OPENING = Object.freeze({ ...OPENING });
+
+// Fits the projected factory-raster picture of a CRT layout (crt.layout) into the
+// opening, retaining its aspect ratio. The larger canvas crops the surrounding
+// PAL/underscan padding behind the cabinet. The reference ignores H.SIZE and V.SIZE,
+// so the surround keeps its zoom and those controls move the picture edges inside
+// the opening. Returns the canvas box (x, y and width in fractions of the front's
+// width or height; its height follows from the canvas aspect), the clip insets of
+// the canvas (top, right, bottom, left in fractions of the canvas) and the largest
+// H.SIZE/V.SIZE whose picture stays inside the opening.
+export function fitBezel(layout) {
+  const p = layout.reference ?? layout.bounds ?? layout.picture;
+  const width = Math.min(
+    (OPENING.width * PICTURE_COVERAGE) / p.width,
+    (OPENING.height * PICTURE_COVERAGE * layout.aspect) / (FRONT_ASPECT * p.height),
+  );
+  const height = (width * FRONT_ASPECT) / layout.aspect;
+  const x = OPENING.x + OPENING.width / 2 - (p.x + p.width / 2) * width;
+  const y = VIEW.centre - (p.y + p.height / 2) * height;
+  // Controls (crt.mjs: units of the reference picture, for every source) at which the
+  // picture reaches the visible hole, measured from the centred reference. Curved edges recede as the picture
+  // grows, so this linear estimate stays inside.
+  const room = (start, end, scale, offset) =>
+    Math.min(CENTRE - (start - offset) / scale, (end - offset) / scale - CENTRE);
+  return {
+    canvas: { x, y, width, height },
+    clip: [
+      (OPENING.y - y) / height,
+      (x + width - OPENING.x - OPENING.width) / width,
+      (y + height - OPENING.y - OPENING.height) / height,
+      (OPENING.x - x) / width,
+    ],
+    limits: {
+      horizontalSize: room(OPENING.x, OPENING.x + OPENING.width, width, x) / (p.width / 2),
+      verticalSize: room(VIEW.top, VIEW.bottom, height, y) / (p.height / 2),
+    },
+  };
+}
+
 export function createBezel(
   surface,
   image,
@@ -51,47 +105,20 @@ export function createBezel(
   let opening = null;
 
   function fitPicture() {
-    // Fit the projected factory-raster picture, retaining its aspect ratio. The
-    // larger canvas crops the surrounding PAL/underscan padding behind the
-    // cabinet. The reference ignores H.SIZE and V.SIZE, so the surround keeps
-    // its zoom and those controls move the picture edges inside the opening.
-    const p = layout.reference ?? layout.bounds ?? layout.picture;
-    const width = Math.min(
-      (OPENING.width * PICTURE_COVERAGE) / p.width,
-      (OPENING.height * PICTURE_COVERAGE * layout.aspect) / (FRONT_ASPECT * p.height),
-    );
-    const height = (width * FRONT_ASPECT) / layout.aspect;
-    const x = OPENING.x + OPENING.width / 2 - (p.x + p.width / 2) * width;
-    const y = VIEW.centre - (p.y + p.height / 2) * height;
-    // Controls (crt.mjs: units of the reference picture, for every source) at which the
-    // picture reaches the visible hole, measured from the centred reference. Curved edges recede as the picture
-    // grows, so this linear estimate stays inside.
-    const room = (start, end, scale, offset) =>
-      Math.min(CENTRE - (start - offset) / scale, (end - offset) / scale - CENTRE);
-    opening = {
-      horizontalSize: room(OPENING.x, OPENING.x + OPENING.width, width, x) / (p.width / 2),
-      verticalSize: room(VIEW.top, VIEW.bottom, height, y) / (p.height / 2),
-    };
-    surface.style.setProperty('--bezel-canvas-width', `${width * PERCENT}%`);
-    surface.style.setProperty('--bezel-canvas-x', `${x * PERCENT}%`);
-    surface.style.setProperty('--bezel-canvas-y', `${y * PERCENT}%`);
+    const fit = fitBezel(layout);
+    opening = fit.limits;
+    surface.style.setProperty('--bezel-canvas-width', `${fit.canvas.width * PERCENT}%`);
+    surface.style.setProperty('--bezel-canvas-x', `${fit.canvas.x * PERCENT}%`);
+    surface.style.setProperty('--bezel-canvas-y', `${fit.canvas.y * PERCENT}%`);
     surface.style.setProperty('--bezel-aspect', String(FRONT_ASPECT));
     surface.style.setProperty('--bezel-full-width', `${FRONT_ASPECT * PERCENT}dvh`);
-    surface.style.setProperty('--bezel-image-x', `${(-FRONT.x / FRONT.width) * PERCENT}%`);
-    surface.style.setProperty('--bezel-image-y', `${(-FRONT.y / FRONT.height) * PERCENT}%`);
-    surface.style.setProperty(
-      '--bezel-image-width',
-      `${(image.naturalWidth / FRONT.width) * PERCENT}%`,
-    );
-    const clip = [
-      (OPENING.y - y) / height,
-      (x + width - OPENING.x - OPENING.width) / width,
-      (y + height - OPENING.y - OPENING.height) / height,
-      (OPENING.x - x) / width,
-    ];
+    const artwork = bezelImageBox(image.naturalWidth, image.naturalHeight);
+    surface.style.setProperty('--bezel-image-x', `${artwork.x * PERCENT}%`);
+    surface.style.setProperty('--bezel-image-y', `${artwork.y * PERCENT}%`);
+    surface.style.setProperty('--bezel-image-width', `${artwork.width * PERCENT}%`);
     surface.style.setProperty(
       '--bezel-canvas-clip',
-      `inset(${clip.map((v) => `${v * PERCENT}%`).join(' ')})`,
+      `inset(${fit.clip.map((v) => `${v * PERCENT}%`).join(' ')})`,
     );
   }
 

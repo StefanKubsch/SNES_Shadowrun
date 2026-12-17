@@ -43,9 +43,17 @@ first, Android and iOS later.
   WebGL 2 calls go through [js/webgl2.mjs](js/webgl2.mjs) to native OpenGL
   ([src/webgl.rs](src/webgl.rs)); desktop OpenGL 4.3 compiles the GLSL ES 3.00 shaders
   unchanged. WebGL's canvas is an offscreen framebuffer that the host copies into the
-  window, centred at the output's aspect. Without a bezel the tube shows the largest
-  picture, as the page does with its bezel off. F9 switches between tube and plain
+  window, centred at the output's aspect. F9 switches between tube and plain
   pixels; the mouse maps through the tube's geometry (`crt.toSource`).
+- **Monitor bezel**: the page's photograph of the monitor front
+  ([pvm-20m2e-bezel.png](../src/browser/pvm-20m2e-bezel.png)), decoded by the host (the
+  `png` crate) into a mipmapped texture with premultiplied alpha. The geometry is the
+  page's own ([bezel.mjs](../src/browser/bezel.mjs), `fitBezel`): js/display.mjs lays
+  out the front, the canvas, the glass opening and the artwork in window pixels
+  (`layout`, `host.setFrame`); the host shows the canvas through the opening only and
+  draws the artwork over it, cropped to the front. While the bezel is shown the chosen
+  H.SIZE and V.SIZE apply up to the opening; without it (or with the tube off) the
+  tube shows the largest picture, as on the page. The mouse counts inside the opening only.
   `SHADOWRUN_DISPLAY_LOG=1` prints the OpenGL renderer and the canvas layout;
   `SHADOWRUN_SNAPSHOT=<file.bmp>` saves the canvas once, `SHADOWRUN_SNAPSHOT_AT`
   seconds (default 20) after the start.
@@ -54,7 +62,8 @@ first, Android and iOS later.
   picture at window resolution in the game's pixel style (the dialog windows' frame
   and the game font with the German umlauts of the language asset), opened with Esc,
   the gamepad's Home or Select+Start; the game and the sound device pause while it is
-  open. First version: Video (CRT picture, brightness, contrast, 50/60 Hz with the
+  open. First version: Video (CRT picture, brightness, contrast, monitor bezel,
+  H.SIZE and V.SIZE in 0.5 % steps up to the opening, restore defaults, 50/60 Hz with the
   page's automatic rule, window or full screen, window size in 4:3 steps) and Audio
   (three volumes, analog filter, audio profile). Texts come from the page
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
@@ -136,11 +145,10 @@ picture, sound, keyboard, mouse, gamepad and saves; the gamepad is not yet tried
 hardware. The start screen, options and manual will be drawn in the game's original
 pixel style (user decision 2026-12-17). The audio output chain runs as in the browser
 (no underrun over a measured 50 s of intro, menu and play). The CRT picture runs as in
-the browser; the menu holds the video and audio settings. Linux (2026-12-17, Ubuntu
+the browser, framed by the monitor bezel; the menu holds the video and audio settings. Linux (2026-12-17, Ubuntu
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Not yet carried over from the page
-([src/browser/start.mjs](../src/browser/start.mjs)): the monitor bezel, CRT controls and
-Display P3 output, the Tribute soundtrack (prepared only), game options and key
-bindings, start screen, manual, save slots and save previews, recordings, cheats,
-language switch and the 50/60 Hz switch. Packaging the game files into the program and
+([src/browser/start.mjs](../src/browser/start.mjs)): Display P3 output, the Tribute
+soundtrack (prepared only), game options and key bindings, start screen, manual, save
+slots and save previews, recordings, cheats and the language switch. Packaging the game files into the program and
 Linux packages are open too.

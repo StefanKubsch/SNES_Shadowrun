@@ -2,8 +2,11 @@
 //
 // Picture: the unchanged CRT filter (src/crt/crt.mjs) on the WebGL 2 subset of
 // js/webgl2.mjs, set up as the page does (start.mjs): PAL source, Sony PVM-20M2E
-// monitor, the tube on by default with the page's preset. There is no bezel yet, so
-// the tube shows the largest picture, as the page does without its bezel (showCrt).
+// monitor, the tube on by default with the page's preset. The monitor bezel of the
+// page (src/browser/bezel.mjs, fitBezel) frames the tube while both are on; the chosen
+// H.SIZE and V.SIZE then apply up to its opening. Without the bezel the tube shows the
+// largest picture, as the page does (showCrt). The host draws the canvas, the opening
+// and the artwork from the boxes of layout() (host.setFrame).
 //
 // Menu (user decisions 2026-12-17): outside the game picture at window resolution in
 // the game's pixel style (js/menu.mjs); Esc, the gamepad's Home or Select+Start open
@@ -17,6 +20,7 @@ import { NTSC, PAL } from '../../src/constants/video-standard.mjs';
 import { detectedStandard } from '../../src/browser/frame-pacing.mjs';
 import { menuText } from '../../src/browser/ui-language.mjs';
 import { AUDIO_COPY } from '../../src/browser/audio-settings.mjs';
+import { BEZEL_ASPECT, BEZEL_OPENING, bezelImageBox, fitBezel } from '../../src/browser/bezel.mjs';
 import { AUDIO_PROFILES, DEFAULT_AUDIO_PROFILE } from '../../src/browser/audio-profiles.mjs';
 import {
   VOLUME_CONTROLS,
@@ -34,10 +38,19 @@ const host = globalThis.__host;
 // Preset of start.mjs: V.SIZE 110 % narrows the PAL borders above and below.
 const PRESET_VERTICAL_SIZE = 1.1;
 const SIZE_CONTROLS = ['horizontalSize', 'verticalSize'];
+// The stored controls with their defaults (the page's CRT_DEFAULTS, without the
+// controls the page has no slider for).
+const CRT_DEFAULTS = {
+  brightness: DEFAULT_CONTROLS.brightness,
+  contrast: DEFAULT_CONTROLS.contrast,
+  horizontalSize: DEFAULT_CONTROLS.horizontalSize,
+  verticalSize: PRESET_VERTICAL_SIZE,
+};
 // Menu steps: brightness and contrast in the page's slider units (per mille of the
 // bias, percent of the gain), shown as the page shows them.
 const BRIGHTNESS_STEP = 0.005,
   CONTRAST_STEP = 0.05,
+  SIZE_STEP = 0.005,
   PERMILLE = 1000,
   PERCENT = 100;
 // Window sizes: whole multiples of a 4:3 base that fit the usable display area.
@@ -96,8 +109,13 @@ function loadSettings() {
   return {
     crt: {
       enabled: crt.enabled !== false,
-      brightness: Number.isFinite(crt.brightness) ? crt.brightness : DEFAULT_CONTROLS.brightness,
-      contrast: Number.isFinite(crt.contrast) ? crt.contrast : DEFAULT_CONTROLS.contrast,
+      bezel: crt.bezel !== false,
+      ...Object.fromEntries(
+        Object.entries(CRT_DEFAULTS).map(([name, value]) => [
+          name,
+          Number.isFinite(crt[name]) ? crt[name] : value,
+        ]),
+      ),
     },
     video: VIDEO_CHOICES.includes(stored.video) ? stored.video : 'auto',
     window: {
@@ -130,20 +148,33 @@ const crt = createCrt(canvas, {
   reference: SNES_PAL_RGB,
   monitor: SONY_PVM_20M2E,
   enabled: settings.crt.enabled,
-  controls: {
+  controls: normalizeControls({
     ...DEFAULT_CONTROLS,
-    verticalSize: PRESET_VERTICAL_SIZE,
     brightness: settings.crt.brightness,
     contrast: settings.crt.contrast,
-  },
+    horizontalSize: settings.crt.horizontalSize,
+    verticalSize: settings.crt.verticalSize,
+  }),
 });
-const preferred = { ...crt.controls };
 
-// start.mjs showCrt without a bezel: the tube takes the largest sizes.
+// The bezel artwork's size from the host, or null without it.
+const artwork = host.bezelSize();
+const bezelShown = () => artwork !== null && crt.enabled && settings.crt.bezel;
+// Largest H.SIZE/V.SIZE inside the bezel opening while it is shown, else null.
+const openingLimits = () => (bezelShown() ? fitBezel(crt.layout).limits : null);
+// The range of a size control: the tube's limits, up to the opening.
+function sizeRange(name) {
+  const [low, high] = crt.limits[name];
+  return [low, Math.min(high, openingLimits()?.[name] ?? Infinity)];
+}
+
+// start.mjs showCrt: with the bezel shown the chosen sizes apply up to its opening;
+// without it the tube takes the largest sizes. The stored choice stays unchanged.
 function showCrt() {
-  const sizes = {};
+  const largest = crt.enabled && !bezelShown(),
+    sizes = {};
   for (const name of SIZE_CONTROLS) {
-    const size = crt.enabled ? crt.limits[name][1] : preferred[name];
+    const size = largest ? crt.limits[name][1] : Math.min(settings.crt[name], sizeRange(name)[1]);
     if (crt.controls[name] !== size) sizes[name] = size;
   }
   if (Object.keys(sizes).length) crt.setControls(sizes);
@@ -156,6 +187,11 @@ function setCrtEnabled(enabled) {
   settings.crt.enabled = crt.enabled;
   save();
 }
+function setBezel(enabled) {
+  settings.crt.bezel = enabled;
+  showCrt();
+  save();
+}
 function adjustControl(name, step) {
   const value = normalizeControls(
     { ...crt.controls, [name]: crt.controls[name] + step },
@@ -164,6 +200,95 @@ function adjustControl(name, step) {
   crt.setControls({ [name]: Math.round(value * PERMILLE) / PERMILLE });
   settings.crt[name] = crt.controls[name];
   save();
+}
+// A size step within the opening; the stored choice follows the applied size.
+function adjustSize(name, step) {
+  const [low, high] = sizeRange(name);
+  const value = Math.round((crt.controls[name] + step) * PERMILLE) / PERMILLE;
+  crt.setControls({ [name]: Math.min(high, Math.max(low, value)) });
+  settings.crt[name] = crt.controls[name];
+  save();
+}
+// The page's "Restore defaults" of the CRT controls.
+function resetControls() {
+  Object.assign(settings.crt, CRT_DEFAULTS);
+  crt.setControls(CRT_DEFAULTS);
+  showCrt();
+  save();
+}
+
+// Window layout ------------------------------------------------------------------
+
+// The boxes the host draws (host.setFrame), as last sent.
+let frame = '';
+const round = (box) => box.map(Math.round);
+// The canvas box without the bezel: the output's aspect, as large as fits, centred.
+function plainBox(width, height) {
+  const aspect = crt.layout.aspect > 0 ? crt.layout.aspect : 4 / 3;
+  let w = width,
+    h = Math.round(w / aspect);
+  if (h > height) {
+    h = height;
+    w = Math.round(h * aspect);
+  }
+  return [
+    Math.floor((width - w) / 2),
+    Math.floor((height - h) / 2),
+    Math.max(w, 1),
+    Math.max(h, 1),
+  ];
+}
+// The page's #monitor with the bezel: the front fills the window height (or width),
+// centred; the canvas, its clip at the opening and the artwork sit in the front's
+// fractions (bezel.mjs).
+function bezelBoxes(width, height) {
+  const frontWidth = Math.min(width, height * BEZEL_ASPECT),
+    frontHeight = frontWidth / BEZEL_ASPECT,
+    left = (width - frontWidth) / 2,
+    top = (height - frontHeight) / 2;
+  const place = (box) => [
+    left + box.x * frontWidth,
+    top + box.y * frontHeight,
+    box.width * frontWidth,
+    box.height * frontHeight,
+  ];
+  const fit = fitBezel(crt.layout);
+  const canvasWidth = Math.max(Math.round(fit.canvas.width * frontWidth), 1);
+  return [
+    [
+      ...round(place(fit.canvas).slice(0, 2)),
+      canvasWidth,
+      Math.max(Math.round(canvasWidth / crt.layout.aspect), 1),
+    ],
+    round(place(BEZEL_OPENING)),
+    round([left, top, frontWidth, frontHeight]),
+    round(place(bezelImageBox(...artwork))),
+  ];
+}
+// Lays the picture out in a window of the given size in pixels; 1 if it changed.
+function layout(width, height) {
+  const boxes = bezelShown()
+    ? bezelBoxes(width, height)
+    : [plainBox(width, height), [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  const key = boxes.join();
+  if (key === frame) return 0;
+  frame = key;
+  host.setFrame(...boxes.flat());
+  const [left, top, w, h] = boxes[0];
+  if (
+    left !== canvas.box.left ||
+    top !== canvas.box.top ||
+    w !== canvas.box.width ||
+    h !== canvas.box.height
+  )
+    resizeCanvas(canvas, left, top, w, h);
+  return 1;
+}
+// Whether a window pixel lies inside the visible picture (the opening with the bezel).
+function inPicture(x, y) {
+  if (!bezelShown()) return true;
+  const [left, top, width, height] = frame.split(',').slice(4, 8).map(Number);
+  return x >= left && y >= top && x < left + width && y < top + height;
 }
 
 // The game, the CRT raster and the picture pacing follow the effective standard.
@@ -228,6 +353,23 @@ const videoPage = {
       label: () => page('contrast'),
       value: () => percent(crt.controls.contrast, PERCENT),
       adjust: (step) => adjustControl('contrast', step * CONTRAST_STEP),
+      disabled: () => !crt.enabled,
+    },
+    {
+      label: () => split(page('bezel', { state: '' }))[0],
+      value: () => state(settings.crt.bezel),
+      adjust: () => setBezel(!settings.crt.bezel),
+      disabled: () => !crt.enabled || artwork === null,
+    },
+    ...SIZE_CONTROLS.map((name) => ({
+      label: () => page(name),
+      value: () => `${(crt.controls[name] * PERCENT).toFixed(1)}%`,
+      adjust: (step) => adjustSize(name, step * SIZE_STEP),
+      disabled: () => !bezelShown(),
+    })),
+    {
+      label: () => page('defaults'),
+      activate: () => resetControls(),
       disabled: () => !crt.enabled,
     },
     {
@@ -321,17 +463,14 @@ globalThis.__display = {
   draw(pixels) {
     crt.draw(pixels);
   },
-  // Width over height of the output, which the host fits into the window.
-  aspect: () => crt.layout.aspect,
-  // The canvas box in window pixels from the window's top left.
-  resize(left, top, width, height) {
-    resizeCanvas(canvas, left, top, width, height);
-  },
+  // The window layout for a window size in pixels; 1 if it changed (host.setFrame).
+  layout,
   // F9 and F11 (the page's keys).
   toggleCrt: () => setCrtEnabled(!crt.enabled),
   toggleFullscreen,
   // The source pixel under a window pixel, packed as y * 65536 + x, or -1 outside.
   toSource(x, y) {
+    if (!inPicture(x, y)) return -1;
     const point = crt.toSource(x, y),
       px = Math.floor(point.x),
       py = Math.floor(point.y);

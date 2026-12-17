@@ -1,5 +1,6 @@
 //! Host functions of the display isolate (js/display.mjs): the window, the system
-//! language, the way to the audio and game threads, and quitting. They run on the
+//! language, the window layout and the bezel artwork, the way to the audio and game
+//! threads, and quitting. They run on the
 //! display thread, which owns the SDL window.
 
 use std::ffi::CStr;
@@ -11,6 +12,7 @@ use sdl3_sys::everything::*;
 
 use crate::audio;
 use crate::js::{self, set_function, string_arg};
+use crate::webgl;
 
 static WINDOW: AtomicPtr<SDL_Window> = AtomicPtr::new(std::ptr::null_mut());
 static AUDIO: OnceLock<Sender<audio::Command>> = OnceLock::new();
@@ -116,6 +118,36 @@ fn game_command(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _
     }
 }
 
+// [width, height] of the bezel artwork, or null when it did not load.
+fn bezel_size(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    match webgl::bezel_size() {
+        Some((width, height)) => {
+            let values = [
+                v8::Integer::new(scope, width).into(),
+                v8::Integer::new(scope, height).into(),
+            ];
+            rv.set(v8::Array::new_with_elements(scope, &values).into());
+        }
+        None => rv.set_null(),
+    }
+}
+
+// setFrame(canvas, opening, front, artwork): the window layout as four boxes of left,
+// top, width and height in window pixels, sixteen numbers in all (webgl::Frame).
+fn set_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    let mut values = [0i32; 16];
+    for (index, value) in values.iter_mut().enumerate() {
+        *value = args.get(index as i32).int32_value(scope).unwrap_or(0);
+    }
+    let part = |at: usize| [values[at], values[at + 1], values[at + 2], values[at + 3]];
+    webgl::set_frame(webgl::Frame {
+        canvas: part(0),
+        opening: part(4),
+        front: part(8),
+        artwork: part(12),
+    });
+}
+
 fn quit(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     QUIT.store(true, Ordering::SeqCst);
 }
@@ -128,6 +160,8 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "audioCommand", audio_command);
     set_function(scope, host, "gameCommand", game_command);
     set_function(scope, host, "quit", quit);
+    set_function(scope, host, "bezelSize", bezel_size);
+    set_function(scope, host, "setFrame", set_frame);
 }
 
 /// A menu action for a key, if the key has one (js/menu.mjs).

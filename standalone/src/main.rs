@@ -95,28 +95,6 @@ fn no_args<'s>(_: &mut v8::PinScope<'s, '_>) -> Vec<v8::Local<'s, v8::Value>> {
     Vec::new()
 }
 
-/// The canvas box (left, top, width, height) in window pixels: the output's aspect,
-/// as large as fits, centred.
-fn canvas_box(window_width: i32, window_height: i32, aspect: f64) -> (i32, i32, i32, i32) {
-    let aspect = if aspect.is_finite() && aspect > 0.0 {
-        aspect
-    } else {
-        4.0 / 3.0
-    };
-    let mut width = window_width;
-    let mut height = (width as f64 / aspect).round() as i32;
-    if height > window_height {
-        height = window_height;
-        width = (height as f64 * aspect).round() as i32;
-    }
-    (
-        (window_width - width) / 2,
-        (window_height - height) / 2,
-        width.max(1),
-        height.max(1),
-    )
-}
-
 /// The mouse position of an event in window points, for mouse events.
 unsafe fn mouse_position(event: &SDL_Event) -> Option<(f32, f32)> {
     unsafe {
@@ -203,6 +181,12 @@ fn main() {
             })
         });
         webgl::prepare();
+        // The monitor bezel of the page (src/browser/bezel.mjs); without it the tube
+        // shows the largest picture.
+        let bezel = root.join("src").join("browser").join("pvm-20m2e-bezel.png");
+        if let Err(error) = webgl::load_bezel(&bezel) {
+            eprintln!("No monitor bezel: {error}");
+        }
         if std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
             let text = |name| {
                 let value = gl::GetString(name);
@@ -257,7 +241,6 @@ fn main() {
             .and_then(|_| js::run_main(scope, &scripts.join("display.mjs")))
             .and_then(|_| js::global_object(scope, "__display"));
         let display = started.unwrap_or_else(|error| fail(&format!("CRT start failed: {error}")));
-        let mut canvas = (0, 0, 0, 0);
         // SHADOWRUN_SNAPSHOT=<file.bmp>: the canvas once, SHADOWRUN_SNAPSHOT_AT seconds
         // (default 20) after the start; for checks without a screen capture.
         let mut snapshot = std::env::var_os("SHADOWRUN_SNAPSHOT").map(PathBuf::from);
@@ -284,24 +267,21 @@ fn main() {
             if display::QUIT.load(Ordering::SeqCst) {
                 break 'running;
             }
-            // The canvas follows the window and the output's aspect (CRT on or off).
+            // The layout follows the window, the output's aspect and the bezel (display.mjs).
             let (mut window_width, mut window_height) = (0, 0);
             SDL_GetWindowSizeInPixels(window, &mut window_width, &mut window_height);
-            let aspect = display_call(scope, &display, "aspect", &no_args);
-            let wanted_box = canvas_box(window_width, window_height, aspect);
-            if wanted_box != canvas {
-                canvas = wanted_box;
-                let (left, top, width, height) = canvas;
-                if std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
-                    println!(
-                        "window {window_width}x{window_height}, aspect {aspect:.4}, canvas {width}x{height} at {left},{top}"
-                    );
-                }
-                display_call(scope, &display, "resize", &|s| {
-                    [left, top, width, height]
-                        .map(|v| js::number(s, v as f64))
-                        .to_vec()
-                });
+            let changed = display_call(scope, &display, "layout", &|s| {
+                vec![
+                    js::number(s, window_width as f64),
+                    js::number(s, window_height as f64),
+                ]
+            });
+            if changed == 1.0 && std::env::var_os("SHADOWRUN_DISPLAY_LOG").is_some() {
+                let frame = webgl::frame();
+                println!(
+                    "window {window_width}x{window_height}, canvas {:?}, opening {:?}, artwork {:?}",
+                    frame.canvas, frame.opening, frame.artwork
+                );
             }
             let density = SDL_GetWindowPixelDensity(window);
             let menu_scale = (window_width / MENU_BASE[0])
@@ -543,13 +523,7 @@ fn main() {
                 }
             }
 
-            let (left, top, _, height) = canvas;
-            webgl::present(
-                window_width,
-                window_height,
-                left,
-                window_height - top - height,
-            );
+            webgl::present(window_width, window_height);
             webgl::draw_menu(window_height, menu_scale);
             if started_at.elapsed().as_secs_f64() >= snapshot_at
                 && let Some(path) = snapshot.take()

@@ -399,15 +399,69 @@ pub unsafe fn prepare() {
     }
 }
 
-/// Clears the window and copies the canvas into it at (x, y) from the bottom left.
-pub unsafe fn present(window_width: i32, window_height: i32, x: i32, y: i32) {
+/// The window layout (js/display.mjs layout): boxes of left, top, width and height in
+/// window pixels from the top left. The canvas box always; with the bezel shown also
+/// the glass opening that clips the canvas, the monitor front that crops the artwork,
+/// and the artwork's box. A zero width means no bezel.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub struct Frame {
+    pub canvas: [i32; 4],
+    pub opening: [i32; 4],
+    pub front: [i32; 4],
+    pub artwork: [i32; 4],
+}
+
+thread_local! {
+    static FRAME: Cell<Frame> = Cell::new(Frame::default());
+    // The bezel artwork: program, texture (premultiplied, mipmapped), width, height.
+    static BEZEL: Cell<(u32, u32, i32, i32)> = const { Cell::new((0, 0, 0, 0)) };
+}
+
+pub fn set_frame(frame: Frame) {
+    FRAME.set(frame);
+}
+
+pub fn frame() -> Frame {
+    FRAME.get()
+}
+
+/// The bezel artwork's size, if it loaded.
+pub fn bezel_size() -> Option<(i32, i32)> {
+    let (_, texture, width, height) = BEZEL.get();
+    (texture != 0).then_some((width, height))
+}
+
+// Sets the scissor to a box from the top left of a window of the given height.
+unsafe fn scissor(window_height: i32, [left, top, width, height]: [i32; 4]) {
+    unsafe {
+        gl::Enable(gl::SCISSOR_TEST);
+        gl::Scissor(
+            left,
+            window_height - top - height,
+            width.max(0),
+            height.max(0),
+        );
+    }
+}
+
+/// Clears the window and copies the canvas into its box; with the bezel, the canvas
+/// shows through the glass opening only and the artwork is drawn over it, cropped to
+/// the monitor front (as the page does with clip-path and overflow).
+pub unsafe fn present(window_width: i32, window_height: i32) {
     let (framebuffer, _, width, height) = CANVAS.get();
+    let frame = FRAME.get();
+    let bezel = frame.opening[2] > 0 && bezel_size().is_some();
+    let [left, top, _, box_height] = frame.canvas;
+    let (x, y) = (left, window_height - top - box_height);
     unsafe {
         gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
         gl::Viewport(0, 0, window_width, window_height);
         gl::ClearColor(0.0, 0.0, 0.0, 1.0);
         gl::Clear(gl::COLOR_BUFFER_BIT);
         if framebuffer != 0 {
+            if bezel {
+                scissor(window_height, frame.opening);
+            }
             gl::BindFramebuffer(gl::READ_FRAMEBUFFER, framebuffer);
             gl::BlitFramebuffer(
                 0,
@@ -422,7 +476,116 @@ pub unsafe fn present(window_width: i32, window_height: i32, x: i32, y: i32) {
                 gl::NEAREST,
             );
             gl::BindFramebuffer(gl::READ_FRAMEBUFFER, 0);
+            gl::Disable(gl::SCISSOR_TEST);
         }
+        if bezel {
+            scissor(window_height, frame.front);
+            draw_bezel(window_width, window_height, frame.artwork);
+            gl::Disable(gl::SCISSOR_TEST);
+        }
+    }
+}
+
+// The bezel artwork: a textured box with premultiplied alpha.
+const BEZEL_VERTEX: &str = "#version 330 core
+uniform vec4 box;
+out vec2 at;
+void main() {
+  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  at = vec2(corner.x, 1.0 - corner.y);
+  gl_Position = vec4(box.xy + corner * box.zw, 0.0, 1.0);
+}
+";
+const BEZEL_FRAGMENT: &str = "#version 330 core
+uniform sampler2D artwork;
+in vec2 at;
+out vec4 colour;
+void main() {
+  colour = texture(artwork, at);
+}
+";
+
+/// Loads the bezel artwork (a PNG) into a mipmapped texture with premultiplied alpha.
+pub unsafe fn load_bezel(path: &std::path::Path) -> Result<(), String> {
+    let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+    let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().map_err(|error| error.to_string())?;
+    let mut pixels = vec![0; reader.output_buffer_size().ok_or("image too large")?];
+    let info = reader
+        .next_frame(&mut pixels)
+        .map_err(|error| error.to_string())?;
+    if info.color_type != png::ColorType::Rgba {
+        return Err(format!("expected RGBA, found {:?}", info.color_type));
+    }
+    pixels.truncate(info.buffer_size());
+    // Premultiplied alpha keeps mipmaps and linear filtering free of dark fringes.
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        let alpha = u32::from(pixel[3]);
+        for channel in &mut pixel[..3] {
+            *channel = ((u32::from(*channel) * alpha + 127) / 255) as u8;
+        }
+    }
+    let (width, height) = (info.width as i32, info.height as i32);
+    unsafe {
+        let program = link(BEZEL_VERTEX, BEZEL_FRAGMENT, "Bezel");
+        let mut texture = 0;
+        gl::GenTextures(1, &mut texture);
+        gl::BindTexture(gl::TEXTURE_2D, texture);
+        let levels = 32 - (width.max(height) as u32).leading_zeros();
+        gl::TexStorage2D(gl::TEXTURE_2D, levels as i32, gl::RGBA8, width, height);
+        gl::TexSubImage2D(
+            gl::TEXTURE_2D,
+            0,
+            0,
+            0,
+            width,
+            height,
+            gl::RGBA,
+            gl::UNSIGNED_BYTE,
+            pixels.as_ptr().cast(),
+        );
+        gl::GenerateMipmap(gl::TEXTURE_2D);
+        gl::TexParameteri(
+            gl::TEXTURE_2D,
+            gl::TEXTURE_MIN_FILTER,
+            gl::LINEAR_MIPMAP_LINEAR as i32,
+        );
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, gl::LINEAR as i32);
+        for name in [gl::TEXTURE_WRAP_S, gl::TEXTURE_WRAP_T] {
+            gl::TexParameteri(gl::TEXTURE_2D, name, gl::CLAMP_TO_EDGE as i32);
+        }
+        gl::BindTexture(gl::TEXTURE_2D, 0);
+        BEZEL.set((program, texture, width, height));
+    }
+    Ok(())
+}
+
+unsafe fn draw_bezel(window_width: i32, window_height: i32, [left, top, width, height]: [i32; 4]) {
+    let (program, texture, _, _) = BEZEL.get();
+    let (w, h) = (window_width as f32, window_height as f32);
+    unsafe {
+        gl::UseProgram(program);
+        let name = |text: &str| {
+            let text = CString::new(text).unwrap();
+            gl::GetUniformLocation(program, text.as_ptr())
+        };
+        // The box in clip space from its bottom left.
+        gl::Uniform4f(
+            name("box"),
+            left as f32 / w * 2.0 - 1.0,
+            1.0 - (top + height) as f32 / h * 2.0,
+            width as f32 / w * 2.0,
+            height as f32 / h * 2.0,
+        );
+        gl::Uniform1i(name("artwork"), 0);
+        gl::ActiveTexture(gl::TEXTURE0);
+        gl::BindTexture(gl::TEXTURE_2D, texture);
+        gl::Enable(gl::BLEND);
+        gl::BlendFunc(gl::ONE, gl::ONE_MINUS_SRC_ALPHA);
+        gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
+        gl::Disable(gl::BLEND);
+        gl::UseProgram(0);
     }
 }
 
@@ -497,6 +660,28 @@ unsafe fn compile(kind: u32, text: &str) -> u32 {
     }
 }
 
+/// Compiles and links a program of two shaders; reports a failed link.
+unsafe fn link(vertex: &str, fragment: &str, label: &str) -> u32 {
+    unsafe {
+        let program = gl::CreateProgram();
+        for (kind, text) in [(gl::VERTEX_SHADER, vertex), (gl::FRAGMENT_SHADER, fragment)] {
+            let shader = compile(kind, text);
+            gl::AttachShader(program, shader);
+            gl::DeleteShader(shader);
+        }
+        gl::LinkProgram(program);
+        let mut linked = 0;
+        gl::GetProgramiv(program, gl::LINK_STATUS, &mut linked);
+        if linked == 0 {
+            let mut length = 0;
+            gl::GetProgramiv(program, gl::INFO_LOG_LENGTH, &mut length);
+            let log = info_log(length, |n, w, t| gl::GetProgramInfoLog(program, n, w, t));
+            eprintln!("{label} program failed: {log}");
+        }
+        program
+    }
+}
+
 /// Replaces the menu image (rows from the top), or hides the layer with None.
 pub unsafe fn set_menu(image: Option<(i32, i32, &[u8])>) {
     let (mut program, mut texture, mut width, mut height, _) = MENU.get();
@@ -506,24 +691,7 @@ pub unsafe fn set_menu(image: Option<(i32, i32, &[u8])>) {
     };
     unsafe {
         if program == 0 {
-            program = gl::CreateProgram();
-            for (kind, text) in [
-                (gl::VERTEX_SHADER, MENU_VERTEX),
-                (gl::FRAGMENT_SHADER, MENU_FRAGMENT),
-            ] {
-                let shader = compile(kind, text);
-                gl::AttachShader(program, shader);
-                gl::DeleteShader(shader);
-            }
-            gl::LinkProgram(program);
-            let mut linked = 0;
-            gl::GetProgramiv(program, gl::LINK_STATUS, &mut linked);
-            if linked == 0 {
-                let mut length = 0;
-                gl::GetProgramiv(program, gl::INFO_LOG_LENGTH, &mut length);
-                let log = info_log(length, |n, w, t| gl::GetProgramInfoLog(program, n, w, t));
-                eprintln!("Menu program failed: {log}");
-            }
+            program = link(MENU_VERTEX, MENU_FRAGMENT, "Menu");
         }
         if texture == 0 || w != width || h != height {
             if texture != 0 {
