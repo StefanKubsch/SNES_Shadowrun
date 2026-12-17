@@ -134,6 +134,36 @@ test('the package holds every data byte unchanged and of the code only the bytes
   assert.ok(!('data_file' in manifest) && !('segments' in manifest), 'no binary part');
 });
 
+test('every byte in original form belongs to a named contract', () => {
+  const tableNames = new Set([
+    ...JSON.parse(readFileSync(new URL('../assets/vm-tables.json', import.meta.url))).tables.map(
+      (t) => t.name,
+    ),
+    'matrix_animations',
+  ]);
+  const counts = { recorded_read: 0, data_margin: 0 };
+  for (const run of rawFile.code_bytes) {
+    const at = romOffset(parseInt(run.address.replace(':', ''), 16)),
+      previous = classOf[at - 1];
+    counts[run.evidence] += run.hex.length / 2;
+    if (run.evidence === 'recorded_read') assert.ok(run.reader, `reader of ${run.address}`);
+    if (CODE_CLASSES.has(previous)) {
+      // Only a recorded reader explains code behind code (the A985 action-index bug).
+      assert.equal(run.after, undefined, run.address);
+      assert.ok(run.reader, `reader of ${run.address}`);
+    } else if (previous === 'lookup_table')
+      assert.ok(tableNames.has(run.after), `${run.address} follows ${run.after}`);
+    else assert.match(run.after, new RegExp(`^${previous} [0-9A-F]{2}:[0-9A-F]{4}$`), run.address);
+  }
+  // docs/ROM-CODE-AUDIT.md: 40 bytes read in the live runs, 81 data-boundary margins.
+  assert.deepEqual(counts, { recorded_read: 40, data_margin: 81 });
+  assert.deepEqual(
+    rawFile.unread.map((r) => r.name),
+    ['header_residue', 'zero_word_pointers', 'topic_trailing_values'],
+  );
+  for (const run of rawFile.unread) assert.ok(run.note, run.name);
+});
+
 test('scripts and their tables come from scripts.json, not from the raw part', () => {
   const decoded = map.ranges
     .filter((r) =>

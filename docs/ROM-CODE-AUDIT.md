@@ -6,6 +6,27 @@ Checked on 2026-11-09. This follows the
 [unidentified-data audit](ROM-UNREAD-AUDIT.md); its 95 unknown data bytes and
 all decoded graphics, including unused content, remain unchanged.
 
+## Update 2026-12-17: named contracts
+
+Every retained code run in [vm-raw.json](../assets/vm-raw.json) is now a named
+contract, written by [build-cartridge.mjs](../tools/build-cartridge.mjs):
+
+- `after`: the data the run follows. For a lookup-table range it is the last table (or
+  the matrix animation lists) starting in that range, by its name in
+  `assets/vm-tables.json`; for other data classes the class and the range start, for
+  example `menu_text 81:E3B2`. The two A985 runs follow code and have no `after`.
+- `evidence`: `recorded_read` (40 bytes read in the product's live runs) or
+  `data_margin` (81 bytes a word read may reach past the end of the data).
+- `reader`: the established reader from the table below; required for every recorded
+  read and for code behind code.
+
+The three unread ranges are named `header_residue`, `zero_word_pointers` and
+`topic_trailing_values`. The package bytes are unchanged; tools/vm-cartridge.test.mjs
+checks the contracts and their counts. Limit: `after` names the last table starting in
+the range, not a proven table length; the margins themselves stay unproven reads, as
+before. No margin was removed (decision 2026-12-17: removing unproven margins risks new
+`rom_byte_absent` paths for a few dozen bytes).
+
 ## Update 2026-11-26: without the Mesen recordings
 
 By user decision the original read and execution recordings

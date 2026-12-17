@@ -38,7 +38,8 @@
 // product does (src/data/cartridge.mjs) and stops when a present byte
 // differs from the ROM or a byte is present or absent against its class.
 import { readFile, writeFile } from 'node:fs/promises';
-import { inspectRom } from './rom.mjs';
+import { inspectRom, cpuToOffset } from './rom.mjs';
+import { HEX_RADIX } from '../src/constants/bits.mjs';
 import { inspectScriptTables, europeanTables } from './scripts.mjs';
 import { loadFullCartridge } from './full-cartridge.mjs';
 import { RAW_KINDS } from './image-raw.mjs';
@@ -87,14 +88,41 @@ const DECODED = new Set([
   'orphan_script',
 ]);
 
-// Data with no known reader (class unknown), kept in original form.
+// Data with no known reader (class unknown), kept in original form under a name.
 const UNREAD = {
-  '80:FFB5':
-    'Eleven bytes between the sound data and the title of the cartridge header (80:FFC0); the extended header would need 00 at FFB6 to FFBC. No reader is established; preserve the bytes (docs/ROM-UNREAD-AUDIT.md).',
-  '8B:FD61':
-    'Five words 8B:FD6B to FD73, each pointing to a zero word right behind the table, before the palette cycle table 8B:FD75. No owning reader is established (docs/ROM-UNREAD-AUDIT.md).',
-  '8D:8080':
-    'Sixty-four bytes with values 00 to 3F behind the 64 topic words of 8D:8000 and before the dialog records. Their meaning is unknown; out-of-range topic IDs can index them (docs/ROM-UNREAD-AUDIT.md).',
+  '80:FFB5': {
+    name: 'header_residue',
+    note: 'Eleven bytes between the sound data and the title of the cartridge header (80:FFC0); the extended header would need 00 at FFB6 to FFBC. No reader is established; preserve the bytes (docs/ROM-UNREAD-AUDIT.md).',
+  },
+  '8B:FD61': {
+    name: 'zero_word_pointers',
+    note: 'Five words 8B:FD6B to FD73, each pointing to a zero word right behind the table, before the palette cycle table 8B:FD75. No owning reader is established (docs/ROM-UNREAD-AUDIT.md).',
+  },
+  '8D:8080': {
+    name: 'topic_trailing_values',
+    note: 'Sixty-four bytes with values 00 to 3F behind the 64 topic words of 8D:8000 and before the dialog records. Their meaning is unknown; out-of-range topic IDs can index them (docs/ROM-UNREAD-AUDIT.md).',
+  },
+};
+// The established readers of retained code bytes (docs/ROM-CODE-AUDIT.md, "Established
+// CPU readers"), by run address. Every recorded read needs one; a data margin without
+// one is a word read that may cross the end of the data range named in `after`.
+const READERS = {
+  '80:98FE':
+    '80:A989 CMP $1038,Y: the action selection (80:A985) indexes bank-80 ROM instead of the WRAM mirror with the leader action pointer (docs/BUGFIXES.md).',
+  '80:9A5E':
+    '80:A9BA LDY $1198,X: the same index then reads the direction-table pointer from bank-80 ROM.',
+  '81:CDF8': '81:EC1E LDA [$28],Y: word read of the scene-command terminator at 81:CDF7.',
+  '81:D02A':
+    '81:D008 LDA $D022,Y: word read of the last of eight byte displacement entries, then AND #0003.',
+  '81:D10D':
+    '81:D0D4 LDA $D0FD,Y: word read of the last of sixteen byte displacement entries, then AND #0007.',
+  '81:D59E': '81:D531 LDA $0000,Y: word read of the menu-text terminator, then AND #00FF.',
+  '81:E3DA': '81:D531 LDA $0000,Y: word read of the menu-text terminator, then AND #00FF.',
+  '81:E446': '81:D531 LDA $0000,Y: word read of the menu-text terminator, then AND #00FF.',
+  '81:E50C':
+    '81:D531 LDA $0000,Y: word read of the options-text terminator at 81:E50B, then AND #00FF.',
+  '81:D694':
+    '81:D64E LDA $81D687,X: the byte copy loop copies fourteen bytes of the thirteen-byte intro window table.',
 };
 const cpu = (offset) => ((0x80 + (offset >> 15)) << 16) | 0x8000 | (offset & 0x7fff);
 const label = (offset) => {
@@ -111,6 +139,40 @@ for (const range of map.ranges)
 const readSet = new Uint8Array(bytes.length);
 for (const [offset, length] of JSON.parse(await readFile('analysis/rom-reads.json', 'utf8')).ranges)
   readSet.fill(1, offset, offset + length);
+// The lookup tables and the matrix animation lists by ROM offset, to name the data
+// range a retained run follows.
+const lookupData = JSON.parse(await readFile('assets/vm-tables.json', 'utf8'));
+const tableAt = new Map(
+  [
+    ...lookupData.tables,
+    ...lookupData.animations.map(({ address }) => ({ name: 'matrix_animations', address })),
+  ].map(({ name, address }) => [
+    cpuToOffset(parseInt(address.replace(':', ''), HEX_RADIX), bytes.length),
+    name,
+  ]),
+);
+// The overread contract of a retained code run at offset o of `length` bytes: the
+// data it follows (the last lookup table of that range, otherwise its class and start),
+// the evidence (a read in the product's live runs or a data margin) and the reader.
+function contract(o, length) {
+  const previous = classOf[o - 1],
+    out = {};
+  if (!CODE.has(previous)) {
+    let start = o - 1;
+    while (start > 0 && classOf[start - 1] === previous) start--;
+    let table = null;
+    for (let at = start; at < o; at++) table = tableAt.get(at) ?? table;
+    out.after = table ?? `${previous} ${label(start)}`;
+  }
+  out.evidence = readSet.subarray(o, o + length).some(Boolean) ? 'recorded_read' : 'data_margin';
+  const reader = READERS[label(o)];
+  if (reader) out.reader = reader;
+  if (out.evidence === 'recorded_read' && !reader)
+    throw new Error(`Recorded read at ${label(o)} has no reader in build-cartridge.mjs`);
+  if (!out.after && !reader)
+    throw new Error(`Retained code at ${label(o)} follows code and has no reader`);
+  return out;
+}
 // A code byte stays when it is code_kept, read, or the first code byte behind a data byte.
 const keep = (o) =>
   classOf[o] === 'code_kept' || readSet[o] === 1 || isDataToCodeBoundary(classOf, o);
@@ -128,6 +190,7 @@ for (let o = 0; o < bytes.length;) {
       raw.code_bytes.push({
         address: label(o),
         hex: bytes.subarray(o, e).toString('hex').toUpperCase(),
+        ...contract(o, e - o),
       });
       wanted.fill(1, o, e);
     } else absent += e - o;
@@ -143,7 +206,7 @@ for (let o = 0; o < bytes.length;) {
       raw.unread.push({
         address: label(o),
         hex: bytes.subarray(o, e).toString('hex').toUpperCase(),
-        note: UNREAD[label(o)],
+        ...UNREAD[label(o)],
       });
     } else throw new Error(`Class ${c} at ${label(o)} has no decoded source`);
   }
@@ -165,7 +228,7 @@ const scripts = {
 const rawFile = {
   format: 'shadowrun-raw-v1',
   scope:
-    'The last ROM bytes in original form (tools/image-raw.mjs): code_bytes are code bytes a data reader touches (the first code byte behind each data range and every code byte the live runs read); unread are data ranges with no known reader, each with a note. Runs as address and hex bytes.',
+    'The last ROM bytes in original form (tools/image-raw.mjs), each run a named contract: code_bytes are code bytes a data reader touches (the first code byte behind each data range and every code byte the live runs read), with the data they follow (after), the evidence (recorded_read in the live runs or data_margin) and the established reader; unread are data ranges with no known reader, each with a name and a note. Runs as address and hex bytes.',
   source_rom_sha256: ROM_SHA256,
   ...raw,
 };

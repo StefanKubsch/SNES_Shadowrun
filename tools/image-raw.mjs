@@ -11,7 +11,9 @@
 //   Transitions between two code classes do not need a data read margin.
 // - unread: data with no known reader, kept as it is, each with a note why
 //   it is not decoded.
-// Native form assets/vm-raw.json: runs as address and hex bytes. A run must
+// Native form assets/vm-raw.json: runs as address and hex bytes, each a named contract
+// (after, evidence and reader for code runs; name and note for unread ranges;
+// tools/build-cartridge.mjs, docs/ROM-CODE-AUDIT.md). A run must
 // land on absent bytes or on original bytes the loader wrote with the same value
 // (raw_layout_changed).
 import { VmFault } from '../src/vm/memory.mjs';

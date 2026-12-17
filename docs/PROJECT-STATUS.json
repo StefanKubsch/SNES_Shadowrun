@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-16",
-  "focus": "CRT filter improvements shipped 2026-12-16; CRT documents merged into docs/CRT-FILTER.md.",
+  "updated": "2026-12-17",
+  "focus": "Register-form fixtures replaced by the game services (2026-12-17); the 216 original-form bytes are named contracts in assets/vm-raw.json.",
   "next_step": "The user chooses the next focus. See HANDOFF.md.",
-  "porting_resume": "216 original-form bytes remain: 121 code and 95 unidentified data. Read/hardware/data boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
+  "porting_resume": "216 original-form bytes remain as named contracts in assets/vm-raw.json (2026-12-17): 121 code bytes in 87 runs, each naming the data it follows, its evidence (40 recorded reads, 81 margins) and reader, and 95 unidentified bytes in three named ranges. Boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [],
   "accepted_model_assumptions": [
     "OBJ time over: a partly loaded OBJ keeps its leftmost on-screen tiles in screen order, whatever the H flip. Book I leaves the choice open; the evidence is a synthetic Mesen2 2.2.1 comparison (tools/mesen-obj-time-over.test.mjs), not Nintendo hardware documentation; docs/PPU-ROOM.md.",

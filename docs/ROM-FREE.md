@@ -13,7 +13,10 @@ lossless way back into the original layout, proved by a test per category.
 - 216 bytes stay in original form: 121 code bytes that data readers touch (word reads
   past a data end, the A985 action-pointer reads) and 95 unidentified data bytes in
   three ranges ([ROM-CODE-AUDIT.md](ROM-CODE-AUDIT.md),
-  [ROM-UNREAD-AUDIT.md](ROM-UNREAD-AUDIT.md)). Original-index contracts read them from
+  [ROM-UNREAD-AUDIT.md](ROM-UNREAD-AUDIT.md)). Since 2026-12-17 every run in
+  `assets/vm-raw.json` is a named contract: a code run names the data it follows
+  (`after`), its evidence (`recorded_read` or `data_margin`) and its established reader;
+  an unread range carries a name and a note. Original-index contracts read them from
   `assets/vm-original-bytes.json` ([original-bytes.mjs](../src/data/original-bytes.mjs)).
 - A read of a byte that was never recorded stops with the fault `rom_byte_absent` and
   its address; a session recording ([RECORDING.md](RECORDING.md)) replays it.

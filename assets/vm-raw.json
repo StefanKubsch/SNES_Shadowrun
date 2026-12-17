@@ -1,371 +1,556 @@
 {
  "format": "shadowrun-raw-v1",
- "scope": "The last ROM bytes in original form (tools/image-raw.mjs): code_bytes are code bytes a data reader touches (the first code byte behind each data range and every code byte the live runs read); unread are data ranges with no known reader, each with a note. Runs as address and hex bytes.",
+ "scope": "The last ROM bytes in original form (tools/image-raw.mjs), each run a named contract: code_bytes are code bytes a data reader touches (the first code byte behind each data range and every code byte the live runs read), with the data they follow (after), the evidence (recorded_read in the live runs or data_margin) and the established reader; unread are data ranges with no known reader, each with a name and a note. Runs as address and hex bytes.",
  "source_rom_sha256": "91dbfecf9017264b01885e065cf015840223b8e8d2f95dfa62c4c0d654c2f690",
  "code_bytes": [
   {
    "address": "80:8860",
-   "hex": "5A"
+   "hex": "5A",
+   "after": "hit_offsets",
+   "evidence": "data_margin"
   },
   {
    "address": "80:8A43",
-   "hex": "F0"
+   "hex": "F0",
+   "after": "shot_spread_y",
+   "evidence": "data_margin"
   },
   {
    "address": "80:8F97",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "dialog_window_edges",
+   "evidence": "data_margin"
   },
   {
    "address": "80:9215",
-   "hex": "AF"
+   "hex": "AF",
+   "after": "dialog_menu_items",
+   "evidence": "data_margin"
   },
   {
    "address": "80:94EE",
-   "hex": "A6"
+   "hex": "A6",
+   "after": "dialog_music",
+   "evidence": "data_margin"
   },
   {
    "address": "80:960D",
-   "hex": "20"
+   "hex": "20",
+   "after": "dialog 80:94F7",
+   "evidence": "data_margin"
   },
   {
    "address": "80:98E9",
-   "hex": "A9"
+   "hex": "A9",
+   "after": "runner 80:9700",
+   "evidence": "data_margin"
   },
   {
    "address": "80:98FE",
-   "hex": "7ECACA10F88BA2A997A02E3CA96700547E80"
+   "hex": "7ECACA10F88BA2A997A02E3CA96700547E80",
+   "evidence": "recorded_read",
+   "reader": "80:A989 CMP $1038,Y: the action selection (80:A985) indexes bank-80 ROM instead of the WRAM mirror with the leader action pointer (docs/BUGFIXES.md)."
   },
   {
    "address": "80:9A5E",
-   "hex": "996A1FA9200099981FA9000099821FC8C8A5"
+   "hex": "996A1FA9200099981FA9000099821FC8C8A5",
+   "evidence": "recorded_read",
+   "reader": "80:A9BA LDY $1198,X: the same index then reads the direction-table pointer from bank-80 ROM."
   },
   {
    "address": "80:A133",
-   "hex": "20"
+   "hex": "20",
+   "after": "lz_bit_lengths",
+   "evidence": "data_margin"
   },
   {
    "address": "80:AFC4",
-   "hex": "22"
+   "hex": "22",
+   "after": "motion_offsets",
+   "evidence": "data_margin"
   },
   {
    "address": "80:B0ED",
-   "hex": "0A"
+   "hex": "0A",
+   "after": "compare_calls_b0e3",
+   "evidence": "data_margin"
   },
   {
    "address": "80:B130",
-   "hex": "F0"
+   "hex": "F0",
+   "after": "compare_calls_b126",
+   "evidence": "data_margin"
   },
   {
    "address": "80:B20A",
-   "hex": "8C"
+   "hex": "8C",
+   "after": "obj_size_clear_masks",
+   "evidence": "data_margin"
   },
   {
    "address": "80:B8DE",
-   "hex": "20"
+   "hex": "20",
+   "after": "obj_x_high_bits",
+   "evidence": "data_margin"
   },
   {
    "address": "80:BB90",
-   "hex": "A6"
+   "hex": "A6",
+   "after": "formation_slot_offsets",
+   "evidence": "data_margin"
   },
   {
    "address": "80:BC1A",
-   "hex": "9C"
+   "hex": "9C",
+   "after": "selection_steps_y",
+   "evidence": "data_margin"
   },
   {
    "address": "80:C51F",
-   "hex": "A5"
+   "hex": "A5",
+   "after": "sound_effects",
+   "evidence": "data_margin"
   },
   {
    "address": "80:C560",
-   "hex": "08"
+   "hex": "08",
+   "after": "random_masks",
+   "evidence": "data_margin"
   },
   {
    "address": "80:C68D",
-   "hex": "AC"
+   "hex": "AC",
+   "after": "random_bytes",
+   "evidence": "data_margin"
   },
   {
    "address": "80:C80C",
-   "hex": "64"
+   "hex": "64",
+   "after": "motion_y_b",
+   "evidence": "data_margin"
   },
   {
    "address": "80:CD97",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "modal_menu_items",
+   "evidence": "data_margin"
   },
   {
    "address": "80:CE6D",
-   "hex": "A9"
+   "hex": "A9",
+   "after": "save_menu_items",
+   "evidence": "data_margin"
   },
   {
    "address": "80:CECB",
-   "hex": "A4"
+   "hex": "A4",
+   "after": "main_menu_items",
+   "evidence": "data_margin"
   },
   {
    "address": "80:D2E7",
-   "hex": "A5"
+   "hex": "A5",
+   "after": "swarm_values_d260",
+   "evidence": "data_margin"
   },
   {
    "address": "80:D5D1",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "color_ramp",
+   "evidence": "data_margin"
   },
   {
    "address": "80:D714",
-   "hex": "A5"
+   "hex": "A5",
+   "after": "swarm_values_d63c",
+   "evidence": "data_margin"
   },
   {
    "address": "80:DE7E",
-   "hex": "A9"
+   "hex": "A9",
+   "after": "text_numbers",
+   "evidence": "data_margin"
   },
   {
    "address": "80:DF6B",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "pad_directions",
+   "evidence": "data_margin"
   },
   {
    "address": "80:E48D",
-   "hex": "A9"
+   "hex": "A9",
+   "after": "portrait_window_edges",
+   "evidence": "data_margin"
   },
   {
    "address": "80:E834",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "spell_names",
+   "evidence": "data_margin"
   },
   {
    "address": "80:E8C8",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "skill_names",
+   "evidence": "data_margin"
   },
   {
    "address": "80:ED3C",
-   "hex": "20"
+   "hex": "20",
+   "after": "status_submenu_calls",
+   "evidence": "data_margin"
   },
   {
    "address": "80:EF82",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "karma_menu_items",
+   "evidence": "data_margin"
   },
   {
    "address": "80:F006",
-   "hex": "A7"
+   "hex": "A7",
+   "after": "karma_spell_limits",
+   "evidence": "data_margin"
   },
   {
    "address": "80:F378",
-   "hex": "BD"
+   "hex": "BD",
+   "after": "opcode_handlers",
+   "evidence": "data_margin"
   },
   {
    "address": "80:FE69",
-   "hex": "8B"
+   "hex": "8B",
+   "after": "decimal_powers",
+   "evidence": "data_margin"
   },
   {
    "address": "80:FF79",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "upkeep_sound_args",
+   "evidence": "data_margin"
   },
   {
    "address": "81:8000",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "header 80:FFC0",
+   "evidence": "data_margin"
   },
   {
    "address": "81:A117",
-   "hex": "8B"
+   "hex": "8B",
+   "after": "bit_reverse",
+   "evidence": "data_margin"
   },
   {
    "address": "81:A7FC",
-   "hex": "A9"
+   "hex": "A9",
+   "after": "sprite_fill",
+   "evidence": "data_margin"
   },
   {
    "address": "81:ACAF",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "text_masks",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B064",
-   "hex": "E2"
+   "hex": "E2",
+   "after": "bar_remainder_tiles",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B12C",
-   "hex": "20"
+   "hex": "20",
+   "after": "save_slot_offsets",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B259",
-   "hex": "AE"
+   "hex": "AE",
+   "after": "matrix_layer_fill",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B37E",
-   "hex": "EB"
+   "hex": "EB",
+   "after": "matrix_text_commands",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B609",
-   "hex": "64"
+   "hex": "64",
+   "after": "matrix_cell_rows",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B66A",
-   "hex": "18"
+   "hex": "18",
+   "after": "matrix_side_kinds",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B959",
-   "hex": "64"
+   "hex": "64",
+   "after": "matrix_object_marks",
+   "evidence": "data_margin"
   },
   {
    "address": "81:B9D0",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "matrix_neighbour_offsets",
+   "evidence": "data_margin"
   },
   {
    "address": "81:BA70",
-   "hex": "A9"
+   "hex": "A9",
+   "after": "matrix_push_y",
+   "evidence": "data_margin"
   },
   {
    "address": "81:BBF6",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "matrix_face_pictures",
+   "evidence": "data_margin"
   },
   {
    "address": "81:BC2B",
-   "hex": "AC"
+   "hex": "AC",
+   "after": "matrix_track_calls",
+   "evidence": "data_margin"
   },
   {
    "address": "81:BCC3",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "matrix_track_turn2_direction",
+   "evidence": "data_margin"
   },
   {
    "address": "81:BD62",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "matrix_state_calls",
+   "evidence": "data_margin"
   },
   {
    "address": "81:BEC3",
-   "hex": "22"
+   "hex": "22",
+   "after": "matrix_animations",
+   "evidence": "data_margin"
   },
   {
    "address": "81:BFD8",
-   "hex": "08"
+   "hex": "08",
+   "after": "matrix_blink_colors",
+   "evidence": "data_margin"
   },
   {
    "address": "81:C108",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "matrix_text_layer_bands",
+   "evidence": "data_margin"
   },
   {
    "address": "81:C25C",
-   "hex": "DA"
+   "hex": "DA",
+   "after": "matrix_ahead_y",
+   "evidence": "data_margin"
   },
   {
    "address": "81:C2E4",
-   "hex": "C9"
+   "hex": "C9",
+   "after": "matrix_bits",
+   "evidence": "data_margin"
   },
   {
    "address": "81:C339",
-   "hex": "C9"
+   "hex": "C9",
+   "after": "matrix_amounts_10",
+   "evidence": "data_margin"
   },
   {
    "address": "81:C39F",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "matrix_amounts_18",
+   "evidence": "data_margin"
   },
   {
    "address": "81:CDF8",
-   "hex": "C9"
+   "hex": "C9",
+   "after": "scene_list 81:CDB2",
+   "evidence": "data_margin",
+   "reader": "81:EC1E LDA [$28],Y: word read of the scene-command terminator at 81:CDF7."
   },
   {
    "address": "81:D02A",
-   "hex": "A2"
+   "hex": "A2",
+   "after": "scene_displacements_d022",
+   "evidence": "data_margin",
+   "reader": "81:D008 LDA $D022,Y: word read of the last of eight byte displacement entries, then AND #0003."
   },
   {
    "address": "81:D10D",
-   "hex": "AD"
+   "hex": "AD",
+   "after": "scene_displacements_d0fd",
+   "evidence": "data_margin",
+   "reader": "81:D0D4 LDA $D0FD,Y: word read of the last of sixteen byte displacement entries, then AND #0007."
   },
   {
    "address": "81:D479",
-   "hex": "22"
+   "hex": "22",
+   "after": "scene_window_edges_c",
+   "evidence": "data_margin"
   },
   {
    "address": "81:D531",
-   "hex": "B9"
+   "hex": "B9",
+   "after": "scene_sprite_parts",
+   "evidence": "data_margin"
   },
   {
    "address": "81:D59E",
-   "hex": "08"
+   "hex": "08",
+   "after": "menu_text 81:D582",
+   "evidence": "recorded_read",
+   "reader": "81:D531 LDA $0000,Y: word read of the menu-text terminator, then AND #00FF."
   },
   {
    "address": "81:D694",
-   "hex": "08"
+   "hex": "08",
+   "after": "intro_window_edges",
+   "evidence": "recorded_read",
+   "reader": "81:D64E LDA $81D687,X: the byte copy loop copies fourteen bytes of the thirteen-byte intro window table."
   },
   {
    "address": "81:D87C",
-   "hex": "4B"
+   "hex": "4B",
+   "after": "intro_unpacks",
+   "evidence": "data_margin"
   },
   {
    "address": "81:D927",
-   "hex": "08"
+   "hex": "08",
+   "after": "frontend_menu_fade_masks",
+   "evidence": "data_margin"
   },
   {
    "address": "81:DC43",
-   "hex": "08"
+   "hex": "08",
+   "after": "intro_events_e971",
+   "evidence": "data_margin"
   },
   {
    "address": "81:DCAC",
-   "hex": "22"
+   "hex": "22",
+   "after": "frontend_pan_copies",
+   "evidence": "data_margin"
   },
   {
    "address": "81:DDB1",
-   "hex": "4B"
+   "hex": "4B",
+   "after": "frontend_scroll_copies",
+   "evidence": "data_margin"
   },
   {
    "address": "81:DFE7",
-   "hex": "08"
+   "hex": "08",
+   "after": "intro_frames_df77",
+   "evidence": "data_margin"
   },
   {
    "address": "81:E14A",
-   "hex": "08"
+   "hex": "08",
+   "after": "intro_e900_y",
+   "evidence": "data_margin"
   },
   {
    "address": "81:E3DA",
-   "hex": "4B"
+   "hex": "4B",
+   "after": "menu_text 81:E3B2",
+   "evidence": "recorded_read",
+   "reader": "81:D531 LDA $0000,Y: word read of the menu-text terminator, then AND #00FF."
   },
   {
    "address": "81:E446",
-   "hex": "4B"
+   "hex": "4B",
+   "after": "menu_text 81:E425",
+   "evidence": "recorded_read",
+   "reader": "81:D531 LDA $0000,Y: word read of the menu-text terminator, then AND #00FF."
   },
   {
    "address": "81:E50C",
-   "hex": "4B"
+   "hex": "4B",
+   "after": "menu_text 81:E4A1",
+   "evidence": "data_margin",
+   "reader": "81:D531 LDA $0000,Y: word read of the options-text terminator at 81:E50B, then AND #00FF."
   },
   {
    "address": "81:E5DB",
-   "hex": "DA"
+   "hex": "DA",
+   "after": "frontend_sprites",
+   "evidence": "data_margin"
   },
   {
    "address": "81:E623",
-   "hex": "08"
+   "hex": "08",
+   "after": "frontend_text_fade_masks",
+   "evidence": "data_margin"
   },
   {
    "address": "81:E7BC",
-   "hex": "08"
+   "hex": "08",
+   "after": "frontend_sound_words",
+   "evidence": "data_margin"
   },
   {
    "address": "81:E8E5",
-   "hex": "08"
+   "hex": "08",
+   "after": "intro_sprite_x_bits",
+   "evidence": "data_margin"
   },
   {
    "address": "81:E971",
-   "hex": "86"
+   "hex": "86",
+   "after": "intro_sound_pans",
+   "evidence": "data_margin"
   },
   {
    "address": "81:EB7B",
-   "hex": "08"
+   "hex": "08",
+   "after": "intro_sprite_y",
+   "evidence": "data_margin"
   },
   {
    "address": "81:EC41",
-   "hex": "60"
+   "hex": "60",
+   "after": "scene_list_commands",
+   "evidence": "data_margin"
   },
   {
    "address": "81:EE4F",
-   "hex": "08"
+   "hex": "08",
+   "after": "scene_picture_fill",
+   "evidence": "data_margin"
   }
  ],
  "unread": [
   {
    "address": "80:FFB5",
    "hex": "FFFFFF7E000300B9060E00",
+   "name": "header_residue",
    "note": "Eleven bytes between the sound data and the title of the cartridge header (80:FFC0); the extended header would need 00 at FFB6 to FFBC. No reader is established; preserve the bytes (docs/ROM-UNREAD-AUDIT.md)."
   },
   {
    "address": "8B:FD61",
    "hex": "6BFD6DFD6FFD71FD73FD00000000000000000000",
+   "name": "zero_word_pointers",
    "note": "Five words 8B:FD6B to FD73, each pointing to a zero word right behind the table, before the palette cycle table 8B:FD75. No owning reader is established (docs/ROM-UNREAD-AUDIT.md)."
   },
   {
    "address": "8D:8080",
    "hex": "3C3C3C3E3C013E3E3C3C03033C3F3E3E3F0701011F033F07043C023C0C0107013C04030C3E3E3C3C3C003F3F00000000000000000000003E3F3C3E013F013C3C",
+   "name": "topic_trailing_values",
    "note": "Sixty-four bytes with values 00 to 3F behind the 64 topic words of 8D:8000 and before the dialog records. Their meaning is unknown; out-of-range topic IDs can index them (docs/ROM-UNREAD-AUDIT.md)."
   }
  ]
