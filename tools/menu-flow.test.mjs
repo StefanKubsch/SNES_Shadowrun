@@ -21,7 +21,7 @@ const TOKENS = 0x6000,
   SOUND_TABLE = 0x80c4b3,
   STACK_START = 0x1e80,
   STACK_END = 0x1ef0,
-  FRAME_BRANCH = 0x81b0a9,
+  FRAME_WAIT = 'counterWord',
   ROWS = 7,
   VISIBLE_ROWS = 3,
   STEP_LIMIT = 20000,
@@ -57,7 +57,7 @@ function fixture(pads) {
   let input = 0;
   events.interrupts.textWait = (...args) => {
     unchanged();
-    if (args[3] !== FRAME_BRANCH) return serviceUpload(...args);
+    if (args[2] !== FRAME_WAIT) return serviceUpload(...args);
     assert.ok(input < pads.length, 'bounded input');
     put(W.PAD_HELD, pads[input++]);
     put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
@@ -135,7 +135,7 @@ for (const menu of [false, true])
       failure = new Error('input service failed');
     const service = side.events.interrupts.textWait;
     side.events.interrupts.textWait = (...args) => {
-      if (args[3] === FRAME_BRANCH) throw failure;
+      if (args[2] === FRAME_WAIT) throw failure;
       return service(...args);
     };
     const runner = new SequenceRunner(

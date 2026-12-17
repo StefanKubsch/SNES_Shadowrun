@@ -25,7 +25,7 @@ const RECORD = 0x6000,
   STACK_END = 0x1ef0,
   STEP_LIMIT = 10000,
   SCRIPT_VISIT = 0x80c1ca,
-  FRAME_BRANCH = 0x81b0a9,
+  FRAME_WAIT = 'counterWord',
   SOUND_TABLE = 0x80c4b3,
   CONFIRM_SOUND = 0x4c,
   ENDED = 0xffff;
@@ -131,7 +131,7 @@ test(`member spell graph appends before nested execution without CPU frames`, ()
     visits = 0;
   events.interrupts.textWait = (...args) => {
     side.unchanged();
-    if (args[3] !== FRAME_BRANCH) return service(...args);
+    if (args[2] !== FRAME_WAIT) return service(...args);
     assert.ok(input < pads.length);
     put(W.PAD_HELD, pads[input++]);
     put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);

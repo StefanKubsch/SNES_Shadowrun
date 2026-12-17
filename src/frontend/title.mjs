@@ -7,7 +7,6 @@ import { clearPrologueMap } from '../platform/frontend-map-buffers.mjs';
 // the window and blends three views of the picture in and out, then fades out. A
 // held button ends either at once; the title then returns 1 instead of 0.
 import { sceneFrames } from '../system/scene-frames.mjs';
-import { waitStatus } from '../system/wait-status.mjs';
 import { lagFree } from '../vm/frame-events.mjs';
 import {
   beginPackedTextEdit,
@@ -47,8 +46,7 @@ import {
   stopTitlePrograms,
 } from '../platform/title-video.mjs';
 import { FULL_VOLUME } from '../constants/sound-commands.mjs';
-import { BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import {
   MENU_FONT_STREAM,
   PROLOGUE_FONT_STREAM,
@@ -91,13 +89,6 @@ const TITLE_PAN_WAIT = 0x34,
 // (docs/VIDEO-STANDARD.md, "Pauses"): the prologue's setup and the intro screen's.
 const PROLOGUE_SETUP_MASTER_CLOCKS = 7964934,
   INTRO_SETUP_MASTER_CLOCKS = 15228846;
-// The music beat polls (LDA 2142 / BNE) of the title, by the site of their LDA.
-const BEAT_BEFORE_FADE_IN = 0x81d6ba,
-  BEAT_BEFORE_PICTURE = 0x81d782,
-  BEAT_VIEW_2 = 0x81d79e,
-  BEAT_VIEW_3 = 0x81d7b7,
-  BEAT_AT_END = 0x81d7f7,
-  BEAT_BRANCH_OFFSET = 3;
 // The picture (src/platform/title-video.mjs) shows its middle layer at the first of
 // three views (lines); its blend fades up over six steps, holds 60 frames and fades
 // down over 24.
@@ -178,23 +169,15 @@ export function* playTitle(h, events) {
   const wait = () => clock.wait(m),
     input = () => clock.input(m),
     held = () => state.held !== 0;
-  // The music beat: wait until the sound driver's beat reads 0 (at the BNE
-  // the lag-free frames deliver an NMI, or audio time with the NMI disabled; a
-  // recorded run reads its observed port values).
-  const beat = function* (site) {
+  // The music beat: wait until the sound driver's beat reads 0 (the title's polls LDA
+  // 2142 / BNE; the lag-free frames deliver an NMI, or audio time with the NMI disabled;
+  // a recorded run reads its observed port values).
+  const beat = function* () {
     for (;;) {
       let value;
       yield () => (value = m.audio.musicBeat);
       if (value === 0) return;
-      yield* clock.atBranch(
-        site + BEAT_BRANCH_OFFSET,
-        waitStatus(
-          h,
-          events,
-          FLAG_NEGATIVE | FLAG_ZERO,
-          FLAG_MEMORY_8BIT | (value & BYTE_SIGN ? FLAG_NEGATIVE : 0),
-        ),
-      );
+      yield* clock.atWait('musicBeat');
     }
   };
   // Frames with input until a held button (true) or until done() after a frame.
@@ -236,7 +219,7 @@ export function* playTitle(h, events) {
       disableNmi(m.wram, m.port);
       stopTitlePrograms(m.video, Boolean(key));
     };
-    if (!key) yield* beat(BEAT_AT_END);
+    if (!key) yield* beat();
     return key;
   };
 
@@ -253,7 +236,7 @@ export function* playTitle(h, events) {
     setUpIntroWindow(m);
     lagFree(events).elapse(INTRO_SETUP_MASTER_CLOCKS);
   };
-  yield* beat(BEAT_BEFORE_FADE_IN);
+  yield* beat();
   yield () => enableNmiAndJoypad(m.wram, m.port);
   yield* fadeIn(m.video, wait);
   yield () => {
@@ -296,15 +279,12 @@ export function* playTitle(h, events) {
     if (held()) return yield* finish(true);
     if (position() >= TITLE_WINDOW_END) break;
   }
-  yield* beat(BEAT_BEFORE_PICTURE);
+  yield* beat();
   yield () => showTitlePicture(m.video, PICTURE_VIEWS[0]);
   if ((yield* blend()) || held()) return yield* finish(true);
-  for (const [view, site] of [
-    [PICTURE_VIEWS[1], BEAT_VIEW_2],
-    [PICTURE_VIEWS[2], BEAT_VIEW_3],
-  ]) {
+  for (const view of [PICTURE_VIEWS[1], PICTURE_VIEWS[2]]) {
     yield () => setTitlePictureView(m.video, view);
-    yield* beat(site);
+    yield* beat();
     if ((yield* blend()) || held()) return yield* finish(true);
   }
   // The end: past the end check once the position (0200 more on a PAL console)

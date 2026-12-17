@@ -8,8 +8,8 @@ import { cartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import { counterBytes } from '../src/platform/devices.mjs';
 import { ORIGINAL_GAMEPLAY } from '../src/game/bugfixes.mjs';
+import { WAITS } from '../src/vm/frame-events.mjs';
 
-const TEXT_WAIT_BRANCHES = new Set([0x81acb2, 0x81acc0, 0x81acc6, 0x81accc]);
 // Same start as tools/status-menu-language.test.mjs: three Start presses in
 // the frontend, Jake controllable in the morgue by NMI 5100.
 const START = 0x1000,
@@ -34,15 +34,15 @@ function openStatusMenu(instantText) {
   const waits = new Map(),
     frames = game.frames,
     nmiAt = frames.nmiAt.bind(frames);
-  frames.nmiAt = (status, pc) => {
-    const nmi = nmiAt(status, pc);
-    if (nmi) waits.set(pc, (waits.get(pc) ?? 0) + 1);
+  frames.nmiAt = (wait) => {
+    const nmi = nmiAt(wait);
+    if (nmi) waits.set(wait, (waits.get(wait) ?? 0) + 1);
     return nmi;
   };
   pressUntil = game.nmis + 2;
   const end = game.nmis + SETTLE;
   while (game.nmis < end) game.step();
-  const textFrames = [...waits].reduce((n, [pc, c]) => n + (TEXT_WAIT_BRANCHES.has(pc) ? c : 0), 0);
+  const textFrames = [...waits].reduce((n, [wait, c]) => n + (WAITS[wait] === 'text' ? c : 0), 0);
   return {
     textFrames,
     menu: game.memory.read16(0x1f62),

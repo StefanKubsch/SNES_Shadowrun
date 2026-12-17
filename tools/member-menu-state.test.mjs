@@ -54,7 +54,7 @@ for (const body of [skills, notes])
     }
     const service = events.interrupts.textWait;
     events.interrupts.textWait = (...args) => {
-      if (args[3] !== 0x81b0a9) return service(...args);
+      if (args[2] !== 'counterWord') return service(...args);
       put(W.PAD_HELD, W.PAD_SELECT);
       put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
       return true;
@@ -91,7 +91,7 @@ test(`spell menu passes the selected level through its named argument`, () => {
   const service = events.interrupts.textWait,
     inputs = [W.PAD_DOWN, 0, W.PAD_B];
   events.interrupts.textWait = (...args) => {
-    if (args[3] !== 0x81b0a9) return service(...args);
+    if (args[2] !== 'counterWord') return service(...args);
     assert.ok(frames < inputs.length);
     put(W.PAD_HELD, inputs[frames++]);
     put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);

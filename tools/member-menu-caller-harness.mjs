@@ -13,8 +13,8 @@ export function compareRun(sequence, prepare, budget, pads = []) {
   put(W.SOUND_LOADED_SET, mem.read16(0x80c4b3 + MENU_SOUND_INDEX));
   const serviceUpload = events.interrupts.textWait;
   let input = 0;
-  events.interrupts.textWait = (callee, frameEvents, status, pc) => {
-    if (pc !== 0x81b0a9) return serviceUpload(callee, frameEvents, status, pc);
+  events.interrupts.textWait = (callee, frameEvents, wait) => {
+    if (wait !== 'counterWord') return serviceUpload(callee, frameEvents, wait);
     assert.ok(input < pads.length, 'bounded menu input');
     put(W.PAD_HELD, pads[input++]);
     put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);

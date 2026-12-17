@@ -12,15 +12,14 @@
 // since the job reads and writes only WRAM and the hardware port.
 import { FRAME_CALLBACKS, frameCallback } from '../content/frame-callbacks.mjs';
 import { clearTextTiles } from '../platform/frame-uploads.mjs';
-import { TEXT_WAIT_BRANCHES } from './text-uploads.mjs';
-import { BLOCKING_BRANCHES } from '../vm/frame-events.mjs';
+import { WAITS } from '../vm/frame-events.mjs';
 import { FRAME_INTERRUPT, frameControlState } from '../state/frame-control.mjs';
 import { accessorPort } from '../system/hardware-port.mjs';
 
 // Returns true when the text request was serviced and the wait needs no NMI.
 // Called by the lag-free interrupt step before it would deliver an NMI.
-export function serviceTextWait(frames, h, events, status, pc) {
-  if (!TEXT_WAIT_BRANCHES.has(pc) || !BLOCKING_BRANCHES.get(pc)(status)) return false;
+export function serviceTextWait(frames, h, events, wait) {
+  if (WAITS[wait] !== 'text') return false;
   if (frames.inNmi || !(frames.interruptMask & FRAME_INTERRUPT)) return false;
   const { a } = h,
     callback = frameControlState(a.mem.wram).callback;

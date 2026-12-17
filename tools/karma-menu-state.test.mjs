@@ -68,7 +68,7 @@ test(`karma menu cancellation refills resources with a fresh player argument`, (
   const service = events.interrupts.textWait;
   let changed = false;
   events.interrupts.textWait = (...args) => {
-    if (args[3] === 0x81b0a9) {
+    if (args[2] === 'counterWord') {
       put(W.PAD_HELD, W.PAD_B);
       put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
       return true;

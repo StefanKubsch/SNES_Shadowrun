@@ -1,13 +1,11 @@
 // Restore object pictures after dialog portraits have reused their tile slots.
 // Queue order, live pointer aliases and waits remain part of the upload contract.
 import { animationState } from '../state/animation.mjs';
-import { waitStatus } from '../system/wait-status.mjs';
 import { lagFree } from '../vm/frame-events.mjs';
-import { nmiAtBranch, waitForCounterWord } from '../system/frame-wait.mjs';
+import { nmiAtWait, waitForCounterWord } from '../system/frame-wait.mjs';
 import { stepAnimationInPlace } from './object-animation.mjs';
 import { taskStop } from '../system/task-stop.mjs';
 import { WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { lowObjectWord } from '../state/objects.mjs';
 import { queueTileUploads, TILE_UPLOAD_JOB_BYTES } from '../platform/object-tile-uploads.mjs';
 import { PICTURE_BANK, objectPicture } from '../content/pictures.mjs';
@@ -19,30 +17,18 @@ const HIGH_PICTURE = WORD_SIGN,
   // The upload list holds jobs up to index 50; four bytes of jobs per tile.
   UPLOAD_LIMIT = 0x50,
   TILE_JOB_SHIFT = 2;
-// The waits' loads (their branches follow the 3-byte load).
-const FULL_WAIT = 0x80ae5e,
-  END_WAIT = 0x80ae0c,
-  LOAD_BYTES = 3;
 
 // One more job list for the NMI (81:A954).
 function countJobList(wram) {
   animationState(wram).jobs = animationState(wram).jobs + 1;
 }
 
-// Wait at the load site until the NMI has run all job lists (LDA 7E:1562, BNE back).
-function* waitForJobLists(h, events, site) {
+// Wait until the NMI has run all job lists (LDA 7E:1562, BNE back, at 80:AE0C and
+// 80:AE5E).
+function* waitForJobLists(h, events) {
   const { wram } = h.a.mem;
   if (!lagFree(events)) taskStop('game_lag_free_required');
-  // The wait's branch sees the job count's sign in 16-bit mode.
-  for (let value; (value = animationState(wram).jobs) !== 0;) {
-    const status = waitStatus(
-      h,
-      events,
-      FLAG_MEMORY_8BIT | FLAG_NEGATIVE | FLAG_ZERO,
-      value & WORD_SIGN ? FLAG_NEGATIVE : 0,
-    );
-    yield* nmiAtBranch(h, events, site + LOAD_BYTES, status);
-  }
+  while (animationState(wram).jobs !== 0) yield* nmiAtWait(h, events, 'jobLists');
 }
 
 // Request the tiles of the draw list's objects again (80:ADF4), a sequence composing the
@@ -68,7 +54,7 @@ export function* reloadObjectTiles(h, events) {
     };
   } while (!(index & WORD_SIGN));
   yield () => countJobList(wram);
-  yield* waitForJobLists(h, events, END_WAIT);
+  yield* waitForJobLists(h, events);
 }
 
 // Request the tiles of the object in slot again (80:AE12), without the JSR frame.
@@ -115,7 +101,7 @@ function* reloadSequence(h, events, slot) {
     if (full) countJobList(wram);
   };
   if (!tiles) return;
-  if (full) yield* waitForJobLists(h, events, FULL_WAIT);
+  if (full) yield* waitForJobLists(h, events);
 
   // Two upload jobs per tile into the object's slots.
   yield () => {

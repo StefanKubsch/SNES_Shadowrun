@@ -1,47 +1,34 @@
 // Lag-free frame events (user decision 2026-10-20, docs/STRATEGY.md, "Live model").
 // Without a CPU timing model, an NMI arises only where the original cannot
-// proceed without it: at the back branch of an original wait loop whose
-// condition would branch back again right now. Working code runs through
-// without an NMI (no lag frame, see docs/STRATEGY.md, slowdowns). The point is
-// canonical: the back branch still uses the flags of the previous read, and the
-// next read sees the value after RTI. Other points of the same loop differ
-// only in the hardware frame below S. The register side of the device model (the
-// reads it answers, the writes it passes on) is src/platform/devices.mjs.
+// proceed without it: in an original polling loop whose condition holds right now.
+// Working code runs through without an NMI (no lag frame, see docs/STRATEGY.md,
+// slowdowns). The register side of the device model (the reads it answers, the writes
+// it passes on) is src/platform/devices.mjs.
 import { taskStop } from '../system/task-stop.mjs';
 import { VmFault } from './memory.mjs';
 import { BYTE_MASK } from '../constants/bits.mjs';
-import { FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 import { DSP_RATE_HZ, NTSC, PAL } from '../constants/video-standard.mjs';
 import { FRAME_INTERRUPT } from '../state/frame-control.mjs';
-const Z = FLAG_ZERO,
-  N = FLAG_NEGATIVE;
-const taken = (flag, set) => (status) => !!(status & flag) === set;
-// Back branch -> condition under which it branches back (bytes from the ROM).
-export const BLOCKING_BRANCHES = new Map([
-  [0x81b0a9, taken(Z, true)], // B0A1: CMP 7E1C76 / BEQ B0A5
-  [0x81eed1, taken(Z, true)], // EEBB: CMP 7E1C76 / BEQ EECD (BYTE counter path)
-  [0x81acb2, taken(Z, false)], // ACAF: LDA 01F8 / BNE
-  [0x81acc0, taken(Z, false)], // ACBD: LDA 01F6 / BNE
-  [0x81acc6, taken(Z, false)], // ACC3: LDA 01FA / BNE
-  [0x81accc, taken(Z, false)], // ACC9: LDA 01FC / BNE
-  [0x81cf4f, taken(Z, false)], // CDF8 fade poll: LDA 11A3 / BNE CF4C
-  [0x80901f, taken(N, false)], // LDA 0140 / BPL 901C
-  [0x80ae0f, taken(Z, false)], // LDA 1562 / BNE AE0C
-  [0x80ae61, taken(Z, false)], // LDA 1562 / BNE AE5E
-  // Music beat of the sound driver on port 2 (frontend): the APU runs only per NMI.
-  [0x81e1bb, taken(Z, false)], // LDA 2142 / CMP #2 / BNE E1B6
-  [0x81e515, taken(Z, false)], // LDA 2142 / CMP #3 / BNE E510
-  [0x81d6bd, taken(Z, false)], // LDA 2142 / BNE D6BA (title)
-  [0x81d785, taken(Z, false)], // LDA 2142 / BNE D782
-  [0x81d7a1, taken(Z, false)], // LDA 2142 / BNE D79E
-  [0x81d7ba, taken(Z, false)], // LDA 2142 / BNE D7B7
-  [0x81d7fa, taken(Z, false)], // LDA 2142 / BNE D7F7
-]);
-// Of these, the waits for the sound driver: with NMI disabled (title after
-// loading) only audio time passes there, one sample (32 kHz) per back branch. The
-// original polls without an interrupt until the driver answers; the CPU work
-// itself stays timeless as in the rest of the model.
-const APU_WAITS = new Set([0x81e1bb, 0x81e515, 0x81d6bd, 0x81d785, 0x81d7a1, 0x81d7ba, 0x81d7fa]);
+
+// The named waits: the original's polling loops that only an NMI can end, by kind.
+// frame: the frame counter; text: a text upload of the game NMI (instant text can
+// service it at once); upload: another NMI job; sound: the sound driver's music beat,
+// where with the NMI disabled (title after loading) only audio time passes, one sample
+// (32 kHz) per pass. The original branches behind each name and their ROM conditions
+// are checked in tools/original-wait-branches.mjs.
+export const WAITS = Object.freeze({
+  counterWord: 'frame',
+  counterByte: 'frame',
+  textMap: 'text',
+  textTileClear: 'text',
+  textBuffer: 'text',
+  textReadback: 'text',
+  cutsceneFade: 'upload',
+  portraitRequest: 'upload',
+  jobLists: 'upload',
+  musicBeat: 'sound',
+  musicCue: 'sound',
+});
 // The lag-free frame source of an event set, or null for recorded interrupt records.
 export const lagFree = (events) =>
   events?.interrupts instanceof LagFreeFrames ? events.interrupts : null;
@@ -78,19 +65,19 @@ export class LagFreeFrames {
     // STAT78 bit 4: a PAL console, unless the 50/60 Hz switch selects 60 Hz.
     this.pal = true;
   }
-  // Before the wait instruction at pc with the flags of the preceding read.
-  nmiAt(status, pc) {
-    const loops = BLOCKING_BRANCHES.get(pc);
-    if (loops === undefined || !loops(status)) return false;
-    if (this.inNmi) taskStop('frame_nested_nmi', { pc });
+  // One pass of the named wait whose loop condition holds: true when the NMI arrives.
+  nmiAt(wait) {
+    const kind = WAITS[wait];
+    if (kind === undefined) taskStop('frame_wait_unknown', { wait });
+    if (this.inNmi) taskStop('frame_nested_nmi', { wait });
     // Without NMI enabled, the original halts at this loop forever.
-    if (this.interruptMask === undefined) taskStop('frame_interrupt_mask_required', { pc });
+    if (this.interruptMask === undefined) taskStop('frame_interrupt_mask_required', { wait });
     if (!(this.interruptMask & FRAME_INTERRUPT)) {
-      if (this.sound && APU_WAITS.has(pc)) {
+      if (this.sound && kind === 'sound') {
         this.#audioOnly(1);
         return false;
       }
-      taskStop('frame_nmi_disabled', { pc });
+      taskStop('frame_nmi_disabled', { wait });
     }
     return true;
   }

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 // boundaries, recorded device streams and the PPU multiplier. The cases that ran the
 // register-level wait loops, game NMI and random routine went with proof/ (user
 // decision 2026-11-27).
-import { LagFreeFrames, BLOCKING_BRANCHES } from '../src/vm/frame-events.mjs';
+import { LagFreeFrames, WAITS } from '../src/vm/frame-events.mjs';
+import { WAIT_BRANCHES } from './original-wait-branches.mjs';
 import { LiveDevices, nmiRead } from '../src/platform/devices.mjs';
 import { CONTROLLER_BUTTONS } from '../src/platform/controller.mjs';
 import { gameServices } from './game-services.mjs';
@@ -43,16 +44,17 @@ function side({ pad = 0x8000, interruptMask = 0x81 } = {}) {
     events: { interrupts: frames },
   };
 }
-test('every blocking branch is the original backward branch onto its read, with the ROM condition', () => {
-  const conditions = { 0xf0: [2, true], 0xd0: [2, false], 0x10: [0x80, false] };
-  for (const [pc, loops] of BLOCKING_BRANCHES) {
-    const [flag, set] = conditions[romAt(pc)] ?? assert.fail(pc.toString(16)),
-      offset = romAt(pc + 1) - 256,
-      read = pc + 2 + offset;
-    assert.ok(offset < 0 && [0xad, 0xcf].includes(romAt(read)), pc.toString(16));
-    assert.equal(loops(set ? flag : 0), true);
-    assert.equal(loops(set ? 0 : flag), false);
-  }
+test('every named wait is an original backward branch onto its read, with the ROM condition', () => {
+  // BEQ, BNE and BPL: the flag and whether the branch is taken with it set.
+  const conditions = { 0xf0: ['Z', true], 0xd0: ['Z', false], 0x10: ['N', false] };
+  assert.deepEqual(Object.keys(WAIT_BRANCHES).sort(), Object.keys(WAITS).sort());
+  for (const [wait, branches] of Object.entries(WAIT_BRANCHES))
+    for (const [pc, flag, set] of branches) {
+      const offset = romAt(pc + 1) - 256,
+        read = pc + 2 + offset;
+      assert.deepEqual(conditions[romAt(pc)], [flag, set], `${wait} ${pc.toString(16)}`);
+      assert.ok(offset < 0 && [0xad, 0xcf].includes(romAt(read)), pc.toString(16));
+    }
   // C118 LDA 4210 is followed by TSC; 9E0B LDA 4212 by AND #0001 / BNE; 9E13 LDA 4218.
   assert.deepEqual(
     [0xc118, 0xc119, 0xc11a, 0xc11b].map((o) => romAt(o)),
@@ -77,7 +79,7 @@ test('NMITIMEN, pad words and nested NMIs are boundaries, never assumptions', ()
   const nested = new LagFreeFrames({ interruptMask: 0x81 });
   nested.enterNmi();
   assert.throws(
-    () => nested.nmiAt(2, 0x81b0a9),
+    () => nested.nmiAt('counterWord'),
     (e) => e.reason === 'frame_nested_nmi',
   );
   // Outside an NMI and for any other read the live source has no answer.

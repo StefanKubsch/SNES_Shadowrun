@@ -20,20 +20,18 @@
 // VRAM data port (mode 1, VMDATAL and VMDATAH, the address incremented after the high
 // byte; Book I 2-17-1, 2-27-14), puts the VRAM word address into the request 7E:0140
 // and waits until the NMI has run the transfer and set the request negative. With the
-// lag-free frame model the NMI arrives at the wait's branch 80:901F.
+// lag-free frame model the NMI arrives in that wait (80:901C, the portraitRequest wait).
 import { frameRequests } from './frame-requests.mjs';
 import { servicePointers } from '../state/service-pointers.mjs';
-import { waitStatus } from '../system/wait-status.mjs';
 import { readStateByte, writeStateByte } from '../state/objects.mjs';
 import { sceneRuntime } from '../system/scene-runtime.mjs';
-import { nmiAtBranch } from '../system/frame-wait.mjs';
+import { nmiAtWait } from '../system/frame-wait.mjs';
 import { UNPACK_7F, unpackLong } from '../system/unpack.mjs';
 import { videoOf } from '../video/picture-video.mjs';
 import { dialogContent } from '../content/dialogs.mjs';
 import { romAddress } from '../data/rom-bytes.mjs';
 import { SPRITE_SIZE_TABLE } from '../data/wram.mjs';
 import { BYTE_BITS, BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
 
 // OBJSEL for the portraits, the record pointer F6 (the index; byte 2 the bank) and the
 // unpack buffer 7F:5250.
@@ -66,12 +64,10 @@ const FIRST_PALETTE = 0x91,
   SECOND_OAM_HIGH = 0x28,
   // The mirror as bit 14 of the second HDMA word.
   MIRROR_BIT = 0x4000;
-// The DMA job: the transfer's byte count and source, and the
-// request's wait branch.
+// The DMA job: the transfer's byte count and source.
 const TILE_BYTES = 0x1000,
   TILE_SOURCE = 0x5250,
-  TILE_BANK = 0x7f,
-  REQUEST_BRANCH = 0x80901f;
+  TILE_BANK = 0x7f;
 
 const setWord = (wram, at, value) => {
   writeStateByte(wram, at, value & BYTE_MASK);
@@ -137,16 +133,7 @@ export function* transferPortraitTiles(h, events, vram) {
     frameRequests(wram).portraitRequest[0] = vram;
   };
   const { portraitRequest } = frameRequests(wram);
-  // The wait's branch sees the request word's zero in 16-bit mode.
-  for (let value; !((value = portraitRequest[0]) & WORD_SIGN);) {
-    const status = waitStatus(
-      h,
-      events,
-      FLAG_MEMORY_8BIT | FLAG_NEGATIVE | FLAG_ZERO,
-      value === 0 ? FLAG_ZERO : 0,
-    );
-    yield* nmiAtBranch(h, events, REQUEST_BRANCH, status);
-  }
+  while (!(portraitRequest[0] & WORD_SIGN)) yield* nmiAtWait(h, events, 'portraitRequest');
 }
 
 // Load a portrait into the unpack buffer: its index from 1 and bank into the pointer F6

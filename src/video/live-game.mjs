@@ -148,7 +148,7 @@ export class LiveGame {
     this.setVideoStandard(video);
     // Instant text (docs/INSTANT-TEXT.md): text waits run the transfer at once.
     if (settings.instantText)
-      frames.textWait = (h, events, status, pc) => serviceTextWait(frames, h, events, status, pc);
+      frames.textWait = (h, events, wait) => serviceTextWait(frames, h, events, wait);
     this.devices = new LiveDevices(frames, {
       bus: this.bus,
       sound: this.sound,

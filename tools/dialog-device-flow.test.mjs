@@ -57,17 +57,17 @@ function fixture({ tiles = 1, upload = 0, pending = false, jobs = 0 } = {}) {
   const polls = [],
     counts = new Map();
   events.frameJobs = () => assert.fail('fixture services every wait');
-  events.interrupts.textWait = (_h, _events, _status, branch) => {
+  events.interrupts.textWait = (_h, _events, wait) => {
     unchanged();
-    const count = (counts.get(branch) ?? 0) + 1;
-    counts.set(branch, count);
-    polls.push({ branch, upload: mem.read16(W.DP_PICTURE_UPLOAD_INDEX) });
-    if (branch === 0x81b0a9) {
+    const count = (counts.get(wait) ?? 0) + 1;
+    counts.set(wait, count);
+    polls.push({ wait, upload: mem.read16(W.DP_PICTURE_UPLOAD_INDEX) });
+    if (wait === 'counterWord') {
       put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
       if (pending && mem.read16(W.OBJECT_PICTURE_CHANGE) && mem.read16(W.NMI_JOB_LISTS))
         put(W.TILE_SLOT_COUNT, 8);
     } else {
-      assert.ok(branch === 0x80ae61 || branch === 0x80ae0f);
+      assert.equal(wait, 'jobLists');
       if (count % 2 === 0) {
         put(W.NMI_JOB_LISTS, 0);
         put(W.DP_PICTURE_UPLOAD_INDEX, 0);
@@ -99,10 +99,13 @@ for (const operation of [reloadObjectTiles, closeDialog]) {
         side.unchanged();
         assert.ok(++steps < 1000, 'bounded device flow');
       } while (!runner.done);
-      assert.equal(side.counts.get(0x80ae61) ?? 0, options.upload === 0x4c ? 2 : 0);
-      assert.equal(side.counts.get(0x80ae0f) ?? 0, options.jobs === 0xffff ? 0 : 2);
+      // Two polls each of the full upload list wait and of the final job list wait.
       assert.equal(
-        side.counts.get(0x81b0a9) ?? 0,
+        side.counts.get('jobLists') ?? 0,
+        (options.upload === 0x4c ? 2 : 0) + (options.jobs === 0xffff ? 0 : 2),
+      );
+      assert.equal(
+        side.counts.get('counterWord') ?? 0,
         (operation === closeDialog ? 12 : 0) + (options.pending ? 1 : 0),
       );
       if (operation === closeDialog) {
@@ -119,14 +122,14 @@ for (const operation of [reloadObjectTiles, closeDialog]) {
       assert.equal(side.writes.length, writes);
     });
 
-  for (const branch of [0x80ae61, 0x80ae0f, 0x81b0a9])
-    test(`${operation.name} rejects replay after device failure at ${branch.toString(16)}`, () => {
-      const side = fixture(branch === 0x81b0a9 ? { pending: true } : { upload: 0x4c }),
+  for (const wait of ['jobLists', 'counterWord'])
+    test(`${operation.name} rejects replay after device failure at ${wait}`, () => {
+      const side = fixture(wait === 'counterWord' ? { pending: true } : { upload: 0x4c }),
         service = side.events.interrupts.textWait,
         failure = new Error('device wait failed');
       side.events.interrupts.textWait = (...args) => {
         side.unchanged();
-        if (args[3] === branch) throw failure;
+        if (args[2] === wait) throw failure;
         return service(...args);
       };
       const runner = new SequenceRunner(operation(side.h, side.events));
@@ -156,11 +159,11 @@ for (const failGreeting of [false, true])
       transfers = 0;
     events.interrupts.textWait = (...args) => {
       side.unchanged();
-      const branch = args[3];
-      if (branch === 0x80901f) {
+      const wait = args[2];
+      if (wait === 'portraitRequest') {
         transfers++;
         put(W.PORTRAIT_UPLOAD_REQUEST, mem.read16(W.PORTRAIT_UPLOAD_REQUEST) | 0x8000);
-      } else if (branch === 0x81b0a9) {
+      } else if (wait === 'counterWord') {
         if (++frames === 12 && failGreeting) throw failure;
         put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
       } else return service(...args);

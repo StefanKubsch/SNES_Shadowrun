@@ -28,13 +28,13 @@ for (const [name, inputs, expected] of [
     let frames = 0,
       overwritten = 0;
     events.interrupts.textWait = (...args) => {
-      if (args[3] === 0x81b0a9) {
+      if (args[2] === 'counterWord') {
         assert.ok(frames < inputs.length, 'bounded question input');
         put(W.PAD_HELD, inputs[frames++]);
         put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
         return true;
       }
-      if (frames === inputs.length && args[3] === 0x81acb2) {
+      if (frames === inputs.length && args[2] === 'textMap') {
         state.result = 0x7777;
         overwritten++;
       }

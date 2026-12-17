@@ -17,7 +17,7 @@ function fixture(target, args, budget, unused = false) {
   let input = 0;
   const upload = events.interrupts.textWait;
   events.interrupts.textWait = (...values) => {
-    if (values[3] !== 0x81b0a9) return upload(...values);
+    if (values[2] !== 'counterWord') return upload(...values);
     put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
     put(W.PAD_HELD, input++ % 2 ? W.PAD_A : 0);
     return true;

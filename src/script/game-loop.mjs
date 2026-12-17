@@ -68,7 +68,6 @@ export class GameLoop {
 
   // Runs up to `budget` work units; a native that pauses inside a round pauses the loop.
   step(budget) {
-    this.accessor.resetAccessBudget?.();
     this.work.run(budget);
   }
 
@@ -91,7 +90,6 @@ export class GameLoop {
       };
     if (!events.frameJobs) taskStop('game_loop_frame_jobs_required', { target });
     const a = this.accessor;
-    a.resetAccessBudget?.(target);
     a.io = set.io;
     a.ioIndex = 0;
     return events;

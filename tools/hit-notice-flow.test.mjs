@@ -24,7 +24,7 @@ for (const hits of [3, 7])
       let waits = 0;
       events.interrupts.textWait = (...args) => {
         unchanged();
-        if (args[3] !== 0x81b0a9) return upload(...args);
+        if (args[2] !== 'counterWord') return upload(...args);
         waits++;
         put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
         if (waits > 30) put(W.PAD_HELD, W.PAD_A);

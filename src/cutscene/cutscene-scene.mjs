@@ -3,7 +3,6 @@ import { tableAt } from '../content/table-value.mjs';
 // Cutscene setup, playback, end transitions and frame integration.
 import { sceneFrames } from '../system/scene-frames.mjs';
 import { drawCutsceneSprites } from '../platform/cutscene-sprites.mjs';
-import { waitStatus } from '../system/wait-status.mjs';
 import { playIntro } from '../intro/intro-scene.mjs';
 import { heldPad, menuCreditsRunning, CREDITS_SEQUENCE } from '../game/credits.mjs';
 import {
@@ -29,8 +28,7 @@ import { cutsceneState, CUTSCENE_SKIP_BUTTONS } from '../state/cutscene.mjs';
 import { FULL_BRIGHTNESS, showBrightness } from '../platform/display.mjs';
 import { showCutsceneWindow } from '../platform/scene-window.mjs';
 import { resetCutsceneTextLayer, stopCutscenePrograms } from '../platform/cutscene-programs.mjs';
-import { BYTE_MASK, BYTE_SIGN, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+import { BYTE_MASK, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import {
   CREDITS_CHARACTER_STREAM,
   CREDITS_TEXT_STREAM,
@@ -44,9 +42,7 @@ const INTRO_SCENE = 0x14,
   LOAD_SET = WORD_SIGN,
   SKIP_BUTTONS = CUTSCENE_SKIP_BUTTONS,
   SCENE_END_SOUND = 0x2e,
-  NO_MUSIC = WORD_MASK,
-  // The branch of the fade poll 81:CF4C (LDA 11A3 / BNE CF4C), where the NMI arrives.
-  FADE_BRANCH = 0x81cf4f;
+  NO_MUSIC = WORD_MASK;
 
 // 81:CDF8: play the cutscene scene with its argument (A and X in the original; user
 // decision 2026-11-17: callers pass them as values). h gives the game services of the
@@ -136,21 +132,10 @@ export function* playCutscene(h, events, scene, argument) {
     m.audio.soundAtVolume(SCENE_END_SOUND);
     state.brightnessTarget = 0;
   };
-  // Wait until the NMI callback has faded the brightness to 0 (a recorded run polls
-  // its observations instead).
+  // Wait until the NMI callback has faded the brightness to 0 (the fade poll 81:CF4C; a
+  // recorded run polls its observations instead).
   if (clock.brightnessZero) yield* clock.brightnessZero(m);
-  else
-    while (state.brightness !== 0) {
-      const brightness = state.brightness,
-        // After LDA of a nonzero byte in 8-bit mode: Z clear, N its bit 7.
-        status = waitStatus(
-          h,
-          events,
-          FLAG_NEGATIVE | FLAG_ZERO,
-          FLAG_MEMORY_8BIT | (brightness & BYTE_SIGN ? FLAG_NEGATIVE : 0),
-        );
-      yield* clock.atBranch(FADE_BRANCH, status);
-    }
+  else while (state.brightness !== 0) yield* clock.atWait('cutsceneFade');
   yield* wait();
   yield () => {
     const { wram, video } = m;

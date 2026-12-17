@@ -24,9 +24,8 @@ test('frame waits distinguish high-byte changes and capture on execution', () =>
     state.interruptMask = 0x80;
     state.counter = 0x1200;
     let polls = 0;
-    frames.textWait = (h, events, status, branch) => {
-      assert.equal(branch, word ? 0x81b0a9 : 0x81eed1);
-      assert.equal(status, word ? 3 : 0x23);
+    frames.textWait = (h, events, wait) => {
+      assert.equal(wait, word ? 'counterWord' : 'counterByte');
       if (++polls === 1) state.counterHigh++;
       else state.counterByte = 0;
       return true;
@@ -76,31 +75,30 @@ test('instant text reads the callback owner, gates early and cleans up on failur
       },
     },
     h = { a: { mem, video } };
-  for (const [pc, status, nested, enabled] of [
-    [0, 0, false, 0x80],
-    [0x81acb2, 2, false, 0x80],
-    [0x81acb2, 0, true, 0x80],
-    [0x81acb2, 0, false, 0],
+  for (const [wait, nested, enabled] of [
+    ['counterWord', false, 0x80],
+    ['textMap', true, 0x80],
+    ['textMap', false, 0],
   ]) {
     frames.inNmi = nested;
     frames.interruptMask = enabled;
-    assert.equal(serviceTextWait(frames, h, {}, status, pc), false);
+    assert.equal(serviceTextWait(frames, h, {}, wait), false);
   }
   frames.inNmi = false;
   frames.interruptMask = 0x80;
   for (const target of [0x80c151, 0x81c152]) {
     control.callback = target;
-    assert.equal(serviceTextWait(frames, h, {}, 0, 0x81acb2), false);
+    assert.equal(serviceTextWait(frames, h, {}, 'textMap'), false);
   }
   control.callback = frameCallback(0x80c152);
   requests.bufferReadback[0] = 1;
-  assert.throws(() => serviceTextWait(frames, h, {}, 0, 0x81acb2), /output failed/);
+  assert.throws(() => serviceTextWait(frames, h, {}, 'textMap'), /output failed/);
   assert.equal(frames.inNmi, false);
   assert.equal(requests.bufferReadback[0], 1);
   video.readVramToWram = () => {
     assert.equal(frames.inNmi, true);
   };
-  assert.equal(serviceTextWait(frames, h, {}, 0, 0x81acb2), true);
+  assert.equal(serviceTextWait(frames, h, {}, 'textMap'), true);
   assert.equal(requests.bufferReadback[0], 0);
   assert.deepEqual([frames.inNmi, frames.nmis, frames.audioSamples], [false, 7, 9]);
 });

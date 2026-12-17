@@ -31,7 +31,7 @@ function fixture(request, delay) {
   events.frameJobs = () => assert.fail('fixture services every wait');
   events.interrupts.textWait = (...args) => {
     unchanged();
-    if (args[3] !== 0x81b0a9) return service(...args);
+    if (args[2] !== 'counterWord') return service(...args);
     assert.ok(input <= delay, 'one input per frame');
     put(W.PAD_HELD, input++ === delay ? W.PAD_A : 0);
     put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);

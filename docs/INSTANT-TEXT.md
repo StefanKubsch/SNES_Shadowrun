@@ -27,15 +27,13 @@ frames in the native port, about 70 of them in these four waits.
 
 ## Port behaviour with the option
 
-The lag-free frame model (src/vm/frame-events.mjs) delivers an NMI only at the
-back branch of a blocking wait. With `instantText` on, the interrupt step
-(`main-wait-interrupt.mjs` (removed)) first asks
-[instant-text.mjs](../src/game/instant-text.mjs) whether the wait is one of
-the four text waits and the current NMI callback is 80:C152. If so, it calls
-the unchanged A9E1 routine with the register state the handler has at 80:C15F
-(native mode, 16-bit registers, D = 0, DB = 0, NMI stack), restores the
-interrupted registers and lets the loop read the cleared request word without
-a frame.
+The lag-free frame model (src/vm/frame-events.mjs) delivers an NMI only in one of
+the original's named polling loops (`WAITS`). With `instantText` on, each pass of a
+wait (`nmiAtWait` in [frame-wait.mjs](../src/system/frame-wait.mjs)) first asks
+[instant-text.mjs](../src/game/instant-text.mjs) whether the wait is one of the four
+text waits (kind `text`) and the current NMI callback is 80:C152. If so, it runs the
+lifted A9E1 job on game state alone (no CPU registers or NMI stack, decision
+2026-11-17), and the loop reads the cleared request word without a frame.
 
 The PPU picture is rendered only at real NMIs, so no partly drawn state is
 visible; the transfer is counted as VBlank access. Picture output, audio time,

@@ -47,7 +47,7 @@ test('main menu cancellation composes window opening, navigation and release', (
   const service = events.interrupts.textWait;
   let inputs = 0;
   events.interrupts.textWait = (...args) => {
-    if (args[3] !== 0x81b0a9) return service(...args);
+    if (args[2] !== 'counterWord') return service(...args);
     assert.equal(inputs++, 0);
     put(W.PAD_HELD, W.PAD_SELECT);
     put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);

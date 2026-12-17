@@ -21,7 +21,6 @@ import { tableAt } from '../content/table-value.mjs';
 // save slot (FFFF: a new game) or FFFE (cancelled).
 import { readSaveSettings, writeSaveSettings } from '../storage/srm.mjs';
 import { sceneFrames } from '../system/scene-frames.mjs';
-import { waitStatus } from '../system/wait-status.mjs';
 import { FOUR_SAVE_SLOTS, saveSlotCount, saveSlotValid } from '../game/save-slots.mjs';
 import { sendOutputMode, storeSettingsChecksum } from './settings.mjs';
 import { creditsRequested, markStartMenu, requestCredits } from '../game/credits.mjs';
@@ -45,8 +44,7 @@ import {
   showMenuTitleLayers,
 } from '../platform/start-menu-video.mjs';
 import { FULL_VOLUME } from '../constants/sound-commands.mjs';
-import { BYTE_MASK, BYTE_SIGN, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
-import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
+import { BYTE_MASK, WORD_BITS, WORD_MASK, WORD_SIGN } from '../constants/bits.mjs';
 import { MENU_TEXTS } from '../content/frontend.mjs';
 
 export { clearMenuTilemap, drawMenuText, toggleMenuHighlight };
@@ -62,7 +60,6 @@ const MUSIC_SETTING_CYCLE = START_MENU_RULES.musicFull * 2 + 1;
 const SONG_START_MENU = 2,
   START_MENU_LIST = 0x81f7b5,
   MENU_START_CUE = 2,
-  MENU_CUE_SITE = 0x81e1b6,
   MENU_CONFIRM = START_MENU_RULES.buttonB | START_MENU_RULES.start,
   MENU_PREVIOUS = START_MENU_RULES.up,
   MENU_NEXT = START_MENU_RULES.select | START_MENU_RULES.down,
@@ -79,8 +76,6 @@ const SONG_START_MENU = 2,
   OPTIONS_ROWS = 4;
 // The title starts after music cue 3.
 const TITLE_MUSIC_CUE = 3,
-  TITLE_CUE_SITE = 0x81e510,
-  CUE_BRANCH_OFFSET = 5,
   // The sounds of the last two animations (frontend_sound_words) start with them.
   TITLE_START_SOUNDS = [2, 3];
 // The animations : four of 24 frames; every eighth frame each one below its
@@ -243,22 +238,15 @@ export function* chooseStartGame(h, events, afterTitle) {
     input = () => clock.input(m),
     cursor = () => state.cursor,
     pressed = () => state.pressed;
-  // The music cue: wait until the sound driver's beat shows the cue (CMP and BNE).
-  const cue = function* (site, value) {
+  // The music cue: wait until the sound driver's beat shows the cue (CMP and BNE at
+  // 81:E1B6 and 81:E510). The compare's carry (beat at or above the cue) reaches the
+  // frame jobs, whose random numbers add it.
+  const cue = function* (value) {
     for (;;) {
       let port;
       yield () => (port = m.audio.musicBeat);
       if (port === value) return;
-      const difference = (port - value) & BYTE_MASK,
-        after = waitStatus(
-          h,
-          events,
-          FLAG_NEGATIVE | FLAG_ZERO | FLAG_CARRY,
-          FLAG_MEMORY_8BIT |
-            (port >= value ? FLAG_CARRY : 0) |
-            (difference & BYTE_SIGN ? FLAG_NEGATIVE : 0),
-        );
-      yield* clock.atBranch(site + CUE_BRANCH_OFFSET, after);
+      yield* clock.atWait('musicCue', port >= value ? 1 : 0);
     }
   };
   // The menu draws in data bank 81 , which the arrow text uses.
@@ -343,7 +331,7 @@ export function* chooseStartGame(h, events, afterTitle) {
     prepareMenuTitleColours(mem);
     loadTitleAnimationGraphics(mem);
   };
-  yield* cue(MENU_CUE_SITE, MENU_START_CUE);
+  yield* cue(MENU_START_CUE);
   yield* fadeIn(m.video, wait);
   yield* titleStart();
   yield () => {
@@ -411,7 +399,7 @@ export function* chooseStartGame(h, events, afterTitle) {
 
   // 81:E50C: the title start after the music cue.
   function* titleStart() {
-    yield* cue(TITLE_CUE_SITE, TITLE_MUSIC_CUE);
+    yield* cue(TITLE_MUSIC_CUE);
     yield* animateMenuTitleColours(m, wait);
     yield* wait();
     yield () => showTitleObjects(m);

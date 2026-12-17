@@ -135,7 +135,6 @@ export class ScriptNatives {
     const a = this.service();
     // Game code inside the native reaches the tasks through the task API.
     a.tasks = scheduler.tasks ??= new JsTasks(scheduler);
-    a.resetAccessBudget?.(target);
     this.calls++;
     const resumable =
       this.workBudget !== Infinity && !this.admitted.has(target)

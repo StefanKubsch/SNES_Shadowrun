@@ -60,12 +60,12 @@ function fixture(request) {
     interrupts: frames,
     frameJobs: () => assert.fail('fixture services text waits'),
   };
-  frames.textWait = (_h, _events, _status, branch) => {
+  frames.textWait = (_h, _events, wait) => {
     unchanged();
-    const at = branch === 0x81acb2 ? W.TEXT_MAP_UPLOAD : W.TEXT_TILE_UPLOAD;
-    assert.ok(branch === 0x81acb2 || branch === 0x81acc0);
+    const at = wait === 'textMap' ? W.TEXT_MAP_UPLOAD : W.TEXT_TILE_UPLOAD;
+    assert.ok(wait === 'textMap' || wait === 'textTileClear');
     assert.notEqual(mem.read16(at), 0);
-    polls.push(branch);
+    polls.push(wait);
     put(at, 0);
     return true;
   };

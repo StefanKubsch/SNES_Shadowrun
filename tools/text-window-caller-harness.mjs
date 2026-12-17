@@ -18,8 +18,7 @@ import { readStateWord, fillStateBytes } from '../src/state/objects.mjs';
 import { toWram } from './to-wram.mjs';
 import { TEXT_MASK_BUFFER } from '../src/platform/window-buffers.mjs';
 
-const HEX_RADIX = 16,
-  FIXTURE_SEED = 17,
+const FIXTURE_SEED = 17,
   WRAM_BASE = 0x7e0000,
   WRAM_BYTES = 0x20000,
   GAME_STATE_START = 0x1cc,
@@ -41,14 +40,15 @@ const DEFAULT_WINDOW_FIELDS = [
   [WINDOW_NEXT_TILE, 0x2070],
 ];
 const UPLOAD_REQUESTS = new Map([
-  [0x81acb2, 0x1f8],
-  [0x81acc0, 0x1f6],
-  [0x81accc, 0x1fc],
-  [0x81acc6, 0x1fa],
+  ['textMap', 0x1f8],
+  ['textTileClear', 0x1f6],
+  ['textReadback', 0x1fc],
+  ['textBuffer', 0x1fa],
 ]);
 
-// Isolate caller contracts with serviced upload
-// branches (the mode 7 product comes from the side's picture back end). Existing integration comparisons retain actual devices and NMIs.
+// Isolate caller contracts with serviced text upload waits (the mode 7 product comes
+// from the side's picture back end). Existing integration comparisons retain actual
+// devices and NMIs.
 export function textWindowSide() {
   const side = createSide({ seed: FIXTURE_SEED, wram: new Uint8Array(WRAM_BYTES) }, new Map()),
     { a, mem } = side,
@@ -66,15 +66,12 @@ export function textWindowSide() {
   const frames = new LagFreeFrames({ interruptMask: CODE_BANK }),
     uploads = [],
     calls = [];
-  frames.textWait = (_h, _events, _status, pc) => {
-    assert.ok(
-      UPLOAD_REQUESTS.has(pc),
-      `only known text/window upload branches: ${pc.toString(HEX_RADIX)}`,
-    );
-    uploads.push([pc, toWram(mem).slice(GAME_STATE_START)]);
-    if (pc === 0x81accc)
+  frames.textWait = (_h, _events, wait) => {
+    assert.ok(UPLOAD_REQUESTS.has(wait), `only known text/window upload waits: ${wait}`);
+    uploads.push([wait, toWram(mem).slice(GAME_STATE_START)]);
+    if (wait === 'textReadback')
       fillStateBytes(mem.wram, 0, TEXT_MASK_BUFFER, TEXT_MASK_BUFFER + MASK_BYTES);
-    put(UPLOAD_REQUESTS.get(pc), 0);
+    put(UPLOAD_REQUESTS.get(wait), 0);
     return true;
   };
   // A lit fixed colour and colour math on every layer, so that their resets show in

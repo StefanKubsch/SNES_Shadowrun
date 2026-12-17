@@ -37,14 +37,14 @@ function fixture(jobs) {
   const polls = [];
   let requests = 0;
   events.frameJobs = () => assert.fail('fixture services every wait');
-  events.interrupts.textWait = (_h, _events, _status, branch) => {
+  events.interrupts.textWait = (_h, _events, wait) => {
     unchanged();
-    polls.push(branch);
-    if (branch === 0x80901f) {
+    polls.push(wait);
+    if (wait === 'portraitRequest') {
       if (++requests % 3 === 0)
         put(W.PORTRAIT_UPLOAD_REQUEST, mem.read16(W.PORTRAIT_UPLOAD_REQUEST) | 0x8000);
     } else {
-      assert.equal(branch, 0x81b0a9);
+      assert.equal(wait, 'counterWord');
       put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
     }
     return true;
@@ -79,8 +79,8 @@ for (const operation of operations) {
         side.unchanged();
         assert.ok(++steps < 1000, 'bounded portrait flow');
       } while (!runner.done);
-      const tiles = side.polls.filter((branch) => branch === 0x80901f).length,
-        frames = side.polls.filter((branch) => branch === 0x81b0a9).length;
+      const tiles = side.polls.filter((wait) => wait === 'portraitRequest').length,
+        frames = side.polls.filter((wait) => wait === 'counterWord').length;
       assert.equal(
         tiles,
         operation === memberPortrait ? 6 : operation.name.includes('Window') ? 0 : 3,

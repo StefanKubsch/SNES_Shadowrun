@@ -1,30 +1,22 @@
 import { FRAME_INTERRUPT, frameControlState } from '../state/frame-control.mjs';
-// The frame waits (lifted from 81:EEBB and 81:B0A1; register-level versions in
-// proof/system/main-scene-wait.mjs and proof/system/native-frame-wait.mjs). 81:EEBB: with
+// The frame waits (lifted from 81:EEBB and 81:B0A1). 81:EEBB: with
 // the frame interrupt enabled in the interrupt mask, wait until the NMI has changed the
 // frame counter byte 7E:1C76; otherwise wait until the vertical blank ends (the platform's
 // poll). 81:B0A1 waits for a change of the counter word.
 //
 // The NMI comes from the lag-free frame model (src/vm/frame-events.mjs), which
-// delivers it only at a blocking loop branch of the original. The normal game
-// dispatches frame jobs directly with the branch condition and carry as values.
+// delivers it only in a named polling loop of the original. The normal game
+// dispatches frame jobs directly with the carry of the interrupted loop as a value.
 // Test fixtures without frame jobs service the wait themselves (textWait); an NMI
 // they leave to the frame model has no handler and stops.
 import { lagFree } from '../vm/frame-events.mjs';
 import { taskStop } from './task-stop.mjs';
 import { WAIT_PAUSED, WAIT_RETURNED } from './native-wait-continuation.mjs';
 import { waitForVblankEnd } from '../platform/interrupts.mjs';
-import { FLAG_CARRY, FLAG_MEMORY_8BIT, FLAG_NEGATIVE, FLAG_ZERO } from '../constants/cpu-flags.mjs';
-import { waitStatus } from './wait-status.mjs';
 
-// Original instruction: the branch where the NMI arrives.
-const WAIT_BRANCH = 0x81eed1,
-  // After CMP equal in 8-bit mode: Z and C set, N clear.
-  WAIT_FLAGS = FLAG_MEMORY_8BIT | FLAG_ZERO | FLAG_CARRY;
-// 81:B0A1 compares the whole counter word in 16-bit mode; its branch back to the
-// compare.
-const COUNTER_BRANCH = 0x81b0a9,
-  COUNTER_FLAGS = FLAG_ZERO | FLAG_CARRY;
+// Both counter waits loop after a compare found the counter unchanged, which leaves
+// the carry set for the frame jobs.
+const COMPARE_EQUAL_CARRY = 1;
 
 // A pause of the running native call after a frame: the live step that ran the
 // frame ends there, as it ends within the polling loop of the original wait (whose
@@ -44,25 +36,21 @@ class FramePause {
   }
 }
 
-// One pass of the lag-free frame model at the blocking branch of an original wait
-// loop: frame jobs, or audio time at a sound wait with the NMI disabled. It does not
-// change the caller's CPU context. A frame pauses the call.
-export function* nmiAtBranch(h, events, branch, status) {
+// One pass of the lag-free frame model in a named wait (src/vm/frame-events.mjs, WAITS)
+// whose loop condition holds: frame jobs, or audio time at a sound wait with the NMI
+// disabled. carry is the carry the original loop leaves for the frame jobs. A frame
+// pauses the call.
+export function* nmiAtWait(h, events, wait, carry = 0) {
   const frames = lagFree(events);
-  if (!frames) taskStop('frame_model_required', { pc: branch });
+  if (!frames) taskStop('frame_model_required', { wait });
   const nmis = frames.nmis;
   yield () => {
-    if (frames.textWait?.(h, events, status, branch)) return;
-    const samples = frames.audioSamples;
-    if (!frames.nmiAt(status, branch)) {
-      if (frames.audioSamples !== samples) h.a.resetAccessBudget?.(h.a.entry);
-      return;
-    }
-    if (!events.frameJobs) taskStop('frame_jobs_required', { pc: branch });
-    h.a.resetAccessBudget?.(h.a.entry);
+    if (frames.textWait?.(h, events, wait)) return;
+    if (!frames.nmiAt(wait)) return;
+    if (!events.frameJobs) taskStop('frame_jobs_required', { wait });
     frames.enterNmi();
     try {
-      events.frameJobs(h.a, status & FLAG_CARRY ? 1 : 0);
+      events.frameJobs(h.a, carry);
     } finally {
       frames.leaveNmi();
     }
@@ -80,24 +68,17 @@ export function* waitForFrame(h, events, port) {
   }
   const counter = state.counterByte;
   while (state.counterByte === counter)
-    yield* nmiAtBranch(h, events, WAIT_BRANCH, waitStatus(h, events, FLAG_NEGATIVE, WAIT_FLAGS));
+    yield* nmiAtWait(h, events, 'counterByte', COMPARE_EQUAL_CARRY);
 }
 
 // The word wait (81:B0A1), a sequence like waitForFrame: wait until the NMI has
-// changed the frame counter word 7E:1C76, whatever the interrupt mask says. The NMI
-// arrives at the branch with the compare equal in 16-bit mode. Lifted callers read no
-// registers (user decision 2026-11-17).
+// changed the frame counter word 7E:1C76, whatever the interrupt mask says. Lifted
+// callers read no registers (user decision 2026-11-17).
 export function* waitForCounterWord(h, events) {
   const state = frameControlState(h.a.mem.wram);
   let start;
   yield () => {
     start = state.counter;
   };
-  while (state.counter === start)
-    yield* nmiAtBranch(
-      h,
-      events,
-      COUNTER_BRANCH,
-      waitStatus(h, events, FLAG_NEGATIVE | FLAG_MEMORY_8BIT, COUNTER_FLAGS),
-    );
+  while (state.counter === start) yield* nmiAtWait(h, events, 'counterWord', COMPARE_EQUAL_CARRY);
 }

@@ -113,7 +113,7 @@ test('live intervals expose named rounds and head visits without numeric callbac
   const frameJobs = () => {};
   const interrupts = new LagFreeFrames();
   loop.devices = { take: () => ({ io: [], wait: [], input: [], frameJobs, interrupts }) };
-  loop.accessor = { resetAccessBudget: () => {} };
+  loop.accessor = {};
   const events = loop.interval(0x8096c3);
   assert.equal('round' in events, false);
   assert.equal('nestedRound' in events, false);

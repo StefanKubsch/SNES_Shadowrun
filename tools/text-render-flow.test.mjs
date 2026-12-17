@@ -45,7 +45,7 @@ for (const operation of [drawTextBuffer, printText, printNumber, decimalNumber])
         assert.ok(++steps < 10000, 'bounded rendering');
       } while (!runner.done);
       assert.equal(
-        side.uploads.filter(([pc]) => pc === 0x81accc).length,
+        side.uploads.filter(([wait]) => wait === 'textReadback').length,
         request === 0xffff ? 0 : 1,
       );
       const completed = side.mem.wram.slice(),

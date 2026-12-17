@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { waitStatus } from '../src/system/wait-status.mjs';
 import { waitForCounterWord, waitForFrame } from '../src/system/frame-wait.mjs';
 import { openWindow } from '../src/game/window-open.mjs';
 import { drawWindowListSequence } from '../src/game/window-list.mjs';
@@ -13,19 +12,6 @@ import { accessorPort } from '../src/system/hardware-port.mjs';
 import { textWindowSide } from './text-window-caller-harness.mjs';
 import * as W from '../src/data/wram.mjs';
 
-test('wait status gives the branch condition bits and needs no CPU context', () => {
-  const h = new Proxy({}, { get: () => assert.fail('wait status read CPU context') });
-  for (const [clear, set] of [
-    [0x82, 0x21],
-    [0xa0, 3],
-    [0xa2, 0],
-    [0xa2, 0x80],
-  ]) {
-    assert.equal(waitStatus(h, {}, clear, set), set);
-    assert.equal(waitStatus(h, { frameJobs: () => {} }, clear, set), set);
-  }
-});
-
 const operations = [
   (h, e) => waitForCounterWord(h, e),
   (h, e) => waitForFrame(h, e, accessorPort(h.a)),
@@ -37,12 +23,10 @@ const operations = [
 ];
 
 for (const [index, operation] of operations.entries())
-  test(`live wait graph ${index} runs without CPU status or stack access`, () => {
+  test(`live wait graph ${index} runs on the game services alone`, () => {
     const side = textWindowSide(),
       { a, mem, put, events } = side;
-    const h = { a };
-    a.dataBank = 0x80;
-    Object.defineProperty(h, 'ctx', { get: () => assert.fail('wait read CPU context') });
+    const h = Object.freeze({ a });
     put(W.NMITIMEN_SHADOW, 0x80);
     put(W.RANDOM_STATE, 0xffff);
     put(W.DRAW_LIST_INDEX, 0);
@@ -60,11 +44,11 @@ for (const [index, operation] of operations.entries())
     events.frameJobs = () => assert.fail('fixture services every wait');
     events.interrupts.textWait = (...args) => {
       polls++;
-      const pc = args[3];
-      if (pc === 0x81b0a9 || pc === 0x81eed1) {
+      const wait = args[2];
+      if (wait === 'counterWord' || wait === 'counterByte') {
         put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
-      } else if (pc === 0x80901f) put(W.PORTRAIT_UPLOAD_REQUEST, 0x8000);
-      else if (pc === 0x80ae0f) put(W.NMI_JOB_LISTS, 0);
+      } else if (wait === 'portraitRequest') put(W.PORTRAIT_UPLOAD_REQUEST, 0x8000);
+      else if (wait === 'jobLists') put(W.NMI_JOB_LISTS, 0);
       else return serviceUpload(...args);
       return true;
     };

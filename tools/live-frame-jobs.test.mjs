@@ -2,14 +2,13 @@ import test from 'node:test';
 import { frameCallback } from '../src/content/frame-callbacks.mjs';
 import assert from 'node:assert/strict';
 import { runFrameJobs } from '../src/system/live-frame-jobs.mjs';
-import { nmiAtBranch } from '../src/system/frame-wait.mjs';
+import { nmiAtWait } from '../src/system/frame-wait.mjs';
 import { SequenceRunner } from '../src/system/sequence-runner.mjs';
 import { WAIT_PAUSED, WAIT_RETURNED } from '../src/system/native-wait-continuation.mjs';
 import { LagFreeFrames } from '../src/vm/frame-events.mjs';
 import { LiveDevices } from '../src/platform/devices.mjs';
 import { interruptEventsOf } from '../src/vm/devices.mjs';
 import { DialogTestMemory } from './task-native-dialog-harness.mjs';
-import { FLAG_CARRY, FLAG_ZERO } from '../src/constants/cpu-flags.mjs';
 
 function side({ frameJobs, interruptMask = 0x81, sound = null } = {}) {
   const mem = new DialogTestMemory(new Uint8Array(0x20000));
@@ -38,9 +37,7 @@ for (const carry of [0, 1]) {
     });
     const order = [];
     v.frames.onNmi = () => order.push(calls);
-    const runner = new SequenceRunner(
-      nmiAtBranch(v.h, v.events, 0x81b0a9, FLAG_ZERO | (carry ? FLAG_CARRY : 0)),
-    );
+    const runner = new SequenceRunner(nmiAtWait(v.h, v.events, 'counterWord', carry));
     assert.equal(runner.run(0), WAIT_PAUSED);
     assert.equal(v.frames.nmis, 0);
     assert.equal(runner.run(100), WAIT_PAUSED);
@@ -60,7 +57,7 @@ test('boot frame increments the counter with no vector, CPU stack or NMI save wr
   v.mem.write8(0x70, 0x81);
   v.mem.write16(0x1c76, 0xffff);
   const before = v.mem.wram.slice();
-  const runner = new SequenceRunner(nmiAtBranch(v.h, v.events, 0x81b0a9, FLAG_ZERO));
+  const runner = new SequenceRunner(nmiAtWait(v.h, v.events, 'counterWord'));
   assert.equal(runner.run(100), WAIT_PAUSED);
   before[0x1c76] = before[0x1c77] = 0;
   assert.deepEqual(v.mem.wram, before);
@@ -69,7 +66,7 @@ test('boot frame increments the counter with no vector, CPU stack or NMI save wr
 
 test('live frame rejects unknown jobs and closes the device interval after failure', () => {
   const v = side({ frameJobs: runFrameJobs });
-  const runner = new SequenceRunner(nmiAtBranch(v.h, v.events, 0x81b0a9, FLAG_ZERO));
+  const runner = new SequenceRunner(nmiAtWait(v.h, v.events, 'counterWord'));
   const before = v.mem.wram.slice();
   assert.throws(
     () => runner.run(100),
@@ -88,7 +85,7 @@ test('instant text and disabled-NMI audio waits do not dispatch a frame', () => 
   const dispatched = () => assert.fail('unexpected frame');
   const v = side({ frameJobs: dispatched });
   v.frames.textWait = () => true;
-  const instant = new SequenceRunner(nmiAtBranch(v.h, v.events, 0x81acb2, 0));
+  const instant = new SequenceRunner(nmiAtWait(v.h, v.events, 'textMap'));
   assert.equal(instant.run(100), WAIT_RETURNED);
   assert.equal(v.frames.nmis, 0);
 
@@ -98,7 +95,7 @@ test('instant text and disabled-NMI audio waits do not dispatch a frame', () => 
     interruptMask: 0,
     sound: { advance: (n) => (samples += n) },
   });
-  const beat = new SequenceRunner(nmiAtBranch(audio.h, audio.events, 0x81d6bd, 0));
+  const beat = new SequenceRunner(nmiAtWait(audio.h, audio.events, 'musicBeat'));
   assert.equal(beat.run(100), WAIT_RETURNED);
   assert.equal(samples, 1);
   assert.equal(audio.frames.audioSamples, 1);

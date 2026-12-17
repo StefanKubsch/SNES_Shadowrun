@@ -52,7 +52,7 @@ for (const mode of ['party', 'leader', 'wrapped cursor'])
     }
     const service = events.interrupts.textWait;
     events.interrupts.textWait = (...args) => {
-      if (args[3] !== 0x81b0a9) return service(...args);
+      if (args[2] !== 'counterWord') return service(...args);
       put(W.PAD_PREVIOUS, 0);
       put(W.PAD_HELD, W.PAD_B);
       put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
