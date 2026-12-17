@@ -93,17 +93,25 @@ export class Menu {
     } else if (name === 'back') this.back();
     this.dirty = true;
   }
-  // The mouse at (x, y): hover chooses, a click accepts.
+  // The mouse at (x, y): hover chooses; a click on the chosen value's < or > steps it
+  // down or up, a click on the label accepts.
   pointer(x, y, click) {
     if (!this.open || !this.layout) return;
-    const { left, right, top, count } = this.layout;
+    const { left, right, top, count, arrows } = this.layout;
     if (x < left || x >= right || y < top || y >= top + count * ROW) return;
     const index = Math.floor((y - top) / ROW);
     if (index !== this.page.index) {
       this.page.index = index;
       this.dirty = true;
+      // The arrows belong to the row chosen before; a click on a new row accepts it
+      // unless its value is stepped with the arrows.
+      if (click && !this.entries()[index]?.adjust) this.action('accept');
+      return;
     }
-    if (click) this.action('accept');
+    if (!click) return;
+    if (arrows && x >= arrows.up) this.action('right');
+    else if (arrows && x >= arrows.value && x < arrows.down) this.action('left');
+    else if (!arrows || x < arrows.value) this.action('accept');
   }
   // Draws the menu into a new RGBA image of the given size, or returns null when
   // nothing changed since the last call for the same size.
@@ -145,7 +153,13 @@ export class Menu {
     rowY += ROW;
     fillRect(image, textX, rowY, textRight - textX, 1, RED);
     rowY += TITLE_GAP;
-    this.layout = { left: x + FRAME, right: x + w - FRAME, top: rowY, count: entries.length };
+    this.layout = {
+      left: x + FRAME,
+      right: x + w - FRAME,
+      top: rowY,
+      count: entries.length,
+      arrows: null,
+    };
     entries.forEach((item, i) => {
       const chosen = i === this.page.index,
         enabled = !item.disabled?.(),
@@ -156,7 +170,16 @@ export class Menu {
         const text = item.adjust && chosen ? `< ${values[i]} >` : values[i];
         // Unchosen values keep the place of the arrows, so nothing jumps.
         const arrow = item.adjust && !chosen ? font.measure(' >') : 0;
-        font.draw(image, textRight - arrow - font.measure(text), rowY + 2, text, colour);
+        const start = textRight - arrow - font.measure(text);
+        font.draw(image, start, rowY + 2, text, colour);
+        // The arrows' click areas: up to the value from the left, from its end on the
+        // right (pointer); clicks on the value itself do nothing.
+        if (item.adjust && chosen && enabled)
+          this.layout.arrows = {
+            value: start,
+            down: start + font.measure('< '),
+            up: textRight - font.measure(' >'),
+          };
       }
       rowY += ROW;
     });

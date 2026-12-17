@@ -91,14 +91,13 @@ export class StartScreen {
     this.state = 'running';
     this.crt.setOverlay(null);
   }
-  // Actions of js/menu.mjs: up, down, accept; back opens the menu.
+  // Actions of js/menu.mjs: up, down, accept; back does nothing here (user, 2026-12-17).
   action(name) {
     if (!this.active) return;
     const count = this.entries.length;
     if (name === 'up') this.index = (this.index + count - 1) % count;
     else if (name === 'down') this.index = (this.index + 1) % count;
     else if (name === 'accept') this.entries[this.index].activate();
-    else if (name === 'back') this.entries.find((entry) => entry.key === 'menu').activate();
     this.refresh();
   }
   // The mouse at a source pixel (fractional): hover chooses, a click accepts.
