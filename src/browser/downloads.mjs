@@ -15,9 +15,8 @@ export const DOWNLOADS = Object.freeze([
   }),
 ]);
 
-// The program is not signed: Windows warns on its first start.
 export const DOWNLOAD_NOTE =
-  'Unzip and start Shadowrun Enhanced.exe. Windows may warn on the first start: choose More info, then Run anyway.';
+  'Unzip and start Shadowrun Enhanced.exe. If Microsoft Defender shows a cloud check, wait for it to finish.';
 
 export const downloadUrl = (download) => `${REPOSITORY_FILES}${RELEASE_FOLDER}/${download.file}`;
 // The archive's SHA-256 checksum beside it (sha256sum -c form, tools/build-standalone.mjs).

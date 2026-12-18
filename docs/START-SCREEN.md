@@ -378,8 +378,8 @@ screen. Start Game and Download sit side by side below the logo
 ([start-screen.mjs](../src/browser/start-screen.mjs), `START_BUTTON`,
 `DOWNLOAD_BUTTON`). Download replaces the logo with a platform choice in the same
 filtered picture: one entry per archive of
-[downloads.mjs](../src/browser/downloads.mjs) (for now Windows, 64-bit), a note that
-the unsigned program may raise a Windows warning on its first start, and Back. A small
+[downloads.mjs](../src/browser/downloads.mjs) (for now Windows, 64-bit), a note about
+the possible Microsoft Defender cloud check, and Back. A small
 SHA-256 entry beside each platform opens that archive's checksum file in a new tab. Escape
 also returns. Each entry is a link to the archive in the repository's `release`
 folder on GitHub, which serves the file directly; Cloudflare's 25 MiB limit per static
@@ -388,7 +388,7 @@ the `#downloads` navigation keep the choice reachable by keyboard and screen rea
 `npm run release:standalone` builds the program and writes the archive
 ([tools/build-standalone.mjs](../tools/build-standalone.mjs)); the archive is stored
 without Git LFS so downloads do not count against the LFS bandwidth quota. Beside it,
-`Shadowrun-Enhanced-0.3.0-Windows-x64.zip.sha256`, for example, holds the archive's
+`Shadowrun-Enhanced-0.3.1-Windows-x64.zip.sha256`, for example, holds the archive's
 SHA-256 checksum in the form `sha256sum -c` reads. The release command reads the
 version from the executable and updates the download link metadata. On Windows,
 `Get-FileHash <file> -Algorithm SHA256` shows the same value.
