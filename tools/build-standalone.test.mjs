@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32, inflateRawSync } from 'node:zlib';
-import { PRODUCT_NAME, programNames, zipFile } from './build-standalone.mjs';
+import { PRODUCT_NAME, checksumLine, programNames, zipFile } from './build-standalone.mjs';
 import { DOWNLOADS, downloadUrl } from '../src/browser/downloads.mjs';
 
 test('the standalone program takes its product name on every platform', () => {
@@ -44,4 +44,11 @@ test('every download names an archive in the release folder on GitHub', () => {
       downloadUrl(entry),
       /^https:\/\/github\.com\/StefanKubsch\/SNES_Shadowrun\/raw\/main\/release\/[\w.-]+\.zip$/,
     );
+});
+
+test('the checksum line is the form sha256sum -c reads', () => {
+  assert.equal(
+    checksumLine(Buffer.from('abc'), 'Shadowrun-Enhanced-Windows-x64.zip'),
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Shadowrun-Enhanced-Windows-x64.zip\n',
+  );
 });

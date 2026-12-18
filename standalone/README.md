@@ -327,7 +327,8 @@ npm run build:standalone   # standalone/target/release/Shadowrun Enhanced.exe
 its product name (user decision 2026-12-18): `Shadowrun Enhanced.exe` on Windows,
 `Shadowrun Enhanced` elsewhere. Rust crate names cannot hold a space, so Cargo itself
 still builds `shadowrun(.exe)`. `npm run release:standalone` also writes the download
-archive `release/Shadowrun-Enhanced-Windows-x64.zip` that the web start screen links to
+archive `release/Shadowrun-Enhanced-Windows-x64.zip` and its SHA-256 checksum
+(`.zip.sha256`); the web start screen links to the archive
 (docs/START-SCREEN.md, "Download").
 
 [tools/pack-standalone.mjs](../tools/pack-standalone.mjs) takes the files the

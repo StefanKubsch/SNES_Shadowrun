@@ -3,11 +3,13 @@
 // User decision 2026-12-18: the Windows program is "Shadowrun Enhanced.exe". Rust crate
 // names cannot hold a space, so Cargo builds shadowrun(.exe) and this step copies it.
 // With --archive it also writes the download archive into the release folder
-// (src/browser/downloads.mjs): the program alone in a ZIP file.
+// (src/browser/downloads.mjs): the program alone in a ZIP file, and beside it the
+// archive's SHA-256 checksum (user request 2026-12-18) in the form sha256sum -c reads.
 // Usage: node tools/build-standalone.mjs [--archive]
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { buildPack } from './pack-standalone.mjs';
@@ -74,6 +76,13 @@ export function zipFile(name, bytes, time = new Date()) {
   return Buffer.concat([local, path, data, central, path, end]);
 }
 
+// The checksum line of a file: lowercase hex, two spaces, the file name.
+export const checksumLine = (bytes, name) =>
+  `${createHash('sha256').update(bytes).digest('hex')}  ${name}\n`;
+// Writes file.sha256 beside a file.
+export const writeChecksum = (file) =>
+  writeFileSync(`${file}.sha256`, checksumLine(readFileSync(file), basename(file)));
+
 function run(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, stdio: 'inherit' });
   if (result.error) throw result.error;
@@ -95,6 +104,7 @@ export async function buildStandalone(root, { archive = false } = {}) {
   const out = join(root, RELEASE_FOLDER, entry.file);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, zipFile(product, readFileSync(join(release, product))));
+  writeChecksum(out);
   return out;
 }
 

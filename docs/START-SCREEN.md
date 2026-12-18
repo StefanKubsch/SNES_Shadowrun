@@ -386,4 +386,7 @@ file would leave little room for the 21 MB archive. The semantic `#download` but
 the `#downloads` navigation keep the choice reachable by keyboard and screen readers.
 `npm run release:standalone` builds the program and writes the archive
 ([tools/build-standalone.mjs](../tools/build-standalone.mjs)); the archive is stored
-without Git LFS so downloads do not count against the LFS bandwidth quota.
+without Git LFS so downloads do not count against the LFS bandwidth quota. Beside it,
+`Shadowrun-Enhanced-Windows-x64.zip.sha256` holds the archive's SHA-256 checksum in the
+form `sha256sum -c` reads (user request 2026-12-18); on Windows
+`Get-FileHash <file> -Algorithm SHA256` shows the same value.
