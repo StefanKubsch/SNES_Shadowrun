@@ -114,10 +114,12 @@ first, Android and iOS later.
   supplied logo ([shadowrun-logo.png](../src/browser/shadowrun-logo.png), decoded by the
   host's `decodePng` and scaled by area averaging with the page's pixel-aspect rule),
   the "Enhanced" subtitle in the game font and a window with Start game, Options,
-  Handbook and Quit. Start sends `begin`. [js/main.mjs](js/main.mjs) starts the session
+  Handbook, About this game and Quit. Start sends `begin`. [js/main.mjs](js/main.mjs) starts the session
   once the data has loaded, and the game's first picture ends the screen. Keys,
   gamepad and mouse work as in the menu. Handbook opens directly from the start
-  screen and returns there when closed.
+  screen and returns there when closed. About this game (user request 2026-12-18)
+  shows the page's "About this project" text with the project's GitHub address;
+  its entry opens the address in the system's browser (`host.openUrl`, SDL_OpenURL).
 - **Handbook** ([js/handbook.mjs](js/handbook.mjs)): the bilingual guide from
   [manual-data.mjs](../src/browser/manual-data.mjs) uses a chapter sidebar, article
   panels, and tables with wrapped columns for current bindings and equipment.

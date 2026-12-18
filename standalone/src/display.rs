@@ -218,6 +218,20 @@ fn quit(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnVal
     QUIT.store(true, Ordering::SeqCst);
 }
 
+// openUrl(url): opens a web address in the system's browser (the About page's link).
+fn open_url(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    let Ok(url) = std::ffi::CString::new(string_arg(scope, &args, 0)) else {
+        return;
+    };
+    if !unsafe { SDL_OpenURL(url.as_ptr()) } {
+        eprintln!(
+            "Cannot open {}: {}",
+            url.to_string_lossy(),
+            crate::sdl_error()
+        );
+    }
+}
+
 /// The program window, for native dialogs.
 pub fn window() -> *mut SDL_Window {
     WINDOW.load(Ordering::SeqCst)
@@ -236,6 +250,7 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "gameCommand", game_command);
     set_function(scope, host, "setGameClock", set_game_clock);
     set_function(scope, host, "quit", quit);
+    set_function(scope, host, "openUrl", open_url);
     set_function(scope, host, "setBindings", set_bindings);
     set_function(scope, host, "displayLog", display_log);
     set_function(scope, host, "bezelSize", bezel_size);

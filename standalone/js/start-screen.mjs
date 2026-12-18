@@ -79,6 +79,7 @@ export class StartScreen {
       { key: 'start', activate: actions.start },
       { key: 'menu', activate: actions.menu },
       { key: 'handbook', activate: actions.handbook },
+      { key: 'about', activate: actions.about },
       { key: 'quit', activate: actions.quit },
     ];
     this.index = 0;

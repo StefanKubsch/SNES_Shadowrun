@@ -125,6 +125,8 @@ const OWN_TEXT = {
     fourSaveSlotsHelp: 'Saving and loading offer four slots instead of the original two.',
     gameLocked: 'Fixed for this game. Quit and restart the program to change it.',
     loading: 'Loading ...',
+    about: 'About this game',
+    openProject: 'Open in browser',
   },
   de: {
     menu: 'Optionen',
@@ -146,6 +148,8 @@ const OWN_TEXT = {
     fourSaveSlotsHelp: 'Speichern und Laden bieten vier statt der ursprünglichen zwei Plätze.',
     gameLocked: 'Für dieses Spiel festgelegt. Zum Ändern das Programm beenden und neu starten.',
     loading: 'Lade ...',
+    about: 'Über dieses Spiel',
+    openProject: 'Im Browser öffnen',
   },
 };
 // The language of the game's texts and of the menu (settings.language, by default the
@@ -817,6 +821,20 @@ const rootPage = {
   ],
 };
 
+// About this game: the page's "About this project" text (index.html) with its link,
+// opened in the system's browser.
+const PROJECT_URL = 'https://github.com/StefanKubsch/SNES_Shadowrun';
+const aboutPage = {
+  title: () => own('about'),
+  items: () => [
+    {
+      label: () => own('openProject'),
+      activate: () => host.openUrl(PROJECT_URL),
+      help: () => `${page('projectGithub')} ${PROJECT_URL}`,
+    },
+  ],
+};
+
 const font = await loadPixelFont();
 const menu = new Menu(font, rootPage, { hint: () => own('hint') });
 
@@ -853,6 +871,7 @@ const start = new StartScreen(
       });
       menu.show({ view });
     },
+    about: () => menu.show(aboutPage),
     quit: () => host.quit(),
   },
 );
