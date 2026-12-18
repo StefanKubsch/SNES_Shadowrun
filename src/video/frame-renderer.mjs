@@ -145,9 +145,8 @@ const LEVEL_SHIFT = 20,
   SOURCE_SHIFT = 16,
   SOURCE_MASK = 0xf,
   PALETTE_COLOURS = 256;
-// Working buffers, reused by every frame (rendering is synchronous): output word
-// tables, a line buffer for the row's front OBJ pixels (0 when clear), the OBJ
-// palettes and the composed screens.
+// Working buffers, reused by every frame (rendering is synchronous): output word tables,
+// the row's front OBJ pixels (0 when clear), OBJ palettes, composed screens, OBJ per row.
 const rowBuffers = (Type, count) => Array.from({ length: count }, () => new Type(SCREEN_WIDTH));
 const shade = new Uint8Array(COMPONENT_LEVELS),
   redGreen = new Uint32Array(COMPONENT_LEVELS * COMPONENT_LEVELS),
@@ -155,7 +154,6 @@ const shade = new Uint8Array(COMPONENT_LEVELS),
   paletteWords = new Uint32Array(PALETTE_COLOURS),
   [objLine, mainFront, subFront] = rowBuffers(Int32Array, 3),
   objPalette = new Uint8Array(SCREEN_WIDTH),
-  range = [],
   spans = new Int16Array(SPAN_ENDS),
   lineCount = new Uint8Array(SCREEN_HEIGHT),
   lineSprites = new Uint8Array(SCREEN_HEIGHT * OBJ_RANGE_LIMIT),
@@ -165,12 +163,10 @@ const shade = new Uint8Array(COMPONENT_LEVELS),
   MATH_HALF_SHIFT = 2 * COLOUR_COMPONENT_BITS,
   mathOut = new Uint8Array(2 << MATH_HALF_SHIFT);
 
-// Performance: each output row decodes every enabled BG layer straight over the
-// visible spans of its screens, one character row per 8 pixels; each pixel is one word
-// (level, source and palette index). Rows without clipping and colour math take their
-// output words from a palette table.
-// Nothing is allocated per pixel; a given pixel buffer is drawn over completely. Row
-// helpers are module functions: per-frame closures deoptimized the frame loop (2026-12-18).
+// Performance: each output row decodes every enabled BG layer over the visible spans of
+// its screens, one character row per 8 pixels, into words (level, source, palette index);
+// rows without clipping or colour math use a palette table. Nothing is allocated per pixel
+// or row; buffers are drawn over completely; row helpers are module functions (2026-12-18).
 
 let described, vram, edges, main, useSub, byLayer, sources, objFrom, objTo; // The frame drawn.
 const BACKDROP_WORD = BACKDROP << SOURCE_SHIFT;
@@ -249,13 +245,10 @@ function applyRow(changes) {
     const [kind] = change;
     if (kind === 'edge') edges[change[1]] = change[2];
     else if (kind === 'main') main = change[1];
-    else if (kind === 'map') {
+    else {
       const l = byLayer.get(change[1]);
-      [, , l.base, l.across, l.width, l.height] = change;
-    } else {
-      const [, layer, vertical, offset] = change,
-        l = byLayer.get(layer);
-      l[vertical ? 'v' : 'h'] = offset;
+      if (kind === 'map') [, , l.base, l.across, l.width, l.height] = change;
+      else l[change[2] ? 'v' : 'h'] = change[3];
     }
   }
 }
@@ -283,34 +276,29 @@ function screens(y) {
     if (subOn & bit) draw(l, y, subFront, open(layer, described.subWindows & bit));
   }
 }
-// 33's range over per output row, sorted once per frame: the numbers of the 32 in-range
-// OBJ with the smallest numbers, in number order.
+// 33's range over, once per frame: per output row the first 32 in-range OBJ numbers.
 function binSprites(sprites) {
   lineCount.fill(0);
-  for (let n = 0; n < sprites.length; n++) {
-    const s = sprites[n];
-    if (s.x + s.size <= 0 && s.x !== -OBJ_X_HIGH) continue;
-    for (let dy = 0; dy < s.size; dy++) {
-      const y = (s.y + dy) & BYTE_MASK;
-      if (y < SCREEN_HEIGHT && lineCount[y] < OBJ_RANGE_LIMIT)
-        lineSprites[y * OBJ_RANGE_LIMIT + lineCount[y]++] = n;
-    }
-  }
+  sprites.forEach((s, n) => {
+    if (s.x + s.size > 0 || s.x === -OBJ_X_HIGH)
+      for (let dy = 0, y = s.y; dy < s.size; dy++, y = (y + 1) & BYTE_MASK)
+        if (y < SCREEN_HEIGHT && lineCount[y] < OBJ_RANGE_LIMIT)
+          lineSprites[y * OBJ_RANGE_LIMIT + lineCount[y]++] = n;
+  });
 }
 function objectRow(y, objects) {
   const { sprites, base, gap } = objects;
-  if (objTo) objLine.fill(0, objFrom, objTo);
+  objLine.fill(0, objFrom, objTo);
   objFrom = SCREEN_WIDTH;
   objTo = 0;
-  range.length = 0;
-  for (let k = 0; k < lineCount[y]; k++) range.push(sprites[lineSprites[y * OBJ_RANGE_LIMIT + k]]);
-  if (!range.length) return;
+  const inRange = lineCount[y],
+    row = y * OBJ_RANGE_LIMIT;
   // 35's time over: at most 34 on-screen 8x8 tiles, taken from the largest OBJ
   // number down. A partly loaded OBJ keeps its leftmost on-screen tiles, in
   // screen order whatever the H flip (docs/PPU-ROOM.md).
   let tiles = 0;
-  for (let i = range.length - 1; i >= 0; i--) {
-    const s = range[i];
+  for (let i = inRange - 1; i >= 0; i--) {
+    const s = sprites[lineSprites[row + i]];
     let count = 0;
     firstTileX[i] = s.size;
     for (let tileX = 0; tileX < s.size; tileX += TILE_SIZE)
@@ -321,8 +309,8 @@ function objectRow(y, objects) {
     loadedTiles[i] = Math.min(count, OBJ_TILE_LIMIT - tiles);
     tiles += loadedTiles[i];
   }
-  for (let i = 0; i < range.length; i++) {
-    const s = range[i];
+  for (let i = 0; i < inRange; i++) {
+    const s = sprites[lineSprites[row + i]];
     if (!loadedTiles[i]) continue;
     // On-screen tiles are contiguous; those from firstTileX on are loaded.
     // The sprite's row: its name table row and character row start.
