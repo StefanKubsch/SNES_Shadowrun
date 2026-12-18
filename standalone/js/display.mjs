@@ -757,7 +757,10 @@ const gamePage = {
 };
 
 const sendGame = (data) => host.gameCommand(JSON.stringify(data));
-let resumeAfterLoad = false;
+let resumeRequested = false;
+let debugRoomAvailable = false,
+  debugRoomPending = false,
+  debugRoomRefused = false;
 const cheatCopy = () => CHEAT_COPY[language];
 let cheatMask = 0;
 const cheatsPage = {
@@ -785,9 +788,10 @@ const saves = createSaveMenu({
   inGame: () => start.state === 'running',
   send: sendGame,
   load(id) {
+    debugRoomPending = false;
     if (start.active) beginGame(id);
     else {
-      resumeAfterLoad = true;
+      resumeRequested = true;
       sendGame({ command: 'load-save', id });
     }
   },
@@ -856,10 +860,20 @@ const optionsPage = {
 
 const pausePage = {
   title: () => own('pause'),
+  footer: () => (debugRoomRefused ? page('debugUnavailable') : own('hint')),
   items: () => [
-    { label: () => own('resume'), activate: (menu) => menu.close() },
     saves.save,
     saves.load,
+    {
+      label: () => page('debugRoom'),
+      disabled: () => !debugRoomAvailable || debugRoomPending,
+      activate(menu) {
+        debugRoomPending = true;
+        resumeRequested = true;
+        sendGame({ command: 'debug-room' });
+        menu.close();
+      },
+    },
     { label: () => own('menu'), activate: (menu) => menu.enter(optionsPage) },
     { label: () => own('quit'), activate: (menu) => menu.enter(quitPage) },
   ],
@@ -905,6 +919,7 @@ const font = await loadPixelFont();
 const menu = new Menu(font, pausePage, {
   hint: () => own('hint'),
   onClose() {
+    debugRoomRefused = false;
     if (start.active) start.setContinue(Boolean(saves.latest()));
   },
 });
@@ -1003,9 +1018,9 @@ globalThis.__display = {
   // mouse in menu pixels and in window pixels, and the menu image for the host
   // (menuPixels; 1 if new, 0 if unchanged).
   menuOpen: () => (menu.open || start.active ? 1 : 0),
-  resumeAfterLoad() {
-    const resume = resumeAfterLoad;
-    resumeAfterLoad = false;
+  takeResumeRequest() {
+    const resume = resumeRequested;
+    resumeRequested = false;
     return resume ? 1 : 0;
   },
   // Whether the open menu page takes typed text (1 or 0; the host then turns on its
@@ -1039,6 +1054,17 @@ globalThis.__display = {
   saveResult(result) {
     if (result === -3 && start.state === 'starting') start.loadFailed();
     saves.saved(result, menu);
+  },
+  setDebugRoomAvailable(available) {
+    debugRoomAvailable = available === 1;
+    if (menu.page?.page === pausePage) menu.dirty = true;
+  },
+  debugRoomResult(entered) {
+    if (!debugRoomPending) return;
+    debugRoomPending = false;
+    debugRoomRefused = entered !== 1;
+    if (debugRoomRefused && !menu.open) menu.show();
+    if (menu.page?.page === pausePage) menu.dirty = true;
   },
   menuPixels: null,
   renderMenu(width, height) {

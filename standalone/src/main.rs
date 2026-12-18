@@ -330,6 +330,7 @@ fn main() {
         let mut input = input::Input::default();
         let mut paused = false;
         let mut glove = false;
+        let mut debug_room_available = false;
         let mut cursor_hidden = false;
         // The menu (display.mjs): open state as last seen, the left stick's direction for
         // menu steps, and whether the device is paused (menu or P).
@@ -582,7 +583,7 @@ fn main() {
             let now_open = display_call(scope, &display, "menuOpen", &no_args) == 1.0;
             if menu_open
                 && !now_open
-                && display_call(scope, &display, "resumeAfterLoad", &no_args) == 1.0
+                && display_call(scope, &display, "takeResumeRequest", &no_args) == 1.0
             {
                 paused = false;
             }
@@ -629,6 +630,11 @@ fn main() {
                             vec![js::number(s, f64::from(result))]
                         });
                     }
+                    game::Event::DebugRoomResult(entered) => {
+                        display_call(scope, &display, "debugRoomResult", &|s| {
+                            vec![js::number(s, f64::from(entered))]
+                        });
+                    }
                     frame => incoming.push_back(frame),
                 }
             }
@@ -642,6 +648,7 @@ fn main() {
             // The open glove is the pointer; the mouse cursor hides over it.
             let mut newest = None;
             let mut glove_now = glove;
+            let mut debug_room_now = debug_room_available;
             let due = if idle {
                 0.0
             } else {
@@ -658,17 +665,29 @@ fn main() {
                 })
             };
             for _ in 0..due.max(0.0) as usize {
-                let Some(game::Event::Frame { pixels, glove }) = incoming.pop_front() else {
+                let Some(game::Event::Frame {
+                    pixels,
+                    glove,
+                    debug_room_available,
+                }) = incoming.pop_front()
+                else {
                     break;
                 };
                 taken += 1;
                 glove_now = glove;
+                debug_room_now = debug_room_available;
                 if pixels.is_some() {
                     newest = pixels;
                 }
             }
 
             glove = glove_now;
+            if debug_room_now != debug_room_available {
+                debug_room_available = debug_room_now;
+                display_call(scope, &display, "setDebugRoomAvailable", &|s| {
+                    vec![js::number(s, f64::from(debug_room_available))]
+                });
+            }
             // The cursor hides over the open glove, but never over the menu or the
             // start screen, which the mouse operates.
             let hide = glove && !menu_open;

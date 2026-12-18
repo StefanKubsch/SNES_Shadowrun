@@ -166,6 +166,7 @@ globalThis.__onPost = (message) => {
       message.effects,
       message.glove === true,
       message.music ? JSON.stringify(message.music) : undefined,
+      message.debugRoomAvailable === true,
     );
     return;
   }
@@ -193,6 +194,10 @@ globalThis.__onPost = (message) => {
   }
   if (message.savedSlot === -1) {
     host.saveResult(-1);
+    return;
+  }
+  if (typeof message.debugRoom === 'boolean') {
+    host.debugRoomResult(message.debugRoom);
     return;
   }
   if (message.contentError !== undefined) host.fatal(String(message.contentError));

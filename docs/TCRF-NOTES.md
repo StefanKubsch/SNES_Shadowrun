@@ -97,6 +97,10 @@ headless Edge run showed the menu, the early refusal, the warp and the
 recorded event. The first version (2026-11-01, commit 46d06582) only
 unlocked the matchbox.
 
+In the standalone, **Debug room** is in the pause menu. Its availability
+follows the displayed picture and the same worker check runs at the next pad
+read. If Jake can no longer enter, the pause menu shows the refusal.
+
 A successful shortcut clears the browser status overlay (2026-11-02). The
 invisible-exit hint remains in the menu button's tooltip rather than covering
 the game after returning. The browser regression checks both the cleared

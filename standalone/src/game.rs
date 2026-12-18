@@ -19,8 +19,10 @@ pub enum Event {
         pixels: Option<Vec<u8>>,
         // The glove is open (the pointer control's hand, src/game/pointer.mjs).
         glove: bool,
+        debug_room_available: bool,
     },
     SaveResult(i32),
+    DebugRoomResult(bool),
     Fatal(String),
 }
 
@@ -113,7 +115,7 @@ fn log_gap() {
     }
 }
 
-// frame(pixels or null, audio, effects, glove, music state JSON)
+// frame(pixels or null, audio, effects, glove, music state JSON, debug room available)
 fn host_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     let music = args.get(4);
     log_gap();
@@ -128,7 +130,16 @@ fn host_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: 
     send(Event::Frame {
         pixels: bytes_of(args.get(0)),
         glove: args.get(3).is_true(),
+        debug_room_available: args.get(5).is_true(),
     });
+}
+
+fn host_debug_room_result(
+    _: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    send(Event::DebugRoomResult(args.get(0).is_true()));
 }
 
 fn host_save_result(
@@ -148,6 +159,7 @@ fn install_host(scope: &mut v8::PinScope) {
     js::set_function(scope, host, "waitShared", host_wait_shared);
     js::set_function(scope, host, "frame", host_frame);
     js::set_function(scope, host, "saveResult", host_save_result);
+    js::set_function(scope, host, "debugRoomResult", host_debug_room_result);
     saves::install(scope, host);
     crate::recording::install_game(scope, host);
 }

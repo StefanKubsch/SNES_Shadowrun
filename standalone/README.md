@@ -403,6 +403,9 @@ menu offers its ZIP download in your browser. The option checks only on demand.
   takes Jake to the saved room's entrance. The start screen offers **Continue**
   for the most recent readable save and **Load game** for choosing a save.
   **Start new game** begins the usual boot and intro sequence.
+- **Debug room** in the pause menu takes Jake to the hidden room while he can
+  move freely. The invisible exit at the bottom centre returns to the previous
+  room. Press **Esc** to close the pause menu and resume play.
 - Each game lives in its own `.shadowrun` bundle in the data folder's `saves`
   directory. The first launch copies each valid slot from an older
   `shadowrun.srm` and keeps any matching preview and date from `save-details.json`.
