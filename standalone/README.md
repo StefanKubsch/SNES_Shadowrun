@@ -267,6 +267,14 @@ and the process 12–13 %. The interval between refresh timestamps was 16.67 ms 
 median and 16.8–17.0 ms at p95 (before: 17.6–19.1 ms), in full screen as well, with
 no missed refresh. A 110 s intro run had no worklet underrun.
 
+After that change a run over the same seconds used 10.4 % of one core: game 5.1 %,
+NVIDIA's OpenGL driver threads 1.7 % (unnamed, starting in nvoglv64.dll), the display
+thread 1.0 %, V8's background threads 0.9 % (unnamed, starting in shadowrun.exe),
+audio 0.9 % and SDL's audio device 0.7 %. Unnamed threads are told apart by the module
+their start address lies in. Garbage collection took about 16 ms in 40 s over all
+three isolates (--trace-gc); the game allocated about 2.3 MB/s, some 38 KB per picture.
+The game core is thus the remaining cost that matters.
+
 ## Build and run
 
 Requirements on the build machine: Rust (rustup, stable), on Windows Visual Studio
