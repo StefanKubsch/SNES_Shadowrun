@@ -100,6 +100,20 @@ These are game-state corrections; no new hardware or timing premise is needed.
   other reads, especially the video phone menu, still see the reservation.
   No recurring input polling or per-frame retry is added.
 
+### Ed's Examination keyword
+
+- Monorail script `158` marks the known Examination topic (`0F`) as hidden.
+  [Ed's dialog `19`](../assets/vm-dialogs.json) teaches it through Datajack,
+  but learning a known topic preserves its flag. This can prevent Jake
+  from starting the Cortex Bomb quest after visiting Daley Station early.
+- With fixes enabled, entering Ed's pre-examination dialog clears the flag
+  for a known Examination topic. An unlearned topic still requires the
+  Datajack conversation. Dialogs `1A` and `1B` after the examination and
+  the original payment and timer scripts remain intact.
+- The regression uses the original topic marking routine and the shared
+  dialog entry with a constructed topic list. The route has not been
+  replayed from a player save.
+
 ### Pushkin's required keyword
 
 - Dialog 67 in [vm-dialogs.json](../assets/vm-dialogs.json) requires topic

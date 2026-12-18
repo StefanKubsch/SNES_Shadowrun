@@ -22,9 +22,11 @@ const AKIMI_OBJECT = 0x1b6d,
 const UNOWNED_HOLDER = WORD_MASK;
 // Exact initial state of actor 18A3; script 28D tests its unavailable bit.
 const VEST_UNAVAILABLE_STATE = 0x0100;
-// Dialog 67 and topic 20 in assets/vm-dialogs.json (docs/BUGFIXES.md).
+// Dialog and topic IDs from assets/vm-dialogs.json (docs/BUGFIXES.md).
 const PUSHKIN_DIALOG = 67,
   HEAD_COMPUTER_TOPIC = 20,
+  ED_BEFORE_EXAM_DIALOG = 0x19,
+  EXAMINATION_TOPIC = 0x0f,
   TOPIC_LIST_END = BYTE_MASK;
 // Script 386 sets the defeat bit; 80:9D7A uses the removed holder value.
 const VAMPIRE_OBJECT = 0x0188,
@@ -188,6 +190,20 @@ export function preparePushkinTopics(a, dialog) {
   topics.write(end + 1, TOPIC_LIST_END);
   topics.write(at, HEAD_COMPUTER_TOPIC);
   topics.writeFlag(at, 0);
+}
+
+// The monorail retires this topic even if Ed has yet to examine Jake.
+export function prepareEdTopics(a, dialog) {
+  if (!fixesEnabled(a) || dialog !== ED_BEFORE_EXAM_DIALOG) return;
+  const topics = gameplayRecordState(a).topics;
+  for (let at = 0; at < topics.capacity; at++) {
+    const topic = topics.read(at);
+    if (topic > EXAMINATION_TOPIC) return;
+    if (topic === EXAMINATION_TOPIC) {
+      if (topics.readFlag(at)) topics.writeFlag(at, 0);
+      return;
+    }
+  }
 }
 
 // Script 06C resets the Vampire's state while setting up the Jester fight.

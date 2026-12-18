@@ -22,6 +22,8 @@ import { setActorItemPropertyAndUnequip } from '../src/script/native-record-prop
 import { getActorStateFlags } from '../src/script/native-record-flags-get.mjs';
 import { setActorStateFlags } from '../src/script/native-record-flags-set.mjs';
 import { setUpNewGameState, loadSavedGame } from '../src/game/game-start.mjs';
+import { talk } from '../src/game/dialog-talk.mjs';
+import { markTopic } from '../src/game/topic-list.mjs';
 import {
   DEFAULT_GAMEPLAY,
   ORIGINAL_GAMEPLAY,
@@ -243,6 +245,43 @@ test('Pushkin teaches or reactivates Head Computer when its dialog prepares the 
   const before = toWram(full.mem).slice();
   assert.throws(() => preparePushkinTopics(full.a, 67), /gameplay_topic_list_full/);
   assert.deepEqual(toWram(full.mem), before);
+});
+
+test('only Ed before the examination can restore the topic hidden after the monorail ride', () => {
+  const f = fixture(),
+    { mem } = f;
+  const open = (game, dialog) => talk({ a: game.a }, {}, undefined, 0, dialog).next();
+  const readTopics = (game) => toWram(game.mem).slice(0x3ca3, 0x3d09);
+  const topicFlag = 0x3cd6 - 0x3ca3 + 1;
+
+  setBytes(mem, [10, 18, 255], 0x3ca3);
+  setBytes(mem, [0, 255, 0], 0x3cd6);
+  const unlearned = readTopics(f);
+  open(f, 0x19);
+  assert.deepEqual(readTopics(f), unlearned);
+
+  setBytes(mem, [10, 15, 18, 255], 0x3ca3);
+  setBytes(mem, [0, 0, 255, 0], 0x3cd6);
+  const visible = readTopics(f);
+  open(f, 0x19);
+  assert.deepEqual(readTopics(f), visible);
+
+  markTopic(mem, 15);
+  const hidden = readTopics(f);
+  assert.equal(hidden[topicFlag], 255);
+  for (const dialog of [0x1a, 0x1b]) {
+    open(f, dialog);
+    assert.deepEqual(readTopics(f), hidden);
+  }
+  const original = fixture(ORIGINAL_GAMEPLAY);
+  setBytes(original.mem, hidden, 0x3ca3);
+  open(original, 0x19);
+  assert.deepEqual(readTopics(original), hidden);
+
+  open(f, 0x19);
+  assert.deepEqual(readTopics(f), visible);
+  open(f, 0x19);
+  assert.deepEqual(readTopics(f), visible);
 });
 
 test('new game unlocks the actual vest record and save loading preserves bought or removed items', () => {
