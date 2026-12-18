@@ -119,3 +119,28 @@ test('a volume slider draws its reading over the fill and accepts mouse and step
   assert.equal(level, 0);
   assert.deepEqual(pixel(menu.render(320, 240), right - 2), full);
 });
+
+test('a page chooses its first entry itself: the quit question starts on No', () => {
+  const font = { measure: (text) => text.length * 5, draw() {} };
+  let quit = false;
+  const question = {
+    title: () => 'Quit the game?',
+    chosen: 1,
+    items: () => [
+      { label: () => 'Yes', activate: () => (quit = true) },
+      { label: () => 'No', activate: (menu) => menu.back() },
+    ],
+  };
+  const menu = new Menu(font, { title: () => 'Options', items: () => [] });
+  menu.show(question);
+  assert.equal(menu.page.index, 1);
+  menu.action('accept');
+  assert.equal(quit, false);
+  assert.equal(menu.open, false);
+  menu.show();
+  menu.enter(question);
+  assert.equal(menu.page.index, 1);
+  menu.action('up');
+  menu.action('accept');
+  assert.equal(quit, true);
+});

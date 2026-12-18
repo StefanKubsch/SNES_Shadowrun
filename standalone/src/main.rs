@@ -184,6 +184,8 @@ fn main() {
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();
 
+    // Closing the window must not quit by itself: the close request asks first.
+    unsafe { SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, c"0".as_ptr()) };
     if !unsafe { SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD) }
         || !display::register_wake_event()
     {
@@ -385,7 +387,13 @@ fn main() {
             let mut size_event = false;
             while std::mem::take(&mut pending_event) || SDL_PollEvent(&mut event) {
                 let kind = SDL_EventType(event.r#type);
-                if matches!(kind, SDL_EVENT_QUIT | SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+                // The close button and Alt+F4 ask first (display.mjs requestQuit); a
+                // quit from the system (logoff, a console's Ctrl+C) ends at once.
+                if kind == SDL_EVENT_WINDOW_CLOSE_REQUESTED {
+                    display_call(scope, &display, "requestQuit", &no_args);
+                    continue;
+                }
+                if kind == SDL_EVENT_QUIT {
                     break 'running;
                 }
                 if matches!(

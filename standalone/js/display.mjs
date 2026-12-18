@@ -127,6 +127,10 @@ const OWN_TEXT = {
     loading: 'Loading ...',
     about: 'About this game',
     openProject: 'Open in browser',
+    quitQuestion: 'Quit the game?',
+    quitConfirm: 'Yes',
+    quitCancel: 'No',
+    quitUnsaved: 'Progress since your last save will be lost.',
   },
   de: {
     menu: 'Optionen',
@@ -150,6 +154,10 @@ const OWN_TEXT = {
     loading: 'Lade ...',
     about: 'Über dieses Spiel',
     openProject: 'Im Browser öffnen',
+    quitQuestion: 'Spiel beenden?',
+    quitConfirm: 'Ja',
+    quitCancel: 'Nein',
+    quitUnsaved: 'Fortschritt seit dem letzten Speichern geht verloren.',
   },
 };
 // The language of the game's texts and of the menu (settings.language, by default the
@@ -817,9 +825,34 @@ const rootPage = {
     { label: () => page('recording'), activate: (menu) => menu.enter(recording.page) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
     // The start screen has its own Quit entry.
-    { label: () => own('quit'), activate: () => host.quit(), hidden: () => start.active },
+    {
+      label: () => own('quit'),
+      activate: (menu) => menu.enter(quitPage),
+      hidden: () => start.active,
+    },
   ],
 };
+
+// The question before quitting (user request 2026-12-18), from the start screen, the
+// options and the window's close button: Yes and No, with No chosen first; in a
+// running game a note says that unsaved progress is lost.
+const quitPage = {
+  title: () => own('quitQuestion'),
+  chosen: 1,
+  items: () => {
+    const help = start.state === 'running' ? () => own('quitUnsaved') : undefined;
+    return [
+      { label: () => own('quitConfirm'), activate: () => host.quit(), help },
+      { label: () => own('quitCancel'), activate: (menu) => menu.back(), help },
+    ];
+  },
+};
+// The window's close button and Alt+F4 ask first (host); the question is shown once.
+function requestQuit() {
+  if (dialogOpen() || menu.page?.page === quitPage) return;
+  if (menu.open) menu.enter(quitPage);
+  else menu.show(quitPage);
+}
 
 // About this game: the page's "About this project" text (index.html) with its link,
 // opened in the system's browser.
@@ -872,7 +905,7 @@ const start = new StartScreen(
       menu.show({ view });
     },
     about: () => menu.show(aboutPage),
-    quit: () => host.quit(),
+    quit: () => menu.show(quitPage),
   },
 );
 
@@ -931,6 +964,8 @@ globalThis.__display = {
   // cursor), or -1: the host's idle wait ends then.
   menuWakeIn: () => (dialogOpen() ? -1 : menu.wakeIn()),
   openMenu: () => menu.show(),
+  // The window's close button (host): ask before quitting.
+  requestQuit,
   // A key's inputs (newline separated) or a mouse button while a binding waits.
   menuKey: (text) => captureInputs(text.split('\n')),
   menuButton: (button) => captureInputs([`mouse:${button}`]),

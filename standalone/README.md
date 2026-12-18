@@ -122,6 +122,12 @@ first, Android and iOS later.
   screen and returns there when closed. About this game (user request 2026-12-18)
   shows the page's "About this project" text with the project's GitHub address;
   its entry opens the address in the system's browser (`host.openUrl`, SDL_OpenURL).
+  Quitting asks first (user request 2026-12-18): Quit on the start screen and in the
+  options, the window's close button and Alt+F4 show "Quit the game?" with Yes and
+  No, No chosen first; in a running game a note says that progress since the last save
+  is lost. SDL's quit on closing the last window is off
+  (SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE), so a close request only asks; a quit from the
+  system (logoff, Ctrl+C in a console) still ends at once.
 - **Handbook** ([js/handbook.mjs](js/handbook.mjs)): the bilingual guide from
   [manual-data.mjs](../src/browser/manual-data.mjs) uses a chapter sidebar, article
   panels, and tables with wrapped columns for current bindings and equipment.

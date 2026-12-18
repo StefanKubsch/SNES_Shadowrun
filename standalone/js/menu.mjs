@@ -125,7 +125,7 @@ export class Menu {
   show(page = this.root) {
     this.blinkFrom = performance.now();
     this.open = true;
-    this.stack = [{ page, index: 0 }];
+    this.stack = [{ page, index: page.chosen ?? 0 }];
     this.dirty = true;
   }
   close() {
@@ -135,9 +135,10 @@ export class Menu {
     this.dirty = true;
     this.onClose();
   }
-  // Opens a sub-page (an entry's action can call this).
+  // Opens a sub-page (an entry's action can call this). A page's `chosen` names the
+  // entry chosen first (the quit question chooses No).
   enter(page) {
-    this.stack.push({ page, index: 0 });
+    this.stack.push({ page, index: page.chosen ?? 0 });
     this.dirty = true;
   }
   back() {
