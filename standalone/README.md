@@ -62,7 +62,13 @@ first, Android and iOS later.
   window presents only when the picture or menu changes or the window needs
   repainting. The display thread waits for SDL events between those updates.
   Save results and native file dialogs wake it when they finish. Minimising
-  the window pauses picture and audio delivery until it is restored.
+  the window pauses picture and audio delivery until it is restored. In full
+  screen these screens present at every refresh instead (2026-12-18): after a few
+  quiet seconds Windows handed the full screen window back to the compositor, and
+  the next picture (choosing another entry) switched the output again, which
+  blanked the user's monitor for 1-2 s (with the program's own pictures intact). With
+  the refresh wait in the kernel the full screen start screen costs about 1.7 % of
+  one core.
 - **Audio thread** ([src/audio.rs](src/audio.rs)): a second V8 isolate runs
   [js/audio.mjs](js/audio.mjs) with the unchanged audio worklet
   [src/browser/audio-worklet.mjs](../src/browser/audio-worklet.mjs) (bus mix, PAL

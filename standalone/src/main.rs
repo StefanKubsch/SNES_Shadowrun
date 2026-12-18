@@ -572,6 +572,13 @@ fn main() {
                 || (SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)).0 != 0;
             let was_idle = idle;
             idle = paused || menu_open || hidden;
+            // In full screen the start screen, menus and pause keep presenting at every
+            // refresh: a full screen window that stopped presenting was handed back to
+            // the compositor, and its next picture switched the output again, which
+            // blanked the user's monitor for 1-2 s (2026-12-18). The refresh wait in
+            // the kernel (vblank.rs) keeps this cheap.
+            let keep_presenting =
+                idle && !hidden && (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN).0 != 0;
             game_clock::hold(idle);
             if was_idle && !idle {
                 swapped_at = clock.resume_ms();
@@ -704,7 +711,7 @@ fn main() {
             let snapshot_due =
                 snapshot.is_some() && started_at.elapsed().as_secs_f64() >= snapshot_at;
             repaint |= webgl::take_canvas_dirty() || layout_changed || menu_changed;
-            if !hidden && (!idle || repaint || snapshot_due) {
+            if !hidden && (!idle || repaint || snapshot_due || keep_presenting) {
                 let compose_started = sample.as_ref().map(|_| std::time::Instant::now());
                 webgl::present(window_width, window_height);
                 webgl::draw_menu(window_height, menu_scale);
@@ -727,7 +734,7 @@ fn main() {
                 }
                 repaint = false;
             }
-            if idle {
+            if idle && !keep_presenting {
                 let mut timeout = if !hidden && snapshot.is_some() {
                     let remaining = snapshot_at - started_at.elapsed().as_secs_f64();
                     ((remaining * 1000.0).ceil() as i32).clamp(0, IDLE_TIMEOUT_MS)
