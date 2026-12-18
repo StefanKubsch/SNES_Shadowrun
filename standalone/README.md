@@ -174,8 +174,10 @@ first, Android and iOS later.
   (`menuText`, `AUDIO_COPY`) where it has them; the menu follows the system language
   (German or English). Settings are kept in `settings.json` beside the save. The host
   draws the menu image at the largest whole scale that leaves a layout of at
-  least 720 x 540 menu pixels, with a minimum scale of 1. At 2160 x 1620,
-  each menu pixel occupies a 3 x 3 block of window pixels. Drawing is in
+  least 480 x 360 menu pixels, with a minimum scale of 1 (720 x 540 until 2026-12-18,
+  which left a Full HD display's automatic 1080 x 810 window at scale 1). That window
+  now draws each menu pixel as 2 x 2 window pixels, Full HD full screen as 3 x 3 and
+  2160 x 1620 as 4 x 4. Drawing is in
   [src/webgl.rs](src/webgl.rs) and the display isolate's host functions are
   in [src/display.rs](src/display.rs).
 - **Input** ([src/input.rs](src/input.rs)): keyboard, mouse and gamepad as the page

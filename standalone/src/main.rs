@@ -38,7 +38,10 @@ pub const PRODUCT_NAME: &CStr = c"Shadowrun Enhanced";
 const WINDOW_WIDTH: i32 = 960;
 const WINDOW_HEIGHT: i32 = 720;
 // The menu's base size in menu pixels: the window holds it at the largest whole scale.
-const MENU_BASE: [i32; 2] = [720, 540];
+// The largest menu page needs about 420 x 260 and the handbook adapts to its space, so
+// 480 x 360 keeps the text at about a 45th of the window height (user request
+// 2026-12-18: at 720 x 540 a 1080-line display showed the menu at scale 1).
+const MENU_BASE: [i32; 2] = [480, 360];
 // The source pixel packing of js/display.mjs toSource.
 const PIXEL_ROW: f64 = 65536.0;
 const SAMPLE_RATE: i32 = 32000;
