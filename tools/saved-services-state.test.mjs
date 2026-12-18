@@ -7,7 +7,7 @@ import { savedServiceState, gameplayRecordState } from '../src/state/saved-servi
 import { partyResourcesState } from '../src/state/party-resources.mjs';
 import {
   unlockBulletproofVest,
-  preparePushkinTopics,
+  prepareDialogTopics,
   keepVampireDefeated,
 } from '../src/game/bugfixes.mjs';
 import { payNuyenNative, setActorStateHolderNative } from '../src/script/native-script-leaves.mjs';
@@ -108,7 +108,7 @@ test('topic policy preserves shift order, duplicate flags and capacity guards', 
   [10, 30, 0xff].forEach((value, index) => mem.write8(base + index, value));
   mem.write8(flags, 0xa1);
   mem.write8(flags + 1, 0xb2);
-  preparePushkinTopics(a, 67);
+  prepareDialogTopics(a, 67);
   assert.deepEqual(
     bus.filter(([kind]) => kind === 'storeByte'),
     [
@@ -121,7 +121,7 @@ test('topic policy preserves shift order, duplicate flags and capacity guards', 
   );
   bus.length = 0;
   mem.write8(flags + 1, 0xff);
-  preparePushkinTopics(a, 67);
+  prepareDialogTopics(a, 67);
   assert.deepEqual(
     bus.filter(([kind]) => kind === 'storeByte'),
     [['storeByte', flags + 1, 0]],
@@ -131,11 +131,11 @@ test('topic policy preserves shift order, duplicate flags and capacity guards', 
       mem.write8(base + index, index === end ? 0xff : 1);
     bus.length = 0;
     if (end === 49) {
-      preparePushkinTopics(a, 67);
+      prepareDialogTopics(a, 67);
       assert.equal(mem.read8(base + 50), 0xff);
     } else {
       assert.throws(
-        () => preparePushkinTopics(a, 67),
+        () => prepareDialogTopics(a, 67),
         (error) =>
           error.reason ===
           (end === 50 ? 'gameplay_topic_list_full' : 'gameplay_topic_list_required'),
@@ -144,9 +144,9 @@ test('topic policy preserves shift order, duplicate flags and capacity guards', 
     }
   }
   bus.length = 0;
-  preparePushkinTopics(a, 66);
+  prepareDialogTopics(a, 66);
   a.vm.gameplay.bugfixes = false;
-  preparePushkinTopics(a, 67);
+  prepareDialogTopics(a, 67);
   assert.deepEqual(bus, []);
 });
 test('saved native callers retain payment result and captured actor/holder values', () => {

@@ -25,7 +25,7 @@ const VEST_UNAVAILABLE_STATE = 0x0100;
 // Dialog and topic IDs from assets/vm-dialogs.json (docs/BUGFIXES.md).
 const PUSHKIN_DIALOG = 67,
   HEAD_COMPUTER_TOPIC = 20,
-  ED_BEFORE_EXAM_DIALOG = 0x19,
+  ED_EXAM_DIALOG = 0x19,
   EXAMINATION_TOPIC = 0x0f,
   TOPIC_LIST_END = BYTE_MASK;
 // Script 386 sets the defeat bit; 80:9D7A uses the removed holder value.
@@ -168,42 +168,29 @@ export function unlockBulletproofVest(a) {
 }
 
 // 3CA3 holds a sorted, FF-terminated list; 3CD6 holds its parallel flags.
-// Teach Head Computer at Pushkin, preserving the existing Raitsov route.
-export function preparePushkinTopics(a, dialog) {
-  if (!fixesEnabled(a) || dialog !== PUSHKIN_DIALOG) return;
-  const topics = gameplayRecordState(a).topics,
-    capacity = topics.capacity;
+// Restore a hidden topic at Ed or Pushkin. Only Pushkin also teaches it.
+export function prepareDialogTopics(a, dialog) {
+  if (!fixesEnabled(a) || (dialog !== PUSHKIN_DIALOG && dialog !== ED_EXAM_DIALOG)) return;
+  const { topics } = gameplayRecordState(a),
+    topic = dialog === PUSHKIN_DIALOG ? HEAD_COMPUTER_TOPIC : EXAMINATION_TOPIC;
   let end = 0;
-  while (end < capacity && topics.read(end) !== TOPIC_LIST_END) end++;
-  if (end === capacity) throw new VmFault('gameplay_topic_list_required');
+  while (end < topics.capacity && topics.read(end) !== TOPIC_LIST_END) end++;
+  if (end === topics.capacity) throw new VmFault('gameplay_topic_list_required');
   let at = 0;
-  while (at < end && topics.read(at) < HEAD_COMPUTER_TOPIC) at++;
-  if (at < end && topics.read(at) === HEAD_COMPUTER_TOPIC) {
+  while (at < end && topics.read(at) < topic) at++;
+  if (at < end && topics.read(at) === topic) {
     topics.writeFlag(at, 0);
     return;
   }
-  if (end + 1 >= capacity) throw new VmFault('gameplay_topic_list_full');
+  if (dialog === ED_EXAM_DIALOG) return;
+  if (end + 1 >= topics.capacity) throw new VmFault('gameplay_topic_list_full');
   for (let i = end; i > at; i--) {
     topics.write(i, topics.read(i - 1));
     topics.writeFlag(i, topics.readFlag(i - 1));
   }
   topics.write(end + 1, TOPIC_LIST_END);
-  topics.write(at, HEAD_COMPUTER_TOPIC);
+  topics.write(at, topic);
   topics.writeFlag(at, 0);
-}
-
-// The monorail retires this topic even if Ed has yet to examine Jake.
-export function prepareEdTopics(a, dialog) {
-  if (!fixesEnabled(a) || dialog !== ED_BEFORE_EXAM_DIALOG) return;
-  const topics = gameplayRecordState(a).topics;
-  for (let at = 0; at < topics.capacity; at++) {
-    const topic = topics.read(at);
-    if (topic > EXAMINATION_TOPIC) return;
-    if (topic === EXAMINATION_TOPIC) {
-      if (topics.readFlag(at)) topics.writeFlag(at, 0);
-      return;
-    }
-  }
 }
 
 // Script 06C resets the Vampire's state while setting up the Jester fight.

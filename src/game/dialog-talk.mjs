@@ -25,7 +25,7 @@ import {
 import { openPortraitWindow } from './portrait-window.mjs';
 import { clearFixedColourInPlace, closeDialog, showPortraits } from './dialog-screen.mjs';
 import { waitForCounterWord } from '../system/frame-wait.mjs';
-import { fixesEnabled, prepareEdTopics, preparePushkinTopics } from './bugfixes.mjs';
+import { prepareDialogTopics } from './bugfixes.mjs';
 import { dialogContent } from '../content/dialogs.mjs';
 import { dialogState, NONE } from '../state/dialog.mjs';
 import { FIRST_ARGUMENT, SECOND_ARGUMENT, leafArgument } from '../system/native-leaf-support.mjs';
@@ -55,8 +55,7 @@ export function* talk(h, events, renderBuffer = drawTextBuffer, partner, number)
     state = dialogState(mem),
     content = dialogContent(mem),
     dialog = content.dialogs[number];
-  if (fixesEnabled(h.a)) preparePushkinTopics(h.a, number);
-  prepareEdTopics(h.a, number);
+  prepareDialogTopics(h.a, number);
   yield () => clearFixedColourInPlace(h);
   yield () => {
     state.endWord = 0;

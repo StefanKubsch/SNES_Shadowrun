@@ -29,8 +29,7 @@ import {
   ORIGINAL_GAMEPLAY,
   gameplaySettings,
   storedGameplay,
-  fixesEnabled,
-  preparePushkinTopics,
+  prepareDialogTopics,
 } from '../src/game/bugfixes.mjs';
 import { toWram } from './to-wram.mjs';
 import { writeStateByte } from '../src/state/objects.mjs';
@@ -224,7 +223,7 @@ test('Pushkin teaches or reactivates Head Computer when its dialog prepares the 
       const before = toWram(mem).slice(0x3ca3, 0x3d09);
       // The lifted dialog entry (src/game/dialog-talk.mjs) prepares the topics of
       // record 67 when the fixes are on.
-      if (fixesEnabled(f.a)) preparePushkinTopics(f.a, 67);
+      prepareDialogTopics(f.a, 67);
       if (!settings.bugfixes) assert.deepEqual(toWram(mem).slice(0x3ca3, 0x3d09), before);
       else {
         assert.deepEqual(Array.from(toWram(mem).slice(0x3ca3, 0x3ca8)), [0, 15, 20, 38, 255]);
@@ -243,7 +242,7 @@ test('Pushkin teaches or reactivates Head Computer when its dialog prepares the 
     0x3ca3,
   );
   const before = toWram(full.mem).slice();
-  assert.throws(() => preparePushkinTopics(full.a, 67), /gameplay_topic_list_full/);
+  assert.throws(() => prepareDialogTopics(full.a, 67), /gameplay_topic_list_full/);
   assert.deepEqual(toWram(full.mem), before);
 });
 
