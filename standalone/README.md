@@ -330,9 +330,11 @@ npm run build:standalone   # standalone/target/release/Shadowrun Enhanced.exe
 its product name (user decision 2026-12-18): `Shadowrun Enhanced.exe` on Windows,
 `Shadowrun Enhanced` elsewhere. Rust crate names cannot hold a space, so Cargo itself
 still builds `shadowrun(.exe)`. `npm run release:standalone` also writes the versioned download
-archive `release/Shadowrun-Enhanced-0.3.1-Windows-x64.zip` and its SHA-256 checksum
+archive `release/Shadowrun-Enhanced-<version>-Windows-x64.zip` and its SHA-256 checksum
 (`.zip.sha256`); the web start screen links to the archive
 (docs/START-SCREEN.md, "Download").
+
+The 0.3.1 Windows download is paused while a Microsoft Defender detection is investigated.
 Set `CARGO_TARGET_DIR` to build into a separate directory while another copy
 of the program is running.
 

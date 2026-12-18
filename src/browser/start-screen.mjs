@@ -262,8 +262,8 @@ export function createStartScreen({ canvas, crt, logo, title, start, download, c
     choices.hidden = view !== 'choice';
     hovered = pressed = armed = null;
     canvas.style.cursor = '';
-    const focus = view === 'choice' ? links[0] : download;
-    focus?.focus({ preventScroll: true });
+    const focus = view === 'choice' ? (links[0] ?? back) : download;
+    focus.focus({ preventScroll: true });
     draw();
   }
 
