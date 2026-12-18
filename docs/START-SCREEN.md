@@ -379,7 +379,8 @@ screen. Start Game and Download sit side by side below the logo
 `DOWNLOAD_BUTTON`). Download replaces the logo with a platform choice in the same
 filtered picture: one entry per archive of
 [downloads.mjs](../src/browser/downloads.mjs) (for now Windows, 64-bit), a note that
-the unsigned program may raise a Windows warning on its first start, and Back. Escape
+the unsigned program may raise a Windows warning on its first start, and Back. A small
+SHA-256 entry beside each platform opens that archive's checksum file in a new tab. Escape
 also returns. Each entry is a link to the archive in the repository's `release`
 folder on GitHub, which serves the file directly; Cloudflare's 25 MiB limit per static
 file would leave little room for the 21 MB archive. The semantic `#download` button and

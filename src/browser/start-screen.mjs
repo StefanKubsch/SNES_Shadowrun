@@ -2,24 +2,32 @@
 // processing. Semantic HTML remains available to keyboard and screen readers.
 import { pixelAspect } from '../crt/geometry.mjs';
 import { OPAQUE, RGBA_BYTES, SCREEN_HEIGHT, SCREEN_WIDTH } from '../constants/ppu.mjs';
-import { DOWNLOADS, DOWNLOAD_NOTE, downloadUrl } from './downloads.mjs';
+import { DOWNLOADS, DOWNLOAD_NOTE, checksumUrl, downloadUrl } from './downloads.mjs';
 
 // Start Game and Download side by side below the logo (Download: user decision
 // 2026-12-18); Download opens the platform choice in the same picture.
 export const START_BUTTON = { x: 24, y: 164, width: 100, height: 24 };
 export const DOWNLOAD_BUTTON = { x: 132, y: 164, width: 100, height: 24 };
 // The platform choice: heading, one entry per platform, the note and Back.
+// Each platform's entry has its SHA-256 checksum beside it (user request 2026-12-18).
 const CHOICE_HEADING_Y = 36,
-  CHOICE_LEFT = 48,
+  CHOICE_LEFT = 32,
   CHOICE_TOP = 60,
   CHOICE_STEP = 28,
-  CHOICE_WIDTH = 160,
-  CHOICE_HEIGHT = 22;
+  CHOICE_WIDTH = 136,
+  CHOICE_HEIGHT = 22,
+  CHECKSUM_GAP = 8,
+  CHECKSUM_WIDTH = 48;
 export const choiceButton = (index) => ({
   x: CHOICE_LEFT,
   y: CHOICE_TOP + index * CHOICE_STEP,
   width: CHOICE_WIDTH,
   height: CHOICE_HEIGHT,
+});
+export const checksumButton = (index) => ({
+  ...choiceButton(index),
+  x: CHOICE_LEFT + CHOICE_WIDTH + CHECKSUM_GAP,
+  width: CHECKSUM_WIDTH,
 });
 export const BACK_BUTTON = { x: 76, y: 182, width: 104, height: 22 };
 const NOTE_TOP = 134,
@@ -69,7 +77,8 @@ export function createStartScreen({ canvas, crt, logo, title, start, download, c
     muted: ui('--ui-text-muted', '#8fb887'),
     glow: ui('--ui-glow', 'rgb(20 232 0 / 45%)'),
   };
-  // The platform choice's semantic elements: a link per download and Back.
+  // The platform choice's semantic elements: per download a link to the archive and one
+  // to its checksum (shown in a new tab), then Back.
   const links = DOWNLOADS.map((entry) => {
     const link = document.createElement('a');
     link.href = downloadUrl(entry);
@@ -77,12 +86,21 @@ export function createStartScreen({ canvas, crt, logo, title, start, download, c
     link.dataset.platform = entry.platform;
     return link;
   });
+  const checksums = DOWNLOADS.map((entry) => {
+    const link = document.createElement('a');
+    link.href = checksumUrl(entry);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'SHA-256';
+    link.setAttribute('aria-label', `SHA-256 checksum, ${entry.label}`);
+    return link;
+  });
   const note = document.createElement('p');
   note.textContent = DOWNLOAD_NOTE;
   const back = document.createElement('button');
   back.type = 'button';
   back.textContent = 'Back';
-  choices.replaceChildren(...links, note, back);
+  choices.replaceChildren(...links.flatMap((link, i) => [link, checksums[i]]), note, back);
   let running = false,
     view = 'start',
     hovered = null,
@@ -99,7 +117,10 @@ export function createStartScreen({ canvas, crt, logo, title, start, download, c
             { rect: DOWNLOAD_BUTTON, element: download },
           ].filter((b) => !b.element.hidden)
         : [
-            ...links.map((element, i) => ({ rect: choiceButton(i), element })),
+            ...links.flatMap((element, i) => [
+              { rect: choiceButton(i), element },
+              { rect: checksumButton(i), element: checksums[i] },
+            ]),
             { rect: BACK_BUTTON, element: back },
           ];
 
@@ -305,7 +326,7 @@ export function createStartScreen({ canvas, crt, logo, title, start, download, c
     event.preventDefault();
     setView('start');
   });
-  for (const element of [start, download, ...links, back])
+  for (const element of [start, download, ...links, ...checksums, back])
     for (const type of ['focus', 'blur']) element.addEventListener(type, draw);
   for (const type of ['load', 'error']) logo.addEventListener(type, draw);
   const changed = new MutationObserver(draw);
