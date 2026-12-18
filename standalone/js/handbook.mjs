@@ -52,6 +52,8 @@ const BODY = [0xce, 0xe7, 0xc7],
   HEADING = [0x15, 0x36, 0x1d],
   STRIPE = [0x10, 0x29, 0x18],
   RULE = [0x29, 0x56, 0x30];
+// The search field's text cursor width in menu pixels.
+const CURSOR_WIDTH = 2;
 const ROW = 14,
   INSET = 8,
   GUTTER = 12,
@@ -272,13 +274,17 @@ export function createHandbook({ language, bindings, inputText, arrowNames }) {
     },
     pointer(x, y, click) {
       if (!click || !hit) return false;
-      const { navX, navRight, navY, navRows, backX, right, headerY } = hit;
+      const { navX, navRight, navY, navRows, backX, right, headerY, field } = hit;
       if (x >= backX && x < right && y >= headerY && y < headerY + ROW) return 'back';
+      // The search field always has the input; a click on it shows the cursor at once.
+      if (field && x >= field.left && x < field.right && y >= headerY && y < headerY + ROW)
+        return true;
       if (x < navX || x >= navRight || y < navY) return false;
       const line = navRows[Math.floor((y - navY) / ROW)];
       return line ? choose(line.index) : false;
     },
-    render(image, font) {
+    // cursor: whether the blinking text cursor is shown now (menu.mjs).
+    render(image, font, { cursor = true } = {}) {
       const w = Math.min(620, image.width - 8),
         h = Math.min(460, image.height - 8),
         x = Math.floor((image.width - w) / 2),
@@ -301,24 +307,25 @@ export function createHandbook({ language, bindings, inputText, arrowNames }) {
       const backX = right - font.measure(labels.back) - 2 * INSET;
       fillRect(image, backX, headerY, right - backX, ROW, HEADING);
       font.draw(image, backX + INSET, headerY + 3, labels.back, BODY);
-      // The search field between the title and Back: the text with a cursor, or the
-      // page's placeholder.
+      // The search field between the title and Back. It has the input whenever the
+      // handbook is open: a bright frame and a blinking cursor at the end of the text,
+      // before the page's placeholder while the field is empty.
       const fieldX = navX + font.measure(copy.title) + 2 * INSET,
-        fieldRight = backX - INSET;
-      if (fieldRight - fieldX >= 4 * INSET) {
-        fillRect(image, fieldX, headerY, fieldRight - fieldX, ROW, PANEL);
-        const room = fieldRight - fieldX - 2 * INSET;
-        let shownText = `${query}_`;
+        fieldRight = backX - INSET,
+        field = fieldRight - fieldX >= 4 * INSET ? { left: fieldX, right: fieldRight } : null;
+      if (field) {
+        const fieldW = fieldRight - fieldX;
+        fillRect(image, fieldX, headerY, fieldW, ROW, LINE);
+        fillRect(image, fieldX + 1, headerY + 1, fieldW - 2, ROW - 2, PANEL);
+        const room = fieldW - 2 * INSET - CURSOR_WIDTH;
+        let shownText = query;
         // The end of a long search text stays visible.
-        while (font.measure(shownText) > room && shownText.length > 1)
-          shownText = shownText.slice(1);
-        font.draw(
-          image,
-          fieldX + INSET,
-          headerY + 3,
-          query ? shownText : copy.placeholder,
-          query ? BODY : MUTED,
-        );
+        while (font.measure(shownText) > room && shownText.length) shownText = shownText.slice(1);
+        const textX = fieldX + INSET,
+          cursorX = textX + font.measure(shownText);
+        if (query) font.draw(image, textX, headerY + 3, shownText, BODY);
+        else font.draw(image, cursorX + CURSOR_WIDTH + 2, headerY + 3, copy.placeholder, MUTED);
+        if (cursor) fillRect(image, cursorX, headerY + 2, CURSOR_WIDTH, ROW - 4, BRIGHT);
       }
       fillRect(image, navX, titleY - 5, right - navX, 1, RULE);
       font.draw(image, navX + INSET, titleY + 2, copy.chapters, MUTED);
@@ -359,7 +366,7 @@ export function createHandbook({ language, bindings, inputText, arrowNames }) {
         if (selected) fillRect(image, navX, rowY, 2, ROW, LINE);
         font.draw(image, navX + INSET, rowY + 3, text, selected ? BRIGHT : BODY);
       });
-      hit = { navX, navRight: navX + navW, navY, navRows, backX, right, headerY };
+      hit = { navX, navRight: navX + navW, navY, navRows, backX, right, headerY, field };
 
       rows
         .slice(top, top + pageRows)

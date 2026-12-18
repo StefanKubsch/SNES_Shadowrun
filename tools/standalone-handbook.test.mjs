@@ -100,7 +100,7 @@ test('typing searches the handbook in both languages and back clears the search 
   // An English original item name finds its equipment row; the heading counts results.
   menu.text('ares');
   let page = render();
-  assert.ok(page.includes('ares_'));
+  assert.ok(page.includes('ares'));
   assert.ok(page.some((text) => /^Treffer: [1-9]/.test(text)));
   assert.ok(page.includes('Waffen & Rüstungen'));
   // An original English spell name finds its German article.
@@ -133,4 +133,18 @@ test('choosing a chapter ends the search, as returning to a chapter does on the 
   const page = render();
   assert.ok(!page.some((text) => text.startsWith('Treffer: ')));
   assert.ok(page.includes('Waffe, Zauber oder Thema …'));
+});
+
+test('the search field shows its input: a blinking cursor that a click or typing shows at once', () => {
+  const { menu, render, draws } = openHandbook(640, 480);
+  render();
+  // The cursor blinks while the handbook is open; the host wakes for the next change.
+  const wait = menu.wakeIn();
+  assert.ok(wait > 0 && wait <= 530);
+  const placeholder = draws.find(({ text }) => text === 'Waffe, Zauber oder Thema …');
+  menu.pointer(placeholder.x, placeholder.y, true);
+  assert.equal(menu.cursor, true);
+  assert.ok(render().includes('Waffe, Zauber oder Thema …'));
+  menu.close();
+  assert.equal(menu.wakeIn(), -1);
 });

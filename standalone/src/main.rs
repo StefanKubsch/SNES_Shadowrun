@@ -712,12 +712,17 @@ fn main() {
                 repaint = false;
             }
             if idle {
-                let timeout = if !hidden && snapshot.is_some() {
+                let mut timeout = if !hidden && snapshot.is_some() {
                     let remaining = snapshot_at - started_at.elapsed().as_secs_f64();
                     ((remaining * 1000.0).ceil() as i32).clamp(0, IDLE_TIMEOUT_MS)
                 } else {
                     IDLE_TIMEOUT_MS
                 };
+                // A blinking text cursor (the handbook search) wakes the display.
+                let wake = display_call(scope, &display, "menuWakeIn", &no_args);
+                if !hidden && wake >= 0.0 {
+                    timeout = timeout.min(wake.ceil() as i32);
+                }
                 pending_event = SDL_WaitEventTimeout(&mut event, timeout);
                 continue;
             }

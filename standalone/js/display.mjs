@@ -927,6 +927,9 @@ globalThis.__display = {
   menuText(text) {
     if (!dialogOpen()) menu.text(text);
   },
+  // Milliseconds until the menu needs drawing again without input (the blinking text
+  // cursor), or -1: the host's idle wait ends then.
+  menuWakeIn: () => (dialogOpen() ? -1 : menu.wakeIn()),
   openMenu: () => menu.show(),
   // A key's inputs (newline separated) or a mouse button while a binding waits.
   menuKey: (text) => captureInputs(text.split('\n')),

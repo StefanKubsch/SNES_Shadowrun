@@ -127,7 +127,9 @@ first, Android and iOS later.
   Page Up/Page Down or the wheel. Typing searches as the page does (both languages,
   the original names and the current bindings, `manualMatches`): the results are
   grouped by chapter under their count, and the sidebar follows the visible result's
-  chapter (2026-12-18). The host turns on SDL's text input while the handbook is
+  chapter (2026-12-18). The search field always has the input: a bright frame and a
+  text cursor that blinks every 530 ms and shows at once after typing or a click; the
+  idle display wakes for it (`menuWakeIn`). The host turns on SDL's text input while the handbook is
   open (`menuTyping`), so letters, digits and Space type instead of acting; Backspace
   erases, Esc clears the search before it closes the handbook, and choosing a chapter
   ends the search.

@@ -101,6 +101,9 @@ function drawFigure(image, font, shown, left, top, { width, height }) {
     );
 }
 
+// The text cursor's half period: shown, then hidden, as long each.
+const CURSOR_BLINK_MS = 530;
+
 export class Menu {
   // font: pixel-font.mjs; root: the first page; hint(): the footer line.
   constructor(font, root, { hint = () => '', onClose = () => {} } = {}) {
@@ -112,11 +115,15 @@ export class Menu {
     this.stack = [];
     this.layout = null;
     this.dirty = true;
+    // The text cursor of a page that takes text: shown, and since when it blinks.
+    this.cursor = true;
+    this.blinkFrom = 0;
   }
   get page() {
     return this.stack.at(-1);
   }
   show(page = this.root) {
+    this.blinkFrom = performance.now();
     this.open = true;
     this.stack = [{ page, index: 0 }];
     this.dirty = true;
@@ -144,7 +151,17 @@ export class Menu {
   }
   // Typed text for that page.
   text(chars) {
-    if (this.typing && this.page.page.view.text(chars)) this.dirty = true;
+    if (this.typing && this.page.page.view.text(chars)) this.edited();
+  }
+  // A change in a page that takes text shows the cursor at once; it blinks from there.
+  edited() {
+    this.dirty = true;
+    this.blinkFrom = performance.now();
+  }
+  // Milliseconds until the cursor blinks next (the host wakes then), or -1.
+  wakeIn() {
+    if (!this.typing) return -1;
+    return CURSOR_BLINK_MS - ((performance.now() - this.blinkFrom) % CURSOR_BLINK_MS);
   }
   entries() {
     return this.page.page.items().filter((item) => !item.hidden?.());
@@ -155,7 +172,7 @@ export class Menu {
     const view = this.page.page.view;
     if (view) {
       // A view may take back itself (the handbook clears its search first).
-      if (view.action?.(name)) this.dirty = true;
+      if (view.action?.(name)) this.edited();
       else if (name === 'back') this.back();
       return;
     }
@@ -186,7 +203,7 @@ export class Menu {
     if (view) {
       const action = view.pointer(x, y, click);
       if (action === 'back') this.back();
-      else if (action) this.dirty = true;
+      else if (action) this.edited();
       return;
     }
     if (!this.layout) return;
@@ -216,6 +233,11 @@ export class Menu {
   // nothing changed since the last call for the same size.
   render(width, height) {
     const size = `${width}x${height}`;
+    if (this.typing) {
+      const shown = Math.floor((performance.now() - this.blinkFrom) / CURSOR_BLINK_MS) % 2 === 0;
+      if (shown !== this.cursor) this.dirty = true;
+      this.cursor = shown;
+    }
     if (!this.dirty && this.size === size) return null;
     this.dirty = false;
     this.size = size;
@@ -224,7 +246,7 @@ export class Menu {
     fillRect(image, 0, 0, width, height, [0, 0, 0], DIM_ALPHA);
     const view = this.page.page.view;
     if (view) {
-      view.render(image, this.font);
+      view.render(image, this.font, { cursor: this.cursor });
       return image;
     }
     const { font } = this,
