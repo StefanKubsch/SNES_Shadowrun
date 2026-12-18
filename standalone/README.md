@@ -228,6 +228,31 @@ without the sleep, and the user heard them. Flushing with glFlush right after th
 swap and then sleeping kept the lower CPU time (6.7–11.8 % process CPU) with 1
 underrun per run (2026-12-17).
 
+### Threads and memory (2026-12-18)
+
+Seconds 6–19 of the intro show little that changes, so the figures above understate
+the load. Over seconds 20–60 of the same 60 Hz intro in the automatic window (2160 x
+1620, dynamic CRT, bezel), four runs used 20–25 % of one core, read per thread by
+name (GetThreadDescription):
+
+| Thread                          | Share of one core |
+| ------------------------------- | ----------------: |
+| main (display, CRT, menu)       |           10–13 % |
+| game (V8 worker, 60 pictures/s) |         5.4–5.8 % |
+| unnamed (V8 background, driver) |             4–5 % |
+| audio and SDL's audio device    |         0.6–1.5 % |
+| game clock                      |       under 0.1 % |
+
+The display profile over the same span: drawing a picture 0.11–0.21 ms (median), the
+CRT filter on the GPU 3.3–6.5 ms (median, up to 8.8 ms at p95), and 21–151 of every
+300 refreshes drawn a new picture. The first fence query after the swap still spun
+in NVIDIA's driver in some spans (48 M cycles at p95, about 11 ms, against about 0.1 M
+in the median), which accounts for much of the display thread's time.
+Memory: 260–310 MB working set, about 420 MB private. The V8 heaps were about 36 MB
+used of 95 MB committed for the game, 12 MB for the display and up to 2.5 MB for the
+audio isolate (--trace-gc); the rest is V8's code and the graphics driver, not split
+further.
+
 ## Build and run
 
 Requirements on the build machine: Rust (rustup, stable), on Windows Visual Studio
