@@ -164,7 +164,8 @@ first, Android and iOS later.
   and keeps a 4:3 aspect ratio. Manual sizes use whole 4:3 scale steps.
   The other pages cover Audio (three volume sliders, analog filter, audio profile),
   Game (the page's seven gameplay choices with its defaults and help texts,
-  fixed once the game has started), and Controls (each function's keys and mouse
+  fixed once the game has started, and the page's Highlight objects, which stays
+  adjustable in a running game because it only marks the picture; 2026-12-18), and Controls (each function's keys and mouse
   buttons with the page's explanations. Enter waits for the new key or mouse button
   and Esc cancels). Values share a centred column on each page. The selected
   row shows its arrows at the sides of that column and its help text below

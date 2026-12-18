@@ -35,6 +35,7 @@ let started = false,
   loaded = false,
   begun = false,
   gameplay,
+  markers = false,
   video = 'pal',
   save = null,
   saveWritable = true;
@@ -53,6 +54,7 @@ async function startSession() {
     languageAsset: await languageAsset,
     video,
     gameplay,
+    markers,
   });
 }
 // A language switch: before the start it is kept for the start message; in a running
@@ -81,6 +83,7 @@ globalThis.__game = {
     if (data.command === 'begin') {
       begun = true;
       gameplay = data.gameplay;
+      markers = data.markers === true;
       startSession();
       return;
     }

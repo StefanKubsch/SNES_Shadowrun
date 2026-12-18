@@ -228,6 +228,8 @@ function loadSettings() {
         : ENGLISH,
     // The page's gameplay choices (start.mjs, bugfixes.mjs) with its defaults.
     gameplay: storedGameplay(JSON.stringify(stored.gameplay ?? null)),
+    // Highlight objects (src/video/object-markers.mjs), off by default as on the page.
+    markers: stored.markers === true,
   };
 }
 const settings = loadSettings();
@@ -720,10 +722,11 @@ const GAMEPLAY_KEYS = [
   'autoOpenDoors',
   'skipIntro',
 ];
+// Highlight objects is display only: it stays adjustable in a running game, as on the page.
 const gamePage = {
   title: () => own('game'),
-  items: () =>
-    GAMEPLAY_KEYS.map((key) => ({
+  items: () => [
+    ...GAMEPLAY_KEYS.map((key) => ({
       label: () => page(key),
       value: () => state(settings.gameplay[key]),
       adjust: () => {
@@ -735,6 +738,18 @@ const gamePage = {
       help: () =>
         start.active ? (OWN_TEXT[language][`${key}Help`] ?? page(`${key}Help`)) : own('gameLocked'),
     })),
+    {
+      label: () => split(page('markers', { state: '' }))[0],
+      value: () => state(settings.markers),
+      adjust: () => {
+        settings.markers = !settings.markers;
+        save();
+        host.gameCommand(JSON.stringify({ command: 'markers', on: settings.markers }));
+      },
+      samples: onOff,
+      help: () => page('markersHelp'),
+    },
+  ],
 };
 
 const sendGame = (data) => host.gameCommand(JSON.stringify(data));
@@ -891,7 +906,13 @@ const start = new StartScreen(
   {
     start() {
       start.starting();
-      host.gameCommand(JSON.stringify({ command: 'begin', gameplay: settings.gameplay }));
+      host.gameCommand(
+        JSON.stringify({
+          command: 'begin',
+          gameplay: settings.gameplay,
+          markers: settings.markers,
+        }),
+      );
     },
     menu: () => menu.show(),
     handbook() {
