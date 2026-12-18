@@ -142,19 +142,37 @@ fn host_utf8(
     }
 }
 
-/// The folder of the save and the settings: %APPDATA%/Shadowrun on Windows,
-/// $XDG_DATA_HOME/Shadowrun (default ~/.local/share) elsewhere.
+// The data folder's name before the product name (until 2026-12-18).
+const FORMER_DATA_DIR: &str = "Shadowrun";
+
+/// The folder of the save and the settings: %APPDATA%/Shadowrun Enhanced on Windows,
+/// $XDG_DATA_HOME/Shadowrun Enhanced (default ~/.local/share) elsewhere. The first call
+/// moves a former Shadowrun folder there; if that fails, the former folder stays in use.
 pub fn data_dir() -> PathBuf {
-    let base = if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from)
-    } else {
-        std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
-            })
-    };
-    base.unwrap_or_else(|| PathBuf::from(".")).join("Shadowrun")
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let base = if cfg!(windows) {
+            std::env::var_os("APPDATA").map(PathBuf::from)
+        } else {
+            std::env::var_os("XDG_DATA_HOME")
+                .map(PathBuf::from)
+                .or_else(|| {
+                    std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
+                })
+        }
+        .unwrap_or_else(|| PathBuf::from("."));
+        let name = crate::PRODUCT_NAME.to_str().expect("product name is UTF-8");
+        adopt_former_dir(&base.join(FORMER_DATA_DIR), &base.join(name))
+    })
+    .clone()
+}
+
+/// The data folder at `current`, moved there from `former` when only that one exists.
+fn adopt_former_dir(former: &Path, current: &Path) -> PathBuf {
+    if !current.exists() && former.is_dir() && std::fs::rename(former, current).is_err() {
+        return former.to_path_buf();
+    }
+    current.to_path_buf()
 }
 
 /// Writes beside, then replaces, so a crash never leaves half a file.
@@ -461,4 +479,29 @@ pub fn run_main(scope: &mut v8::PinScope, path: &Path) -> Result<(), String> {
         return Err(format!("Module evaluation failed: {reason}"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::adopt_former_dir;
+
+    #[test]
+    fn former_data_folder_moves_once_and_never_over_a_current_one() {
+        let base = std::env::temp_dir().join(format!("shadowrun-data-dir-{}", std::process::id()));
+        let former = base.join("Shadowrun");
+        let current = base.join("Shadowrun Enhanced");
+        std::fs::create_dir_all(&former).unwrap();
+        std::fs::write(former.join("settings.json"), b"{}").unwrap();
+
+        assert_eq!(adopt_former_dir(&former, &current), current);
+        assert!(current.join("settings.json").is_file());
+        assert!(!former.exists());
+
+        // With both present, the current folder stays and the former is left alone.
+        std::fs::create_dir_all(&former).unwrap();
+        assert_eq!(adopt_former_dir(&former, &current), current);
+        assert!(former.is_dir());
+
+        std::fs::remove_dir_all(&base).unwrap();
+    }
 }

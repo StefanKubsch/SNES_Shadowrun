@@ -31,6 +31,9 @@ use std::sync::mpsc;
 
 use sdl3_sys::everything::*;
 
+// The product name (user decision 2026-12-18): window title, message boxes and data folder.
+pub const PRODUCT_NAME: &CStr = c"Shadowrun Enhanced";
+
 // The first window size in window points.
 const WINDOW_WIDTH: i32 = 960;
 const WINDOW_HEIGHT: i32 = 720;
@@ -87,7 +90,7 @@ fn fail(message: &str) -> ! {
     unsafe {
         SDL_ShowSimpleMessageBox(
             SDL_MESSAGEBOX_ERROR,
-            c"Shadowrun".as_ptr(),
+            PRODUCT_NAME.as_ptr(),
             text.as_ptr(),
             std::ptr::null_mut(),
         );
@@ -211,7 +214,7 @@ fn main() {
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE.0);
         SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
         let window = SDL_CreateWindow(
-            c"Shadowrun".as_ptr(),
+            PRODUCT_NAME.as_ptr(),
             WINDOW_WIDTH,
             WINDOW_HEIGHT,
             SDL_WINDOW_OPENGL

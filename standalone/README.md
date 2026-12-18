@@ -319,10 +319,14 @@ For a program that runs on its own, pack the game files first and then build
 (user decision 2026-12-17: the files are embedded in the program):
 
 ```sh
-npm run pack:standalone   # standalone/target/game.pak
-cd standalone
-cargo build --release
+npm run build:standalone   # standalone/target/release/Shadowrun Enhanced.exe
 ```
+
+[tools/build-standalone.mjs](../tools/build-standalone.mjs) packs the game files into
+`standalone/target/game.pak`, runs `cargo build --release` and copies the program to
+its product name (user decision 2026-12-18): `Shadowrun Enhanced.exe` on Windows,
+`Shadowrun Enhanced` elsewhere. Rust crate names cannot hold a space, so Cargo itself
+still builds `shadowrun(.exe)`.
 
 [tools/pack-standalone.mjs](../tools/pack-standalone.mjs) takes the files the
 production web edition ships from `src/` and `assets/` and the host's scripts in
@@ -367,8 +371,11 @@ unless `GALLIUM_DRIVER` is set.
 The program finds the game files (`src/`, `assets/`, `standalone/js/`) in
 `SHADOWRUN_ROOT`, in the first folder above itself or the working directory that
 holds them, or else in its embedded pack.
-The save (cartridge SRAM) is `%APPDATA%/Shadowrun/shadowrun.srm` on Windows and
-`$XDG_DATA_HOME/Shadowrun/shadowrun.srm` (default `~/.local/share`) on Linux.
+The save (cartridge SRAM) is `%APPDATA%/Shadowrun Enhanced/shadowrun.srm` on Windows
+and `$XDG_DATA_HOME/Shadowrun Enhanced/shadowrun.srm` (default `~/.local/share`) on
+Linux. The window and message boxes carry the same product name (2026-12-18). A
+former `Shadowrun` data folder is moved to the new name at the first start when no
+`Shadowrun Enhanced` folder exists yet ([src/js.rs](src/js.rs), `data_dir`).
 
 - **Options > Save/load game** shows which save slots are occupied. Save at a bed or
   use this menu while Jake can move freely. Load through **Start saved game** at the

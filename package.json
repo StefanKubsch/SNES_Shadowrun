@@ -16,6 +16,7 @@
     "start": "node tools/serve-browser.mjs",
     "build:web": "node tools/build-web.mjs",
     "pack:standalone": "node tools/pack-standalone.mjs",
+    "build:standalone": "node tools/build-standalone.mjs",
     "check:standalone": "node tools/standalone-rust-check.mjs",
     "build:web:preview": "node tools/build-web.mjs preview",
     "deploy:production": "npm run build:web && wrangler deploy",
