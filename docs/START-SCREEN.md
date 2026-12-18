@@ -388,7 +388,7 @@ the `#downloads` navigation keep the choice reachable by keyboard and screen rea
 `npm run release:standalone` builds the program and writes the archive
 ([tools/build-standalone.mjs](../tools/build-standalone.mjs)); the archive is stored
 without Git LFS so downloads do not count against the LFS bandwidth quota. Beside it,
-`Shadowrun-Enhanced-0.2.0-Windows-x64.zip.sha256`, for example, holds the archive's
+`Shadowrun-Enhanced-0.3.0-Windows-x64.zip.sha256`, for example, holds the archive's
 SHA-256 checksum in the form `sha256sum -c` reads. The release command reads the
 version from the executable and updates the download link metadata. On Windows,
 `Get-FileHash <file> -Algorithm SHA256` shows the same value.
