@@ -2,7 +2,7 @@
 //! thread's native file dialogs.
 
 use std::ffi::{CStr, c_char, c_int, c_void};
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -14,6 +14,8 @@ use crate::{display, js, webgl};
 // The original SRAM and the optional extension in src/storage/srm.mjs.
 const TWO_SLOTS: usize = 0x2000;
 const FOUR_SLOTS: usize = 0x4000;
+const MAX_LIBRARY_FILE: usize = 128 * 1024;
+const LIBRARY_EXTENSION: &str = ".shadowrun";
 const FILTER: &SDL_DialogFileFilter = &SDL_DialogFileFilter {
     name: c"Shadowrun SRAM (*.srm)".as_ptr(),
     pattern: c"srm".as_ptr(),
@@ -70,23 +72,101 @@ fn read_save(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv:
     }
 }
 
-fn write_save(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
-    let Some(bytes) = js::bytes_of(args.get(0)).filter(|bytes| valid_size(bytes.len())) else {
+fn library_dir() -> PathBuf {
+    js::data_dir().join("saves")
+}
+
+fn valid_save_id(id: &str) -> bool {
+    id.split_once('-').is_some_and(|(stamp, suffix)| {
+        stamp.len() == 13
+            && stamp.bytes().all(|byte| byte.is_ascii_digit())
+            && (1..=16).contains(&suffix.len())
+            && suffix.bytes().all(|byte| byte.is_ascii_hexdigit())
+    })
+}
+
+fn library_path(id: &str) -> Option<PathBuf> {
+    valid_save_id(id).then(|| library_dir().join(format!("{id}{LIBRARY_EXTENSION}")))
+}
+
+fn list_save_files(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let entries = match fs::read_dir(library_dir()) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            rv.set(v8::Array::new(scope, 0).into());
+            return;
+        }
+        Err(error) => {
+            eprintln!("Could not list the save library: {error}");
+            rv.set_null();
+            return;
+        }
+    };
+    let mut ids = Vec::new();
+    for entry in entries {
+        let Ok(entry) = entry else { continue };
+        if !entry.file_type().is_ok_and(|kind| kind.is_file()) {
+            continue;
+        }
+        let name = entry.file_name();
+        if let Some(id) = name
+            .to_str()
+            .and_then(|name| name.strip_suffix(LIBRARY_EXTENSION))
+            && valid_save_id(id)
+        {
+            ids.push(id.to_owned());
+        }
+    }
+    ids.sort_unstable_by(|a, b| b.cmp(a));
+    let values: Vec<_> = ids.iter().map(|id| js::string(scope, id)).collect();
+    rv.set(v8::Array::new_with_elements(scope, &values).into());
+}
+
+fn read_save_file(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Some(path) = library_path(&js::string_arg(scope, &args, 0)) else {
+        return;
+    };
+    let mut text = String::new();
+    if File::open(path)
+        .and_then(|file| {
+            file.take((MAX_LIBRARY_FILE + 1) as u64)
+                .read_to_string(&mut text)
+        })
+        .is_ok()
+        && text.len() <= MAX_LIBRARY_FILE
+    {
+        rv.set(js::string(scope, &text));
+    }
+}
+
+fn write_save_file(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Some(path) = library_path(&js::string_arg(scope, &args, 0)) else {
         rv.set_bool(false);
         return;
     };
-    let path = save_path();
+    let contents = js::string_arg(scope, &args, 1);
     let _guard = FILE_WRITE.lock().unwrap();
-    match js::write_file(&path, &bytes) {
-        Ok(()) => {
-            println!("Saved {} bytes to {}", bytes.len(), path.display());
-            rv.set_bool(true);
-        }
-        Err(error) => {
-            eprintln!("Could not save to {}: {error}", path.display());
-            rv.set_bool(false);
-        }
+    if contents.is_empty() || contents.len() > MAX_LIBRARY_FILE || path.exists() {
+        rv.set_bool(false);
+        return;
     }
+    let result = js::write_file(&path, contents.as_bytes());
+    if let Err(error) = &result {
+        eprintln!("Could not save to {}: {error}", path.display());
+    }
+    rv.set_bool(result.is_ok());
 }
 
 fn details_path() -> PathBuf {
@@ -104,22 +184,6 @@ fn read_details(
         Err(error) => {
             eprintln!("Could not read the save details: {error}");
             rv.set_undefined();
-        }
-    }
-}
-
-fn write_details(
-    scope: &mut v8::PinScope,
-    args: v8::FunctionCallbackArguments,
-    mut rv: v8::ReturnValue,
-) {
-    let text = js::string_arg(scope, &args, 0);
-    let _guard = FILE_WRITE.lock().unwrap();
-    match js::write_file(&details_path(), text.as_bytes()) {
-        Ok(()) => rv.set_bool(true),
-        Err(error) => {
-            eprintln!("Could not save the save details: {error}");
-            rv.set_bool(false);
         }
     }
 }
@@ -215,9 +279,10 @@ fn decode_preview(
 
 pub fn install(scope: &mut v8::PinScope, host: v8::Local<v8::Object>) {
     js::set_function(scope, host, "readSave", read_save);
-    js::set_function(scope, host, "writeSave", write_save);
     js::set_function(scope, host, "readSaveDetails", read_details);
-    js::set_function(scope, host, "writeSaveDetails", write_details);
+    js::set_function(scope, host, "listSaveFiles", list_save_files);
+    js::set_function(scope, host, "readSaveFile", read_save_file);
+    js::set_function(scope, host, "writeSaveFile", write_save_file);
     js::set_function(scope, host, "encodePreview", encode_preview);
     js::set_function(scope, host, "decodePreview", decode_preview);
 }
@@ -272,7 +337,7 @@ pub fn open_dialog(window: *mut SDL_Window, export: bool) {
     }
 }
 
-// pollSaveDialog(export): undefined while pending, a status string on completion,
+// pollSaveDialog(exportBytes): undefined while pending, a status string on completion,
 // or the validated raw bytes for the import confirmation.
 pub fn poll_dialog(
     scope: &mut v8::PinScope,
@@ -285,9 +350,14 @@ pub fn poll_dialog(
     let status = match choice {
         Err(()) => "error",
         Ok(None) => "cancelled",
-        Ok(Some(path)) if args.get(0).is_true() => {
+        Ok(Some(path)) if !args.get(0).is_null_or_undefined() => {
             let _guard = FILE_WRITE.lock().unwrap();
-            match read(&save_path()).and_then(|bytes| js::write_file(&path, &bytes)) {
+            let Some(bytes) = js::bytes_of(args.get(0)).filter(|bytes| valid_size(bytes.len()))
+            else {
+                rv.set(js::string(scope, "invalid"));
+                return;
+            };
+            match js::write_file(&path, &bytes) {
                 Ok(()) => "exported",
                 Err(error) => {
                     eprintln!("Could not export SRM to {}: {error}", path.display());
@@ -309,6 +379,20 @@ pub fn poll_dialog(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_ids_are_flat_generated_filenames() {
+        assert!(valid_save_id("0000000000000-4"));
+        assert!(valid_save_id("1797590000000-d87d8c040c398518"));
+        for id in [
+            "../shadowrun",
+            "1797590000000-../bad",
+            "1797590000000-",
+            "CON",
+        ] {
+            assert!(!valid_save_id(id));
+        }
+    }
 
     #[test]
     fn base64_round_trip() {

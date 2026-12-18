@@ -14,7 +14,7 @@ import { LiveGame } from '../video/live-game.mjs';
 import { createSessionSound, sessionMusic } from './soundtrack-session.mjs';
 import { BusSequencer } from './mix-buses.mjs';
 import { counterBytes } from '../platform/devices.mjs';
-import { SaveWatch, saveHash } from './save-file.mjs';
+import { SaveWatch, loadableSlot, saveHash } from './save-file.mjs';
 import { Recorder, unpackInput } from './recording.mjs';
 import { DEBUG_ROOM_EVENT, debugRoomReachable, warpToDebugRoom } from './debug-room.mjs';
 import { SHARED_SHOWN, SHARED_CHEATS, INPUT_WORDS } from './shared-input.mjs';
@@ -151,6 +151,17 @@ self.onmessage = ({ data }) => {
     if (data.command === 'start') {
       if (!cartridge) throw Error('The game data are not loaded yet.');
       const gameplay = gameplaySettings(data.gameplay);
+      const startSlot = data.startSlot ?? null;
+      const standaloneMenus = data.standaloneMenus === true;
+      if (startSlot !== null && !loadableSlot(data.sram, startSlot, gameplay.fourSaveSlots))
+        throw Error('The saved game is unavailable.');
+      // The standalone can replace a session in this worker. Keep the shared
+      // picture counters in step with the host and clear the old pump and requests.
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      failed = marked = debugRoom = false;
+      saveSlot = -1;
+      pendingLanguage = pendingVideo = null;
       markers = data.markers === true;
       cheats = cheatMask(data.cheats);
       const language = LANGUAGES.includes(data.language) ? data.language : ENGLISH;
@@ -210,6 +221,7 @@ self.onmessage = ({ data }) => {
         gameplay,
         language,
         video,
+        { startSlot, standaloneMenus },
       );
       // The page's stored save (save-file.mjs) is the cartridge SRAM; whatever the game saves goes back to it.
       // Game data from the data package (src/data/cartridge.mjs): the original bytes by ROM offset.
@@ -240,6 +252,8 @@ self.onmessage = ({ data }) => {
           sharedPictures: true,
           counter: counterBytes(seed),
           sram: data.sram ? new Uint8Array(data.sram) : null,
+          startSlot,
+          standaloneMenus,
           onFrame: (f) => {
             recorder.frame(f.nmi, game.memory.wram);
             preview.observe(game, f.pixels, f.changed);

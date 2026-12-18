@@ -107,6 +107,8 @@ const PROFILE_IDS = Object.keys(AUDIO_PROFILES);
 const OWN_TEXT = {
   en: {
     menu: 'Options',
+    pause: 'Game paused',
+    resume: 'Resume game',
     video: 'Video',
     audio: 'Audio',
     quit: 'Quit game',
@@ -121,8 +123,8 @@ const OWN_TEXT = {
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
     start: 'Start game',
+    load: 'Load game',
     game: 'Game',
-    fourSaveSlotsHelp: 'Saving and loading offer four slots instead of the original two.',
     gameLocked: 'Fixed for this game. Quit and restart the program to change it.',
     loading: 'Loading ...',
     about: 'About this game',
@@ -134,6 +136,8 @@ const OWN_TEXT = {
   },
   de: {
     menu: 'Optionen',
+    pause: 'Spiel pausiert',
+    resume: 'Spiel fortsetzen',
     video: 'Video',
     audio: 'Audio',
     quit: 'Spiel beenden',
@@ -148,8 +152,8 @@ const OWN_TEXT = {
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
     start: 'Spiel starten',
+    load: 'Spiel laden',
     game: 'Spiel',
-    fourSaveSlotsHelp: 'Speichern und Laden bieten vier statt der ursprünglichen zwei Plätze.',
     gameLocked: 'Für dieses Spiel festgelegt. Zum Ändern das Programm beenden und neu starten.',
     loading: 'Lade ...',
     about: 'Über dieses Spiel',
@@ -227,9 +231,9 @@ function loadSettings() {
         ? GERMAN
         : ENGLISH,
     // The page's gameplay choices (start.mjs, bugfixes.mjs) with its defaults.
-    gameplay: storedGameplay(JSON.stringify(stored.gameplay ?? null)),
-    // Highlight objects (src/video/object-markers.mjs), off by default as on the page.
-    markers: stored.markers === true,
+    gameplay: { ...storedGameplay(JSON.stringify(stored.gameplay ?? null)), fourSaveSlots: false },
+    // Highlight objects (src/video/object-markers.mjs), enabled until explicitly turned off.
+    markers: stored.markers !== false,
   };
 }
 const settings = loadSettings();
@@ -716,7 +720,6 @@ const audioPage = {
 const GAMEPLAY_KEYS = [
   'bugfixes',
   'preventExploits',
-  'fourSaveSlots',
   'instantText',
   'fluidControls',
   'autoOpenDoors',
@@ -753,6 +756,7 @@ const gamePage = {
 };
 
 const sendGame = (data) => host.gameCommand(JSON.stringify(data));
+let resumeAfterLoad = false;
 const cheatCopy = () => CHEAT_COPY[language];
 let cheatMask = 0;
 const cheatsPage = {
@@ -777,10 +781,15 @@ const saves = createSaveMenu({
   host,
   language: () => language,
   text: page,
-  atStart: () => start.active,
   inGame: () => start.state === 'running',
-  fourSlots: () => settings.gameplay.fourSaveSlots,
   send: sendGame,
+  load(id) {
+    if (start.active) beginGame(id);
+    else {
+      resumeAfterLoad = true;
+      sendGame({ command: 'load-save', id });
+    }
+  },
 });
 
 const recording = createRecordingMenu({
@@ -823,7 +832,7 @@ function setLanguage(code) {
   start.refresh();
 }
 
-const rootPage = {
+const optionsPage = {
   title: () => own('menu'),
   items: () => [
     {
@@ -835,16 +844,21 @@ const rootPage = {
     { label: () => own('video'), activate: (menu) => menu.enter(videoPage) },
     { label: () => audioCopy().title, activate: (menu) => menu.enter(audioPage) },
     { label: () => own('game'), activate: (menu) => menu.enter(gamePage) },
-    { label: () => page('saves'), activate: (menu) => saves.open(menu) },
+    saves.files,
     { label: () => cheatCopy().title, activate: (menu) => menu.enter(cheatsPage) },
     { label: () => page('recording'), activate: (menu) => menu.enter(recording.page) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
-    // The start screen has its own Quit entry.
-    {
-      label: () => own('quit'),
-      activate: (menu) => menu.enter(quitPage),
-      hidden: () => start.active,
-    },
+  ],
+};
+
+const pausePage = {
+  title: () => own('pause'),
+  items: () => [
+    { label: () => own('resume'), activate: (menu) => menu.close() },
+    saves.save,
+    saves.load,
+    { label: () => own('menu'), activate: (menu) => menu.enter(optionsPage) },
+    { label: () => own('quit'), activate: (menu) => menu.enter(quitPage) },
   ],
 };
 
@@ -874,6 +888,7 @@ function requestQuit() {
 const PROJECT_URL = 'https://github.com/StefanKubsch/SNES_Shadowrun';
 const aboutPage = {
   title: () => own('about'),
+  footer: () => `Version ${host.version}`,
   items: () => [
     {
       label: () => own('openProject'),
@@ -884,7 +899,7 @@ const aboutPage = {
 };
 
 const font = await loadPixelFont();
-const menu = new Menu(font, rootPage, { hint: () => own('hint') });
+const menu = new Menu(font, pausePage, { hint: () => own('hint') });
 
 // The supplied logo of the page's start screen, or null (the screen then shows text).
 function readLogo() {
@@ -898,23 +913,19 @@ function readLogo() {
     return null;
   }
 }
+function beginGame(id) {
+  start.starting();
+  sendGame({ command: 'begin', id, gameplay: settings.gameplay, markers: settings.markers });
+}
 const start = new StartScreen(
   crt,
   font,
   readLogo(),
   (key) => ({ title: 'Shadowrun', handbook: MANUAL_COPY[language].title })[key] ?? own(key),
   {
-    start() {
-      start.starting();
-      host.gameCommand(
-        JSON.stringify({
-          command: 'begin',
-          gameplay: settings.gameplay,
-          markers: settings.markers,
-        }),
-      );
-    },
-    menu: () => menu.show(),
+    start: () => beginGame(),
+    load: () => saves.showLoad(menu),
+    menu: () => menu.show(optionsPage),
     handbook() {
       const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = ARROW_NAMES[language];
       const view = createHandbook({
@@ -975,6 +986,11 @@ globalThis.__display = {
   // mouse in menu pixels and in window pixels, and the menu image for the host
   // (menuPixels; 1 if new, 0 if unchanged).
   menuOpen: () => (menu.open || start.active ? 1 : 0),
+  resumeAfterLoad() {
+    const resume = resumeAfterLoad;
+    resumeAfterLoad = false;
+    return resume ? 1 : 0;
+  },
   // Whether the open menu page takes typed text (1 or 0; the host then turns on its
   // text input and keeps letter keys from acting), and that text.
   menuTyping: () => (menu.typing && !dialogOpen() ? 1 : 0),
@@ -984,7 +1000,7 @@ globalThis.__display = {
   // Milliseconds until the menu needs drawing again without input (the blinking text
   // cursor), or -1: the host's idle wait ends then.
   menuWakeIn: () => (dialogOpen() ? -1 : menu.wakeIn()),
-  openMenu: () => menu.show(),
+  openMenu: () => menu.show(start.active ? optionsPage : pausePage),
   // The window's close button (host): ask before quitting.
   requestQuit,
   // A key's inputs (newline separated) or a mouse button while a binding waits.
@@ -1003,7 +1019,10 @@ globalThis.__display = {
       start.pointer(point.x, point.y, click === 1);
     }
   },
-  saveResult: (result) => saves.saved(result, menu),
+  saveResult(result) {
+    if (result === -3 && start.state === 'starting') start.loadFailed();
+    saves.saved(result, menu);
+  },
   menuPixels: null,
   renderMenu(width, height) {
     saves.poll(menu);

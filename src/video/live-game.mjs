@@ -1,10 +1,7 @@
 // Live cold start (user decision 2026-10-30, docs/STRATEGY.md): the
 // native owner begins at reset 00:E382 and runs from the start with
 // lag-free frames (src/vm/frame-events.mjs), live pad, native APU and PPU.
-// No observation of the original, no adopted state. Logo,
-// SPC transfer, intro, title and menu run through the same equations as
-// in the original comparison; 'New Game' leads into the
-// main loop.
+// The host can also supply a checked slot to enter directly after initialization.
 //
 // Power-on state as in the original comparison (Mesen AllZeros, tools/mesen.mjs):
 // WRAM zero, registers as after reset (E=1, P=34, S=01FF). On the hardware
@@ -16,6 +13,7 @@ import { detachStateOwners } from '../state/state-owners.mjs';
 import { VmMemory, VmFault, SRAM_SIZE, SRAM_SIZE_FOUR_SLOTS, WRAM_SIZE } from '../vm/memory.mjs';
 import { installPortExtension } from '../data/port-extension.mjs';
 import { installLanguage, ENGLISH } from '../data/language.mjs';
+import { restoreDefaultSettings } from '../frontend/settings.mjs';
 import { GameLoop } from '../script/game-loop.mjs';
 import { nativeOpcodeTargets } from '../data/native-opcode-targets.mjs';
 import { nativeTarget } from '../script/native-targets.mjs';
@@ -40,11 +38,12 @@ const need = (ok, reason) => {
 // Target choice with the glove (proof/replay/native-glove-target.mjs, special-natives.mjs).
 const CHOOSING = new Set([0x809bc6, 0x809bb9, 0x809bd3, 0x809c33, 0x808d0b]);
 // The plain game loop over the JS scheduler.
-const gameLoop = (game) =>
+const gameLoop = (game, startSlot) =>
   new GameLoop(game.vm, {
     devices: game.devices,
     admitted: nativeOpcodeTargets,
     implementation: nativeTarget,
+    startSlot,
   });
 // Equal typed arrays of the same type, compared word by word where they allow it.
 function sameArray(a, b) {
@@ -83,6 +82,8 @@ export class LiveGame {
       onIdlePicture = null,
       counter,
       sram = null,
+      startSlot = null,
+      standaloneMenus = false,
       gameplay = ORIGINAL_GAMEPLAY,
       languages = {},
       language = ENGLISH,
@@ -104,6 +105,8 @@ export class LiveGame {
       cart = new Uint8Array(size);
     if (sram) cart.set(sram.subarray(0, size));
     this.memory = new VmMemory(cartridge.rom, new Uint8Array(WRAM_SIZE), cart);
+    // Host volume and bindings take over when the original options are hidden.
+    if (standaloneMenus) restoreDefaultSettings(this.memory);
     detachObjectStorage(this.memory.wram);
     detachStateOwners(this.memory.wram);
     this.memory.textEdits = cartridge.textEdits ?? null;
@@ -112,10 +115,8 @@ export class LiveGame {
     // Text language (src/data/language.mjs): languages maps a code to buildLanguage's result.
     this.languages = languages;
     this.setLanguage(language);
-    // The game's settings as the lifted code sees them through its accessors (a.vm):
-    // gameplay options, the cheats mask and the start menu's credits entry, which the
-    // browser port exposes as the fourth entry.
-    this.vm = { mem: this.memory, gameplay: settings, startMenuCredits: true };
+    // Game settings exposed through the live accessors (a.vm).
+    this.vm = { mem: this.memory, gameplay: settings, startMenuCredits: true, standaloneMenus };
     this.gameplay = settings;
     this.sound = sound;
     // The register-free picture state of live play; it is also the device bus.
@@ -155,7 +156,7 @@ export class LiveGame {
       frameJobs: runFrameJobs,
       ...(counter ? { counter } : {}),
     });
-    this.loop = gameLoop(this);
+    this.loop = gameLoop(this, startSlot);
     // controlNmi: number of NMIs at the last call of the player control 80:E014
     // (runs every frame while the player steers freely; src/game/pointer.mjs).
     // choosing: a target choice with the glove (9BC6 and relatives, special natives

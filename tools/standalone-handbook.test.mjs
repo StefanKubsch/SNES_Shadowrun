@@ -55,10 +55,12 @@ test('the start screen opens the handbook directly without starting the game', (
     draw: (_, x, y, text) => draws.push({ x, y, text }),
   };
   const options = { items: () => [] };
+  const load = { items: () => [] };
   const view = {};
   const menu = new Menu(font, options);
   const start = new StartScreen({ draw() {}, setOverlay() {} }, font, null, (key) => key, {
     start: () => assert.fail('Unexpected game start'),
+    load: () => menu.show(load),
     menu: () => menu.show(),
     handbook: () => menu.show({ view }),
     quit: () => assert.fail('Unexpected quit'),
@@ -75,6 +77,10 @@ test('the start screen opens the handbook directly without starting the game', (
   start.action('up');
   start.action('accept');
   assert.equal(menu.page.page, options);
+  menu.close();
+  start.action('up');
+  start.action('accept');
+  assert.equal(menu.page.page, load);
 });
 
 test('handbook wraps long bindings in a narrow window without colliding with descriptions', () => {

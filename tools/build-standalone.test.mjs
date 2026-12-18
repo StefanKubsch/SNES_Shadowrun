@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { PRODUCT_NAME, checksumLine, programNames, zipFile } from './build-standalone.mjs';
-import { DOWNLOADS, checksumUrl, downloadUrl } from '../src/browser/downloads.mjs';
+import { DOWNLOADS, checksumUrl, downloadUrl, windowsArchive } from '../src/browser/downloads.mjs';
 
 test('the standalone program takes its product name on every platform', () => {
   assert.equal(PRODUCT_NAME, 'Shadowrun Enhanced');
@@ -39,11 +39,12 @@ test('the download archive holds the program under its name, deflated with a che
 });
 
 test('every download names an archive in the release folder on GitHub', () => {
+  assert.equal(windowsArchive('0.2.0'), 'Shadowrun-Enhanced-0.2.0-Windows-x64.zip');
   for (const entry of DOWNLOADS) {
     assert.equal(checksumUrl(entry), `${downloadUrl(entry)}.sha256`);
     assert.match(
       downloadUrl(entry),
-      /^https:\/\/github\.com\/StefanKubsch\/SNES_Shadowrun\/raw\/main\/release\/[\w.-]+\.zip$/,
+      /^https:\/\/github\.com\/StefanKubsch\/SNES_Shadowrun\/raw\/main\/release\/Shadowrun-Enhanced-\d+\.\d+\.\d+(?:-[\w.-]+)?-Windows-x64\.zip$/,
     );
   }
 });

@@ -42,7 +42,7 @@ const LOGO_LIST = 0x8a8000,
 // lifted startup runs it without the JSL frame (its return address lies only in free
 // stack bytes). The RTL form for register-level callers is in
 // proof/frontend-caller/boot-screens.mjs.
-export function* bootScreensInPlace(h, events) {
+export function* bootScreensInPlace(h, events, shown = !introSkipped(h.a)) {
   let m;
   const wait = () => waitForFrame(h, events, m.port),
     hold = function* (frames) {
@@ -58,9 +58,6 @@ export function* bootScreensInPlace(h, events) {
       };
       yield* fadeIn(m.video, wait);
     };
-  // The skipIntro option (src/game/bugfixes.mjs) keeps the screens' state work (sound
-  // driver, settings, output mode) and leaves out their pictures, holds and fades.
-  const shown = !introSkipped(h.a);
   yield () => {
     m = sceneRuntime(h);
     bootState(m.wram).clearedWord = 0;
@@ -73,8 +70,7 @@ export function* bootScreensInPlace(h, events) {
   }
   yield () => {
     disableNmi(m.wram, m.port);
-    // The settings word keeps its known bits; an invalid checksum restores the
-    // defaults.
+    // Keep known bits and restore the defaults if the checksum fails.
     const { mem } = m,
       settings = readSaveSettings(mem.sram);
     writeSaveSettings(mem.sram, {

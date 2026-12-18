@@ -243,6 +243,9 @@ fn save_dialog(_: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8:
 
 pub fn install(scope: &mut v8::PinScope) {
     let host = js::install_host(scope);
+    let version = js::string(scope, crate::PRODUCT_VERSION);
+    let version_key = js::string(scope, "version");
+    host.set(scope, version_key, version);
     set_function(scope, host, "locale", locale);
     set_function(scope, host, "windowInfo", window_info);
     set_function(scope, host, "setWindow", set_window);

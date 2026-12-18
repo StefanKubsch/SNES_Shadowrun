@@ -4,10 +4,10 @@
 // writes the pad and the pictures shown into the shared words, as start.mjs does.
 import '../../src/browser/game-worker.mjs';
 import { SHARED_CHEATS, SHARED_WORDS } from '../../src/browser/shared-input.mjs';
-import { mergeSave } from '../../src/browser/save-file.mjs';
-import { parseSaveDetails, updateSaveDetails } from '../../src/browser/save-details.mjs';
+import { updateSaveDetails } from '../../src/browser/save-details.mjs';
 import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from '../../src/browser/save-preview.mjs';
 import { recordingFileName } from './recording.mjs';
+import { addLibrarySave, readLibrarySave, splitSave } from './save-library.mjs';
 import { ENGLISH, LANGUAGES, loadLanguageAsset } from '../../src/data/language.mjs';
 import { cheatMask } from '../../src/game/cheat-settings.mjs';
 
@@ -33,29 +33,52 @@ let language = ENGLISH,
   languageAsset = Promise.resolve(null);
 let started = false,
   loaded = false,
-  begun = false,
+  request = null,
+  starting = false,
   gameplay,
   markers = false,
   video = 'pal',
-  save = null,
-  saveWritable = true;
+  startingFromSave = false;
 async function startSession() {
-  if (started || !loaded || !begun) return;
-  started = true;
-  const code = language;
-  const stored = host.readSave();
-  saveWritable = typeof stored !== 'string';
-  save = stored instanceof ArrayBuffer ? new Uint8Array(stored) : null;
-  send({
-    command: 'start',
-    shared: words,
-    sram: save,
-    language: code,
-    languageAsset: await languageAsset,
-    video,
-    gameplay,
-    markers,
-  });
+  if (!loaded || !request || starting) return;
+  const { id } = request;
+  request = null;
+  starting = true;
+  startingFromSave = id !== undefined;
+  try {
+    let assetRequest, asset;
+    do {
+      assetRequest = languageAsset;
+      asset = await assetRequest;
+    } while (assetRequest !== languageAsset);
+    const saved = startingFromSave ? readLibrarySave(host, id) : null;
+    if (startingFromSave && !saved) {
+      host.saveResult(-3);
+      return;
+    }
+    started = true;
+    self.onmessage({
+      data: {
+        command: 'start',
+        shared: words,
+        sram: saved?.save ?? null,
+        language,
+        languageAsset: asset,
+        video,
+        gameplay,
+        markers,
+        startSlot: saved ? 0 : null,
+        standaloneMenus: true,
+      },
+    });
+  } catch (error) {
+    if (startingFromSave) {
+      host.log(`Load game failed: ${error.message}`);
+      host.saveResult(-3);
+    } else host.fatal(error.message);
+  } finally {
+    starting = startingFromSave = false;
+  }
 }
 // A language switch: before the start it is kept for the start message; in a running
 // game the worker switches at its next pad read, as on the page.
@@ -81,34 +104,34 @@ globalThis.__game = {
       return;
     }
     if (data.command === 'begin') {
-      begun = true;
-      gameplay = data.gameplay;
+      request = data;
+      gameplay = { ...data.gameplay, fourSaveSlots: false };
       markers = data.markers === true;
       startSession();
       return;
     }
+    if (data.command === 'load-save' && started) {
+      request = data;
+      startSession();
+      return;
+    }
+    if (data.command === 'markers') markers = data.on === true;
     if (data.command === 'video') video = data.video;
     if (started || data.command !== 'video') send(data);
   },
 };
 
-// The page's slot details beside the save (save-details.mjs, as start.mjs keeps
-// them): each saved slot's time and preview, bound to its exact slot bytes.
-// The previews are PNG data URLs, encoded by the host.
-function keepSaveDetails(previous, { savePreviews, savedSlots }) {
+// A completed in-game slot becomes its own library file, with its time and preview.
+function keepSaves({ save, savePreviews, savedSlots }) {
+  if (!savedSlots.length) return;
   const previews = (savePreviews ?? []).map((preview) => {
     const image = preview && host.encodePreview(PREVIEW_WIDTH, PREVIEW_HEIGHT, preview.pixels);
     return image ? { room: preview.room, image } : null;
   });
-  const details = updateSaveDetails(
-    previous,
-    save,
-    parseSaveDetails(host.readSaveDetails() ?? '[]'),
-    new Date().toISOString(),
-    previews,
-    savedSlots ?? [],
-  );
-  host.writeSaveDetails(JSON.stringify(details));
+  const details = updateSaveDetails(null, save, [], new Date().toISOString(), previews, savedSlots);
+  const games = splitSave(save, details, savedSlots);
+  const kept = games.length > 0 && games.every(({ contents }) => addLibrarySave(host, contents));
+  host.saveResult(kept ? 0 : -2);
 }
 
 // A recording export (Options > Recording). The menu holds the pictures, so the worker
@@ -152,16 +175,13 @@ globalThis.__onPost = (message) => {
     return;
   }
   if (message.ready) {
+    if (startingFromSave) host.saveResult(-4);
     host.log('Game started.');
     return;
   }
   // The new SRAM after a save (the ready message's save is only its hash).
   if (message.save instanceof Uint8Array) {
-    const previous = save;
-    save = mergeSave(save, message.save);
-    const kept = saveWritable && host.writeSave(save);
-    if (kept) keepSaveDetails(previous, message);
-    host.saveResult(kept ? (message.savedSlots[0] ?? 4) : -2);
+    keepSaves(message);
     return;
   }
   // The recording, for the export dialog (Options > Recording) or, after a fault,

@@ -8,7 +8,7 @@ first, Android and iOS later.
 
 - **Game thread** ([src/game.rs](src/game.rs)): one V8 isolate (the `v8` crate, with
   JIT) runs [js/prelude.js](js/prelude.js) and then [js/main.mjs](js/main.mjs), which
-  loads the unchanged game worker [src/browser/game-worker.mjs](../src/browser/game-worker.mjs)
+  loads the shared game worker [src/browser/game-worker.mjs](../src/browser/game-worker.mjs)
   straight from the repository. Every change to the JavaScript game therefore reaches
   the standalone program without porting.
 - **Prelude**: the few web APIs the worker and its imports use (`self`, `postMessage`,
@@ -21,7 +21,7 @@ first, Android and iOS later.
   statically) for the window, an OpenGL 4.3 core context and the input. The game runs
   on its own clock (user decision 2026-12-17, [src/game_clock.rs](src/game_clock.rs)):
   a clock thread advances the worker's "shown" word once per game picture, and the
-  unchanged worker computes until it is two pictures ahead of it (`LEAD` in
+  worker computes until it is two pictures ahead of it (`LEAD` in
   game-worker.mjs). Each picture's sound goes from the game thread straight to the
   audio thread, and at each refresh the display shows the newest picture up to one
   past the clock. When the display's rate is within 1 % of the game's (NTSC on 60 Hz),
@@ -329,8 +329,8 @@ npm run build:standalone   # standalone/target/release/Shadowrun Enhanced.exe
 `standalone/target/game.pak`, runs `cargo build --release` and copies the program to
 its product name (user decision 2026-12-18): `Shadowrun Enhanced.exe` on Windows,
 `Shadowrun Enhanced` elsewhere. Rust crate names cannot hold a space, so Cargo itself
-still builds `shadowrun(.exe)`. `npm run release:standalone` also writes the download
-archive `release/Shadowrun-Enhanced-Windows-x64.zip` and its SHA-256 checksum
+still builds `shadowrun(.exe)`. `npm run release:standalone` also writes the versioned download
+archive `release/Shadowrun-Enhanced-0.2.0-Windows-x64.zip` and its SHA-256 checksum
 (`.zip.sha256`); the web start screen links to the archive
 (docs/START-SCREEN.md, "Download").
 
@@ -377,27 +377,40 @@ unless `GALLIUM_DRIVER` is set.
 The program finds the game files (`src/`, `assets/`, `standalone/js/`) in
 `SHADOWRUN_ROOT`, in the first folder above itself or the working directory that
 holds them, or else in its embedded pack.
-The save (cartridge SRAM) is `%APPDATA%/Shadowrun Enhanced/shadowrun.srm` on Windows
-and `$XDG_DATA_HOME/Shadowrun Enhanced/shadowrun.srm` (default `~/.local/share`) on
-Linux. The window and message boxes carry the same product name (2026-12-18). A
+The data folder is `%APPDATA%/Shadowrun Enhanced` on Windows and
+`$XDG_DATA_HOME/Shadowrun Enhanced` (default `~/.local/share`) on Linux. A
 former `Shadowrun` data folder is moved to the new name at the first start when no
 `Shadowrun Enhanced` folder exists yet ([src/js.rs](src/js.rs), `data_dir`).
 
-- **Options > Save/load game** shows which save slots are occupied. Save at a bed or
-  use this menu while Jake can move freely. Load through **Start saved game** at the
-  title menu. Beside the slots, the page shows the chosen game's preview, room and
-  save time, as the browser's slot cards do
-  ([save-details.mjs](../src/browser/save-details.mjs)). Each save keeps them in
-  `save-details.json` beside the `.srm`, with the preview as a PNG data URL encoded
-  by the host ([src/saves.rs](src/saves.rs)). They are bound to the exact slot
-  bytes, so a game saved elsewhere or imported shows "No image" until it is saved
-  here.
-- **Export .srm** copies the current disk save. On the standalone start screen,
-  **Import .srm** accepts 8 KiB and 16 KiB raw files and asks before replacing the
-  stored save. To use games 3 and 4, enable **Four save slots** in the game options
-  before starting. Saves made with two slots enabled preserve stored games 3 and 4.
+The standalone uses the version in [Cargo.toml](Cargo.toml). The current version
+appears under **About this game** and on the command line with
+`"Shadowrun Enhanced.exe" --version` (`./"Shadowrun Enhanced" --version` on Linux).
+Bump the Cargo version for a standalone release and update `Cargo.lock`.
+Use a patch increment for fixes and a minor increment for new features before
+1.0. The release command reads the version from the executable for the ZIP name
+and updates the web download link after writing the archive and checksum.
+
+- Press **Esc**, **Home** or **Select+Start** for the pause menu. **Save game**
+  writes a new file while Jake can move freely. Saving at a bed also adds a
+  library entry. **Load game** shows the newest games first, with a preview, room
+  and save time when available. It asks before replacing the running game and
+  takes Jake to the saved room's entrance. **Load game** is also available on
+  the standalone start screen.
+- Each game lives in its own `.shadowrun` bundle in the data folder's `saves`
+  directory. The first visit to the library copies each valid slot from an older
+  `shadowrun.srm` and keeps any matching preview and date from `save-details.json`.
+  The original files stay available for use with earlier versions.
+- The standalone title menu offers **New Game** and **Credits**. Use
+  **Options > Controls** for bindings and **Options > Audio** for volume.
+  The game starts with the original default sound and control modes even if
+  an imported SRAM file contains different settings.
+- **Options > Save files > Import .srm** accepts 8 KiB and 16 KiB SRAM files and
+  adds a separate library entry for every valid occupied slot.
+  **Export .srm** exports the selected game as an 8 KiB file with its save in slot 1.
   File selection uses SDL's system dialogs. On Linux these need a desktop file
   chooser, such as an XDG Desktop Portal backend or Zenity.
+- **Options > Game > Highlight objects** is on by default and can be changed
+  during play. The chosen value is saved in `settings.json`.
 - **Options > Cheats** toggles health, money, attributes and skills, and spells.
   Changes take effect at the game's next input read. The switches start off at
   each program launch. Saved games retain changes to Jake's stats, money and spells.

@@ -23,9 +23,9 @@ const COPY = {
       ['in the browser options', 'in the standalone options'],
     ],
     saveHelp: [
-      'Save at a bed or through Options > Save/load game while Jake can move freely. Loading starts at the current room entrance.',
-      'Export an .srm backup after saving. Import from Options on the standalone start screen. An import replaces all stored games.',
-      'To load a game, choose Start game, then Start saved game at the title. Choose Four save slots before starting to use games 3 and 4.',
+      'Save at a bed or choose Save game in the pause menu while Jake can move freely.',
+      'Choose Load game in the pause menu or on the standalone start screen to return to the saved room entrance.',
+      'Use Options > Save files to import an .srm or export a selected game. Import adds each valid slot as a separate save.',
     ],
   },
   de: {
@@ -40,9 +40,9 @@ const COPY = {
       ['in den Browseroptionen', 'in den Standalone-Optionen'],
     ],
     saveHelp: [
-      'Speichere an einem Bett oder unter Optionen > Spiel speichern/laden, solange Jake sich frei bewegen kann. Beim Laden beginnt er am Eingang des aktuellen Raums.',
-      'Exportiere nach dem Speichern eine .srm-Sicherung. Importiere über die Optionen im Standalone-Startbildschirm. Der Import ersetzt alle gespeicherten Spiele.',
-      'Wähle zum Laden Spiel starten und dann Gesichertes Spiel starten im Titelmenü. Aktiviere vor dem Start Vier Speicherplätze, um Spiel 3 und 4 zu verwenden.',
+      'Speichere an einem Bett oder wähle Spiel speichern im Pausenmenü, solange Jake sich frei bewegen kann.',
+      'Über Spiel laden im Pausenmenü oder am Standalone-Startbildschirm kehrst du zum Eingang des gespeicherten Raums zurück.',
+      'Unter Optionen > Spielstanddateien kannst du .srm-Dateien importieren oder einen Spielstand exportieren. Der Import fügt jeden gültigen Platz einzeln hinzu.',
     ],
   },
 };

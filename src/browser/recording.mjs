@@ -18,7 +18,7 @@ import {
   MOUSE_COUNTER_SHIFT,
   MOUSE_Y_SHIFT,
 } from './shared-input.mjs';
-import { toBase64, fromBase64 } from './save-file.mjs';
+import { toBase64, fromBase64, loadableSlot } from './save-file.mjs';
 import { recordingStateHash } from '../storage/recording-image.mjs';
 import { gameplaySettings, ORIGINAL_GAMEPLAY } from '../game/bugfixes.mjs';
 import {
@@ -97,7 +97,14 @@ export const unpackInput = (word, keys, mouse, buttons, wheel) => ({
 });
 
 export class Recorder {
-  constructor(seed, sram, gameplay = ORIGINAL_GAMEPLAY, language = ENGLISH, video = 'pal') {
+  constructor(
+    seed,
+    sram,
+    gameplay = ORIGINAL_GAMEPLAY,
+    language = ENGLISH,
+    video = 'pal',
+    { startSlot = null, standaloneMenus = false } = {},
+  ) {
     this.gameplay = gameplaySettings(gameplay);
     this.language = language;
     // The video standard at the start and its switches as [picture, standard].
@@ -105,6 +112,8 @@ export class Recorder {
     this.videoSwitches = [];
     this.seed = seed;
     this.sram = sram ? sram.slice() : null;
+    this.startSlot = startSlot;
+    this.standaloneMenus = standaloneMenus;
     this.inputs = [];
     this.events = [];
     this.checks = [];
@@ -142,6 +151,8 @@ export class Recorder {
       videoSwitches: this.videoSwitches,
       seed: this.seed,
       sram: this.sram ? toBase64(this.sram) : null,
+      ...(this.startSlot === null ? {} : { startSlot: this.startSlot }),
+      ...(this.standaloneMenus ? { standaloneMenus: true } : {}),
       reads: this.reads,
       nmis: this.nmis,
       inputs: this.inputs,
@@ -167,6 +178,7 @@ export function parseRecording(text) {
     !Array.isArray(events) ||
     !LANGUAGES.includes(language) ||
     !Object.hasOwn(VIDEO_STANDARDS, video) ||
+    (data.standaloneMenus !== undefined && typeof data.standaloneMenus !== 'boolean') ||
     !Array.isArray(videoSwitches) ||
     videoSwitches.some(
       (s) => !Number.isInteger(s?.[0]) || !Object.hasOwn(VIDEO_STANDARDS, s?.[1]),
@@ -177,6 +189,9 @@ export function parseRecording(text) {
   const gameplay = gameplaySettings(
     data.gameplay === undefined ? ORIGINAL_GAMEPLAY : data.gameplay,
   );
+  const sram = data.sram ? fromBase64(data.sram) : null;
+  if (data.startSlot !== undefined && !loadableSlot(sram, data.startSlot, gameplay.fourSaveSlots))
+    throw new Error('Damaged recording.');
   return {
     ...data,
     gameplay,
@@ -184,7 +199,7 @@ export function parseRecording(text) {
     video,
     videoSwitches,
     events,
-    sram: data.sram ? fromBase64(data.sram) : null,
+    sram,
     checksCompared: data.format === RECORDING_FORMAT,
   };
 }
@@ -220,6 +235,8 @@ export function replayRecording(
     },
     counter: counterBytes(recording.seed),
     sram: recording.sram ? recording.sram.slice() : null,
+    startSlot: recording.startSlot,
+    standaloneMenus: recording.standaloneMenus,
     input: (k) => {
       while (nextEvent < events.length && events[nextEvent][0] <= read)
         EVENTS.get(events[nextEvent++][1])(game);

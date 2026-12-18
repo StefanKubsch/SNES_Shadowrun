@@ -20,13 +20,13 @@ export const GAME_OWNER_RESUME = 0xa157;
 // 80:A139 / 80:A157: the caller explicitly chooses whether to show the title.
 // The selected save slot or new-game marker is returned as a value. Direct page
 // word 0 is retained for legacy callers; it does not select live control flow.
-export function* gameOwnerSequence(h, events, showTitle = true) {
+export function* gameOwnerSequence(h, events, showTitle = true, startSlot = null) {
   const state = gameStartupState(h.a.mem.wram);
   yield () => {
     // The cycle keeps the music on and restores it after the attract game.
     state.musicOptions = STARTUP_MUSIC_OPTIONS;
   };
-  const choice = yield* titleCycle(h, events, showTitle);
+  const choice = startSlot ?? (yield* titleCycle(h, events, showTitle));
   yield () => {
     state.choice = choice;
     // The game plays music as the saved setting says.

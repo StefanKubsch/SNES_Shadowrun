@@ -64,6 +64,12 @@ recording up to the fault (tools/gameplay-options-browser.test.mjs).
 The standalone host exports the same file from Options > Recording and, after a
 fault, keeps it in the data folder before it reports the fault
 ([standalone/README.md](../standalone/README.md)).
+Loading from the standalone save library starts a new recording with the selected
+game as its initial SRAM and its internal slot index as `startSlot`.
+Replay uses the same direct route into the saved room. Earlier recordings and
+ordinary game starts omit `startSlot`.
+Standalone recordings set `standaloneMenus` to `true` so replay uses the same
+title menu and default cartridge settings as the recorded session.
 A task stop of the lifted code (such as `object_slot_required`) has no message
 of its own; the worker names its reason and hexadecimal details instead
 ([fault-text.mjs](../src/browser/fault-text.mjs), tools/fault-text.test.mjs).

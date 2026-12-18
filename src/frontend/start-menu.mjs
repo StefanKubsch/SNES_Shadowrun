@@ -69,10 +69,8 @@ const SONG_START_MENU = 2,
   MENU_TIMEOUT_AFTER_TITLE = 0x12c,
   MENU_NONE = WORD_MASK,
   MENU_CANCELLED = 0xfffe,
-  MENU_ROWS = 3,
   MENU_SAVED_GAME = 1,
   MENU_OPTIONS = 2,
-  MENU_CREDITS = 3,
   OPTIONS_ROWS = 4;
 // The title starts after music cue 3.
 const TITLE_MUSIC_CUE = 3,
@@ -101,14 +99,16 @@ export function moveArrow(m, row, bank) {
   drawMenuArrow(mem, bank, true);
 }
 
-// The start menu labels, with the Credits row when enabled.
+const creditsMenuRow = (vm) => (vm?.standaloneMenus ? MENU_SAVED_GAME : MENU_OPTIONS + 1);
 export function drawStartMenu(m) {
-  const { mem } = m;
+  const { mem, h } = m;
   clearMenuTilemap(mem);
   drawMenuLabel(mem, 0, MENU_TEXTS.startNewGame);
-  drawMenuLabel(mem, MENU_SAVED_GAME, MENU_TEXTS.startSavedGame);
-  drawMenuLabel(mem, MENU_OPTIONS, MENU_TEXTS.options);
-  if (m.h.a.vm?.startMenuCredits) drawCreditsLabel(mem, MENU_CREDITS);
+  if (!h.a.vm?.standaloneMenus) {
+    drawMenuLabel(mem, MENU_SAVED_GAME, MENU_TEXTS.startSavedGame);
+    drawMenuLabel(mem, MENU_OPTIONS, MENU_TEXTS.options);
+  }
+  if (h.a.vm?.startMenuCredits) drawCreditsLabel(mem, creditsMenuRow(h.a.vm));
 }
 // The saved games : a row per slot, disabled when its checksum fails
 // (valid(slot) runs the save code's 81:B1AB), then Exit. Slots 3 and 4 (four-slot
@@ -342,8 +342,9 @@ export function* chooseStartGame(h, events, afterTitle) {
       drawStartMenu(m);
       state.cursor = 0;
     };
-    const rows = h.a.vm?.startMenuCredits ? MENU_ROWS + 1 : MENU_ROWS;
-    yield* choose(rows);
+    const credits = h.a.vm?.startMenuCredits,
+      creditsRow = creditsMenuRow(h.a.vm);
+    yield* choose(creditsRow + Number(!!credits));
     yield () => (state.choice = MENU_NONE);
     const row = cursor();
     if (row === 0) {
@@ -351,6 +352,10 @@ export function* chooseStartGame(h, events, afterTitle) {
       return yield* finish(state.choice);
     }
     if (row & WORD_SIGN) return yield* finish(MENU_CANCELLED);
+    if (credits && row === creditsRow) {
+      requestCredits(h.a.vm);
+      return yield* finish(MENU_CANCELLED);
+    }
     if (row === MENU_SAVED_GAME) {
       const slots = saveSlotCount(h.a);
       yield () => {
@@ -364,10 +369,6 @@ export function* chooseStartGame(h, events, afterTitle) {
       yield () => (state.choice = slot);
       yield* blink();
       return yield* finish(slot);
-    }
-    if (h.a.vm?.startMenuCredits && row === MENU_CREDITS) {
-      requestCredits(h.a.vm);
-      return yield* finish(MENU_CANCELLED);
     }
     if (row !== MENU_OPTIONS) continue;
     yield () => (state.cursor = 0);

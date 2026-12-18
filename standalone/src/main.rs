@@ -33,6 +33,7 @@ use sdl3_sys::everything::*;
 
 // The product name (user decision 2026-12-18): window title, message boxes and data folder.
 pub const PRODUCT_NAME: &CStr = c"Shadowrun Enhanced";
+pub const PRODUCT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 // The first window size in window points.
 const WINDOW_WIDTH: i32 = 960;
@@ -165,6 +166,13 @@ unsafe fn mouse_position(event: &SDL_Event) -> Option<(f32, f32)> {
 }
 
 fn main() {
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--version")
+    {
+        println!("{} {PRODUCT_VERSION}", PRODUCT_NAME.to_string_lossy());
+        return;
+    }
     let Some(root) = find_root() else {
         fail(
             "Cannot find the game files (src/ and assets/). Set SHADOWRUN_ROOT to the repository.",
@@ -570,6 +578,12 @@ fn main() {
             }
             // The menu (or the start screen) takes the input and pauses the game and the sound.
             let now_open = display_call(scope, &display, "menuOpen", &no_args) == 1.0;
+            if menu_open
+                && !now_open
+                && display_call(scope, &display, "resumeAfterLoad", &no_args) == 1.0
+            {
+                paused = false;
+            }
             if now_open != menu_open || now_open {
                 input.release_all();
             }

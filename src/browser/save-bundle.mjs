@@ -25,22 +25,34 @@ const metadata = (slot) =>
     : null;
 
 export function exportSaveBundle(sram, details) {
+  return new TextEncoder().encode(stringifySaveBundle(sram, details));
+}
+
+export function stringifySaveBundle(sram, details) {
   const save = importSave(sram);
-  return new TextEncoder().encode(
-    JSON.stringify({
-      format: BUNDLE_FORMAT,
-      version: BUNDLE_VERSION,
-      sram: saveToText(save),
-      slots: describeSaveSlots(save, details).map(metadata),
-    }),
-  );
+  return JSON.stringify({
+    format: BUNDLE_FORMAT,
+    version: BUNDLE_VERSION,
+    sram: saveToText(save),
+    slots: describeSaveSlots(save, details).map(metadata),
+  });
 }
 
 export function importSaveBundle(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length > MAX_SAVE_IMPORT_BYTES) throw invalid();
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw invalid();
+  }
+  return parseSaveBundle(text);
+}
+
+export function parseSaveBundle(text) {
   let bundle;
   try {
-    bundle = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    bundle = JSON.parse(text);
   } catch {
     throw invalid();
   }

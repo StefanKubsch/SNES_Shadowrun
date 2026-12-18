@@ -77,6 +77,7 @@ export class StartScreen {
     this.text = text;
     this.entries = [
       { key: 'start', activate: actions.start },
+      { key: 'load', activate: actions.load },
       { key: 'menu', activate: actions.menu },
       { key: 'handbook', activate: actions.handbook },
       { key: 'about', activate: actions.about },
@@ -126,6 +127,10 @@ export class StartScreen {
   // Begins the start: the entries give way to the loading line.
   starting() {
     this.state = 'starting';
+    this.refresh();
+  }
+  loadFailed() {
+    this.state = 'idle';
     this.refresh();
   }
   // Redraws the overlay (also after the CRT or the picture rate changed, which

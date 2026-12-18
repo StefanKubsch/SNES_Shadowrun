@@ -8,7 +8,7 @@ import { bootScreensInPlace } from '../frontend/boot-screens.mjs';
 // the data bank 80 set before its RTS and the owner entry A139 are CPU return metadata,
 // kept for recorded comparisons by tools/startup-entry-adapter.mjs. The original
 // passes the owner A = 1 (show the title first); the caller passes showTitle instead.
-export function* mainStartupSequence(h, events) {
+export function* mainStartupSequence(h, events, showScreens) {
   if (!lagFree(events)) taskStop('game_lag_free_required');
-  yield* bootScreensInPlace(h, events);
+  yield* bootScreensInPlace(h, events, showScreens);
 }

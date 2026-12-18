@@ -41,7 +41,7 @@ export class GameLoop {
   // host: the game's settings as the accessors see them (a.vm: mem, gameplay, cheats,
   // startMenuCredits); devices: LiveDevices;
   // admitted and implementation: the lifted natives without devices.
-  constructor(host, { devices, admitted, implementation }) {
+  constructor(host, { devices, admitted, implementation, startSlot }) {
     const mem = host.mem;
     this.devices = devices;
     this.natives = new ScriptNatives(mem, { admitted, implementation, devices, host });
@@ -63,7 +63,7 @@ export class GameLoop {
     this.rounds = 0;
     // The game's main loop runs (from its main start until it returns to the owner).
     this.ownsGame = false;
-    this.work = new SequenceRunner(this.game(), NATIVE_CALL_CONTINUATIONS);
+    this.work = new SequenceRunner(this.game(startSlot), NATIVE_CALL_CONTINUATIONS);
   }
 
   // Runs up to `budget` work units; a native that pauses inside a round pauses the loop.
@@ -124,7 +124,7 @@ export class GameLoop {
     };
   }
 
-  *game() {
+  *game(startSlot) {
     const a = this.accessor;
     let events = this.interval(CODE_BANK_BASE | RESET_ENTRY);
     // Live play takes game services only and never touches the accessor's CPU
@@ -133,13 +133,12 @@ export class GameLoop {
       resetHardware(accessorPort(a), () => publishResetResidue(a.mem));
       a.dataBank = CODE_BANK;
     };
-    yield* mainStartupSequence(this.services, events);
-    // The skipIntro option opens the first start menu as after a game: title song,
-    // no prologue and no title (src/game/bugfixes.mjs).
+    yield* mainStartupSequence(this.services, events, startSlot == null && !introSkipped(a));
     let showTitle = !introSkipped(a);
     for (;;) {
       const h = this.services,
-        choice = yield* gameOwnerSequence(h, events, showTitle);
+        choice = yield* gameOwnerSequence(h, events, showTitle, startSlot);
+      startSlot = null;
       showTitle = false;
       this.ownsGame = true;
       yield* gameStartSequence(h, events, choice);

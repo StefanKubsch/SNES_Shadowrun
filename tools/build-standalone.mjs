@@ -6,14 +6,14 @@
 // (src/browser/downloads.mjs): the program alone in a ZIP file, and beside it the
 // archive's SHA-256 checksum (user request 2026-12-18) in the form sha256sum -c reads.
 // Usage: node tools/build-standalone.mjs [--archive]
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { buildPack } from './pack-standalone.mjs';
-import { DOWNLOADS, RELEASE_FOLDER } from '../src/browser/downloads.mjs';
+import { RELEASE_FOLDER, windowsArchive } from '../src/browser/downloads.mjs';
 
 export const PRODUCT_NAME = 'Shadowrun Enhanced';
 const CRATE_NAME = 'shadowrun';
@@ -97,14 +97,23 @@ export async function buildStandalone(root, { archive = false } = {}) {
   mkdirSync(join(standalone, 'target'), { recursive: true });
   writeFileSync(join(standalone, 'target', 'game.pak'), (await buildPack(root)).pack);
   run('cargo', ['build', '--release'], standalone);
-  copyFileSync(join(release, built), join(release, product));
-  if (!archive) return join(release, product);
-  const entry = DOWNLOADS.find((d) => d.platform === process.platform);
-  if (!entry) throw new Error(`No download is defined for ${process.platform}`);
-  const out = join(root, RELEASE_FOLDER, entry.file);
+  const executable = join(release, product);
+  copyFileSync(join(release, built), executable);
+  if (!archive) return executable;
+  if (process.platform !== 'win32')
+    throw new Error(`No download is defined for ${process.platform}`);
+  const reported = execFileSync(executable, ['--version'], { encoding: 'utf8' }).trim(),
+    version = reported.slice(PRODUCT_NAME.length + 1);
+  if (reported !== `${PRODUCT_NAME} ${version}` || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version))
+    throw new Error(`Unexpected standalone version: ${reported}`);
+  const out = join(root, RELEASE_FOLDER, windowsArchive(version));
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, zipFile(product, readFileSync(join(release, product))));
+  writeFileSync(out, zipFile(product, readFileSync(executable)));
   writeChecksum(out);
+  writeFileSync(
+    join(root, 'src/browser/standalone-release.mjs'),
+    `// Updated by npm run release:standalone after writing the Windows archive and checksum.\nexport const STANDALONE_VERSION = '${version}';\n`,
+  );
   return out;
 }
 

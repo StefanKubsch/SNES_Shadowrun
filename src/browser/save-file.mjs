@@ -5,7 +5,12 @@
 // option the SRAM has 16 KiB (src/game/save-slots.mjs): the first 8 KiB stay
 // under SAVE_KEY as before, slots 3/4 under SAVE_EXTRA_KEY, and the .srm file
 // then has 16 KiB.
-import { SRAM_SIZE, SRAM_SIZE_FOUR_SLOTS } from '../storage/srm.mjs';
+import {
+  ORIGINAL_SAVE_SLOTS,
+  SRAM_SIZE,
+  SRAM_SIZE_FOUR_SLOTS,
+  occupiedSlots,
+} from '../storage/srm.mjs';
 import { fnv1a } from '../data/fnv.mjs';
 export const SAVE_KEY = 'shadowrun.sram.1',
   SAVE_EXTRA_KEY = 'shadowrun.sram.extra.1';
@@ -58,6 +63,14 @@ export function saveFromText(text) {
 }
 // FNV-1a over the bytes (check value on the page for tests).
 export const saveHash = fnv1a;
+export function loadableSlot(sram, slot, fourSlots) {
+  return (
+    Number.isInteger(slot) &&
+    slot >= 0 &&
+    (fourSlots || slot < ORIGINAL_SAVE_SLOTS) &&
+    occupiedSlots(sram)[slot] === true
+  );
+}
 // Called per picture: a changed SRAM counts as saved once it stayed
 // unchanged for a whole picture, so that no half-written slot reaches
 // the browser. check() then returns a copy, otherwise null.
