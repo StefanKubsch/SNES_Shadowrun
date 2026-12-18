@@ -19,6 +19,7 @@ mod pack;
 mod recording;
 mod saves;
 mod shared;
+mod vblank;
 mod vsync;
 mod webgl;
 
@@ -323,7 +324,11 @@ fn main() {
 
         // The time of the refresh showing the last picture, in ms (vsync.rs), as
         // requestAnimationFrame gives the page (frame-pacing.mjs).
-        let mut clock = vsync::Clock::new();
+        let mut clock = vsync::Clock::new(SDL_GetPointerProperty(
+            SDL_GetWindowProperties(window),
+            SDL_PROP_WINDOW_WIN32_HWND_POINTER,
+            std::ptr::null_mut(),
+        ));
         // The GPU time of the CRT filter's last picture, for the dynamic tube resolution
         // (display.mjs gpuTime): a timer query read once the swap has executed, when the
         // result is ready and the driver idle (a query in the middle of a picture made
@@ -704,10 +709,13 @@ fn main() {
                         Err(error) => eprintln!("Snapshot failed: {error}"),
                     }
                 }
-                let swap_started = sample.as_ref().map(|_| std::time::Instant::now());
+                let swap_started = sample
+                    .as_ref()
+                    .map(|_| (std::time::Instant::now(), display_profile::thread_cycles()));
                 SDL_GL_SwapWindow(window);
-                if let Some(sample) = &mut sample {
-                    sample.swap = swap_started.unwrap().elapsed();
+                if let (Some(sample), Some((at, cycles))) = (&mut sample, swap_started) {
+                    sample.swap = at.elapsed();
+                    sample.swap_kcycles = (display_profile::thread_cycles() - cycles) / 1000;
                 }
                 repaint = false;
             }
@@ -728,7 +736,8 @@ fn main() {
             }
             // The display mode's rate sets the substitute refresh without vsync (vsync.rs)
             // and the game clock's lock (game_clock.rs), exactly where SDL knows it.
-            let mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+            let display_id = SDL_GetDisplayForWindow(window);
+            let mode = SDL_GetCurrentDisplayMode(display_id);
             let display_hz = if mode.is_null() {
                 0.0
             } else if (*mode).refresh_rate_denominator > 0 {
@@ -737,7 +746,7 @@ fn main() {
             } else {
                 (*mode).refresh_rate as f64
             };
-            let refresh = clock.refresh(display_hz, sample.is_some());
+            let refresh = clock.refresh(display_hz, display_id.0, sample.is_some());
             let interval_ms = refresh.at_ms - swapped_at;
             swapped_at = refresh.at_ms;
             game_clock::refreshed(refresh.at, display_hz);
@@ -759,6 +768,8 @@ fn main() {
                 sample.interval = std::time::Duration::from_secs_f64(interval_ms.max(0.0) / 1000.0);
                 let cycles = display_profile::thread_cycles();
                 sample.fence_kcycles = refresh.fence_cycles / 1000;
+                sample.flush_kcycles = refresh.flush_cycles / 1000;
+                sample.query_kcycles = refresh.query_cycles / 1000;
                 sample.refresh_kcycles = (cycles - refresh_cycles) / 1000;
                 refresh_cycles = cycles;
                 profile.record(sample);

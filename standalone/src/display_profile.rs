@@ -34,6 +34,11 @@ pub struct Sample {
     // Thread CPU cycles in the fence wait and in the whole refresh, in thousands.
     pub fence_kcycles: u64,
     pub refresh_kcycles: u64,
+    // Within the fence wait: creating and flushing the fence, and the costliest single
+    // query; and the swap call itself.
+    pub flush_kcycles: u64,
+    pub query_kcycles: u64,
+    pub swap_kcycles: u64,
     pub query: Option<Duration>,
     pub gpu: Option<Duration>,
 }
@@ -64,7 +69,7 @@ impl Profile {
             .count();
         let first = self.refreshes - self.samples.len() + 1;
         println!(
-            "display profile refreshes {first}-{} draws {draws} median/p95 ms: draw {} compose {} swap {} fence {} fallback {} interval {} query {} gpu {} kcycles fence {} refresh {}",
+            "display profile refreshes {first}-{} draws {draws} median/p95 ms: draw {} compose {} swap {} fence {} fallback {} interval {} query {} gpu {} kcycles fence {} refresh {} flush {} query {} swap {}",
             self.refreshes,
             self.summary(|s| s.draw),
             self.summary(|s| Some(s.compose)),
@@ -76,6 +81,9 @@ impl Profile {
             self.summary(|s| s.gpu),
             self.counts(|s| s.fence_kcycles),
             self.counts(|s| s.refresh_kcycles),
+            self.counts(|s| s.flush_kcycles),
+            self.counts(|s| s.query_kcycles),
+            self.counts(|s| s.swap_kcycles),
         );
         self.samples.clear();
     }

@@ -105,7 +105,9 @@ first, Android and iOS later.
   every 300 active refreshes. Draw submission, composition, swap, fence wait,
   fallback sleep, the interval between refresh timestamps and query read are
   elapsed host times. On Windows the profile also reports the display thread's
-  CPU cycles in the fence wait and in the whole refresh. The GPU timer covers
+  CPU cycles in the fence wait and in the whole refresh, and within them in
+  creating and flushing the fence, in the costliest single fence query and in
+  the swap call. The GPU timer covers
   the game picture draw. Unchanged pictures can skip rendering. Empty GPU
   queries are excluded from both the log and the dynamic resolution control.
 - **Start screen** ([js/start-screen.mjs](js/start-screen.mjs)): the page's start screen
@@ -252,6 +254,18 @@ Memory: 260–310 MB working set, about 420 MB private. The V8 heaps were about 
 used of 95 MB committed for the game, and 12 MB and up to 2.5 MB for the display and
 audio isolates (--trace-gc does not tell these two apart); the rest is V8's code and the graphics driver, not split
 further.
+
+The spin sat in a single fence query with a zero timeout: whenever the swap had not
+yet executed, NVIDIA's driver returned only once it had, up to about 11 ms later
+(48–51 M cycles at p95; the status query glGetSynciv spun the same way). On Windows
+the display thread now sleeps in the kernel until the next refresh
+(D3DKMTWaitForVerticalBlankEvent, [src/vblank.rs](src/vblank.rs)) and queries the
+fence only then, and the refresh is timestamped when that event returns. Over the
+same seconds 20–60: the costliest query fell to under 1 M cycles at p95 in the window
+and to 7 k in 3840 x 2160 full screen; the display thread used 1.7–2.7 % of one core
+and the process 12–13 %. The interval between refresh timestamps was 16.67 ms in the
+median and 16.8–17.0 ms at p95 (before: 17.6–19.1 ms), in full screen as well, with
+no missed refresh. A 110 s intro run had no worklet underrun.
 
 ## Build and run
 

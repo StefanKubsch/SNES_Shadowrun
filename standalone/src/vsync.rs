@@ -27,6 +27,14 @@
 //! timestamped late by up to `EARLY`; a missed refresh only adds polls. The swap stays
 //! counted as bound only while it is still pending at that point, so a display that
 //! stops pacing returns to the substitute.
+//!
+//! Even so, a fence query made before the swap had executed still spun up to about
+//! 11 ms in NVIDIA's driver in some spans (2026-12-18: 48 M cycles at p95 in a single
+//! query with a zero timeout; the status query glGetSynciv spun the same way). Where
+//! the display driver's vertical blank event is available (vblank.rs, Windows), the
+//! thread therefore sleeps in the kernel until the next refresh and only then queries
+//! the fence, which has normally executed by then. The refresh is timestamped when
+//! the event returns, unless the swap executed only at a later refresh.
 
 use std::time::{Duration, Instant};
 
@@ -48,6 +56,7 @@ const UNPACED: f64 = 0.5;
 
 pub struct Clock {
     started: Instant,
+    vblank: crate::vblank::VBlank,
     // The end of the last call: after its fence wait and any substitute sleep.
     last: Instant,
     // The smoothed loop time from one call's end to the next call, in ms.
@@ -61,15 +70,20 @@ pub struct Refresh {
     pub at: Instant,
     pub fence: Duration,
     pub fallback: Duration,
-    // Thread CPU cycles in the fence wait (only when profiling).
+    // Thread CPU cycles in the fence wait, in creating and flushing the fence, and in
+    // the costliest single fence query (only when profiling).
     pub fence_cycles: u64,
+    pub flush_cycles: u64,
+    pub query_cycles: u64,
 }
 
 impl Clock {
-    pub fn new() -> Self {
+    /// `hwnd`: the window's native handle (null where there is none).
+    pub fn new(hwnd: *mut std::ffi::c_void) -> Self {
         let now = Instant::now();
         Clock {
             started: now,
+            vblank: crate::vblank::VBlank::new(hwnd),
             last: now,
             own_ms: None,
             bound: false,
@@ -84,10 +98,10 @@ impl Clock {
         (self.last - self.started).as_secs_f64() * 1000.0
     }
 
-    /// Call after each swap with the display's refresh rate in Hz (0 when unknown):
-    /// waits for the swap to execute, without vsync also for the substitute refresh,
-    /// and returns the timestamp and wait durations.
-    pub fn refresh(&mut self, display_hz: f64, profile: bool) -> Refresh {
+    /// Call after each swap with the display's refresh rate in Hz (0 when unknown) and
+    /// SDL's id of the window's display: waits for the swap to execute, without vsync
+    /// also for the substitute refresh, and returns the timestamp and wait durations.
+    pub fn refresh(&mut self, display_hz: f64, display: u32, profile: bool) -> Refresh {
         let started = Instant::now();
         let cycles = profile.then(crate::display_profile::thread_cycles);
         let period_ms = 1000.0
@@ -105,11 +119,41 @@ impl Clock {
             gl::Flush();
             fence
         };
+        let flush_cycles =
+            cycles.map_or(0, |cycles| crate::display_profile::thread_cycles() - cycles);
+        if self.vblank.wait(display) {
+            let refreshed = Instant::now();
+            let query_cycles = Self::wait_for_swap(fence, profile);
+            let completed = Instant::now();
+            // A swap that executed only at a later refresh is timestamped then.
+            let at = if completed - refreshed > period / 2 {
+                completed
+            } else {
+                refreshed
+            };
+            self.bound = true;
+            self.own_ms = None;
+            self.last = at;
+            return Refresh {
+                at_ms: (at - self.started).as_secs_f64() * 1000.0,
+                at,
+                fence: if profile {
+                    completed - started
+                } else {
+                    Duration::ZERO
+                },
+                fallback: Duration::ZERO,
+                fence_cycles: cycles
+                    .map_or(0, |cycles| crate::display_profile::thread_cycles() - cycles),
+                flush_cycles,
+                query_cycles,
+            };
+        }
         if slept {
             std::thread::sleep(first_query - started);
         }
         let waited = Instant::now();
-        Self::wait_for_swap(fence);
+        let query_cycles = Self::wait_for_swap(fence, profile);
         let completed = Instant::now();
         let fence_cycles =
             cycles.map_or(0, |cycles| crate::display_profile::thread_cycles() - cycles);
@@ -146,17 +190,26 @@ impl Clock {
             },
             fallback,
             fence_cycles,
+            flush_cycles,
+            query_cycles,
         }
     }
 
-    // Polls the flushed fence until the GPU has executed the swap.
-    fn wait_for_swap(fence: gl::types::GLsync) {
+    // Polls the flushed fence until the GPU has executed the swap; returns the CPU
+    // cycles of the costliest single query when profiling.
+    fn wait_for_swap(fence: gl::types::GLsync, profile: bool) -> u64 {
+        let mut costliest = 0;
         // SAFETY: the display thread owns the current OpenGL context.
         unsafe {
             if !fence.is_null() {
                 let waited = Instant::now();
                 while waited.elapsed() < LIMIT {
-                    if gl::ClientWaitSync(fence, 0, 0) != gl::TIMEOUT_EXPIRED {
+                    let before = profile.then(crate::display_profile::thread_cycles);
+                    let status = gl::ClientWaitSync(fence, 0, 0);
+                    if let Some(before) = before {
+                        costliest = costliest.max(crate::display_profile::thread_cycles() - before);
+                    }
+                    if status != gl::TIMEOUT_EXPIRED {
                         break;
                     }
                     std::thread::sleep(POLL);
@@ -164,5 +217,6 @@ impl Clock {
                 gl::DeleteSync(fence);
             }
         }
+        costliest
     }
 }
