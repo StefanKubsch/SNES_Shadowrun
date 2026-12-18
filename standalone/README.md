@@ -4,6 +4,11 @@ The game as a native program for Windows and Linux, without a browser or browser
 engine. User decision 2026-12-17: no browser engine; Rust host; Windows and Linux
 first, Android and iOS later.
 
+Download [Shadowrun Enhanced 0.3.1 for Windows x64](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.1-Windows-x64.zip) ([SHA-256 checksum](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.1-Windows-x64.zip.sha256)).
+This archive includes the Examination quest fix. If you already have the
+earlier 0.3.1 build, download the current archive directly. The in-game
+update check compares version numbers.
+
 ## How it works
 
 - **Game thread** ([src/game.rs](src/game.rs)): one V8 isolate (the `v8` crate, with
@@ -334,7 +339,6 @@ archive `release/Shadowrun-Enhanced-<version>-Windows-x64.zip` and its SHA-256 c
 (`.zip.sha256`); the web start screen links to the archive
 (docs/START-SCREEN.md, "Download").
 
-The 0.3.1 Windows download is paused while a Microsoft Defender detection is investigated.
 Set `CARGO_TARGET_DIR` to build into a separate directory while another copy
 of the program is running.
 

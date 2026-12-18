@@ -4,7 +4,9 @@ This port of the classic 1993 Super Nintendo game is a complete disassembly and 
 
 Link to website, play the game here: [Shadowrun SNES Browser Port](https://www.shadowrun-snes.de/)
 
-The standalone Windows download is temporarily unavailable while we investigate a Microsoft Defender detection. You can still play the browser version.
+Download [Shadowrun Enhanced 0.3.1 for Windows x64](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.1-Windows-x64.zip) ([SHA-256 checksum](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.1-Windows-x64.zip.sha256)).
+
+This build includes the Examination quest fix. Unzip the download and start `Shadowrun Enhanced.exe`. If Microsoft Defender shows a cloud check, wait for it to finish.
 
 Other standalone versions (Linux, OSX etc.) are planned or in work, but not yet ready.
 
