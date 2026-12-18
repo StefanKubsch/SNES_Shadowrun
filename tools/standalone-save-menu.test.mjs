@@ -174,3 +174,20 @@ test('a start-screen load can select a save beyond the first page', () => {
   assert.equal(menu.open, false);
   assert.deepEqual(commands, [{ load: '2026121812341-1234' }]);
 });
+
+test('Continue follows the newest readable save and uses legacy dates before the first new save', () => {
+  const sram = fixture();
+  const [detail] = describeSaveSlots(sram);
+  const backup = (savedAt) => splitSave(sram, [{ ...detail, savedAt }])[0].contents;
+  const stored = new Map([
+    ['0000000000000-1', backup('2026-12-17T10:00:00Z')],
+    ['0000000000000-4', backup('2026-12-16T10:00:00Z')],
+    ['2026121812346-1234', 'unreadable'],
+  ]);
+  const { saves } = openSaves({ stored });
+  assert.equal(saves.latest(), '0000000000000-1');
+  stored.set('2026121812345-1234', backup(null));
+  assert.equal(saves.latest(), '2026121812345-1234');
+  stored.clear();
+  assert.equal(saves.latest(), undefined);
+});

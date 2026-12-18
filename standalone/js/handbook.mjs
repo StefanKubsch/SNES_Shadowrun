@@ -24,7 +24,7 @@ const COPY = {
     ],
     saveHelp: [
       'Save at a bed or choose Save game in the pause menu while Jake can move freely.',
-      'Choose Load game in the pause menu or on the standalone start screen to return to the saved room entrance.',
+      'Choose Continue on the start screen for your latest save, or Load game to choose a save and return to its room entrance.',
       'Use Options > Save files to import an .srm or export a selected game. Import adds each valid slot as a separate save.',
     ],
   },
@@ -41,7 +41,7 @@ const COPY = {
     ],
     saveHelp: [
       'Speichere an einem Bett oder wähle Spiel speichern im Pausenmenü, solange Jake sich frei bewegen kann.',
-      'Über Spiel laden im Pausenmenü oder am Standalone-Startbildschirm kehrst du zum Eingang des gespeicherten Raums zurück.',
+      'Fortsetzen am Startbildschirm lädt den jüngsten Spielstand. Über Spiel laden kannst du einen Stand auswählen und zum gespeicherten Raumeingang zurückkehren.',
       'Unter Optionen > Spielstanddateien kannst du .srm-Dateien importieren oder einen Spielstand exportieren. Der Import fügt jeden gültigen Platz einzeln hinzu.',
     ],
   },

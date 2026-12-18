@@ -75,6 +75,7 @@ export class StartScreen {
     this.font = font;
     this.logo = logo;
     this.text = text;
+    this.continueEntry = { key: 'resume', activate: actions.resume };
     this.entries = [
       { key: 'start', activate: actions.start },
       { key: 'load', activate: actions.load },
@@ -96,6 +97,17 @@ export class StartScreen {
   }
   get active() {
     return this.state === 'idle';
+  }
+  setContinue(available) {
+    if (available === (this.entries[0] === this.continueEntry)) return;
+    if (available) {
+      this.entries.unshift(this.continueEntry);
+      this.index = 0;
+    } else {
+      this.entries.shift();
+      this.index = Math.max(0, this.index - 1);
+    }
+    this.refresh();
   }
   // The game's first picture ends the start screen.
   picture() {
@@ -184,9 +196,10 @@ export class StartScreen {
       inner = Math.max(MIN_INNER, ...labels.map((label) => font.measure(label))),
       w = inner + 2 * (FRAME + PADDING),
       h = 2 * (FRAME + PADDING) + labels.length * ROW,
-      x = Math.floor((SCREEN_WIDTH - w) / 2);
-    drawWindow(image, x, WINDOW_TOP, w, h);
-    const top = WINDOW_TOP + FRAME + PADDING;
+      x = Math.floor((SCREEN_WIDTH - w) / 2),
+      y = Math.min(WINDOW_TOP, SCREEN_HEIGHT - h - FRAME);
+    drawWindow(image, x, y, w, h);
+    const top = y + FRAME + PADDING;
     this.rows = { left: x + FRAME, right: x + w - FRAME, top };
     if (this.state === 'idle')
       labels.forEach((label, i) => {

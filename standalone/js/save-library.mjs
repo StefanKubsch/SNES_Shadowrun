@@ -10,6 +10,8 @@ import {
 import { describeSaveSlots, parseSaveDetails } from '../../src/browser/save-details.mjs';
 import { parseSaveBundle, stringifySaveBundle } from '../../src/browser/save-bundle.mjs';
 
+export const LEGACY_SAVE_PREFIX = '0000000000000-';
+
 // Each library file is a portable bundle with one save in the first SRAM slot.
 export function splitSave(sram, details = [], selectedSlots = null) {
   return describeSaveSlots(sram, details).flatMap((detail, slot) => {
@@ -57,7 +59,7 @@ export function migrateLegacySaves(host) {
   const details = parseSaveDetails(host.readSaveDetails() ?? '[]');
   let ok = true;
   for (const { slot, contents } of splitSave(new Uint8Array(stored), details)) {
-    const id = `0000000000000-${slot + 1}`;
+    const id = LEGACY_SAVE_PREFIX + (slot + 1);
     if (!existing.has(id) && !host.writeSaveFile(id, contents)) ok = false;
   }
   return ok;

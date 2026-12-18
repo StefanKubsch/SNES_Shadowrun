@@ -83,6 +83,33 @@ test('the start screen opens the handbook directly without starting the game', (
   assert.equal(menu.page.page, load);
 });
 
+test('Continue is the default when available and all seven entries fit the start screen', () => {
+  const draws = [];
+  const font = {
+    height: 8,
+    measure: (text) => text.length * 5,
+    draw: (_, x, y, text) => draws.push({ x, y, text }),
+  };
+  const activated = [];
+  const start = new StartScreen({ draw() {}, setOverlay() {} }, font, null, (key) => key, {
+    start: () => activated.push('start'),
+    resume: () => activated.push('resume'),
+    quit: () => activated.push('quit'),
+  });
+  assert.ok(!draws.some(({ text }) => text === 'resume'));
+  start.action('accept');
+  draws.length = 0;
+  start.setContinue(true);
+  start.action('accept');
+  const quit = draws.find(({ text }) => text === 'quit');
+  assert.ok(quit.y + font.height <= 224);
+  start.pointer(quit.x, quit.y, true);
+  start.setContinue(false);
+  start.action('down');
+  start.action('accept');
+  assert.deepEqual(activated, ['start', 'resume', 'quit', 'start']);
+});
+
 test('handbook wraps long bindings in a narrow window without colliding with descriptions', () => {
   const { menu, render, draws } = openHandbook(320, 240, () => 'A'.repeat(43));
   menu.action('right');

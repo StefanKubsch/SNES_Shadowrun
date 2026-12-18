@@ -899,7 +899,12 @@ const aboutPage = {
 };
 
 const font = await loadPixelFont();
-const menu = new Menu(font, pausePage, { hint: () => own('hint') });
+const menu = new Menu(font, pausePage, {
+  hint: () => own('hint'),
+  onClose() {
+    if (start.active) start.setContinue(Boolean(saves.latest()));
+  },
+});
 
 // The supplied logo of the page's start screen, or null (the screen then shows text).
 function readLogo() {
@@ -923,6 +928,14 @@ const start = new StartScreen(
   readLogo(),
   (key) => ({ title: 'Shadowrun', handbook: MANUAL_COPY[language].title })[key] ?? own(key),
   {
+    resume() {
+      const id = saves.latest();
+      if (id) beginGame(id);
+      else {
+        start.setContinue(false);
+        saves.showLoad(menu);
+      }
+    },
     start: () => beginGame(),
     load: () => saves.showLoad(menu),
     menu: () => menu.show(optionsPage),
@@ -940,6 +953,7 @@ const start = new StartScreen(
     quit: () => menu.show(quitPage),
   },
 );
+start.setContinue(Boolean(saves.latest()));
 
 function toggleFullscreen() {
   settings.window.fullscreen = !settings.window.fullscreen;

@@ -83,8 +83,8 @@ export const checksumLine = (bytes, name) =>
 export const writeChecksum = (file) =>
   writeFileSync(`${file}.sha256`, checksumLine(readFileSync(file), basename(file)));
 
-function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit' });
+function run(command, args, cwd, env) {
+  const result = spawnSync(command, args, { cwd, env, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0)
     throw new Error(`${command} ${args.join(' ')} failed (${result.status})`);
@@ -92,11 +92,17 @@ function run(command, args, cwd) {
 
 export async function buildStandalone(root, { archive = false } = {}) {
   const standalone = join(root, 'standalone'),
-    release = join(standalone, 'target', 'release'),
+    target = resolve(standalone, process.env.CARGO_TARGET_DIR || 'target'),
+    release = join(target, 'release'),
+    pack = join(target, 'game.pak'),
     { built, product } = programNames();
-  mkdirSync(join(standalone, 'target'), { recursive: true });
-  writeFileSync(join(standalone, 'target', 'game.pak'), (await buildPack(root)).pack);
-  run('cargo', ['build', '--release'], standalone);
+  mkdirSync(target, { recursive: true });
+  writeFileSync(pack, (await buildPack(root)).pack);
+  run('cargo', ['build', '--release'], standalone, {
+    ...process.env,
+    CARGO_TARGET_DIR: target,
+    SHADOWRUN_PACK: process.env.SHADOWRUN_PACK || pack,
+  });
   const executable = join(release, product);
   copyFileSync(join(release, built), executable);
   if (!archive) return executable;

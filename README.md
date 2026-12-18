@@ -1,6 +1,6 @@
 # Shadowrun SNES Enhanced: Native Browser Port
 
-This port of the classic 1993 Super Nintendo game is a complete disassembly and implementation in JavaScript. This is NOT an emulator, all code runs native in your browser, the original ROM ist not needed since all content is reversed-engineered.
+This port of the classic 1993 Super Nintendo game is a complete disassembly and implementation in JavaScript and Rust. This is NOT an emulator, all code runs native in your browser OR standalone on your computer, the original ROM ist not needed since all content is reversed-engineered.
 
 Link to website, play the game here: [Shadowrun SNES Browser Port](https://www.shadowrun-snes.de/)
 
@@ -19,7 +19,7 @@ At this point, the game is clearly targeted to be played on a computer: Browser,
 - optional highlighting of interactive objects in the game
 - optional bug fixes for the original game
 - optional cheats
-- 2 or 4 in-game save slots
+- better handling of savegames, more slots & previews
 - direct access to the secret “debug room”
 - credits can be accessed from the in-game startmenu
 - a searchable handbook
@@ -39,4 +39,4 @@ AI disclaimer: This project was created with the help of AI; I want to make that
 
 This project is still "work-in-progress", as I always find stuff I like to change and optimize. Maybe there are still bugs, please report them to me. Or fork the project and do whatever you want!
 
-[Original game by Beam Softwware / Data East / Laser Beam Entertainment, 1993](https://en.wikipedia.org/wiki/Shadowrun_(1993_video_game))
+[Original game by Beam Softwware / Data East / Laser Beam Entertainment, 1993](<https://en.wikipedia.org/wiki/Shadowrun_(1993_video_game)>)

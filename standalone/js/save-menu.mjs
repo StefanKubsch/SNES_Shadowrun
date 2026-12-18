@@ -1,6 +1,12 @@
 import { saveRoomName } from '../../src/browser/save-details.mjs';
 import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from '../../src/browser/save-preview.mjs';
-import { addLibrarySave, migrateLegacySaves, readLibrarySave, splitSave } from './save-library.mjs';
+import {
+  LEGACY_SAVE_PREFIX,
+  addLibrarySave,
+  migrateLegacySaves,
+  readLibrarySave,
+  splitSave,
+} from './save-library.mjs';
 
 const COPY = {
   en: {
@@ -238,6 +244,21 @@ export function createSaveMenu({ host, language, text, inGame, load, send }) {
   return {
     get dialogOpen() {
       return dialog !== null;
+    },
+    latest() {
+      refresh();
+      let legacyId, legacyTime;
+      for (const id of ids) {
+        const record = lookup(id);
+        if (!record) continue;
+        if (!id.startsWith(LEGACY_SAVE_PREFIX)) return id;
+        const time = Date.parse(record.detail.savedAt) || 0;
+        if (!legacyId || time > legacyTime) {
+          legacyId = id;
+          legacyTime = time;
+        }
+      }
+      return legacyId;
     },
     save: entry(savePage),
     load: entry(loadPage),

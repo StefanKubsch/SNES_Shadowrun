@@ -333,6 +333,8 @@ still builds `shadowrun(.exe)`. `npm run release:standalone` also writes the ver
 archive `release/Shadowrun-Enhanced-0.2.0-Windows-x64.zip` and its SHA-256 checksum
 (`.zip.sha256`); the web start screen links to the archive
 (docs/START-SCREEN.md, "Download").
+Set `CARGO_TARGET_DIR` to build into a separate directory while another copy
+of the program is running.
 
 [tools/pack-standalone.mjs](../tools/pack-standalone.mjs) takes the files the
 production web edition ships from `src/` and `assets/` and the host's scripts in
@@ -394,10 +396,10 @@ and updates the web download link after writing the archive and checksum.
   writes a new file while Jake can move freely. Saving at a bed also adds a
   library entry. **Load game** shows the newest games first, with a preview, room
   and save time when available. It asks before replacing the running game and
-  takes Jake to the saved room's entrance. **Load game** is also available on
-  the standalone start screen.
+  takes Jake to the saved room's entrance. The start screen offers **Continue**
+  for the most recent readable save and **Load game** for choosing a save.
 - Each game lives in its own `.shadowrun` bundle in the data folder's `saves`
-  directory. The first visit to the library copies each valid slot from an older
+  directory. The first launch copies each valid slot from an older
   `shadowrun.srm` and keeps any matching preview and date from `save-details.json`.
   The original files stay available for use with earlier versions.
 - The standalone title menu offers **New Game** and **Credits**. Use
