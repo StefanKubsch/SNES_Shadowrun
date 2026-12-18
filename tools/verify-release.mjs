@@ -10,6 +10,7 @@ import { checkProjectStatus } from './check-project-status.mjs';
 import { removeDirQuietly } from './temp-dir.mjs';
 import { cleanTemp, describeClean } from './clean-temp.mjs';
 import { TEST_WATCHDOG_ARGS } from './test-watchdog.mjs';
+import { releaseRustCheck } from './standalone-rust-check.mjs';
 const exec = promisify(execFile);
 // Test files running at once, each possibly with its own Edge or Mesen.
 // User decision 2026-11-01: at most 8 (node's default is all threads but
@@ -335,6 +336,18 @@ export async function verifyRelease(root, { full = false } = {}) {
     }
     console.log(
       `Tests: ${summary.counts.pass}/${summary.counts.tests} passed in ${runTests.length} files; ${tests.length - runTests.length} files unchanged.`,
+    );
+    // The standalone host's Rust code: format, Clippy and unit tests when its inputs or
+    // the toolchain changed since the last passing run (standalone-rust-check.mjs).
+    step = 'standalone-rust';
+    const rustStarted = Date.now(),
+      rust = await releaseRustCheck(root, logDir, { full });
+    summary.steps.push({ name: step, milliseconds: Date.now() - rustStarted });
+    summary.counts.rust_checks_run = rust.ran ? 1 : 0;
+    console.log(
+      rust.ran
+        ? `Rust: format, Clippy and tests passed in ${rust.seconds} s.`
+        : 'Rust: inputs unchanged since the last pass.',
     );
     await run('diff', 'git', ['diff', '--check']);
     await run('staged-diff', 'git', ['diff', '--cached', '--check']);

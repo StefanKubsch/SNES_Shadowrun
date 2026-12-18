@@ -222,23 +222,6 @@ pub fn install(scope: &mut v8::PinScope, host: v8::Local<v8::Object>) {
     js::set_function(scope, host, "decodePreview", decode_preview);
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn base64_round_trip() {
-        for bytes in [&b""[..], b"f", b"fo", b"foo", b"foob", b"fooba", b"foobar"] {
-            let text = base64_encode(bytes);
-            assert_eq!(text.len() % 4, 0);
-            assert_eq!(base64_decode(&text).as_deref(), Some(bytes));
-        }
-        assert_eq!(base64_encode(b"foobar"), "Zm9vYmFy");
-        assert_eq!(base64_encode(b"fo"), "Zm8=");
-        assert_eq!(base64_decode("not base64!"), None);
-    }
-}
-
 /// The file dialogs' callback; the user data is the `Mutex<Option<Choice>>` that
 /// receives the outcome. SDL owns the path strings and may call back from another
 /// thread.
@@ -321,4 +304,21 @@ pub fn poll_dialog(
         },
     };
     rv.set(js::string(scope, status));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_round_trip() {
+        for bytes in [&b""[..], b"f", b"fo", b"foo", b"foob", b"fooba", b"foobar"] {
+            let text = base64_encode(bytes);
+            assert_eq!(text.len() % 4, 0);
+            assert_eq!(base64_decode(&text).as_deref(), Some(bytes));
+        }
+        assert_eq!(base64_encode(b"foobar"), "Zm9vYmFy");
+        assert_eq!(base64_encode(b"fo"), "Zm8=");
+        assert_eq!(base64_decode("not base64!"), None);
+    }
 }

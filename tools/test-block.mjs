@@ -9,6 +9,8 @@
 // - test files that name a changed module by its folder and base name, such as
 //   `game/karma-menu` (lift comparisons name the module they cover);
 // - test files given with `--with`.
+// A change of the standalone host's Rust inputs adds its format, Clippy and unit test
+// checks (standalone-rust-check.mjs).
 // The slow tier (end-to-end sessions, Mesen boots, replays, mutation sweeps) is
 // left out unless `--slow` is given; verify:release always runs it.
 // Mesen runs replay from the recording cache (SNES_MESEN_CACHE=1) unless the
@@ -32,6 +34,7 @@ import { pruneTempDirs, removeDirQuietly } from './temp-dir.mjs';
 import { testBatches } from './verify-release.mjs';
 import { checkProjectStatus } from './check-project-status.mjs';
 import { TEST_WATCHDOG_ARGS } from './test-watchdog.mjs';
+import { checkRust, rustChanged } from './standalone-rust-check.mjs';
 
 // Whole test files of the slow tier, with the reason.
 export const SLOW_FILES = new Map([
@@ -223,7 +226,9 @@ export async function testBlock(root, argv) {
   for (const [path, reason] of selected) console.log(`  ${path} (${reason})`);
   if (skippedFiles.length)
     console.log(`Slow tier left out (--slow runs it): ${skippedFiles.join(', ')}`);
-  if (options.list || !selected.size) return 0;
+  const rust = rustChanged(changed);
+  if (rust) console.log('Rust inputs changed: format, Clippy and unit tests of standalone/.');
+  if (options.list || (!selected.size && !rust)) return 0;
 
   console.log(describeClean(await cleanTemp()));
   await pruneTempDirs('snes-block-', KEPT_LOG_DIRS);
@@ -235,6 +240,13 @@ export async function testBlock(root, argv) {
   const started = Date.now(),
     total = { tests: 0, pass: 0, fail: 0, skipped: 0 };
   let failed = false;
+  if (rust)
+    try {
+      console.log(`Rust: passed in ${(await checkRust(root, logDir)).seconds} s.`);
+    } catch (error) {
+      console.log(error.message);
+      failed = true;
+    }
   for (const batch of await testBatches(root, [...selected.keys()])) {
     const result = await runBatch(root, batch, args, join(logDir, batch.name + '.log'), env);
     for (const key of Object.keys(total)) total[key] += result.counts[key] ?? 0;

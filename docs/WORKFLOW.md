@@ -82,6 +82,15 @@ untracked files (`--since <rev>` or explicit paths change that) and selects:
   `game/karma-menu`, which is how lift comparisons name what they cover;
 - test files given with `--with`.
 
+A change of the standalone host's Rust inputs (`standalone/src/**/*.rs`,
+`build.rs`, `Cargo.toml`, `Cargo.lock`, `.cargo/*.toml`) adds `cargo fmt --check`,
+Clippy with warnings as errors (`--all-targets`, so the unit tests too) and
+`cargo test --release` ([standalone-rust-check.mjs](../tools/standalone-rust-check.mjs),
+user request 2026-12-18). The release check runs the same three when the
+inputs or the Rust toolchain changed since its last pass (the hash in
+`.cache/release/standalone-rust.json`), and always with `--full`.
+`npm run check:standalone` runs them alone.
+
 Before selecting tests, the command validates the individual status texts and
 the complete `status:next` output. A failure stops before loading the test graph.
 `npm run check:status` runs only this fast check, including after shell edits.
@@ -195,8 +204,9 @@ in the repository root.
 - `pre-read-guard.mjs` denies whole-file
   reads of files above 64 KiB in `analysis/`. Read a line range, or limit a shell
   read with a pipe or a line count.
-- `post-edit.mjs` formats each edited file with
-  Prettier, then reports findings on lines changed since HEAD (new files
+- `post-edit.mjs` formats Rust files with rustfmt in their crate's edition
+  and reports what it cannot format, such as a syntax error. It formats each
+  other edited file with Prettier, then reports findings on lines changed since HEAD (new files
   count fully):
   - Magic numbers in `src/` and `tools/` (tests excluded). Replace
     each with a descriptive `UPPER_SNAKE_CASE` constant; values inside such a

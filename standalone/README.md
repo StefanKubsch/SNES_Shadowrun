@@ -252,6 +252,10 @@ found above the program or the working directory take precedence over the pack, 
 a development build in the repository always runs the current files. Rebuild the
 pack whenever game or host scripts change.
 
+`npm run check:standalone` runs rustfmt's check, Clippy with warnings as errors and
+the unit tests; `npm run test:block` and `npm run verify:release` run them when the
+Rust code changed (docs/WORKFLOW.md, "Block checks").
+
 On Windows, CMake ships with Visual Studio; put
 `Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin` on `PATH` if `cmake` is not
 found. The C runtime is linked statically ([.cargo/config.toml](.cargo/config.toml)), so
