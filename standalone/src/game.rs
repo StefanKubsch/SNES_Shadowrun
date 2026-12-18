@@ -85,9 +85,38 @@ fn int16s(value: v8::Local<v8::Value>) -> Vec<i16> {
         .collect()
 }
 
+// SHADOWRUN_GAME_LOG: reports each gap of more than GAP_MS between two of the worker's
+// pictures, with the picture number and the time since the program started.
+const GAP_MS: f64 = 20.0;
+fn log_gap() {
+    use std::cell::Cell;
+    use std::time::Instant;
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    thread_local! {
+        static LAST: Cell<Option<Instant>> = const { Cell::new(None) };
+        static PICTURES: Cell<u64> = const { Cell::new(0) };
+    }
+    if !*ENABLED.get_or_init(|| std::env::var_os("SHADOWRUN_GAME_LOG").is_some()) {
+        return;
+    }
+    let now = Instant::now();
+    let picture = PICTURES.get() + 1;
+    PICTURES.set(picture);
+    if let Some(last) = LAST.replace(Some(now)) {
+        let gap = (now - last).as_secs_f64() * 1000.0;
+        if gap > GAP_MS {
+            println!(
+                "game gap {gap:.1} ms before picture {picture} at {:.3} s",
+                js::elapsed_ms() / 1000.0
+            );
+        }
+    }
+}
+
 // frame(pixels or null, audio, effects, glove, music state JSON)
 fn host_frame(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     let music = args.get(4);
+    log_gap();
     // The clock counts the picture (game_clock.rs); the sound goes to the audio thread
     // at once (audio.rs), the picture to the display.
     crate::game_clock::produced();

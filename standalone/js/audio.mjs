@@ -1,7 +1,7 @@
 // The audio output chain of the standalone host: the unchanged audio worklet
 // (src/browser/audio-worklet.mjs: bus mix, PAL output model, master volume, limiter)
-// in the audio thread's isolate (src/audio.rs). The host pushes each picture's sound,
-// renders one quantum at a time and reads how many DSP pairs have been played.
+// in the audio thread's isolate (src/audio.rs). The host pushes each picture's sound
+// and renders one quantum at a time.
 import { createProcessor, advance } from './worklet-scope.mjs';
 import '../../src/browser/audio-worklet.mjs';
 import { DEFAULT_AUDIO_PROFILE } from '../../src/browser/audio-profiles.mjs';
@@ -20,6 +20,13 @@ const processor = createProcessor('snes-audio', {
     volume: volumeGains(defaultLevels),
   },
 });
+
+// The queue starts at the prebuffer it reaches after its first underrun (80 ms,
+// sample-queue.mjs). With the page's 40 ms, every two-minute intro run had exactly one
+// underrun, heard by the user, and then the doubled prebuffer: the worker's first room
+// build in the attract demo (cold code, 36 ms for one picture) or two costly pictures
+// in a row (29 ms) left about 30 ms of margin too little (2026-12-18).
+processor.queue.prebuffer = processor.queue.maxPrebuffer;
 
 const left = new Float32Array(RENDER_QUANTUM),
   right = new Float32Array(RENDER_QUANTUM),
@@ -57,13 +64,10 @@ globalThis.__audio = {
     }
     advance(RENDER_QUANTUM);
   },
-  // DSP pairs taken from the worklet's queue so far.
-  played: () => processor.queue.played,
+  // DSP pairs still in the worklet's queue (for the audio log, src/audio.rs).
+  queued: () => processor.queue.queued,
   // The worklet's latest report (played, silent, dropped, underruns, limiter) to the log.
   logReport() {
     globalThis.__host.log(`audio ${JSON.stringify(globalThis.__audioReport ?? {})}`);
   },
-  // The queue's prebuffer in DSP pairs: the fill it starts with and, as in the page,
-  // the level it is kept at (it doubles after an underrun, sample-queue.mjs).
-  needed: () => processor.queue.prebuffer,
 };

@@ -1,7 +1,7 @@
 //! The audio thread: its own V8 isolate runs js/audio.mjs, which holds the unchanged
 //! audio worklet (src/browser/audio-worklet.mjs). The thread keeps the SDL output
 //! stream filled with rendered quanta (Float32 stereo at the DSP rate; SDL converts to
-//! the device rate) and publishes how many DSP pairs have been heard.
+//! the device rate).
 //!
 //! Each picture's sound comes straight from the game thread as the worker produces it
 //! (game.rs, `send_frame`), not when the display takes the picture: a late refresh
@@ -12,7 +12,6 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::Duration;
 
@@ -52,12 +51,6 @@ pub fn send_frame(original: Vec<i16>, effects: Vec<i16>, music: Option<String>) 
         });
     }
 }
-
-/// DSP pairs heard so far (taken from the worklet's queue minus those still waiting in
-/// the device stream).
-pub static HEARD: AtomicI64 = AtomicI64::new(0);
-/// The worklet queue's prebuffer in DSP pairs, the level it is kept at.
-pub static NEEDED: AtomicI64 = AtomicI64::new(0);
 
 /// Rendered output kept in the device stream: 768 frames (24 ms at 32 kHz).
 pub const STREAM_FRAMES: i64 = 768;
@@ -120,12 +113,19 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
     let mut last_log = std::time::Instant::now();
     // Passes that found the device stream empty: the device played silence (a dropout).
     let mut starved = 0u32;
+    // The lowest sound held (worklet queue and device stream, in DSP pairs) since the
+    // last report, and when it occurred.
+    let mut lowest = i64::MAX;
+    let mut lowest_at = 0.0;
     loop {
         if log && last_log.elapsed() >= Duration::from_secs(5) {
             last_log = std::time::Instant::now();
             let _ = js::call_method(scope, &audio, "logReport", &none);
-            println!("audio stream starved {starved} times");
+            println!(
+                "audio stream starved {starved} times, lowest queue {lowest} pairs at {lowest_at:.3} s"
+            );
             starved = 0;
+            lowest = i64::MAX;
         }
         for command in commands.try_iter() {
             let result = match command {
@@ -163,24 +163,20 @@ pub fn run(root: PathBuf, commands: Receiver<Command>, stream: Stream) {
         {
             starved += 1;
         }
+        if log {
+            let held = js::call_method(scope, &audio, "queued", &none).unwrap_or(0.0) as i64
+                + queued(stream);
+            if held < lowest {
+                lowest = held;
+                lowest_at = js::elapsed_ms() / 1000.0;
+            }
+        }
         while queued(stream) < STREAM_FRAMES {
             if let Err(error) = js::call_method(scope, &audio, "render", &none) {
                 return game::fatal(format!("Audio error: {error}"));
             }
             unsafe {
                 SDL_PutAudioStreamData(stream, output.cast(), (length * 4) as i32);
-            }
-        }
-        match (
-            js::call_method(scope, &audio, "played", &none),
-            js::call_method(scope, &audio, "needed", &none),
-        ) {
-            (Ok(played), Ok(needed)) => {
-                HEARD.store(played as i64 - queued(stream), Ordering::SeqCst);
-                NEEDED.store(needed as i64, Ordering::SeqCst);
-            }
-            (Err(error), _) | (_, Err(error)) => {
-                return game::fatal(format!("Audio error: {error}"));
             }
         }
         std::thread::sleep(Duration::from_millis(2));

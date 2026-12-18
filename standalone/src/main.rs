@@ -175,6 +175,10 @@ fn main() {
         unsafe { std::env::set_var("GALLIUM_DRIVER", "d3d12") };
     }
 
+    // SHADOWRUN_V8_FLAGS: V8 options for diagnosis, such as --trace-gc.
+    if let Ok(flags) = std::env::var("SHADOWRUN_V8_FLAGS") {
+        v8::V8::set_flags_from_string(&flags);
+    }
     let platform = v8::new_default_platform(0, false).make_shared();
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();

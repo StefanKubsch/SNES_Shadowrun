@@ -36,8 +36,12 @@ first, Android and iOS later.
   the load from about 60 % to 25 % of one core. Formerly the display paced the game,
   as on the page, and handed each picture's sound on when it took the picture: a late
   refresh then delayed the sound, and the worklet queue ran dry several times a
-  minute (2026-12-17). With the game clock, two-minute intro runs had one underrun
-  each, at a 37 ms stall of the worker itself around 66 s. Only the borders around the canvas are cleared. The tube's render resolution (Video: dynamic, up to 1080 lines, full) is by default
+  minute (2026-12-17). With the game clock, each two-minute intro run still had exactly
+  one underrun: single costly pictures of the worker (36 ms for the attract demo's
+  first room build at picture 3956, cold code that later takes 6 ms; 29 ms for two
+  costly pictures at 2914) left too little margin over the page's 40 ms prebuffer.
+  The queue then doubles its prebuffer to 80 ms, so js/audio.mjs starts there; two
+  110 s runs had no underrun (2026-12-18). Only the borders around the canvas are cleared. The tube's render resolution (Video: dynamic, up to 1080 lines, full) is by default
   dynamic (user decision 2026-12-17, instead of forcing the GPU's power state): a timer
   query measures the CRT filter's GPU time per picture, read after the executed swap;
   above 60 % of a refresh the render size shrinks (to at least half), below 35 % for 5 s
@@ -61,9 +65,13 @@ first, Android and iOS later.
   output model, master volume, limiter) in an AudioWorklet scope
   ([js/worklet-scope.mjs](js/worklet-scope.mjs)) at 32 kHz, as the page's
   AudioContext runs. It keeps 768 rendered frames in the SDL stream (Float32 stereo;
-  SDL resamples to the device) and publishes the pairs heard. Settings are the page's
+  SDL resamples to the device). The worklet's queue starts with the 80 ms prebuffer it
+  would reach after its first underrun. Settings are the page's
   defaults: output model on, default profile, every volume at 0 dB.
-  `SHADOWRUN_AUDIO_LOG=1` prints the worklet's report every five seconds.
+  `SHADOWRUN_AUDIO_LOG=1` prints the worklet's report every five seconds and the
+  lowest sound held (queue and device stream, in 32 kHz pairs) in that interval.
+  `SHADOWRUN_GAME_LOG=1` prints each gap over 20 ms between two worker pictures with
+  the picture number; `SHADOWRUN_V8_FLAGS` passes V8 options such as `--trace-gc`.
 - **Tribute soundtrack (prepared, not active)**: js/audio.mjs receives the worker's
   music state with each picture and has the slot for a source that would feed the
   recordings into the worklet's input and announce itself with `tribute-active`. No

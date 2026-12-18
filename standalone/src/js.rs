@@ -84,8 +84,13 @@ fn host_log(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _: v8
     println!("{}", string_arg(scope, &args, 0));
 }
 
+/// Milliseconds since the runtime started, as performance.now() gives them.
+pub fn elapsed_ms() -> f64 {
+    START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1000.0
+}
+
 fn host_now(_: &mut v8::PinScope, _: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
-    rv.set_double(START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1000.0);
+    rv.set_double(elapsed_ms());
 }
 
 // xorshift64* seeded from the clock; only the session's counter seed uses it.
