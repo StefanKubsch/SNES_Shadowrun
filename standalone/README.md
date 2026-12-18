@@ -343,6 +343,14 @@ The audio output chain runs as in the browser
 the browser, framed by the monitor bezel; the menu holds the video and audio settings. Linux (2026-12-17, Ubuntu
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
 mouse and gamepad not yet. Remaining browser features
-([src/browser/start.mjs](../src/browser/start.mjs)) include Display P3 output,
-the Tribute soundtrack (prepared only) and handbook search. Linux packages are open
-too.
+([src/browser/start.mjs](../src/browser/start.mjs)) are the Tribute soundtrack
+(prepared only) and handbook search. Linux packages follow once the standalone is
+complete (user decision 2026-12-18).
+
+Display P3 output is deliberately not implemented (user decision 2026-12-18). The
+page's tube writes Display P3 where the browser can tag its buffer, because the
+modelled P-22 red lies just outside sRGB (docs/CRT-FILTER.md). The standalone
+always writes sRGB: an OpenGL window cannot tell Windows that its pixels are P3
+without a different output chain, which tends towards HDR (not wanted), and on
+Linux it depends on the compositor. The gain would be a slightly more saturated red
+on P3 displays only.
