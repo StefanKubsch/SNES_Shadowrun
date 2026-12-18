@@ -387,10 +387,19 @@ former `Shadowrun` data folder is moved to the new name at the first start when 
 The standalone uses the version in [Cargo.toml](Cargo.toml). The current version
 appears under **About this game** and on the command line with
 `"Shadowrun Enhanced.exe" --version` (`./"Shadowrun Enhanced" --version` on Linux).
+On Windows, the executable's Properties dialog also shows the product name and
+the Cargo version in its Details tab.
 Bump the Cargo version for a standalone release and update `Cargo.lock`.
 Use a patch increment for fixes and a minor increment for new features before
 1.0. The release command reads the version from the executable for the ZIP name
 and updates the web download link after writing the archive and checksum.
+
+After publishing a Windows release, download the ZIP from the public download
+link in a browser on a fresh Windows system with Microsoft Defender Antivirus
+enabled. Extract the ZIP, check the executable's Details tab against the release
+version, and start the game. Record whether it starts immediately, starts after a
+cloud check, or is blocked. For a block, record the Windows Security protection
+history entry.
 
 On Windows, **Options > Check for updates** reads the version metadata published
 alongside the Windows archive on GitHub. If a newer version is available, the

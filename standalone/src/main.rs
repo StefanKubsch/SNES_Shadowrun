@@ -34,7 +34,11 @@ use std::sync::mpsc;
 use sdl3_sys::everything::*;
 
 // The product name (user decision 2026-12-18): window title, message boxes and data folder.
-pub const PRODUCT_NAME: &CStr = c"Shadowrun Enhanced";
+pub const PRODUCT_NAME: &CStr =
+    match CStr::from_bytes_with_nul(concat!(env!("SHADOWRUN_PRODUCT_NAME"), "\0").as_bytes()) {
+        Ok(name) => name,
+        Err(_) => panic!("Invalid product name"),
+    };
 pub const PRODUCT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 // The first window size in window points.

@@ -18,5 +18,8 @@ v8 = "158.1.0"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = ["Win32_Networking_WinHttp"] }
 
+[target.'cfg(all(windows, target_env = "msvc"))'.build-dependencies]
+find-msvc-tools = "0.1.18"
+
 [profile.release]
 lto = "thin"

@@ -620,6 +620,7 @@ dependencies = [
 name = "shadowrun"
 version = "0.3.0"
 dependencies = [
+ "find-msvc-tools",
  "gl",
  "miniz_oxide 0.8.9",
  "png",
