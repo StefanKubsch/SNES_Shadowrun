@@ -8,6 +8,8 @@ Download the standalone version here [Shadowrun SNES Windows x64](https://github
 
 Please note: Since the standalone version is not signed, Windows may warn on first start; just choose "More information", then "Run anyway".
 
+Other standalone versions (Linux, OSX etc.) are planned or in work, but not yet ready.
+
 At this point, the game is clearly targeted to be played on a computer: Browser, mouse/keyboard or controller. Sorry, no touch at the moment!
 
 ## In addition to the complete game, it includes the following enhancements:
