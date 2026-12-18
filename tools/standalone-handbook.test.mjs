@@ -93,3 +93,44 @@ test('handbook wraps long bindings in a narrow window without colliding with des
   }
   assert.ok(bindingFragments.size > 1);
 });
+
+test('typing searches the handbook in both languages and back clears the search first', () => {
+  const { menu, render } = openHandbook(640, 480);
+  assert.equal(menu.typing, true);
+  // An English original item name finds its equipment row; the heading counts results.
+  menu.text('ares');
+  let page = render();
+  assert.ok(page.includes('ares_'));
+  assert.ok(page.some((text) => /^Treffer: [1-9]/.test(text)));
+  assert.ok(page.includes('Waffen & Rüstungen'));
+  // An original English spell name finds its German article.
+  menu.action('erase');
+  menu.action('erase');
+  menu.action('erase');
+  menu.action('erase');
+  assert.ok(render().includes('Waffe, Zauber oder Thema …'));
+  menu.text('freeze');
+  page = render();
+  assert.ok(page.some((text) => text.startsWith('Freeze')));
+  menu.text('zzzz');
+  page = render();
+  assert.ok(page.includes('Treffer: 0'));
+  assert.ok(page.some((text) => text.startsWith('Keine Treffer.')));
+  // Back clears the search, a second back closes the handbook.
+  menu.action('back');
+  assert.equal(menu.open, true);
+  assert.ok(render().includes('Spielbeginn'));
+  menu.action('back');
+  assert.equal(menu.open, false);
+});
+
+test('choosing a chapter ends the search, as returning to a chapter does on the page', () => {
+  const { menu, render, draws } = openHandbook(640, 480);
+  menu.text('karma');
+  assert.ok(render().some((text) => text.startsWith('Treffer: ')));
+  const chapter = draws.find(({ text }) => text === 'Matrix');
+  menu.pointer(chapter.x, chapter.y, true);
+  const page = render();
+  assert.ok(!page.some((text) => text.startsWith('Treffer: ')));
+  assert.ok(page.includes('Waffe, Zauber oder Thema …'));
+});

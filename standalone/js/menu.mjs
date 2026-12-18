@@ -138,6 +138,14 @@ export class Menu {
     else this.close();
     this.dirty = true;
   }
+  // Whether the open page takes typed text (a view with text(), the handbook search).
+  get typing() {
+    return this.open && typeof this.page.page.view?.text === 'function';
+  }
+  // Typed text for that page.
+  text(chars) {
+    if (this.typing && this.page.page.view.text(chars)) this.dirty = true;
+  }
   entries() {
     return this.page.page.items().filter((item) => !item.hidden?.());
   }
@@ -146,8 +154,9 @@ export class Menu {
     if (!this.open) return;
     const view = this.page.page.view;
     if (view) {
-      if (name === 'back') this.back();
-      else if (view.action(name)) this.dirty = true;
+      // A view may take back itself (the handbook clears its search first).
+      if (view.action?.(name)) this.dirty = true;
+      else if (name === 'back') this.back();
       return;
     }
     if (name === 'wheel-up') name = 'up';

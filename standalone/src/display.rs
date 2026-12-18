@@ -277,6 +277,22 @@ pub fn key_action(scancode: SDL_Scancode) -> Option<&'static str> {
     })
 }
 
+/// A menu action for a key while the open page takes typed text (the handbook search):
+/// letters, digits and Space type instead of acting, Backspace erases.
+pub fn typing_key_action(scancode: SDL_Scancode) -> Option<&'static str> {
+    Some(match scancode {
+        SDL_SCANCODE_UP => "up",
+        SDL_SCANCODE_DOWN => "down",
+        SDL_SCANCODE_LEFT => "left",
+        SDL_SCANCODE_RIGHT => "right",
+        SDL_SCANCODE_PAGEUP => "page-up",
+        SDL_SCANCODE_PAGEDOWN => "page-down",
+        SDL_SCANCODE_ESCAPE => "back",
+        SDL_SCANCODE_BACKSPACE => "erase",
+        _ => return None,
+    })
+}
+
 /// A menu action for a gamepad button: the D-pad moves, south (Xbox A, the SNES pad's
 /// B, which confirms in the game) and Start accept, east goes back.
 pub fn button_action(button: SDL_GamepadButton) -> Option<&'static str> {

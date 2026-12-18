@@ -124,7 +124,13 @@ first, Android and iOS later.
   [manual-data.mjs](../src/browser/manual-data.mjs) uses a chapter sidebar, article
   panels, and tables with wrapped columns for current bindings and equipment.
   Choose a chapter with the mouse or Left/Right. Read with Up/Down,
-  Page Up/Page Down or the wheel.
+  Page Up/Page Down or the wheel. Typing searches as the page does (both languages,
+  the original names and the current bindings, `manualMatches`): the results are
+  grouped by chapter under their count, and the sidebar follows the visible result's
+  chapter (2026-12-18). The host turns on SDL's text input while the handbook is
+  open (`menuTyping`), so letters, digits and Space type instead of acting; Backspace
+  erases, Esc clears the search before it closes the handbook, and choosing a chapter
+  ends the search.
 - **Text language**: the page's switch (English or German game texts,
   [language.mjs](../src/data/language.mjs)) in the options, by default the system's; it
   applies at once, also in a running game ([js/main.mjs](js/main.mjs) loads the
@@ -342,9 +348,9 @@ The audio output chain runs as in the browser
 (no underrun over a measured 50 s of intro, menu and play). The CRT picture runs as in
 the browser, framed by the monitor bezel; the menu holds the video and audio settings. Linux (2026-12-17, Ubuntu
 24.04 under WSL2 on the GPU through d3d12): picture, CRT, sound and keyboard checked;
-mouse and gamepad not yet. Remaining browser features
-([src/browser/start.mjs](../src/browser/start.mjs)) are the Tribute soundtrack
-(prepared only) and handbook search. Linux packages follow once the standalone is
+mouse and gamepad not yet. The remaining browser feature
+([src/browser/start.mjs](../src/browser/start.mjs)) is the Tribute soundtrack
+(prepared only). Linux packages follow once the standalone is
 complete (user decision 2026-12-18).
 
 Display P3 output is deliberately not implemented (user decision 2026-12-18). The

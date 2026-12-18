@@ -315,6 +315,9 @@ fn main() {
         // The menu (display.mjs): open state as last seen, the left stick's direction for
         // menu steps, and whether the device is paused (menu or P).
         let mut menu_open = false;
+        // SDL's text input, on while the open menu page takes typed text (the handbook
+        // search, display.mjs menuTyping).
+        let mut text_input = false;
         let mut stick = (0i32, 0i32);
         let mut device_paused = false;
 
@@ -365,6 +368,15 @@ fn main() {
                     vec![js::string(s, action)]
                 });
             };
+            let typing = display_call(scope, &display, "menuTyping", &no_args) == 1.0;
+            if typing != text_input {
+                text_input = typing;
+                if typing {
+                    SDL_StartTextInput(window);
+                } else {
+                    SDL_StopTextInput(window);
+                }
+            }
             let mut size_event = false;
             while std::mem::take(&mut pending_event) || SDL_PollEvent(&mut event) {
                 let kind = SDL_EventType(event.r#type);
@@ -392,6 +404,12 @@ fn main() {
                         display_call(scope, &display, "toggleFullscreen", &no_args);
                         continue;
                     }
+                    if menu_open && display_call(scope, &display, "menuTyping", &no_args) == 1.0 {
+                        if let Some(action) = display::typing_key_action(key.scancode) {
+                            menu_call(scope, action);
+                        }
+                        continue;
+                    }
                     if menu_open {
                         // A binding being changed takes the key first (display.mjs).
                         let inputs = input::key_inputs(key.scancode, key.key).join("\n");
@@ -415,6 +433,11 @@ fn main() {
                         paused = !paused;
                         continue;
                     }
+                }
+                if kind == SDL_EVENT_TEXT_INPUT && menu_open && !event.text.text.is_null() {
+                    let text = std::ffi::CStr::from_ptr(event.text.text).to_string_lossy();
+                    display_call(scope, &display, "menuText", &|s| vec![js::string(s, &text)]);
+                    continue;
                 }
                 if kind == SDL_EVENT_GAMEPAD_BUTTON_DOWN {
                     let button = SDL_GamepadButton(event.gbutton.button as i32);

@@ -921,6 +921,12 @@ globalThis.__display = {
   // mouse in menu pixels and in window pixels, and the menu image for the host
   // (menuPixels; 1 if new, 0 if unchanged).
   menuOpen: () => (menu.open || start.active ? 1 : 0),
+  // Whether the open menu page takes typed text (1 or 0; the host then turns on its
+  // text input and keeps letter keys from acting), and that text.
+  menuTyping: () => (menu.typing && !dialogOpen() ? 1 : 0),
+  menuText(text) {
+    if (!dialogOpen()) menu.text(text);
+  },
   openMenu: () => menu.show(),
   // A key's inputs (newline separated) or a mouse button while a binding waits.
   menuKey: (text) => captureInputs(text.split('\n')),

@@ -6,13 +6,14 @@ import {
   MANUAL_COPY,
   MANUAL_EQUIPMENT,
   MANUAL_SPELLS,
+  manualMatches,
 } from '../../src/browser/manual-data.mjs';
 import { ACTIVE, BRIGHT, LINE, MUTED, drawWindow, fillRect, wrap } from './menu.mjs';
 
 const COPY = {
   en: {
     back: 'Back',
-    keys: 'Left/Right chapters   Up/Down read   PgUp/PgDn page',
+    keys: 'Type to search   Left/Right chapters   Up/Down read   PgUp/PgDn page',
     controls: 'Mouse and gamepad',
     saves: 'Save and load',
     wording: [
@@ -29,7 +30,7 @@ const COPY = {
   },
   de: {
     back: 'Zurück',
-    keys: 'Links/Rechts Kapitel   Hoch/Runter lesen   Bildtasten blättern',
+    keys: 'Tippen sucht   Links/Rechts Kapitel   Hoch/Runter lesen   Bildtasten blättern',
     controls: 'Maus und Gamepad',
     saves: 'Speichern und laden',
     wording: [
@@ -73,10 +74,14 @@ function fitLines(font, text, width) {
   });
 }
 
-function chapterRows(id, font, width, { language, inputText, readingText }) {
+// The rows of one chapter, or of its entries that match (search); count is the number
+// of entries shown, as the page counts its results.
+function chapterRows(id, font, width, { language, inputText, readingText }, matches = null) {
   const copy = MANUAL_COPY[language],
     labels = COPY[language],
-    rows = [];
+    rows = [],
+    shown = (entry) => !matches || matches(entry);
+  let count = 0;
   const chunk = (text, colour, background, marker = false) => {
     for (const left of fitLines(font, text, width)) rows.push({ left, colour, background, marker });
   };
@@ -103,7 +108,8 @@ function chapterRows(id, font, width, { language, inputText, readingText }) {
     entries.forEach((entry, i) => addRow(entry, i % 2 ? STRIPE : PANEL));
   };
   const article = (entry) => {
-    const saveOptions = entry.id === 'browser-save-options';
+    count++;
+    const saveOptions = entry.id === SAVE_ARTICLE;
     const title = saveOptions
       ? labels.saves
       : entry.id === 'browser-controls'
@@ -123,12 +129,15 @@ function chapterRows(id, font, width, { language, inputText, readingText }) {
       table([copy.action, copy.binding], keys, Math.floor(width * 0.35));
     }
   };
-  for (const entry of MANUAL_ARTICLES.filter((entry) => entry.chapter === id)) article(entry);
+  for (const entry of MANUAL_ARTICLES.filter((entry) => entry.chapter === id && shown(entry)))
+    article(entry);
   if (id === 'equipment') {
     for (const category of ['weapon', 'armor']) {
+      const items = MANUAL_EQUIPMENT.filter((item) => item.category === category && shown(item));
+      if (!items.length) continue;
+      count += items.length;
       card(copy[category]);
       chunk(copy.tableNote, MUTED, PANEL);
-      const items = MANUAL_EQUIPMENT.filter((item) => item.category === category);
       table(
         [copy.name, copy.strength],
         items.map((item) => [item.name, item.requiredStrength]),
@@ -137,11 +146,56 @@ function chapterRows(id, font, width, { language, inputText, readingText }) {
     }
   }
   if (id === 'magic') {
-    if (rows.length) rows.push({});
-    chunk(copy.spell, BRIGHT);
-    for (const spell of MANUAL_SPELLS) article(spell);
+    const spells = MANUAL_SPELLS.filter(shown);
+    if (spells.length) {
+      if (rows.length) rows.push({});
+      chunk(copy.spell, BRIGHT);
+    }
+    for (const spell of spells) article(spell);
   }
-  return rows;
+  return { rows, count };
+}
+
+// The standalone's own save article replaces the page's (COPY.saveHelp).
+const SAVE_ARTICLE = 'browser-save-options';
+// Search as on the page (manual.mjs): both languages, the original names and the
+// resolved current bindings; the standalone's own save texts count for its article.
+function searchMatcher(query, bindings) {
+  return (entry) =>
+    manualMatches(
+      entry,
+      query,
+      ['en', 'de']
+        .map((code) =>
+          [
+            resolveControlText(
+              `${entry.title?.[code] ?? ''} ${entry.text?.[code] ?? ''}`,
+              bindings,
+              code,
+            ),
+            ...(entry.id === SAVE_ARTICLE ? COPY[code].saveHelp : []),
+          ].join(' '),
+        )
+        .join(' '),
+    );
+}
+// The rows of every chapter with results, each under its chapter title; every row
+// names its chapter (the sidebar follows the visible result).
+function searchRows(font, width, context, matches) {
+  const rows = [];
+  let count = 0;
+  MANUAL_CHAPTERS.forEach((chapter, index) => {
+    const found = chapterRows(chapter.id, font, width, context, matches);
+    if (!found.count) return;
+    count += found.count;
+    const title = fitLines(font, chapter.title[context.language], width).map((left) => ({
+      left,
+      colour: BRIGHT,
+    }));
+    for (const row of [...(rows.length ? [{}] : []), ...title, ...found.rows])
+      rows.push({ ...row, chapter: index });
+  });
+  return { rows, count };
 }
 
 export function createHandbook({ language, bindings, inputText, arrowNames }) {
@@ -162,17 +216,49 @@ export function createHandbook({ language, bindings, inputText, arrowNames }) {
     navTop = 0,
     pageRows = 1,
     lastTop = 0,
+    // The search text; while it is not empty the body shows the results, and
+    // active is the chapter of the first visible result (null without results).
+    query = '',
+    active = 0,
     hit;
+  const scrollTo = (next) => {
+    next = Math.max(0, Math.min(lastTop, next));
+    if (next === top) return false;
+    top = next;
+    return true;
+  };
+  function search(text) {
+    if (text === query) return false;
+    query = text;
+    top = 0;
+    lastTop = 0;
+    return true;
+  }
+  // Choosing a chapter ends the search, as returning to a chapter does on the page.
   function choose(index) {
-    if (index === chapter || index < 0 || index >= MANUAL_CHAPTERS.length) return false;
+    if (index < 0 || index >= MANUAL_CHAPTERS.length) return false;
+    const searching = query !== '';
+    search('');
+    if (index === chapter && !searching) return false;
     chapter = index;
     top = 0;
     lastTop = 0;
     return true;
   }
   return {
+    // Typed text (the host's text input while the handbook is open).
+    text(chars) {
+      const printable = [...chars].filter((char) => char >= ' ').join('');
+      return printable ? search(query + printable) : false;
+    },
     action(name) {
-      if (name === 'left' || name === 'right') return choose(chapter + (name === 'left' ? -1 : 1));
+      if (name === 'erase') return search([...query].slice(0, -1).join(''));
+      // Back first clears the search; without one the menu closes the handbook.
+      if (name === 'back') return search('');
+      if (name === 'left' || name === 'right') {
+        const step = name === 'left' ? -1 : 1;
+        return choose((query ? (active ?? chapter) : chapter) + step);
+      }
       const page = Math.max(1, pageRows - 1);
       const step = {
         up: -1,
@@ -182,11 +268,7 @@ export function createHandbook({ language, bindings, inputText, arrowNames }) {
         'page-up': -page,
         'page-down': page,
       }[name];
-      if (!step) return false;
-      const next = Math.max(0, Math.min(lastTop, top + step));
-      if (next === top) return false;
-      top = next;
-      return true;
+      return step ? scrollTo(top + step) : false;
     },
     pointer(x, y, click) {
       if (!click || !hit) return false;
@@ -219,36 +301,66 @@ export function createHandbook({ language, bindings, inputText, arrowNames }) {
       const backX = right - font.measure(labels.back) - 2 * INSET;
       fillRect(image, backX, headerY, right - backX, ROW, HEADING);
       font.draw(image, backX + INSET, headerY + 3, labels.back, BODY);
+      // The search field between the title and Back: the text with a cursor, or the
+      // page's placeholder.
+      const fieldX = navX + font.measure(copy.title) + 2 * INSET,
+        fieldRight = backX - INSET;
+      if (fieldRight - fieldX >= 4 * INSET) {
+        fillRect(image, fieldX, headerY, fieldRight - fieldX, ROW, PANEL);
+        const room = fieldRight - fieldX - 2 * INSET;
+        let shownText = `${query}_`;
+        // The end of a long search text stays visible.
+        while (font.measure(shownText) > room && shownText.length > 1)
+          shownText = shownText.slice(1);
+        font.draw(
+          image,
+          fieldX + INSET,
+          headerY + 3,
+          query ? shownText : copy.placeholder,
+          query ? BODY : MUTED,
+        );
+      }
       fillRect(image, navX, titleY - 5, right - navX, 1, RULE);
       font.draw(image, navX + INSET, titleY + 2, copy.chapters, MUTED);
-      const sections = MANUAL_CHAPTERS.flatMap((entry, index) =>
-        fitLines(font, entry.title[language], navW - 2 * INSET).map((text) => ({ index, text })),
-      );
-      const titleLines = fitLines(font, MANUAL_CHAPTERS[chapter].title[language], bodyW);
+      const context = { language, inputText, readingText };
+      const found = query
+        ? searchRows(font, bodyW - 2 * INSET, context, searchMatcher(query, bindings))
+        : chapterRows(MANUAL_CHAPTERS[chapter].id, font, bodyW - 2 * INSET, context);
+      const heading = query
+        ? `${copy.results}: ${found.count}`
+        : MANUAL_CHAPTERS[chapter].title[language];
+      const titleLines = fitLines(font, heading, bodyW);
       titleLines.forEach((text, i) => font.draw(image, bodyX, titleY + i * ROW + 2, text, BRIGHT));
       const bodyY = navY + (titleLines.length - 1) * ROW;
       pageRows = Math.max(0, Math.floor((footerY - bodyY - 4) / ROW));
+      const rows = found.rows.length
+        ? found.rows
+        : fitLines(font, copy.empty, bodyW - 2 * INSET).map((left) => ({ left, colour: MUTED }));
+      lastTop = Math.max(0, rows.length - pageRows);
+      top = Math.min(top, lastTop);
+      active = query
+        ? (rows.slice(top).find((row) => row.chapter !== undefined)?.chapter ?? null)
+        : chapter;
+      const sections = MANUAL_CHAPTERS.flatMap((entry, index) =>
+        fitLines(font, entry.title[language], navW - 2 * INSET).map((text) => ({ index, text })),
+      );
       const navCount = Math.max(0, Math.floor((footerY - navY - 4) / ROW));
-      const first = sections.findIndex(({ index }) => index === chapter);
-      const end = sections.findLastIndex(({ index }) => index === chapter) + 1;
+      const first = Math.max(
+        0,
+        sections.findIndex(({ index }) => index === active),
+      );
+      const end = sections.findLastIndex(({ index }) => index === active) + 1;
       navTop = Math.min(first, Math.max(0, end - navCount, navTop));
       const navRows = sections.slice(navTop, navTop + navCount);
       navRows.forEach(({ index, text }, i) => {
         const rowY = navY + i * ROW;
-        const selected = index === chapter;
+        const selected = index === active;
         fillRect(image, navX, rowY, navW, ROW, selected ? ACTIVE : PANEL);
         if (selected) fillRect(image, navX, rowY, 2, ROW, LINE);
         font.draw(image, navX + INSET, rowY + 3, text, selected ? BRIGHT : BODY);
       });
       hit = { navX, navRight: navX + navW, navY, navRows, backX, right, headerY };
 
-      const rows = chapterRows(MANUAL_CHAPTERS[chapter].id, font, bodyW - 2 * INSET, {
-        language,
-        inputText,
-        readingText,
-      });
-      lastTop = Math.max(0, rows.length - pageRows);
-      top = Math.min(top, lastTop);
       rows
         .slice(top, top + pageRows)
         .forEach(({ left, right, rightWidth, colour, background, marker }, i) => {
