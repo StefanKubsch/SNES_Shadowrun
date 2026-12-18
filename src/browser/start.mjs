@@ -319,6 +319,8 @@ const monitorUi = createStartScreen({
   logo: document.querySelector('#start-logo'),
   title: document.querySelector('h1'),
   start,
+  download: document.querySelector('#download'),
+  choices: document.querySelector('#downloads'),
   status,
 });
 let contentLoaded = false,
@@ -1125,7 +1127,12 @@ addEventListener('keydown', (event) => {
     return;
   }
   // Native keyboard interaction with the sliders must not reach the game bindings.
-  if (event.target?.matches?.('#crt-settings input, #crt-settings button, #start')) return;
+  if (
+    event.target?.matches?.(
+      '#crt-settings input, #crt-settings button, #start, #download, #downloads *',
+    )
+  )
+    return;
   if (live && event.code === 'KeyP') {
     live.paused = !live.paused;
     updatePauseState();

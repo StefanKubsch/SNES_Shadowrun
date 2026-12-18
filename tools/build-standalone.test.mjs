@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PRODUCT_NAME, programNames } from './build-standalone.mjs';
+import { crc32, inflateRawSync } from 'node:zlib';
+import { PRODUCT_NAME, programNames, zipFile } from './build-standalone.mjs';
+import { DOWNLOADS, downloadUrl } from '../src/browser/downloads.mjs';
 
 test('the standalone program takes its product name on every platform', () => {
   assert.equal(PRODUCT_NAME, 'Shadowrun Enhanced');
@@ -12,4 +14,34 @@ test('the standalone program takes its product name on every platform', () => {
     built: 'shadowrun',
     product: 'Shadowrun Enhanced',
   });
+});
+
+test('the download archive holds the program under its name, deflated with a checked CRC', () => {
+  const bytes = Buffer.from('MZ program bytes '.repeat(200)),
+    zip = zipFile('Shadowrun Enhanced.exe', bytes, new Date(2026, 11, 18, 10, 30, 42));
+  // Local header: method, CRC, sizes and the name; the data follows it.
+  assert.equal(zip.readUInt32LE(0), 0x04034b50);
+  assert.equal(zip.readUInt16LE(8), 8);
+  const nameLength = zip.readUInt16LE(26),
+    packed = zip.readUInt32LE(18),
+    start = 30 + nameLength;
+  assert.equal(zip.toString('utf8', 30, start), 'Shadowrun Enhanced.exe');
+  const data = inflateRawSync(zip.subarray(start, start + packed));
+  assert.deepEqual(data, bytes);
+  assert.equal(zip.readUInt32LE(14), crc32(bytes));
+  assert.equal(zip.readUInt32LE(22), bytes.length);
+  // End record: one entry, its central record right after the data.
+  const end = zip.length - 22;
+  assert.equal(zip.readUInt32LE(end), 0x06054b50);
+  assert.equal(zip.readUInt16LE(end + 10), 1);
+  assert.equal(zip.readUInt32LE(end + 16), start + packed);
+  assert.equal(zip.readUInt32LE(start + packed), 0x02014b50);
+});
+
+test('every download names an archive in the release folder on GitHub', () => {
+  for (const entry of DOWNLOADS)
+    assert.match(
+      downloadUrl(entry),
+      /^https:\/\/github\.com\/StefanKubsch\/SNES_Shadowrun\/raw\/main\/release\/[\w.-]+\.zip$/,
+    );
 });

@@ -370,3 +370,20 @@ and requires zero observer context requests, then checks that the renderer creat
 the context with preserveDrawingBuffer true and alpha false. This failed with one
 early request before the guard and passes after it; all geometry, margin, glow
 and startup assertions remain. The product renderer is unchanged (2026-12-14).
+
+## Download
+
+User decision 2026-12-18: the standalone program can be downloaded from the start
+screen. Start Game and Download sit side by side below the logo
+([start-screen.mjs](../src/browser/start-screen.mjs), `START_BUTTON`,
+`DOWNLOAD_BUTTON`). Download replaces the logo with a platform choice in the same
+filtered picture: one entry per archive of
+[downloads.mjs](../src/browser/downloads.mjs) (for now Windows, 64-bit), a note that
+the unsigned program may raise a Windows warning on its first start, and Back. Escape
+also returns. Each entry is a link to the archive in the repository's `release`
+folder on GitHub, which serves the file directly; Cloudflare's 25 MiB limit per static
+file would leave little room for the 21 MB archive. The semantic `#download` button and
+the `#downloads` navigation keep the choice reachable by keyboard and screen readers.
+`npm run release:standalone` builds the program and writes the archive
+([tools/build-standalone.mjs](../tools/build-standalone.mjs)); the archive is stored
+without Git LFS so downloads do not count against the LFS bandwidth quota.

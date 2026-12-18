@@ -7,3 +7,4 @@ assets/vm-cartridge.bin filter=lfs diff=lfs merge=lfs -text
 assets/vm-*.bmp filter=lfs diff=lfs merge=lfs -text
 assets/vm-samples/*.wav filter=lfs diff=lfs merge=lfs -text
 assets/tribute/*.ogg filter=lfs diff=lfs merge=lfs -text
+release/*.zip binary
