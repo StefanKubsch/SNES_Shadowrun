@@ -157,6 +157,8 @@ const shade = new Uint8Array(COMPONENT_LEVELS),
   objPalette = new Uint8Array(SCREEN_WIDTH),
   range = [],
   spans = new Int16Array(SPAN_ENDS),
+  lineCount = new Uint8Array(SCREEN_HEIGHT),
+  lineSprites = new Uint8Array(SCREEN_HEIGHT * OBJ_RANGE_LIMIT),
   loadedTiles = new Uint8Array(OBJ_RANGE_LIMIT),
   firstTileX = new Int16Array(OBJ_RANGE_LIMIT),
   // Colour math results by halving and both components (see renderFrame).
@@ -281,19 +283,28 @@ function screens(y) {
     if (subOn & bit) draw(l, y, subFront, open(layer, described.subWindows & bit));
   }
 }
+// 33's range over per output row, sorted once per frame: the numbers of the 32 in-range
+// OBJ with the smallest numbers, in number order.
+function binSprites(sprites) {
+  lineCount.fill(0);
+  for (let n = 0; n < sprites.length; n++) {
+    const s = sprites[n];
+    if (s.x + s.size <= 0 && s.x !== -OBJ_X_HIGH) continue;
+    for (let dy = 0; dy < s.size; dy++) {
+      const y = (s.y + dy) & BYTE_MASK;
+      if (y < SCREEN_HEIGHT && lineCount[y] < OBJ_RANGE_LIMIT)
+        lineSprites[y * OBJ_RANGE_LIMIT + lineCount[y]++] = n;
+    }
+  }
+}
 function objectRow(y, objects) {
   const { sprites, base, gap } = objects;
-  objLine.fill(0, objFrom, objTo);
+  if (objTo) objLine.fill(0, objFrom, objTo);
   objFrom = SCREEN_WIDTH;
   objTo = 0;
   range.length = 0;
-  // 33's range over: the 32 in-range OBJ with the smallest numbers remain.
-  for (let n = 0; n < sprites.length && range.length < OBJ_RANGE_LIMIT; n++) {
-    const s = sprites[n];
-    const dy = (y - s.y) & BYTE_MASK;
-    if (dy >= s.size || (s.x + s.size <= 0 && s.x !== -OBJ_X_HIGH)) continue;
-    range.push(s);
-  }
+  for (let k = 0; k < lineCount[y]; k++) range.push(sprites[lineSprites[y * OBJ_RANGE_LIMIT + k]]);
+  if (!range.length) return;
   // 35's time over: at most 34 on-screen 8x8 tiles, taken from the largest OBJ
   // number down. A partly loaded OBJ keeps its leftmost on-screen tiles, in
   // screen order whatever the H flip (docs/PPU-ROOM.md).
@@ -422,6 +433,7 @@ export function renderFrame(
   sources = [...layers, null];
   objLine.fill(0); // Without sprites none of the frame before remains.
   objFrom = objTo = 0;
+  binSprites(d.objects.sprites);
   // Colour math per component: mathOut[half << 10 | a << 5 | b], clamped to 0-31.
   if (mathOn)
     for (let n = 0; n < mathOut.length; n++) {

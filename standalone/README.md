@@ -287,6 +287,22 @@ their start address lies in. Garbage collection took about 16 ms in 40 s over al
 three isolates (--trace-gc); the game allocated about 2.3 MB/s, some 38 KB per picture.
 The game core is thus the remaining cost that matters.
 
+### Game core profile (2026-12-18)
+
+The worker's picture path in Node (the benchmark route of tools/live-benchmark.mjs with
+the worker's SoundtrackPlayer and effects bus, shared pictures, save preview, recorder
+and save watch, 60 Hz, 9000 pictures) took 0.88–0.90 ms per picture. 5880 pictures were
+drawn anew, each about 0.58 ms in a room with three layers and 128 OBJ. Self time:
+frame renderer 36 % (BG row decoding 18 %, output rows 6 %, OBJ rows 5.5 %), the
+cycle-exact sound chip model 25 % (both echo buses), the save preview 4.4 %, picture
+copies for sending 4 %; the game's own code is spread thinly. Two changes cut it to
+0.85–0.86 ms: OBJ are sorted into their output rows once per frame (before, each of
+224 rows tested all 128 OBJ), and the save preview samples an unchanged picture only
+once per room. A cache of decoded BG character rows would gain at most another 3 %,
+before invalidating it on VRAM writes, so it was left out. No single larger lever
+remains: the sound model and BG decoding are near their floor without changing the
+model's exactness.
+
 ## Build and run
 
 Requirements on the build machine: Rust (rustup, stable), on Windows Visual Studio

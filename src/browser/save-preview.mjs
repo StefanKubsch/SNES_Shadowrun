@@ -20,17 +20,22 @@ export class SavePreview {
     this.room = null;
     this.rooms = new Map();
     this.roomKeys = roomKeys;
+    // The room key sampled from the current picture (undefined after a change).
+    this.sampled = undefined;
   }
 
   key(room) {
     return this.roomKeys ? (this.roomKeys[room] ?? null) : room;
   }
 
-  observe(game, pixels) {
+  // changed: the picture differs from the one observed before. An unchanged picture is
+  // not sampled again for the room it was last sampled for.
+  observe(game, pixels, changed = true) {
     const wram = game.memory.wram,
       room = roomTransitionState(wram).room,
       key = this.key(room);
     this.room = room;
+    if (changed) this.sampled = undefined;
     // Window release leaves a negative last index when no windows remain.
     // Keep the earlier room view throughout bed menus and dialogs.
     if (
@@ -40,6 +45,8 @@ export class SavePreview {
       gloveState(wram).kind
     )
       return;
+    if (key === this.sampled) return;
+    this.sampled = key;
     let sample = this.rooms.get(key);
     if (!sample) sample = new Uint8ClampedArray(PREVIEW_WIDTH * PREVIEW_HEIGHT * RGBA_BYTES);
     this.rooms.delete(key);

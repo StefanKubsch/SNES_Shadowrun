@@ -92,6 +92,28 @@ test(`preview follows live named room, window and glove changes`, () => {
   assert.deepEqual(preview.take(345), initial);
 });
 
+test('an unchanged picture is sampled once per room, a change in between samples again', () => {
+  const { game, pixels } = fixture(),
+    preview = new SavePreview(),
+    room = roomTransitionState(game.memory.wram),
+    windows = windowManagerState(game.memory.wram);
+  preview.observe(game, pixels, true);
+  // Same buffer, reported unchanged: the kept sample is not rewritten.
+  pixels.fill(7);
+  preview.observe(game, pixels, false);
+  assert.notEqual(preview.take().pixels[0], 7);
+  // A change during a menu (not sampled) still marks the picture as new.
+  windows.lastIndex = 0;
+  preview.observe(game, pixels, true);
+  windows.lastIndex = 0xfffe;
+  preview.observe(game, pixels, false);
+  assert.equal(preview.take().pixels[0], 7);
+  // Another room samples the unchanged picture for that room.
+  room.room = 346;
+  preview.observe(game, pixels, false);
+  assert.equal(preview.take().pixels[0], 7);
+});
+
 test('the preview downsamples raw RGBA without changing or retaining transferred frame buffers', () => {
   const { game, pixels } = fixture(),
     preview = new SavePreview(),

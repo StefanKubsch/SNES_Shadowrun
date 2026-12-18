@@ -242,7 +242,7 @@ self.onmessage = ({ data }) => {
           sram: data.sram ? new Uint8Array(data.sram) : null,
           onFrame: (f) => {
             recorder.frame(f.nmi, game.memory.wram);
-            preview.observe(game, f.pixels);
+            preview.observe(game, f.pixels, f.changed);
             // Object markers (object-markers.mjs): display only, after the recording's check.
             const pulse = markers && markersAllowed(game) ? markerPulse(f.nmi) : 0;
             // An unchanged picture without markers before or now is not sent again;
