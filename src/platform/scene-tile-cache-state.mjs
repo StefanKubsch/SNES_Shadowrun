@@ -43,17 +43,32 @@ function setTileCacheWord(wram, table, offset, value) {
 const CACHE_FIELDS = { stackOffset: 0x26 },
   CACHE_WORDS = { key: 0x7a, head: 0x7c, previous: 0x7e, dataOffset: 0x80 },
   cacheWords = serviceWords(CACHE_WORDS);
+// One cache entry's key and link words at its byte offset, resolved at each access.
+// The accessors are shared on the prototype, as for the tile stacks
+// (tile-stack-state.mjs): per-entry closures left the accesses polymorphic.
+class TileCacheEntry {
+  constructor(wram, offset) {
+    this.wram = wram;
+    this.offset = offset;
+  }
+  get key() {
+    return tileCacheWord(this.wram, 'keys', this.offset);
+  }
+  set key(value) {
+    setTileCacheWord(this.wram, 'keys', this.offset, value);
+  }
+  get next() {
+    return tileCacheWord(this.wram, 'links', this.offset);
+  }
+  set next(value) {
+    setTileCacheWord(this.wram, 'links', this.offset, value);
+  }
+}
 const states = new WeakMap();
 export function sceneTileCacheState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const entries = new Map();
-  // A cache table word at an entry's byte offset, resolved at each access.
-  const cacheWord = (table, offset) => ({
-    enumerable: true,
-    get: () => tileCacheWord(wram, table, offset),
-    set: (value) => setTileCacheWord(wram, table, offset, value),
-  });
   const composed = () => sceneTileWork(wram).tileCompose,
     composedAt = (offset, size) => {
       if (!Number.isInteger(offset) || offset < 0 || offset + size > composed().length)
@@ -65,13 +80,7 @@ export function sceneTileCacheState(wram) {
       entry(offset) {
         let entry = entries.get(offset);
         if (!entry) {
-          entry = Object.defineProperties(
-            {},
-            {
-              key: cacheWord('keys', offset),
-              next: cacheWord('links', offset),
-            },
-          );
+          entry = new TileCacheEntry(wram, offset);
           entries.set(offset, entry);
         }
         return entry;

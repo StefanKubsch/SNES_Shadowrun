@@ -57,24 +57,31 @@ function tableIndex(name, offset) {
     taskStop('tile_stack_offset_open', { name, offset });
   return index;
 }
+// One table entry's words. The accessors live on the prototype, shared by all entries:
+// per-entry accessor closures made the first room build create over 12 000 functions
+// and left every access polymorphic (36 ms for that picture in the standalone host,
+// 2026-12-18).
+class TileStackEntry {
+  constructor(wram, index) {
+    this.wram = wram;
+    this.index = index;
+  }
+}
+for (const [name, field] of Object.entries(STACK_FIELDS))
+  Object.defineProperty(TileStackEntry.prototype, name, {
+    enumerable: true,
+    get() {
+      return sceneStacks(this.wram)[field][this.index];
+    },
+    set(value) {
+      sceneStacks(this.wram)[field][this.index] = value;
+    },
+  });
 const states = new WeakMap();
 export function tileStacksState(wram) {
   let state = states.get(wram);
   if (state) return state;
   const entries = new Map();
-  const entryFields = (index) =>
-    Object.fromEntries(
-      Object.entries(STACK_FIELDS).map(([name, field]) => [
-        name,
-        {
-          enumerable: true,
-          get: () => sceneStacks(wram)[field][index],
-          set(value) {
-            sceneStacks(wram)[field][index] = value;
-          },
-        },
-      ]),
-    );
   state = Object.defineProperties(
     {
       entry(offset) {
@@ -83,7 +90,7 @@ export function tileStacksState(wram) {
           entry =
             offset === EMPTY_CHAIN_END
               ? emptyChainEnd(wram)
-              : Object.defineProperties({}, entryFields(tableIndex('stackFirst', offset)));
+              : new TileStackEntry(wram, tableIndex('stackFirst', offset));
           entries.set(offset, entry);
         }
         return entry;

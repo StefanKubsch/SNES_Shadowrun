@@ -167,15 +167,232 @@ const shade = new Uint8Array(COMPONENT_LEVELS),
 // visible spans of its screens, one character row per 8 pixels; each pixel is one word
 // (level, source and palette index). Rows without clipping and colour math take their
 // output words from a palette table.
-// Nothing is allocated per pixel; a given pixel buffer is drawn over completely.
+// Nothing is allocated per pixel; a given pixel buffer is drawn over completely. Row
+// helpers are module functions: per-frame closures deoptimized the frame loop (2026-12-18).
+
+let described, vram, edges, main, useSub, byLayer, sources, objFrom, objTo; // The frame drawn.
+const BACKDROP_WORD = BACKDROP << SOURCE_SHIFT;
+
+// The output word of a 15-bit colour at the frame's brightness: redGreen by its low ten
+// bits (with alpha), blue by its top five.
+const output = (rgb) =>
+  redGreen[rgb & (redGreen.length - 1)] |
+  blue[(rgb >>> (2 * COLOUR_COMPONENT_BITS)) & COLOUR_COMPONENT_MASK];
+const word = (at) => vram[at & WORD_MASK] | (vram[(at + 1) & WORD_MASK] << BYTE_BITS);
+
+// The x spans [from, to) that a source's window area (5: colour window) leaves
+// visible, as two pairs.
+function open(layer, windowed) {
+  const area = described.windowAreas[layer],
+    from = edges[area.edge],
+    to = edges[area.edge + 1] + 1;
+  spans.fill(0);
+  if (!windowed || area.edge < 0) spans[1] = SCREEN_WIDTH;
+  else if (area.invert) {
+    spans[0] = from;
+    spans[1] = to;
+  } else if (from >= to) spans[1] = SCREEN_WIDTH;
+  else {
+    spans[1] = from;
+    spans[2] = to;
+    spans[SPAN_ENDS - 1] = SCREEN_WIDTH;
+  }
+  return spans;
+}
+// Decodes the x span [from, to) of one output row of a BG layer over a screen row,
+// one character column (up to 8 pixels; map widths are whole columns) at a time: a
+// pixel is taken where it is strictly in front.
+function decodeRow(l, y, target, from, to) {
+  const { bpp, h, tileShift, tilePixelMask, large, chars } = l,
+    widthMask = l.width - 1,
+    // BG lines are 1..224 against OBJ lines 0..223.
+    sy = (y + 1 + l.v) & (l.height - 1),
+    ty = sy >>> tileShift,
+    rowBase =
+      l.base +
+      (ty >>> MAP_TILES_SHIFT) * l.across * SCREEN_MAP_BYTES +
+      (ty & MAP_TILE_MASK) * MAP_ROW_BYTES;
+  for (let x = from; x < to;) {
+    const sx = (x + h) & widthMask,
+      mapX = sx >>> tileShift,
+      tile = word(
+        rowBase + (mapX >>> MAP_TILES_SHIFT) * SCREEN_MAP_BYTES + (mapX & MAP_TILE_MASK) * 2,
+      ),
+      py = tile & TILE_V_FLIP ? tilePixelMask - (sy & tilePixelMask) : sy & tilePixelMask,
+      flip = tile & TILE_H_FLIP,
+      right = large ? ((sx >>> TILE_SHIFT) & 1) ^ Number(!!flip) : 0,
+      name =
+        ((tile & TILE_NAME_MASK) + right + (py >>> TILE_SHIFT) * TILE_NAME_ROW_STEP) &
+        TILE_NAME_MASK,
+      start = chars + name * bpp * TILE_SIZE + (py & TILE_PIXEL_MASK) * 2,
+      levelBits = (tile >>> TILE_PRIORITY_SHIFT) & 1 ? l.high : l.low,
+      colorBase = ((tile >>> TILE_PALETTE_SHIFT) & TILE_PALETTE_MASK) * (1 << bpp),
+      row = rowIndices(vram, start, bpp),
+      end = Math.min(x + TILE_SIZE - (sx & TILE_PIXEL_MASK), to),
+      level = levelBits >>> LEVEL_SHIFT;
+    for (
+      let i = (flip ? reverseNibbles(row) : row) >>> ((sx & TILE_PIXEL_MASK) * NIBBLE_BITS);
+      // A clear rest of the character row leaves the target unchanged.
+      i && x < end;
+      x++, i >>>= NIBBLE_BITS
+    ) {
+      const index = i & NIBBLE_MASK;
+      if (index && level > target[x] >>> LEVEL_SHIFT) target[x] = levelBits | (colorBase + index);
+    }
+    x = end;
+  }
+}
+function applyRow(changes) {
+  for (const change of changes) {
+    const [kind] = change;
+    if (kind === 'edge') edges[change[1]] = change[2];
+    else if (kind === 'main') main = change[1];
+    else if (kind === 'map') {
+      const l = byLayer.get(change[1]);
+      [, , l.base, l.across, l.width, l.height] = change;
+    } else {
+      const [, layer, vertical, offset] = change,
+        l = byLayer.get(layer);
+      l[vertical ? 'v' : 'h'] = offset;
+    }
+  }
+}
+// Draws a layer's row over the visible spans of a screen: a BG layer is decoded
+// there, the OBJ row composed (a pixel must be strictly in front).
+function draw(l, y, front, visible) {
+  for (let s = 0; s < SPAN_ENDS; s += 2)
+    if (l) {
+      if (visible[s] < visible[s + 1]) decodeRow(l, y, front, visible[s], visible[s + 1]);
+    } else
+      for (let x = Math.max(visible[s], objFrom); x < Math.min(visible[s + 1], objTo); x++)
+        if (objLine[x] >>> LEVEL_SHIFT > front[x] >>> LEVEL_SHIFT) front[x] = objLine[x];
+}
+// The screens of the current row with their window masks: the front pixel at each x.
+// Layers are taken in drawing order; the front OBJ (smallest number) alone is
+// compared with the BG priority.
+function screens(y) {
+  const subOn = useSub ? described.sub : 0;
+  mainFront.fill(BACKDROP_WORD);
+  if (useSub) subFront.fill(BACKDROP_WORD);
+  for (const l of sources) {
+    const layer = l ? l.layer : OBJ_LAYER,
+      bit = 1 << layer;
+    if (main & bit) draw(l, y, mainFront, open(layer, described.mainWindows & bit));
+    if (subOn & bit) draw(l, y, subFront, open(layer, described.subWindows & bit));
+  }
+}
+function objectRow(y, objects) {
+  const { sprites, base, gap } = objects;
+  objLine.fill(0, objFrom, objTo);
+  objFrom = SCREEN_WIDTH;
+  objTo = 0;
+  range.length = 0;
+  // 33's range over: the 32 in-range OBJ with the smallest numbers remain.
+  for (let n = 0; n < sprites.length && range.length < OBJ_RANGE_LIMIT; n++) {
+    const s = sprites[n];
+    const dy = (y - s.y) & BYTE_MASK;
+    if (dy >= s.size || (s.x + s.size <= 0 && s.x !== -OBJ_X_HIGH)) continue;
+    range.push(s);
+  }
+  // 35's time over: at most 34 on-screen 8x8 tiles, taken from the largest OBJ
+  // number down. A partly loaded OBJ keeps its leftmost on-screen tiles, in
+  // screen order whatever the H flip (docs/PPU-ROOM.md).
+  let tiles = 0;
+  for (let i = range.length - 1; i >= 0; i--) {
+    const s = range[i];
+    let count = 0;
+    firstTileX[i] = s.size;
+    for (let tileX = 0; tileX < s.size; tileX += TILE_SIZE)
+      if (s.x + tileX > -TILE_SIZE && s.x + tileX < SCREEN_WIDTH) {
+        if (!count) firstTileX[i] = tileX;
+        count++;
+      }
+    loadedTiles[i] = Math.min(count, OBJ_TILE_LIMIT - tiles);
+    tiles += loadedTiles[i];
+  }
+  for (let i = 0; i < range.length; i++) {
+    const s = range[i];
+    if (!loadedTiles[i]) continue;
+    // On-screen tiles are contiguous; those from firstTileX on are loaded.
+    // The sprite's row: its name table row and character row start.
+    const loadedEnd = firstTileX[i] + loadedTiles[i] * TILE_SIZE,
+      dy = (y - s.y) & BYTE_MASK,
+      py = s.vFlip ? s.size - 1 - dy : dy,
+      nameRow = (s.name & OBJ_NAME_ROW_MASK) + (py >>> TILE_SHIFT) * OBJ_NAMES_PER_ROW,
+      rowStart = base + (s.table ? gap : 0) + (py & TILE_PIXEL_MASK) * 2;
+    // A character row is decoded once for its eight pixels.
+    let column = -1,
+      indices = 0;
+    for (let dx = 0; dx < Math.min(s.size, loadedEnd); dx++) {
+      const sx = s.x + dx;
+      if (sx < 0 || sx >= SCREEN_WIDTH || objLine[sx]) continue;
+      const px = s.hFlip ? s.size - 1 - dx : dx;
+      if (px >>> TILE_SHIFT !== column) {
+        column = px >>> TILE_SHIFT;
+        const tile = (nameRow + ((s.name + column) & OBJ_NAME_COLUMN_MASK)) & BYTE_MASK;
+        indices = rowIndices(vram, rowStart + tile * OBJ_TILE_BYTES, BPP_4);
+      }
+      const index = (indices >>> ((px & TILE_PIXEL_MASK) * NIBBLE_BITS)) & NIBBLE_MASK;
+      if (!index) continue;
+      objLine[sx] =
+        (OBJ_LEVELS[s.priority] << LEVEL_SHIFT) |
+        (OBJ_LAYER << SOURCE_SHIFT) |
+        (OBJ_PALETTE_BASE + s.palette * OBJ_PALETTE_COLOURS + index);
+      objPalette[sx] = s.palette;
+      objFrom = Math.min(objFrom, sx);
+      objTo = Math.max(objTo, sx + 1);
+    }
+  }
+}
+// One output row with clipping and colour math relative to the colour window.
+function mixedRow(words, out, clip, math, palette) {
+  const colour = open(COLOUR_WINDOW, true);
+  for (let x = 0; x < SCREEN_WIDTH; x++) {
+    const source = (mainFront[x] >>> SOURCE_SHIFT) & SOURCE_MASK,
+      inside = !(x >= colour[0] && x < colour[1]) && !(x >= colour[2] && x < colour[3]), // magic-number-ok: second span end
+      clipped =
+        clip === CLIP_ALWAYS ||
+        (clip === CLIP_OUTSIDE && !inside) ||
+        (clip === CLIP_INSIDE && inside),
+      // The backdrop's bit is 1 << BACKDROP; OBJ palettes 0-3 take no part.
+      bit =
+        source !== OBJ_LAYER
+          ? 1 << source
+          : objPalette[x] >= OBJ_MATH_PALETTE_FIRST
+            ? OBJ_LAYER_BIT
+            : 0;
+    let rgb = clipped ? 0 : palette[mainFront[x] & BYTE_MASK];
+    if (
+      math?.layers & bit &&
+      !(math.region === MATH_INSIDE && !inside) &&
+      !(math.region === MATH_OUTSIDE && inside)
+    ) {
+      let other = math.fixed,
+        half = math.half ? 1 << MATH_HALF_SHIFT : 0,
+        mixed = 0;
+      if (useSub) {
+        if (((subFront[x] >>> SOURCE_SHIFT) & SOURCE_MASK) === BACKDROP) half = 0;
+        else other = palette[subFront[x] & BYTE_MASK];
+      }
+      for (let c = 0; c < COLOUR_COMPONENTS * COLOUR_COMPONENT_BITS; c += COLOUR_COMPONENT_BITS)
+        mixed |=
+          mathOut[
+            half |
+              (((rgb >>> c) & COLOUR_COMPONENT_MASK) << COLOUR_COMPONENT_BITS) |
+              ((other >>> c) & COLOUR_COMPONENT_MASK)
+          ] << c;
+      rgb = mixed;
+    }
+    words[out + x] = output(rgb);
+  }
+}
+
 export function renderFrame(
   d,
   pixels = new Uint8ClampedArray(SCREEN_WIDTH * SCREEN_HEIGHT * RGBA_BYTES),
 ) {
   const words = new Uint32Array(pixels.buffer);
   if (d.blank) return words.fill(OPAQUE << BYTE_SHIFT[ALPHA]) && pixels;
-  // The output word of a 15-bit colour at this brightness: redGreen by its low ten
-  // bits (with alpha), blue by its top five.
   for (let c = 0; c < COMPONENT_LEVELS; c++) {
     const v = ((c * d.brightness) / MAX_BRIGHTNESS) | 0;
     shade[c] = (v << COMPONENT_TO_BYTE_SHIFT) | (v >>> COMPONENT_REPEAT_SHIFT);
@@ -186,135 +403,25 @@ export function renderFrame(
       (shade[rg & COLOUR_COMPONENT_MASK] << BYTE_SHIFT[0]) |
       (shade[rg >>> COLOUR_COMPONENT_BITS] << BYTE_SHIFT[1]) |
       (OPAQUE << BYTE_SHIFT[ALPHA]);
-  const { sub, mainWindows, subWindows, windowAreas, clip, math, palette, vram, rows } = d,
-    output = (rgb) =>
-      redGreen[rgb & (redGreen.length - 1)] |
-      blue[(rgb >>> (2 * COLOUR_COMPONENT_BITS)) & COLOUR_COMPONENT_MASK];
+  const { clip, math, palette, rows } = d;
   for (let i = 0; i < PALETTE_COLOURS; i++) paletteWords[i] = output(palette[i]);
-  const sprites = d.objects.sprites,
-    edges = Int16Array.from(d.edges);
-  let main = d.main;
   const mathOn = math !== null,
-    useSub = mathOn && math.sub;
-  // The x spans [from, to) that a source's window area (5: colour window) leaves
-  // visible, as two pairs.
-  const open = (layer, windowed) => {
-    const area = windowAreas[layer],
-      from = edges[area.edge],
-      to = edges[area.edge + 1] + 1;
-    spans.fill(0);
-    if (!windowed || area.edge < 0) spans[1] = SCREEN_WIDTH;
-    else if (area.invert) {
-      spans[0] = from;
-      spans[1] = to;
-    } else if (from >= to) spans[1] = SCREEN_WIDTH;
-    else {
-      spans[1] = from;
-      spans[2] = to;
-      spans[SPAN_ENDS - 1] = SCREEN_WIDTH;
-    }
-    return spans;
-  };
-  const word = (at) => vram[at & WORD_MASK] | (vram[(at + 1) & WORD_MASK] << BYTE_BITS);
-  // Row changes update a copy; the description stays unchanged.
-  const layers = d.layers.map((l) => ({
+    // Row changes update a copy; the description stays unchanged.
+    layers = d.layers.map((l) => ({
       ...l,
       tileShift: TILE_SHIFT + Number(l.large),
       tilePixelMask: TILE_SIZE * (l.large ? LARGE_TILE_SCALE : 1) - 1,
       low: (l.low << LEVEL_SHIFT) | (l.layer << SOURCE_SHIFT),
       high: (l.high << LEVEL_SHIFT) | (l.layer << SOURCE_SHIFT),
-    })),
-    byLayer = new Map(layers.map((l) => [l.layer, l])),
-    // The BG layers, then OBJ (null).
-    sources = [...layers, null];
-  // Decodes the x span [from, to) of one output row of a BG layer over a screen row,
-  // one character column (up to 8 pixels; map widths are whole columns) at a time: a
-  // pixel is taken where it is strictly in front.
-  const decodeRow = (l, y, target, from, to) => {
-    const { bpp, h, tileShift, tilePixelMask, large, chars } = l,
-      widthMask = l.width - 1,
-      // BG lines are 1..224 against OBJ lines 0..223.
-      sy = (y + 1 + l.v) & (l.height - 1),
-      ty = sy >>> tileShift,
-      rowBase =
-        l.base +
-        (ty >>> MAP_TILES_SHIFT) * l.across * SCREEN_MAP_BYTES +
-        (ty & MAP_TILE_MASK) * MAP_ROW_BYTES;
-    for (let x = from; x < to;) {
-      const sx = (x + h) & widthMask,
-        mapX = sx >>> tileShift,
-        tile = word(
-          rowBase + (mapX >>> MAP_TILES_SHIFT) * SCREEN_MAP_BYTES + (mapX & MAP_TILE_MASK) * 2,
-        ),
-        py = tile & TILE_V_FLIP ? tilePixelMask - (sy & tilePixelMask) : sy & tilePixelMask,
-        flip = tile & TILE_H_FLIP,
-        right = large ? ((sx >>> TILE_SHIFT) & 1) ^ Number(!!flip) : 0,
-        name =
-          ((tile & TILE_NAME_MASK) + right + (py >>> TILE_SHIFT) * TILE_NAME_ROW_STEP) &
-          TILE_NAME_MASK,
-        start = chars + name * bpp * TILE_SIZE + (py & TILE_PIXEL_MASK) * 2,
-        levelBits = (tile >>> TILE_PRIORITY_SHIFT) & 1 ? l.high : l.low,
-        colorBase = ((tile >>> TILE_PALETTE_SHIFT) & TILE_PALETTE_MASK) * (1 << bpp),
-        row = rowIndices(vram, start, bpp),
-        end = Math.min(x + TILE_SIZE - (sx & TILE_PIXEL_MASK), to),
-        level = levelBits >>> LEVEL_SHIFT;
-      for (
-        let i = (flip ? reverseNibbles(row) : row) >>> ((sx & TILE_PIXEL_MASK) * NIBBLE_BITS);
-        // A clear rest of the character row leaves the target unchanged.
-        i && x < end;
-        x++, i >>>= NIBBLE_BITS
-      ) {
-        const index = i & NIBBLE_MASK;
-        if (index && level > target[x] >>> LEVEL_SHIFT) target[x] = levelBits | (colorBase + index);
-      }
-      x = end;
-    }
-  };
-  const applyRow = (changes) => {
-    for (const change of changes) {
-      const [kind] = change;
-      if (kind === 'edge') edges[change[1]] = change[2];
-      else if (kind === 'main') main = change[1];
-      else if (kind === 'map') {
-        const l = byLayer.get(change[1]);
-        [, , l.base, l.across, l.width, l.height] = change;
-      } else {
-        const [, layer, vertical, offset] = change,
-          l = byLayer.get(layer);
-        l[vertical ? 'v' : 'h'] = offset;
-      }
-    }
-  };
-  const backdrop = BACKDROP << SOURCE_SHIFT;
-  // The row's OBJ pixels lie in [objFrom, objTo); without sprites none of the frame
-  // before remains.
-  objLine.fill(0);
-  let objFrom = 0,
-    objTo = 0;
-  // Draws a layer's row over the visible spans of a screen: a BG layer is decoded
-  // there, the OBJ row composed (a pixel must be strictly in front).
-  const draw = (l, y, front, visible) => {
-    for (let s = 0; s < SPAN_ENDS; s += 2)
-      if (l) {
-        if (visible[s] < visible[s + 1]) decodeRow(l, y, front, visible[s], visible[s + 1]);
-      } else
-        for (let x = Math.max(visible[s], objFrom); x < Math.min(visible[s + 1], objTo); x++)
-          if (objLine[x] >>> LEVEL_SHIFT > front[x] >>> LEVEL_SHIFT) front[x] = objLine[x];
-  };
-  // The screens of the current row with their window masks: the front pixel at each x.
-  // Layers are taken in drawing order; the front OBJ (smallest number) alone is
-  // compared with the BG priority.
-  const screens = (y) => {
-    const subOn = useSub ? sub : 0;
-    mainFront.fill(backdrop);
-    if (useSub) subFront.fill(backdrop);
-    for (const l of sources) {
-      const layer = l ? l.layer : OBJ_LAYER,
-        bit = 1 << layer;
-      if (main & bit) draw(l, y, mainFront, open(layer, mainWindows & bit));
-      if (subOn & bit) draw(l, y, subFront, open(layer, subWindows & bit));
-    }
-  };
+    }));
+  described = d;
+  ({ vram, main } = d);
+  edges = Int16Array.from(d.edges);
+  useSub = mathOn && math.sub;
+  byLayer = new Map(layers.map((l) => [l.layer, l]));
+  sources = [...layers, null];
+  objLine.fill(0); // Without sprites none of the frame before remains.
+  objFrom = objTo = 0;
   // Colour math per component: mathOut[half << 10 | a << 5 | b], clamped to 0-31.
   if (mathOn)
     for (let n = 0; n < mathOut.length; n++) {
@@ -327,118 +434,14 @@ export function renderFrame(
   for (let y = 0; y < SCREEN_HEIGHT; y++) {
     const changes = rows?.[y];
     if (changes) applyRow(changes);
-    if (sprites.length) {
-      objLine.fill(0, objFrom, objTo);
-      objFrom = SCREEN_WIDTH;
-      objTo = 0;
-      range.length = 0;
-      const { base, gap } = d.objects;
-      // 33's range over: the 32 in-range OBJ with the smallest numbers remain.
-      for (let n = 0; n < sprites.length && range.length < OBJ_RANGE_LIMIT; n++) {
-        const s = sprites[n];
-        const dy = (y - s.y) & BYTE_MASK;
-        if (dy >= s.size || (s.x + s.size <= 0 && s.x !== -OBJ_X_HIGH)) continue;
-        range.push(s);
-      }
-      // 35's time over: at most 34 on-screen 8x8 tiles, taken from the largest OBJ
-      // number down. A partly loaded OBJ keeps its leftmost on-screen tiles, in
-      // screen order whatever the H flip (docs/PPU-ROOM.md).
-      let tiles = 0;
-      for (let i = range.length - 1; i >= 0; i--) {
-        const s = range[i];
-        let count = 0;
-        firstTileX[i] = s.size;
-        for (let tileX = 0; tileX < s.size; tileX += TILE_SIZE)
-          if (s.x + tileX > -TILE_SIZE && s.x + tileX < SCREEN_WIDTH) {
-            if (!count) firstTileX[i] = tileX;
-            count++;
-          }
-        loadedTiles[i] = Math.min(count, OBJ_TILE_LIMIT - tiles);
-        tiles += loadedTiles[i];
-      }
-      for (let i = 0; i < range.length; i++) {
-        const s = range[i];
-        if (!loadedTiles[i]) continue;
-        // On-screen tiles are contiguous; those from firstTileX on are loaded.
-        // The sprite's row: its name table row and character row start.
-        const loadedEnd = firstTileX[i] + loadedTiles[i] * TILE_SIZE,
-          dy = (y - s.y) & BYTE_MASK,
-          py = s.vFlip ? s.size - 1 - dy : dy,
-          nameRow = (s.name & OBJ_NAME_ROW_MASK) + (py >>> TILE_SHIFT) * OBJ_NAMES_PER_ROW,
-          rowStart = base + (s.table ? gap : 0) + (py & TILE_PIXEL_MASK) * 2;
-        // A character row is decoded once for its eight pixels.
-        let column = -1,
-          indices = 0;
-        for (let dx = 0; dx < Math.min(s.size, loadedEnd); dx++) {
-          const sx = s.x + dx;
-          if (sx < 0 || sx >= SCREEN_WIDTH || objLine[sx]) continue;
-          const px = s.hFlip ? s.size - 1 - dx : dx;
-          if (px >>> TILE_SHIFT !== column) {
-            column = px >>> TILE_SHIFT;
-            const tile = (nameRow + ((s.name + column) & OBJ_NAME_COLUMN_MASK)) & BYTE_MASK;
-            indices = rowIndices(vram, rowStart + tile * OBJ_TILE_BYTES, BPP_4);
-          }
-          const index = (indices >>> ((px & TILE_PIXEL_MASK) * NIBBLE_BITS)) & NIBBLE_MASK;
-          if (!index) continue;
-          objLine[sx] =
-            (OBJ_LEVELS[s.priority] << LEVEL_SHIFT) |
-            (OBJ_LAYER << SOURCE_SHIFT) |
-            (OBJ_PALETTE_BASE + s.palette * OBJ_PALETTE_COLOURS + index);
-          objPalette[sx] = s.palette;
-          objFrom = Math.min(objFrom, sx);
-          objTo = Math.max(objTo, sx + 1);
-        }
-      }
-    }
+    if (d.objects.sprites.length) objectRow(y, d.objects);
     screens(y);
     const out = y * SCREEN_WIDTH;
     // Without clipping and colour math a pixel is its front colour.
-    if (clip === CLIP_NEVER && !mathOn) {
+    if (clip === CLIP_NEVER && !mathOn)
       for (let x = 0; x < SCREEN_WIDTH; x++)
         words[out + x] = paletteWords[mainFront[x] & BYTE_MASK];
-      continue;
-    }
-    // Clipping and colour math relative to the colour window.
-    const colour = open(COLOUR_WINDOW, true);
-    for (let x = 0; x < SCREEN_WIDTH; x++) {
-      const source = (mainFront[x] >>> SOURCE_SHIFT) & SOURCE_MASK,
-        inside = !(x >= colour[0] && x < colour[1]) && !(x >= colour[2] && x < colour[3]), // magic-number-ok: second span end
-        clipped =
-          clip === CLIP_ALWAYS ||
-          (clip === CLIP_OUTSIDE && !inside) ||
-          (clip === CLIP_INSIDE && inside),
-        // The backdrop's bit is 1 << BACKDROP; OBJ palettes 0-3 take no part.
-        bit =
-          source !== OBJ_LAYER
-            ? 1 << source
-            : objPalette[x] >= OBJ_MATH_PALETTE_FIRST
-              ? OBJ_LAYER_BIT
-              : 0;
-      let rgb = clipped ? 0 : palette[mainFront[x] & BYTE_MASK];
-      if (
-        mathOn &&
-        math.layers & bit &&
-        !(math.region === MATH_INSIDE && !inside) &&
-        !(math.region === MATH_OUTSIDE && inside)
-      ) {
-        let other = math.fixed,
-          half = math.half ? 1 << MATH_HALF_SHIFT : 0,
-          mixed = 0;
-        if (useSub) {
-          if (((subFront[x] >>> SOURCE_SHIFT) & SOURCE_MASK) === BACKDROP) half = 0;
-          else other = palette[subFront[x] & BYTE_MASK];
-        }
-        for (let c = 0; c < COLOUR_COMPONENTS * COLOUR_COMPONENT_BITS; c += COLOUR_COMPONENT_BITS)
-          mixed |=
-            mathOut[
-              half |
-                (((rgb >>> c) & COLOUR_COMPONENT_MASK) << COLOUR_COMPONENT_BITS) |
-                ((other >>> c) & COLOUR_COMPONENT_MASK)
-            ] << c;
-        rgb = mixed;
-      }
-      words[out + x] = output(rgb);
-    }
+    else mixedRow(words, out, clip, math, palette);
   }
   return pixels;
 }

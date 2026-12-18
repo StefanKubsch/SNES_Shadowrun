@@ -41,7 +41,11 @@ first, Android and iOS later.
   first room build at picture 3956, cold code that later takes 6 ms; 29 ms for two
   costly pictures at 2914) left too little margin over the page's 40 ms prebuffer.
   The queue then doubles its prebuffer to 80 ms, so js/audio.mjs starts there; two
-  110 s runs had no underrun (2026-12-18). Only the borders around the canvas are cleared. The tube's render resolution (Video: dynamic, up to 1080 lines, full) is by default
+  110 s runs had no underrun (2026-12-18). Shared accessors for the tile stack and
+  tile cache entries and module-level row helpers in the frame renderer (no closures
+  per frame, which deoptimized its loop) then cut picture 3956 to 33 ms and picture
+  2914 to 20 ms between deliveries, and the picture share from 0.52 to 0.44 ms per
+  picture. Only the borders around the canvas are cleared. The tube's render resolution (Video: dynamic, up to 1080 lines, full) is by default
   dynamic (user decision 2026-12-17, instead of forcing the GPU's power state): a timer
   query measures the CRT filter's GPU time per picture, read after the executed swap;
   above 60 % of a refresh the render size shrinks (to at least half), below 35 % for 5 s
