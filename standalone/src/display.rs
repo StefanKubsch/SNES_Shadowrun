@@ -263,6 +263,8 @@ pub fn install(scope: &mut v8::PinScope) {
     set_function(scope, host, "pollSaveDialog", saves::poll_dialog);
     saves::install(scope, host);
     recording::install_display(scope, host);
+    #[cfg(windows)]
+    crate::updates::install(scope, host);
 }
 
 /// A menu action for a key, if the key has one (js/menu.mjs).

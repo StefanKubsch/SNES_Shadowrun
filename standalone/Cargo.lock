@@ -625,6 +625,7 @@ dependencies = [
  "png",
  "sdl3-sys",
  "v8",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

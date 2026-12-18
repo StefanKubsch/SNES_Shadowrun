@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-18",
-  "focus": "Standalone 0.2.0 offers Continue for the latest save, a separate file for each saved game, direct loading from the start and pause screens, Highlight objects on by default and a versioned Windows download (standalone/README.md).",
+  "focus": "Standalone 0.2.0 offers Continue, a separate file for each saved game, direct loading from the start and pause screens, Highlight objects on by default and a Windows update check for the versioned download on GitHub (standalone/README.md).",
   "next_step": "Add the Tribute soundtrack on request. Display P3 stays out. Linux packaging follows the finished standalone (user, 2026-12-18); the Linux recheck of the fence flush change is deferred (user, 2026-12-17).",
   "porting_resume": "216 original-form bytes remain as named contracts in assets/vm-raw.json (2026-12-17): 121 code bytes in 87 runs, each naming the data it follows, its evidence (40 recorded reads, 81 margins) and reader, and 95 unidentified bytes in three named ranges. Boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [],

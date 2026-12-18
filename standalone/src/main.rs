@@ -19,6 +19,8 @@ mod pack;
 mod recording;
 mod saves;
 mod shared;
+#[cfg(windows)]
+mod updates;
 mod vblank;
 mod vsync;
 mod webgl;

@@ -392,12 +392,17 @@ Use a patch increment for fixes and a minor increment for new features before
 1.0. The release command reads the version from the executable for the ZIP name
 and updates the web download link after writing the archive and checksum.
 
+On Windows, **Options > Check for updates** reads the version metadata published
+alongside the Windows archive on GitHub. If a newer version is available, the
+menu offers its ZIP download in your browser. The option checks only on demand.
+
 - Press **Esc**, **Home** or **Select+Start** for the pause menu. **Save game**
   writes a new file while Jake can move freely. Saving at a bed also adds a
   library entry. **Load game** shows the newest games first, with a preview, room
   and save time when available. It asks before replacing the running game and
   takes Jake to the saved room's entrance. The start screen offers **Continue**
   for the most recent readable save and **Load game** for choosing a save.
+  **Start new game** begins the usual boot and intro sequence.
 - Each game lives in its own `.shadowrun` bundle in the data folder's `saves`
   directory. The first launch copies each valid slot from an older
   `shadowrun.srm` and keeps any matching preview and date from `save-details.json`.

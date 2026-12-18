@@ -53,6 +53,7 @@ import { createHandbook } from './handbook.mjs';
 import { createRecordingMenu } from './recording.mjs';
 import { createSaveMenu } from './save-menu.mjs';
 import { StartScreen } from './start-screen.mjs';
+import { createUpdateMenu } from './update-menu.mjs';
 
 const host = globalThis.__host;
 
@@ -122,7 +123,7 @@ const OWN_TEXT = {
     tubeFull: 'full (fixed)',
     profile: 'Audio profile',
     hint: 'Enter: choose   Esc: back',
-    start: 'Start game',
+    start: 'Start new game',
     load: 'Load game',
     game: 'Game',
     gameLocked: 'Fixed for this game. Quit and restart the program to change it.',
@@ -151,7 +152,7 @@ const OWN_TEXT = {
     tubeFull: 'voll (fest)',
     profile: 'Audioprofil',
     hint: 'Enter: wählen   Esc: zurück',
-    start: 'Spiel starten',
+    start: 'Neues Spiel starten',
     load: 'Spiel laden',
     game: 'Spiel',
     gameLocked: 'Für dieses Spiel festgelegt. Zum Ändern das Programm beenden und neu starten.',
@@ -832,6 +833,7 @@ function setLanguage(code) {
   start.refresh();
 }
 
+const updates = createUpdateMenu(host, () => language);
 const optionsPage = {
   title: () => own('menu'),
   items: () => [
@@ -848,6 +850,7 @@ const optionsPage = {
     { label: () => cheatCopy().title, activate: (menu) => menu.enter(cheatsPage) },
     { label: () => page('recording'), activate: (menu) => menu.enter(recording.page) },
     { label: () => page('controls'), activate: (menu) => menu.enter(controlsPage) },
+    updates.entry,
   ],
 };
 
@@ -1041,6 +1044,7 @@ globalThis.__display = {
   renderMenu(width, height) {
     saves.poll(menu);
     recording.poll(menu);
+    updates.poll(menu);
     const image = menu.render(width, height);
     if (!image) return 0;
     this.menuPixels = image.pixels;
