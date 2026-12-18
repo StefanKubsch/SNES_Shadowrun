@@ -249,8 +249,8 @@ CRT filter on the GPU 3.3–6.5 ms (median, up to 8.8 ms at p95), and 21–151 o
 in NVIDIA's driver in some spans (48 M cycles at p95, about 11 ms, against about 0.1 M
 in the median), which accounts for much of the display thread's time.
 Memory: 260–310 MB working set, about 420 MB private. The V8 heaps were about 36 MB
-used of 95 MB committed for the game, 12 MB for the display and up to 2.5 MB for the
-audio isolate (--trace-gc); the rest is V8's code and the graphics driver, not split
+used of 95 MB committed for the game, and 12 MB and up to 2.5 MB for the display and
+audio isolates (--trace-gc does not tell these two apart); the rest is V8's code and the graphics driver, not split
 further.
 
 ## Build and run
