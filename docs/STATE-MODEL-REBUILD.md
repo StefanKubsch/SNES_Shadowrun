@@ -42,6 +42,21 @@ every change ([tools/golden/](../tools/golden/), `tools/golden-*.test.mjs`):
   recorded in [BUGFIXES.md](BUGFIXES.md) or the block's plan, and the traces are
   recorded again in the same block, with the reason in the commit.
 
+## Play routes with product data
+
+These tests run the native game with the same restricted cartridge data as
+the shipped game. Both English and German are exercised for each route.
+
+| Route                                                   | Observed result                                                                                                                                       |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Title and morgue](../tools/language.test.mjs)          | The title menu shows the selected language and the opening dialogue puts the expected text in the print buffer.                                       |
+| [Apartment bed](../tools/live-save.test.mjs)            | The save label appears, slot 2 and its preview are written, and an export and import into a fresh session restores the apartment and returns control. |
+| [Spell selection](../tools/live-spell.test.mjs)         | The spell menu prints the Heal label, selects the level 2 spell, and casting it with X at Jake preserves magic at full health.                        |
+| [Cortex bomb notice](../tools/main-loop-state.test.mjs) | The notice caller prints the singular and plural time warnings and updates the timer.                                                                 |
+
+These checks use fixed inputs and states. They exercise selected paths through
+the game and run as part of the shared release check.
+
 ## Known risks
 
 - Original behaviour that depends on the layout, such as the keyword overflow that

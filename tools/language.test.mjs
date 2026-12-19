@@ -6,7 +6,7 @@ import { toWram } from './to-wram.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cartridge } from './cartridge-harness.mjs';
+import { cartridge, productCartridge } from './cartridge-harness.mjs';
 import { LiveGame } from '../src/video/live-game.mjs';
 import {
   buildLanguage,
@@ -97,7 +97,11 @@ const START = 0x1000;
 const TITLE = (k) =>
   (k >= 3000 && k < 3004) || (k >= 3300 && k < 3304) || (k >= 3600 && k < 3604) ? START : 0;
 function intro(language) {
-  const game = new LiveGame(cartridge, { pad: TITLE, languages: { [GERMAN]: german }, language });
+  const game = new LiveGame(productCartridge, {
+    pad: TITLE,
+    languages: { [GERMAN]: german },
+    language,
+  });
   // Record the text ids that FE69 asks for (languageText reads memory.language).
   const ids = [];
   if (language === GERMAN) {
@@ -220,7 +224,7 @@ test(
       englishText,
       'English run unchanged',
     );
-    assert.deepEqual(en.game.memory.rom, cartridge.rom);
+    assert.equal(en.game.memory.rom, productCartridge.rom);
   },
 );
 
