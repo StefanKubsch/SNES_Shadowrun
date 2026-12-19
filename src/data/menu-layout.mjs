@@ -1,4 +1,5 @@
 import { languageTextWidth } from './language.mjs';
+import { tableOrMemoryWord } from './named-tables.mjs';
 import { windowManagerState } from '../state/windows.mjs';
 
 const TILE_PIXELS = 8,
@@ -19,11 +20,11 @@ export function translatedListWindow(memory, shape, ids, { column = 1, valueColu
   return { ...shape, columns, left: Math.max(1, shape.left + shape.columns - columns) };
 }
 
-// Read an original zero-terminated text list, or a fixed-size table.
+// Read menu labels from a loaded table or a live list, up to its zero terminator.
 export function listTextIds(memory, pointer, count) {
   const ids = [];
   for (let row = 0; row < count; row++) {
-    const id = memory.read16(pointer + 2 * row);
+    const id = tableOrMemoryWord(memory, pointer + 2 * row);
     if (!id) break;
     ids.push(id);
   }

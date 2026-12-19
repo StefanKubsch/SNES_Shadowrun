@@ -53,7 +53,7 @@ test('menu fitting clamps widths, preserves empty labels and leaves failed measu
   assert.deepEqual(translatedListWindow({}, shape, []), shape);
   assert.deepEqual(shape, { left: 20, top: 3, columns: 8, rows: 4 });
 });
-test('menu fitting gates all state access without a language and text lists keep word reads', () => {
+test('menu fitting gates all state access without a language and live lists read complete words', () => {
   fitListWindow(
     {
       get wram() {
@@ -63,12 +63,13 @@ test('menu fitting gates all state access without a language and text lists keep
     [1],
   );
   const reads = [],
+    bytes = [0xcd, 0xab, 0, 0],
     mem = {
-      read16(at) {
+      read8(at) {
         reads.push(at);
-        return at === 0x1236 ? 0 : 0xabcd;
+        return bytes[at - 0x1234];
       },
     };
   assert.deepEqual(listTextIds(mem, 0x1234, 10), [0xabcd]);
-  assert.deepEqual(reads, [0x1234, 0x1236]);
+  assert.deepEqual(reads, [0x1234, 0x1235, 0x1236, 0x1237]);
 });

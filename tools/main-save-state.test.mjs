@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cartridge } from './cartridge-harness.mjs';
+import { cartridge, productCartridge, readAsset } from './cartridge-harness.mjs';
+import { buildLanguage, installLanguage } from '../src/data/language.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { mainMenuState, saveDiagnosticsState } from '../src/state/main-menu.mjs';
 import { detachWindowsText } from '../src/state/windows-text.mjs';
@@ -39,27 +40,40 @@ test(`save diagnostics retain adjacent high bytes and notify unchanged saves`, (
   assert.deepEqual([state.timer, mem.read16(W.WRAM + W.MAIN_MENU_WINDOW)], [0x4321, 0x2468]);
 });
 
-test('main menu cancellation composes window opening, navigation and release', () => {
-  const side = textWindowSide(),
-    { h, mem, put, events } = side;
-  put(W.WINDOW_ACTIVE, 0xffff);
-  put(W.PAD_PREVIOUS, 0);
-  const service = events.interrupts.textWait;
-  let inputs = 0;
-  events.interrupts.textWait = (...args) => {
-    if (args[2] !== 'counterWord') return service(...args);
-    assert.equal(inputs++, 0);
-    put(W.PAD_HELD, W.PAD_SELECT);
-    put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
-    return true;
-  };
-  const runner = new SequenceRunner(mainMenuSequence(h, events));
-  runner.run(20000);
-  assert.equal(runner.done, true);
-  assert.equal(inputs, 1);
-  assert.equal(mem.read16(W.WINDOW_ACTIVE), 0xffff);
-  assert.equal(mainMenuState(mem).window, 2);
-});
+for (const [language, labels] of [
+  ['en', ['Exit', 'Save game', 'Use karma']],
+  ['de', ['Abbrechen', 'Spiel sichern', 'Karma einsetzen']],
+])
+  test(`the ${language} bed menu renders and cancels with the product data`, async () => {
+    const side = textWindowSide(),
+      { h, mem, put, events, calls, render } = side;
+    mem.rom = productCartridge.rom;
+    if (language === 'de') {
+      const asset = JSON.parse(new TextDecoder().decode(await readAsset('vm-texts-de.json')));
+      installLanguage(mem, buildLanguage(asset, mem.gameContent.tables));
+    }
+    put(W.WINDOW_ACTIVE, 0xffff);
+    put(W.PAD_PREVIOUS, 0);
+    const service = events.interrupts.textWait;
+    let inputs = 0;
+    events.interrupts.textWait = (...args) => {
+      if (args[2] !== 'counterWord') return service(...args);
+      assert.equal(inputs++, 0);
+      put(W.PAD_HELD, W.PAD_SELECT);
+      put(W.RANDOM_STATE, mem.read16(W.RANDOM_STATE) + 1);
+      return true;
+    };
+    const runner = new SequenceRunner(mainMenuSequence(h, events, render));
+    runner.run(20000);
+    assert.equal(runner.done, true);
+    assert.equal(inputs, 1);
+    assert.equal(mem.read16(W.WINDOW_ACTIVE), 0xffff);
+    assert.equal(mainMenuState(mem).window, 2);
+    const texts = calls.map(([, , buffer]) =>
+      Buffer.from(buffer.subarray(0, buffer.indexOf(0))).toString('ascii'),
+    );
+    for (const label of labels) assert.ok(texts.includes(label), label);
+  });
 
 for (const four of [false, true])
   test(`save menu retains stopped and running timer prefixes (four slots ${four})`, () => {

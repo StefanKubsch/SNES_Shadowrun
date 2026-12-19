@@ -173,6 +173,12 @@ separate steps in both languages:
 The export and import controls also reference their own visible help through
 `aria-describedby`.
 
+The bed menu fits translated labels using the same loaded table that supplies
+the labels during drawing. The previous width lookup read the original ROM
+address `80:CEC3` and stopped the German menu with `rom_byte_absent`.
+[main-save-state.test.mjs](../tools/main-save-state.test.mjs) opens and closes
+the menu and verifies its labels in both languages with the product data.
+
 ## Portable save bundles (2026-11-22)
 
 [save-bundle.mjs](../src/browser/save-bundle.mjs) defines a single-file,
