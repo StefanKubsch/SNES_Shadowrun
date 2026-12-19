@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-19",
-  "focus": "The Cortex bomb countdown fix passed block checks and is pending release (docs/TEXT-REFERENCES.md). The published Windows 0.3.1 download includes the Examination fix and passed a Defender download test (standalone/README.md).",
+  "focus": "The browser and Windows standalone 0.3.2 include the Cortex bomb countdown fix (docs/TEXT-REFERENCES.md) and the Examination quest fix. The download and update feed share the same Windows archive (standalone/README.md).",
   "next_step": "Add the Tribute soundtrack on request. Display P3 stays out. Linux packaging follows the finished standalone (user, 2026-12-18); the Linux recheck of the fence flush change is deferred (user, 2026-12-17).",
   "porting_resume": "216 original-form bytes remain as named contracts in assets/vm-raw.json (2026-12-17): 121 code bytes in 87 runs, each naming the data it follows, its evidence (40 recorded reads, 81 margins) and reader, and 95 unidentified bytes in three named ranges. Boundaries: docs/ROM-CODE-AUDIT.md. Unknown bytes and unused graphics stay preserved; unrecorded paths can report rom_byte_absent.",
   "open_issues": [],
