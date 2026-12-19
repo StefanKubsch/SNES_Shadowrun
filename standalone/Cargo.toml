@@ -1,6 +1,6 @@
 [package]
 name = "shadowrun"
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 description = "Standalone host for the Shadowrun port: V8 runs the unchanged game worker, SDL3 shows and plays it."
 publish = false

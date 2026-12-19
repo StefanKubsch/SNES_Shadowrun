@@ -4,7 +4,7 @@ This port of the classic 1993 Super Nintendo game is a complete disassembly and 
 
 Link to website, play the game here: [Shadowrun SNES Browser Port](https://www.shadowrun-snes.de/)
 
-Download [Shadowrun Enhanced 0.3.2 for Windows x64](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.2-Windows-x64.zip) ([SHA-256 checksum](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.2-Windows-x64.zip.sha256)).
+Download [Shadowrun Enhanced 0.3.3 for Windows x64](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.3-Windows-x64.zip) ([SHA-256 checksum](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.3-Windows-x64.zip.sha256)).
 
 Other standalone versions (Linux, OSX etc.) are planned or in work, but not yet ready.
 

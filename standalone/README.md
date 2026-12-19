@@ -4,10 +4,11 @@ The game as a native program for Windows and Linux, without a browser or browser
 engine. User decision 2026-12-17: no browser engine; Rust host; Windows and Linux
 first, Android and iOS later.
 
-Download [Shadowrun Enhanced 0.3.2 for Windows x64](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.2-Windows-x64.zip) ([SHA-256 checksum](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.2-Windows-x64.zip.sha256)).
-Version 0.3.2 fixes the [Cortex bomb countdown crash](../docs/TEXT-REFERENCES.md)
-and includes the Examination quest fix. Earlier Windows builds can find this
-release under **Options > Check for updates**.
+Download [Shadowrun Enhanced 0.3.3 for Windows x64](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.3-Windows-x64.zip) ([SHA-256 checksum](https://github.com/StefanKubsch/SNES_Shadowrun/raw/main/release/Shadowrun-Enhanced-0.3.3-Windows-x64.zip.sha256)).
+Version 0.3.3 fixes the [German bed menu crash](../docs/SAVING.md#flow) and
+includes the [Cortex bomb countdown fix](../docs/TEXT-REFERENCES.md) and the
+Examination quest fix. Earlier Windows builds can find this release under
+**Options > Check for updates**.
 
 ## How it works
 
