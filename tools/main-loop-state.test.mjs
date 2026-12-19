@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cartridge } from './cartridge-harness.mjs';
+import { cartridge, productCartridge, readAsset } from './cartridge-harness.mjs';
+import { finishTextWindow, textWindowSide } from './text-window-caller-harness.mjs';
+import { buildLanguage, installLanguage } from '../src/data/language.mjs';
 import { VmMemory } from '../src/vm/memory.mjs';
 import { mainLoopState } from '../src/state/main-loop.mjs';
 import { detachSceneRoom } from '../src/state/scene-room.mjs';
@@ -13,6 +15,33 @@ import {
 } from '../src/game/time-limit.mjs';
 import { playerZonesSequence } from '../src/game/player-zones.mjs';
 import * as W from '../src/data/wram.mjs';
+
+test('the Cortex bomb countdown prints both hour suffixes with the product data', async () => {
+  const asset = JSON.parse(new TextDecoder().decode(await readAsset('vm-texts-de.json'))),
+    german = buildLanguage(asset, productCartridge.gameContent.tables);
+  for (const [hours, language, suffix] of [
+    [29, null, 'hours before your Cortex bomb goes off.'],
+    [1, null, 'hour before your Cortex bomb goes off.'],
+    [29, german, 'Stunden bevor deine Kortex-Bombe explodiert.'],
+    [1, german, 'Stunde bevor deine Kortex-Bombe explodiert.'],
+  ]) {
+    const side = textWindowSide(),
+      { mem, h, events, render } = side;
+    mem.rom = productCartridge.rom;
+    if (language) installLanguage(mem, language);
+    const { timer, notices } = mainLoopState(mem);
+    timer.hours = hours;
+    timer.frames = 0;
+    for (const slot of notices.slots) slot.window = 0xffff;
+
+    const { calls } = finishTextWindow(side, timeLimitSequence(h, events, render), 1);
+    const text = calls.map(([, , buffer]) =>
+      Buffer.from(buffer.subarray(0, buffer.indexOf(0))).toString('ascii'),
+    );
+    assert.deepEqual(text.slice(-2), [String(hours), suffix]);
+    assert.deepEqual([timer.hours, timer.frames], [hours - 1, 0xdd4]);
+  }
+});
 
 test(`timer and zones retain stopped and captured-position behaviour`, () => {
   const mem = new VmMemory(cartridge.rom, undefined, null);

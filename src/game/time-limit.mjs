@@ -1,6 +1,5 @@
 // Count down the Cortex bomb, display remaining hours and play warning sounds.
 import { NATIVE_TEXT } from '../data/native-texts.mjs';
-import { textReference } from '../content/texts.mjs';
 import { mainLoopState } from '../state/main-loop.mjs';
 import { segmentSequence } from '../system/sequence-runner.mjs';
 import { showNotice } from './notice-show.mjs';
@@ -74,11 +73,9 @@ export function* timeLimitSequence(h, events, renderBuffer = drawTextBuffer) {
       state.timer.hours = (hours - 1) & WORD_MASK;
     };
     yield* printNumber(h, events, renderBuffer);
-    yield () =>
-      (state.windows.valueArgument = textReference(
-        h.a.mem,
-        state.timer.hours ? NATIVE_TEXT.hours : NATIVE_TEXT.lastHour,
-      ));
+    yield () => {
+      state.windows.valueArgument = state.timer.hours ? NATIVE_TEXT.hours : NATIVE_TEXT.lastHour;
+    };
     yield* printText(h, events, renderBuffer);
   }
 }

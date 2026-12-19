@@ -37,6 +37,13 @@ Examples of texts covered only by native constants include the Cortex-bomb
 save refusal (`80:CE56`, text `9D:F058`), spell-selection refusal
 (`80:E0FB`, `9D:F479`), action labels and the hour/countdown suffixes.
 
+The Cortex bomb countdown uses the indexed native text references directly.
+Encoding them again as original text IDs made the browser try to read
+`9D:83D5` for the plural suffix and `9D:83D6` for the singular suffix. Both
+addresses lie in the Huffman tree. The
+[main-loop test](../tools/main-loop-state.test.mjs) exercises both notice paths
+with the product's cartridge data and checks the English and German text.
+
 ## Reproduce and inspect
 
 ```powershell
